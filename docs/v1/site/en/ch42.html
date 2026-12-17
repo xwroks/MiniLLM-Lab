@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Plane · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch42.html">
+<link rel="alternate" hreflang="en" href="ch42.html">
+<link rel="alternate" hreflang="x-default" href="../ch42.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+
+</head>
+<body data-chapter="ch42">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch42.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a class="active" data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch42.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch42"><div class="chapter-header"><span class="chapter-num">47 · MiniLLM-Lab Design and Implementation</span><h1>Control Plane</h1><p class="chapter-subtitle">State, admission, and reconciliation</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Engineering track</span><span class="tut-level" title="Math: Arithmetic & percentages">Math L1</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 50 min</span><span>Prerequisites: <a href="ch39.html">Checkpoints and Recovery</a>, <a href="ch41.html">Inference Service</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch39.html">44 · Checkpoints and Recovery</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch39.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can define a task state machine, explain which transitions must be rejected, and say why intermediate states are needed</li><li>Can use idempotency keys and resource admission to handle duplicate submissions and over-capacity concurrency</li><li>Can use reconciliation to handle process crashes: adopt or mark, and make the books balance</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What does the control-plane state machine manage?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Like traffic lights: states and switching conditions must be explicit.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Draw four states: create → run → fail → roll back.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>The control plane manages state transitions as a task moves from creation through running and failure to rollback.</p></details><a class="math-translator-card" href="#card-ch42-1">Corresponding card: Card 1 · What does the control-plane state machine manage?</a></section><h3>Opening question</h3>
+<p>The previous chapters were all about &quot;running once&quot;: training, recovery, evaluation, serving. A real system also has to answer:</p>
+<ul>
+<li>Who is running? How far has it got? Can it be paused?</li>
+<li>If the user accidentally clicks twice, will two training processes start?</li>
+<li>After the console restarts, does that &quot;running&quot; task still count?</li>
+</ul>
+<p>These are not model problems; they are <strong>control-plane</strong> problems. The control plane manages tasks, not computation.</p>
+<h3>Minimal approach: a dictionary for state</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">tasks</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"task-1"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"state"</span><span class="p">:</span> <span class="s2">"running"</span><span class="p">}}</span></code></pre>
+</div><p>Good enough for a day. Then three things happen: a restart loses its memory, duplicate submissions run two copies, and a dead process has nobody to clean up.
+They correspond to persistence, idempotency, and reconciliation.</p>
+<h3>Design: five questions</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Mechanism</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What state is it in now</td>
+<td>Explicit state machine</td>
+<td>Illegal transitions raise an error</td>
+</tr>
+<tr>
+<td>What can it do</td>
+<td>Action table (pause/resume/cancel)</td>
+<td>Cannot pause while queued</td>
+</tr>
+<tr>
+<td>Same task submitted twice</td>
+<td>Idempotency key</td>
+<td>Creates only one task</td>
+</tr>
+<tr>
+<td>How many can run at once</td>
+<td>Resource admission</td>
+<td>Over-limit tasks stay queued</td>
+</tr>
+<tr>
+<td>What if a process crashes</td>
+<td>Reconciliation</td>
+<td>Result file first; without a result, any mismatch in heartbeat/identity/liveness → mark interrupted</td>
+</tr>
+</tbody>
+</table>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Task state machine: queued enters running; running can pause to pausing and then paused, and can also resume, cancel, fail, or complete; illegal transitions must be rejected">
+  <title>Task state machine: intermediate states are not redundant</title>
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">State machine: only transitions listed in the table are allowed</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="30" y="105" width="120" height="52" rx="9" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
+    <text x="90" y="136" font-weight="700" fill="#334155">queued</text>
+    <rect x="210" y="105" width="120" height="52" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+    <text x="270" y="136" font-weight="700" fill="#1D4ED8">running</text>
+    <rect x="390" y="55" width="130" height="52" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="455" y="80" font-weight="700" fill="#C2410C">pausing</text>
+    <text x="455" y="96" font-size="11" fill="#5A6172">save checkpoint</text>
+    <rect x="580" y="55" width="120" height="52" rx="9" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="640" y="86" font-weight="700" fill="#B45309">paused</text>
+    <rect x="580" y="175" width="120" height="52" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="640" y="206" font-weight="700" fill="#15803D">completed</text>
+    <rect x="760" y="105" width="120" height="52" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="820" y="128" font-weight="700" fill="#B91C1C">failed /</text>
+    <text x="820" y="144" font-weight="700" fill="#B91C1C">interrupted</text>
+    <rect x="390" y="175" width="120" height="52" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="450" y="206" font-weight="700" fill="#6D28D9">canceled</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow46b)">
+    <defs><marker id="arrow46b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="150" y1="131" x2="206" y2="131"/>
+    <line x1="330" y1="125" x2="386" y2="90"/>
+    <line x1="520" y1="81" x2="576" y2="81"/>
+    <line x1="640" y1="107" x2="640" y2="171"/>
+    <line x1="700" y1="81" x2="756" y2="118"/>
+    <line x1="270" y1="157" x2="386" y2="195"/>
+    <line x1="510" y1="201" x2="576" y2="201"/>
+    <line x1="270" y1="120" x2="756" y2="120" stroke-dasharray="5 4"/>
+  </g>
+  <text x="270" y="117" text-anchor="middle" font-size="11" fill="#B91C1C">Can fail mid-run</text>
+  <text x="500" y="250" text-anchor="middle" font-size="13" fill="#B91C1C">Illegal transitions must raise: queued cannot pause directly, paused cannot jump to completed, and completed cannot come back to life.</text>
+  <text x="500" y="274" text-anchor="middle" font-size="13" fill="#15803D">pausing makes "in the middle of stopping" observable; at restart you can tell "it stopped" from "it is still writing to disk."</text>
+</svg>
+<p class="figure-caption"><strong>Figure 47-2</strong> Task state machine: queued → running → pausing → paused → running, plus completed / failed / interrupted / canceled terminal states; illegal transitions must be rejected, and the intermediate pausing state makes checkpoint saving observable.</p>
+</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-control.svg" alt="Control plane: idempotent submission, state machine, and restart reconciliation" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Figure 47-1  Control plane: state transitions and restart reconciliation</figcaption>
+</figure>
+<h3>Why do we need intermediate states?</h3>
+<p><code>pausing</code> is not redundant: between &quot;a pause is requested&quot; and &quot;it has actually stopped,&quot; the worker still has to save a checkpoint.
+Jumping from running to paused in one step would make &quot;in the middle of stopping&quot; unobservable, and at restart you could not tell whether &quot;it stopped&quot; or &quot;it is still writing to disk.&quot;</p>
+<h3>Reconciliation: result file first; mark rather than guess</h3>
+<p>After a restart, you see a pile of running tasks. Are they really alive? The production <code>reconcile.py</code> sorts evidence
+into three tiers, strongest first, and the order must not be reversed:</p>
+<ol>
+<li><strong>Result file first</strong>: When the attempt directory contains a parseable, non-empty <code>result.json</code>, adopt the terminal state written by the worker
+(completed / paused / failed / terminated / canceled / interrupted), finish the attempt, and release the slot; do not look at the pid at this point.</li>
+<li><strong>Heartbeat + identity + liveness</strong>: Without a usable result, the pid in <code>heartbeat.json</code> must equal the pid recorded by the attempt,
+the marker must equal the process identity, and the process must still be alive; only when all three hold do we adopt.</li>
+<li><strong>Insufficient evidence</strong>: If there is not even an attempt, or any of the evidence above fails, mark the task interrupted and release the slot;
+never guess.</li>
+</ol>
+<p>The cost of guessing wrong is two processes writing the same checkpoint, which is far worse than &quot;mistakenly killing a live task.&quot;
+Lab 39 simplifies reconciliation to a single heartbeat check; the production implementation adds a &quot;read the result file first&quot; branch.</p>
+<h3>Idempotency and admission</h3>
+<ul>
+<li><strong>Idempotency keys</strong>: network retries, front-end double-clicks, and refresh resends all make the same request arrive twice; without an idempotency key,
+you get two training processes fighting over the same GPU.</li>
+<li><strong>Admission</strong>: use leases instead of <code>len(running) &lt; N</code>, because another task may slip in between the check and the start.</li>
+</ul>
+<h3>Implementation</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/39_control_plane.py
+</code></pre>
+</div><p>The lab demonstrates six scenarios: idempotent submission, concurrent queueing, illegal transitions rejected, pause/resume with continuous progress, heartbeat-expiry reconciliation,
+and event-cursor replay. Every one has an explicit criterion.</p>
+<h3>Implementation in this project (where to look)</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>States and legal transitions</td>
+<td><code>llm_lab/console/domain/state_machine.py</code></td>
+</tr>
+<tr>
+<td>Scheduling and admission</td>
+<td><code>llm_lab/console/supervisor/scheduler.py</code></td>
+</tr>
+<tr>
+<td>Restart reconciliation</td>
+<td><code>llm_lab/console/supervisor/reconcile.py</code></td>
+</tr>
+<tr>
+<td>Control file protocol</td>
+<td><code>llm_lab/console/workers/control.py</code></td>
+</tr>
+<tr>
+<td>Event push</td>
+<td><code>llm_lab/console/api/websocket.py</code></td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td><code>llm_lab/console/store/database.py</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Console directory map</h3>
+<p>The control plane is only part of the console. The table below is the core subset of the console and lists only control-plane modules. The repository also has
+model (<code>llm_lab/model/</code>), training (<code>llm_lab/training/</code>), inference (<code>llm_lab/inference/</code>), evaluation (<code>llm_lab/evaluation/</code>), and HTTP serving (<code>llm_lab/api/</code>); do not assume they do not exist just because they are not in the table. Below they are grouped by responsibility; you do not need to read every line, only know where to look.</p>
+<table>
+<thead>
+<tr>
+<th>Directory / file</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llm_lab/console/domain/</code></td>
+<td>Task models, state machine, events, and the state-transition table (<code>state_machine.py</code> / <code>models.py</code> / <code>events.py</code>)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/supervisor/</code></td>
+<td>Scheduling admission, process startup, heartbeat reconciliation, resource leases (<code>scheduler.py</code> / <code>reconcile.py</code> / <code>processes.py</code> / <code>resources.py</code>)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/workers/</code></td>
+<td>Worker entry points and result write-back (<code>runner.py</code> / <code>train.py</code> / <code>generate.py</code> / <code>serve.py</code> / <code>checkpoint_validate.py</code> / <code>evaluate.py</code> / <code>event_io.py</code> / <code>paths.py</code> / <code>results.py</code>)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/store/</code></td>
+<td>SQLite schema and repositories (<code>schema.py</code> / <code>repositories.py</code> / <code>database.py</code> / <code>telemetry.py</code>)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/api/</code></td>
+<td>REST routes (<code>tasks.py</code> / <code>configs.py</code> / <code>data.py</code> / <code>artifacts.py</code> / <code>checkpoints.py</code> / <code>websocket.py</code> / <code>alerts.py</code> / <code>services.py</code> / <code>system.py</code>)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/telemetry/</code></td>
+<td>GPU and host sampling (<code>gpu.py</code> / <code>host.py</code> / <code>service.py</code>)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/artifacts/</code></td>
+<td>Artifact index (<code>indexer.py</code>: size, mtime, fingerprint)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/alerts/</code></td>
+<td>Alert rules and service (<code>rules.py</code> / <code>service.py</code>)</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/security.py</code></td>
+<td>Session tokens, Origin/Host validation, path policy</td>
+</tr>
+<tr>
+<td><code>llm_lab/console/static_assets.py</code></td>
+<td>Front-end static asset mounting</td>
+</tr>
+</tbody>
+</table>
+<p>Suggested reading order for the console: <code>domain</code> → <code>supervisor</code> → <code>api</code> → <code>store</code> → <code>workers</code>. First see &quot;what states are allowed,&quot; then &quot;who executes,&quot; and finally &quot;how it is persisted and exposed.&quot;</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch42-1">Card 1: What does the control-plane state machine manage?</h3>
+<ul>
+<li><strong>Question</strong>: What does the control-plane state machine manage?</li>
+<li><strong>30-second intuition</strong>: Like traffic lights: states and switching conditions must be explicit.</li>
+<li><strong>Look at the figure</strong>: Figure 47-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw four states: create → run → fail → roll back.</li>
+<li><strong>One-sentence definition</strong>: The control plane manages state transitions as a task moves from creation through running and failure to rollback.</li>
+<li><strong>Common misconception</strong>: Editing the state field directly.</li>
+<li><strong>Check question</strong>: Can you draw the state machine and point out two illegal transitions?</li>
+</ul>
+<h3 id="card-ch42-2">Card 2: Why are admission and reconciliation mandatory?</h3>
+<ul>
+<li><strong>Question</strong>: Why are admission and reconciliation mandatory?</li>
+<li><strong>30-second intuition</strong>: Admission checks tickets at the door; reconciliation checks the books afterward.</li>
+<li><strong>Look at the figure</strong>: Figure 47-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write 3 admission conditions for &quot;release a new version.&quot;</li>
+<li><strong>One-sentence definition</strong>: Admission checks quotas, permissions, and versions; reconciliation compares desired state with actual state.</li>
+<li><strong>Common misconception</strong>: Having no idempotency key.</li>
+<li><strong>Check question</strong>: Can you explain which problem idempotency keys, admission, and reconciliation each solve?</li>
+</ul>
+<h3 id="card-ch42-3">Card 3: How do drift and rollback work together?</h3>
+<ul>
+<li><strong>Question</strong>: How do drift and rollback work together?</li>
+<li><strong>30-second intuition</strong>: If the car starts drifting, pull it back into its lane; do not keep pressing the gas.</li>
+<li><strong>Look at the figure</strong>: Figure 47-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write a rollback trigger for &quot;a sudden spike in error rate.&quot;</li>
+<li><strong>One-sentence definition</strong>: Drift is actual state deviating from desired state; rollback restores versions and configuration to the last stable point.</li>
+<li><strong>Common misconception</strong>: Guessing during reconciliation that a task is still alive.</li>
+<li><strong>Check question</strong>: Do you know why reconciliation should be conservative (mark before adopting)?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Control plane</strong>: The service layer that manages tasks, quotas, and state. Solves: makes the system operable.</li>
+<li><strong>Admission</strong>: Checks permissions, quotas, and versions before creating a task. Solves: blocks illegal requests.</li>
+<li><strong>Reconciliation</strong>: Compares desired state with actual state. Solves: detects drift.</li>
+<li><strong>Drift</strong>: Actual state deviates from desired state. Solves: triggers repair or rollback.</li>
+<li><strong>Rollback</strong>: Restores to the last stable version. Solves: limits the impact of failures.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>The control plane is not about &quot;how training runs&quot;; it is about whether the system can still tell the truth after training is interrupted, resubmitted, or shut down. The state machine rejects illegal operations at the entrance, idempotency keys and leases block duplicates and over-capacity work, reconciliation decides adopt-or-mark one task at a time after a restart, and event cursors let the frontend resume reading. Only with these four pieces does the system meet the minimum bar for operability.</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/design-control-reconcile.svg" alt="Restart reconciliation: adopt a validated result.json first; without a result, check pid, process identity, and liveness" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Adopt the worker-validated <code>result.json</code> first; without a result, only adopt when all three pieces of evidence (pid, process identity, liveness) hold, and otherwise mark <code>interrupted</code> and release the slot. Better to mistakenly kill one live task than to let two processes write the same checkpoint at once.</figcaption>
+</figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Editing the state field directly.</strong> Bypassing the state machine lets completed be changed back to running.</li>
+<li><strong>Having no idempotency key.</strong> Retries create duplicate tasks, and two processes fight over the same GPU.</li>
+<li><strong>Guessing during reconciliation that a task is still alive.</strong> A wrong guess means two processes write the same checkpoint.</li>
+<li><strong>Only sending a pause signal without waiting for acknowledgment.</strong> If the worker is killed while still writing to disk, it leaves half a file.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] Can draw the state machine and point out two illegal transitions;</li>
+<li>[ ] Can explain which problem idempotency keys, admission, and reconciliation each solve;</li>
+<li>[ ] Know why reconciliation should be conservative (mark before adopting).</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch42">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why should the state machine separate "user actions" from "internal progression"? What happens if you merge them into one table?</li>
+            <li>If reconciliation looks only at the pid and not at the process identity, what situation would it mistakenly adopt?</li>
+            <li>Run <code>uv run python labs/39_control_plane.py</code>, change <code>MAX_ACTIVE</code> from <code>2</code> to <code>1</code>, observe the state distribution of the three tasks, and explain it.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>User actions are externally triggerable and must be audited; internal progression is performed by the scheduler after reconciliation or admission. Merging them into one table means any caller can "simulate internal progression," writing a task directly from queued to running and bypassing admission.</li>
+              <li>Pids are reused by the operating system. After an old task crashes, its pid may already belong to an unrelated process; adopting a task merely because that pid is alive would treat someone else's process as your own task and might even send control signals to it.</li>
+              <li>With the limit at 1, only the first task is running, and the last two stay queued. This shows that admission releases tasks one at a time based on the current active count, not in one batch.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch42-1">Card 1 · What does the control-plane state machine manage?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch42-2">Card 2 · Why are admission and reconciliation mandatory?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch42-3">Card 3 · How do drift and rollback work together?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch42-1">Card 1 · What does the control-plane state machine manage?</a></li><li><a href="#card-ch42-2">Card 2 · Why are admission and reconciliation mandatory?</a></li><li><a href="#card-ch42-3">Card 3 · How do drift and rollback work together?</a></li></ol><a class="chapter-map-top" href="#ch42">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch41.html">← 46 Inference Service</a>
+<a href="ch43.html">48 Testing and Release →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+</body>
+</html>

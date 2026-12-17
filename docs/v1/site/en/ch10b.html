@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokens and Tokenization · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch10b.html">
+<link rel="alternate" hreflang="en" href="ch10b.html">
+<link rel="alternate" hreflang="x-default" href="../ch10b.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch10b">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch10b.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a class="active" data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch10b.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch10b"><div class="chapter-header"><span class="chapter-num">12 · Language Model Evolution</span><h1>Tokens and Tokenization</h1><p class="chapter-subtitle">What a language model actually sees</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Arithmetic & percentages">Math L1</span><span class="tut-level" title="Code: Copy commands">Code L1</span><span>⏱ 25 min</span><span>Prerequisites: <a href="ch10.html">A Complete Neural Network</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch10.html">11 · A Complete Neural Network</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch10.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Explain the chain of text → token → id, and why it is not &quot;one character = one token&quot;</li><li>Estimate the token count of a piece of text, and explain why it affects context, cost, and truncation</li><li>Distinguish tokens, characters, and words, and explain why training and inference must share the same tokenizer</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>Why doesn't character count always equal token count?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Tokens are like building blocks. They are not cut one character at a time; they follow common fragments.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Count the tokens in &quot;I love large language models&quot; and &quot;I love LLMs&quot; separately and compare the difference.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>A token is the smallest unit in which the model processes text; it can be a character, a word, or part of a word.</p></details><a class="math-translator-card" href="#card-ch10b-1">Corresponding card: Card 1 · Why character count does not always equal token count</a></section><h3>Opening question</h3>
+<p>Language models do not read characters directly, nor do they read whole words. They only accept sequences of integers. So how does a piece of text become a pile of integers? Why can the same word be split into different numbers of tokens in different sentences? If this step is not clear, the context window, billing, truncation, and word vectors that follow will all rest on the wrong intuition.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Scope of this chapter: build intuition only, not the project implementation</div>
+<p style="margin:0">This chapter answers "what is a token and why does it affect the budget" by observing the character count and token count of the three default sentences in the lab. Chapter 19 then opens up the project tokenizer's implementation: BPE merges, ByteLevel, the 6400-token vocabulary, special token ids, the chat template, and debugging the strawberry r-count. Both chapters use <code>labs/15_tokenizer.py</code>, but this chapter does not change <code>test_sentences</code>; Chapter 19 adds mixed English–Chinese and emoji tests.</p>
+</div>
+<h3>Minimal approach: split by character</h3>
+<p>The most intuitive approach is to split by character:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">tokens</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="s2">"tokens"</span><span class="p">)</span>
+<span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">vocab</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">]</span></code></pre>
+</div><p>It has three problems: the vocabulary explodes with languages and symbols; rare characters are still numerous; and characters are so fragmented that the model needs many layers just to assemble a word. Splitting on spaces is even worse: Chinese has no spaces, and punctuation, code, and emoji do not follow space rules either.</p>
+<h3>BPE: from characters to fragments</h3>
+<p>Mainstream tokenizers use subword algorithms. Take BPE: it starts from characters or bytes and repeatedly merges the most frequent adjacent fragments in the corpus into a new token. Common fragments (such as &quot;ing&quot;, &quot;http&quot;, or frequent Chinese particles) gradually grow into one token, while rare words fall back to smaller subwords, so the vocabulary does not need a slot for every whole word. Byte-level BPE also guarantees that any UTF-8 text can be reassembled from tokens, with no unknown characters.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BPE merging process (schematic): start from characters, then repeatedly merge frequent adjacent fragments; the word tokens is represented by fewer tokens">
+  <title>BPE is not character-by-character: frequent fragments become one token</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">BPE merging (schematic): start from characters, merge frequent adjacent pairs round by round</text>
+  <g font-size="14">
+    <text x="30" y="62" fill="#5A6172">Round 0</text>
+    <g fill="#1A1F2E">
+      <rect x="120" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="140" y="66" text-anchor="middle">t</text>
+      <rect x="168" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="188" y="66" text-anchor="middle">o</text>
+      <rect x="216" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="236" y="66" text-anchor="middle">k</text>
+      <rect x="264" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="284" y="66" text-anchor="middle">e</text>
+      <rect x="312" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="332" y="66" text-anchor="middle">n</text>
+      <rect x="360" y="45" width="40" height="32" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="380" y="66" text-anchor="middle">s</text>
+    </g>
+    <text x="30" y="124" fill="#5A6172">Round 1</text>
+    <g>
+      <rect x="120" y="107" width="88" height="32" rx="5" fill="#DBEAFE" stroke="#3B82F6"/><text x="164" y="128" text-anchor="middle" fill="#1D4ED8">tok</text>
+      <rect x="216" y="107" width="88" height="32" rx="5" fill="#DBEAFE" stroke="#3B82F6"/><text x="260" y="128" text-anchor="middle" fill="#1D4ED8">en</text>
+      <rect x="312" y="107" width="88" height="32" rx="5" fill="#DBEAFE" stroke="#3B82F6"/><text x="356" y="128" text-anchor="middle" fill="#1D4ED8">s</text>
+    </g>
+    <text x="30" y="186" fill="#5A6172">Round 2</text>
+    <g>
+      <rect x="120" y="169" width="184" height="32" rx="5" fill="#DDD6FE" stroke="#7C3AED"/><text x="212" y="190" text-anchor="middle" fill="#6D28D9">token</text>
+      <rect x="312" y="169" width="88" height="32" rx="5" fill="#DDD6FE" stroke="#7C3AED"/><text x="356" y="190" text-anchor="middle" fill="#6D28D9">s</text>
+    </g>
+    <text x="430" y="190" font-size="13" fill="#5A6172">Common combinations grow into longer tokens</text>
+    <text x="30" y="250" fill="#5A6172">Result</text>
+    <rect x="120" y="230" width="280" height="34" rx="5" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="260" y="252" text-anchor="middle" fill="#15803D">token / s: 2 tokens</text>
+    <text x="430" y="252" font-size="13" fill="#5A6172">Rare words fall back to smaller pieces</text>
+  </g>
+</svg>
+<p class="figure-caption"><strong>Figure 12-1</strong> BPE merging schematic: start from characters and repeatedly merge frequent adjacent fragments; common combinations gradually become one token, while rare words fall back to smaller subwords. The split shown here only illustrates the principle; it is not the vocabulary of any real tokenizer.</p>
+</div>
+<p>Vocabulary size is a trade-off: the larger the vocabulary, the more information each token carries and the shorter the sequence, but the more parameters the embedding and output layers need; if the vocabulary is too small, sequences get longer and attention and context costs rise. How merge rules are trained, how encoding applies them, and the project tokenizer's actual configuration are covered in Chapter 19.</p>
+<h3>From token to id</h3>
+<p>A tokenizer does two things:</p>
+<ul>
+<li><strong>Encoding</strong>: text → token sequence → integer ids;</li>
+<li><strong>Decoding</strong>: integer ids → token sequence → text.</li>
+</ul>
+<p>The same sentence can have very different token counts under different tokenizers; this is called <strong>fertility</strong>. Fertility differs especially noticeably for Chinese, code, and math symbols. Training and inference must use the same tokenizer; switching tokenizers is like switching to a different input encoding, and old checkpoints cannot be reused directly.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The chain from text to model input: text is split into tokens, tokens are looked up in the vocabulary to become integer ids, and ids are looked up in the embedding table to become vectors">
+  <title>Text → token → id → vector: the model only understands integers and vectors</title>
+  <g font-size="14">
+    <rect x="30" y="70" width="180" height="70" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="120" y="98" text-anchor="middle" font-weight="700" fill="#1D4ED8">Text</text>
+    <text x="120" y="120" text-anchor="middle" font-size="13" fill="#5A6172">"The weather is nice"</text>
+    <rect x="250" y="70" width="180" height="70" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="340" y="98" text-anchor="middle" font-weight="700" fill="#0E7490">Token sequence</text>
+    <text x="340" y="120" text-anchor="middle" font-size="13" fill="#5A6172">The / cat / is / very / cute</text>
+    <rect x="470" y="70" width="180" height="70" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="560" y="98" text-anchor="middle" font-weight="700" fill="#6D28D9">Integer ids</text>
+<text x="560" y="120" text-anchor="middle" font-size="13" fill="#5A6172">[101,102,8731,105,106]</text>
+    <rect x="690" y="70" width="180" height="70" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="780" y="98" text-anchor="middle" font-weight="700" fill="#15803D">Vectors</text>
+    <text x="780" y="120" text-anchor="middle" font-size="13" fill="#5A6172">Look up one row per id</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow11)">
+    <defs><marker id="arrow11" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="210" y1="105" x2="246" y2="105"/>
+    <line x1="430" y1="105" x2="466" y2="105"/>
+    <line x1="650" y1="105" x2="686" y2="105"/>
+  </g>
+  <text x="450" y="180" text-anchor="middle" font-size="14" fill="#1A1F2E">Encoding: text → token → id; decoding: id → token → text</text>
+  <text x="450" y="204" text-anchor="middle" font-size="13" fill="#B91C1C">Switching tokenizers = switching vocabulary and splits; the old checkpoint's ids and vectors no longer line up.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 12-2</strong> The full chain text → token → id → vector: the tokenizer handles the first two steps and the embedding table handles the last; training and inference must share the same tokenizer and id space.</p>
+</div>
+<h3>Special tokens and role boundaries</h3>
+<p>Chat models also need special tokens to mark roles and stopping. They must be registered in the vocabulary to be treated as a single token; if you copy a marker that is not in the vocabulary, it gets split into several ordinary tokens, and the role boundary disappears. <code>&lt;|im_end|&gt;</code> is usually also the <code>eos_token</code>; whether it is counted in the loss during training and whether inference stops both depend on it. Training and inference must also use the same special tokens and the same chat template, or roles and stop positions will be misaligned. The project's concrete ids and templates are checked in Chapter 19.</p>
+<h3>What token count affects</h3>
+<ul>
+<li><strong>Context window</strong>: the window is counted in tokens, not in characters;</li>
+<li><strong>Billing</strong>: APIs usually charge per input and output token;</li>
+<li><strong>Truncation</strong>: a long document may be truncated before you think it exceeds the limit;</li>
+<li><strong>Training cost</strong>: longer sequences mean O(n²) attention and a larger KV cache;</li>
+<li><strong>Word vectors</strong>: the number of rows in the embedding table is the vocabulary size, not the number of characters.</li>
+</ul>
+<p>A practical rule of thumb: ordinary English text is roughly 0.2–0.35 token per character (the three default sentences in Lab 15 measure 0.22–0.33); Chinese text is denser, often about 0.5–1 token per Chinese character; code and rare symbols can be higher still. Always count with your actual tokenizer instead of guessing from character count. For example, take the same 1000-character document: at an average of 0.3 token per character it is about 300 tokens; with a more fragmented tokenizer, or with code and rare symbols, it can become 1200 tokens. An 8K window holds about 27 such documents in the first case but only about 6 in the second; the window, cost, and truncation point all change with the tokenizer.</p>
+<figure class="chart-figure" data-chart="token-budget" data-fallback="diagrams/token-budget.svg">
+  <div class="chart-stage" role="img" aria-label="Animated bar chart: a 1000-character document split at four ratios from 0.3 to 1.2 tokens per character, with token counts rising from 300 to 1200 and 8K-window capacity falling from 27 to 6 documents"></div>
+  <noscript><img src="diagrams/token-budget.svg" alt="Animated bar chart: a 1000-character document split at four ratios from 0.3 to 1.2 tokens per character, with token counts rising from 300 to 1200 and 8K-window capacity falling from 27 to 6 documents"></noscript>
+  <figcaption>Figure 12-3 The animation marks splits from coarse to fine (0.3→1.2 tokens/character). For the same 1000 characters, the token count rises from 300 to 1200, and an 8K window holds from 27 down to 6 documents. 0.3 is near the English sentences' measured range (0.22–0.33 tokens/character); 0.5 and 0.8 are illustrative scenarios; 1.2 is a conservative estimate for code and rare symbols. Chinese text is denser, often about 0.5–1 token per Chinese character. Actual values depend on your tokenizer.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">chars</th><td>1000</td></tr><tr><th scope="row">measured_tokens_per_char_max</th><td>0.33</td></tr><tr><th scope="row">measured_tokens_per_char_min</th><td>0.22</td></tr><tr><th scope="row">ratio_max_over_min</th><td>4</td></tr><tr><th scope="row">window_k</th><td>8</td></tr><tr><th scope="row">window_tokens</th><td>8192</td></tr></tbody></table></details></figure>
+<h3>How this chapter connects to later chapters</h3>
+<p>This chapter only builds interface intuition: where token ids come from and what token counts affect. Chapter 14's word vectors look up token ids in a table; Chapter 17's attention computes over token positions; Chapter 18 combines these token representations into a Transformer.</p>
+<p>Chapter 19 goes deeper into the project tokenizer's implementation: the byte-level BPE merges table, the 6400-token vocabulary, the real special token ids, the chat template, and debugging the strawberry r-count. This chapter does not cover those algorithms or the project configuration, and it does not repeat Chapter 19's exercises; this chapter observes the character/token ratio of the default three sentences, while Chapter 19 modifies <code>test_sentences</code> for mixed English–Chinese and emoji tests. Get the &quot;text → token → id&quot; chain straight first, so you do not later conflate tokens, characters, and words.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch10b-1">Card 1: Why character count does not always equal token count</h3>
+<ul>
+<li><strong>Question</strong>: Why doesn't character count always equal token count?</li>
+<li><strong>30-second intuition</strong>: Tokens are like building blocks. They are not cut one character at a time; they follow common fragments.</li>
+<li><strong>Look at the figure</strong>: Figure 12-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Count the tokens in &quot;I love large language models&quot; and &quot;I love LLMs&quot; separately and compare the difference.</li>
+<li><strong>One-sentence definition</strong>: A token is the smallest unit in which the model processes text; it can be a character, a word, or part of a word.</li>
+<li><strong>Common misconception</strong>: Treating character count as token count.</li>
+<li><strong>Check question</strong>: Can you draw the chain &quot;text → token → id → embedding&quot;?</li>
+</ul>
+<h3 id="card-ch10b-2">Card 2: The intuition behind BPE merging</h3>
+<ul>
+<li><strong>Question</strong>: What is the intuition behind BPE merging?</li>
+<li><strong>30-second intuition</strong>: It is like gluing the two blocks that appear together most often into one block; repeat, and the vocabulary grows.</li>
+<li><strong>Look at the figure</strong>: Figure 12-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given a corpus of six characters, manually perform the three most frequent adjacent merges.</li>
+<li><strong>One-sentence definition</strong>: BPE repeatedly merges frequent adjacent fragments, covering common words and unseen words with a finite vocabulary.</li>
+<li><strong>Common misconception</strong>: Using different tokenizers for training and inference.</li>
+<li><strong>Check question</strong>: Can you explain in your own words why subword tokenization handles both common and rare words?</li>
+</ul>
+<h3 id="card-ch10b-3">Card 3: Why token count directly affects cost and context</h3>
+<ul>
+<li><strong>Question</strong>: Why does token count directly affect cost and context?</li>
+<li><strong>30-second intuition</strong>: Tokens are the ruler for billing and the unit of capacity for the context drawer.</li>
+<li><strong>Look at the figure</strong>: Figure 12-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Take a 1000-token text and compute its cost from the price per thousand tokens.</li>
+<li><strong>One-sentence definition</strong>: APIs bill by token, and the context window is also counted in tokens.</li>
+<li><strong>Common misconception</strong>: Not registering special tokens in the vocabulary.</li>
+<li><strong>Check question</strong>: Can you name three things that token count affects?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Token</strong>: The smallest unit in which the model processes text. Solves: turns strings into integer sequences.</li>
+<li><strong>Tokenizer</strong>: A tool that converts between text and token sequences. Solves: keeps the split consistent between training and inference.</li>
+<li><strong>BPE</strong>: A subword algorithm that repeatedly merges frequent adjacent fragments. Solves: balances vocabulary size against unseen words.</li>
+<li><strong>N-gram</strong> (extension): A statistical model that predicts the next word from the previous n-1 words. Solves: the minimal prototype of a language model.</li>
+<li><strong>Embedding</strong> (extension): Maps discrete ids to continuous vectors. Solves: makes word meaning computable.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>The tokenizer is the interface between text and the model: text is first split into tokens, then mapped to integer ids; BPE uses subwords to balance vocabulary size and sequence length; special tokens mark roles and stopping. Token count determines context, cost, truncation, and attention overhead; training and inference must use the same tokenizer.</p>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Treating character count as token count</strong>. English, Chinese, code, and symbols have different token densities; estimating by character count introduces systematic bias.</li>
+<li><strong>Switching tokenizers between training and inference</strong>. Both ids and splits change, so the model already sees a different distribution.</li>
+<li><strong>Not registering special tokens in the vocabulary</strong>. Role markers get split into ordinary characters and the chat template breaks.</li>
+<li><strong>Assuming bigger tokens are always better</strong>. Larger tokens shorten sequences, but embedding and output-layer parameters and sparsity rise as well.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can draw the chain &quot;text → token → id → embedding&quot;;</li>
+<li>[ ] I can explain in my own words why subword tokenization handles both common and rare words;</li>
+<li>[ ] I can name three things that token count affects;</li>
+<li>[ ] I know why training and inference must share the same tokenizer.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch10b">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why is the assumption "one character = one token" unreliable for Chinese, code, and emoji?</li>
+            <li>Does the token count of the same text change when you switch tokenizers? Why must training and inference share the same tokenizer?</li>
+          <li>Run <code>uv run python labs/15_tokenizer.py</code> without modifying the script, record each default sentence's <code>Character count</code> and <code>Token count</code>, estimate each sentence's ratio with "character count ÷ token count", and explain why a context budget cannot be set by character count.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>Chinese has no spaces, so character count does not map one-to-one to semantic units; code and emoji consist of multibyte symbols and can be split into several byte-level tokens; the same word can also be split differently in different contexts.</li>
+              <li>Yes. Different tokenizers have different vocabularies and merge rules, so the same sentence can be split into a different number of tokens with different boundaries; the id space changes too, and the old checkpoint's embedding weights no longer line up. Training and inference must share the same tokenizer; otherwise the input distribution the model sees is already different.</li>
+              <li>The three default sentences are 24 characters / 8 tokens (about 3.0 characters/token, 0.33 tokens/character), 46 characters / 10 tokens (about 4.6, 0.22), and 26 characters / 7 tokens (about 3.7, 0.27). The ratios are not fixed; code, numbers, and emoji can be even more fragmented, while Chinese is denser, often about 0.5–1 token per character. So the context window, cost, and truncation must all be estimated from actual token counts, not from character counts.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch10b-1">Card 1 · Why character count does not always equal token count</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch10b-2">Card 2 · The intuition behind BPE merging</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch10b-3">Card 3 · Why token count directly affects cost and context</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch10b-1">Card 1 · Why character count does not always equal token count</a></li><li><a href="#card-ch10b-2">Card 2 · The intuition behind BPE merging</a></li><li><a href="#card-ch10b-3">Card 3 · Why token count directly affects cost and context</a></li></ol><a class="chapter-map-top" href="#ch10b">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch10.html">← 11 A Complete Neural Network</a>
+<a href="ch11.html">13 N-gram Language Models →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

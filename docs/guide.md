@@ -104,8 +104,8 @@ uv run MiniLLM-Lab console
 | 对比实验 04 | 规模定律粗算 | `uv run python experiments/04_scaling_laws.py` |
 | 对比实验 05 | 数据质量最小实验 | `uv run python experiments/05_data_quality.py` |
 
-> 3 个选修 CPU toy（分布式 / 多模态 / 推理）见 V2
-> [选修专题](v2/site/advanced.html)。
+> 3 个选修 CPU toy（分布式 / 多模态 / 推理）见 V1
+> [选修专题](v1/site/advanced.html)。
 
 > 每章练习、参考答案，以及 40 个 lab 的「改一改」任务：
 > [docs/exercises.md](exercises.md)。
@@ -302,8 +302,8 @@ MiniLLM-Lab/
     ├── deployment.md       # 跨平台部署
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
-    ├── index.html          # 教程入口（跳转到 v2 教程）
-    ├── v2/                 # V2 主线教程（单一内容源 + 生成站点）
+    ├── index.html          # 教程入口（跳转到 v1 教程）
+    ├── v1/                 # V1 主线教程（单一内容源 + 生成站点）
     ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
     └── dev/                # 开发过程文档（贡献者参考）
 ```
@@ -357,7 +357,7 @@ uv run MiniLLM-Lab serve --max-concurrency 2 --queue-timeout 3
 
 共享代码版号在 `pyproject.toml` 维护，`scripts/bump_code_version.py` 会把它同步到
 `llm_lab/__init__.py`、`console/package.json`、`console/package-lock.json` 与 `uv.lock`，
-并登记 CHANGELOG 与 HISTORY。V2 教程版号单独放在 `docs/v2/VERSION`，不随代码发布自动变化。
+并登记 CHANGELOG 与 HISTORY。V1 教程版号单独放在 `docs/v1/VERSION`，不随代码发布自动变化。
 
 一次完整发布推荐用脚本（要求工作区干净）：
 

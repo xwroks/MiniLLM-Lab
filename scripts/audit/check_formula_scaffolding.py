@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT = ROOT / "docs" / "v1" / "content"
 FORMULA_MARKS = ("=", "≈", "Σ", "∂", "√")
 HANDCALC_MARKS = ("算一遍", "手算", "例：", "代入")
 

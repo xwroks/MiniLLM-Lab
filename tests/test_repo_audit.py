@@ -74,8 +74,8 @@ def test_ci_workflow_is_valid_and_references_existing_scripts():
         "scripts/audit/check_links.py",
         "scripts/audit/check_commands.py",
         "scripts/generate_exercises.py",
-        "docs/v2/build.py",
-        "docs/v2/sync_history.py",
+        "docs/v1/build.py",
+        "docs/v1/sync_history.py",
     ):
         assert script in commands or script.replace("/", "\\") in commands, f"CI 未运行 {script}"
     assert "ruff format --check" in commands, "CI 未校验代码格式"

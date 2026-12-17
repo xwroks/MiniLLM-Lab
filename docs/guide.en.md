@@ -104,8 +104,8 @@ In this stage you do not train a model; you only run a few small experiments to 
 | Comparison experiment 04 | Rough scaling-law calculation | `uv run python experiments/04_scaling_laws.py` |
 | Comparison experiment 05 | Minimal data-quality experiment | `uv run python experiments/05_data_quality.py` |
 
-> The 3 elective CPU toys (distributed / multimodal / reasoning) are covered in V2's
-> [Elective Topics](v2/site/en/advanced.html).
+> The 3 elective CPU toys (distributed / multimodal / reasoning) are covered in V1's
+> [Elective Topics](v1/site/en/advanced.html).
 
 > Chapter exercises, reference answers, and the "change one thing" tasks for the 40 labs:
 > [docs/exercises.md](exercises.md).
@@ -302,8 +302,8 @@ MiniLLM-Lab/
     ├── deployment.md       # cross-platform deployment
     ├── training-console.md # using the training console
     ├── first-run-guide.md  # first run and full training order
-    ├── index.html          # tutorial entry (redirects to the v2 tutorial)
-    ├── v2/                 # V2 main tutorial (single content source + generated site)
+    ├── index.html          # tutorial entry (redirects to the v1 tutorial)
+    ├── v1/                 # V1 main tutorial (single content source + generated site)
     ├── build/              # independent engineering course "Building MiniLLM-Lab from Scratch" (content sources + generated site)
     └── dev/                # development-process docs (contributor reference)
 ```
@@ -357,7 +357,7 @@ and unmeasurable CUDA metrics are marked unavailable rather than written as 0.
 
 The shared code version is maintained in `pyproject.toml`; `scripts/bump_code_version.py` syncs it to
 `llm_lab/__init__.py`, `console/package.json`, `console/package-lock.json`, and `uv.lock`,
-and records it in CHANGELOG and HISTORY. The V2 tutorial version lives separately in `docs/v2/VERSION` and does not change automatically with code releases.
+and records it in CHANGELOG and HISTORY. The V1 tutorial version lives separately in `docs/v1/VERSION` and does not change automatically with code releases.
 
 For a complete release, the recommended script (requires a clean working tree) is:
 

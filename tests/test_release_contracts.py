@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _version() -> str:
-    """共享代码版号以 pyproject.toml 为准；V2 教程版号独立。"""
+    """共享代码版号以 pyproject.toml 为准；V1 教程版号独立。"""
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     match = re.search(r'(?m)^version = "([^"]+)"', text)
     assert match, "pyproject.toml 缺少 project.version"
@@ -113,7 +113,7 @@ def test_local_gate_checks_history_without_rewriting():
     sh = (ROOT / "scripts" / "_posix_common.sh").read_text(encoding="utf-8")
     for name, text in (("check.bat", bat), ("POSIX 门禁", sh)):
         assert "sync_history.py --check" in text, f"{name} 必须用 --check 校验 HISTORY"
-        assert "--allow docs/v2/HISTORY.md" not in text, f"{name} 不应再为 HISTORY 的自动改写开绿灯"
+        assert "--allow docs/v1/HISTORY.md" not in text, f"{name} 不应再为 HISTORY 的自动改写开绿灯"
 
 
 def test_release_runs_chart_runtime_tests():

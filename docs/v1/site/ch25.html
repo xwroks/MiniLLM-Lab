@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>前沿与未来 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch25.html">
+<link rel="alternate" hreflang="en" href="en/ch25.html">
+<link rel="alternate" hreflang="x-default" href="ch25.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+
+</head>
+<body data-chapter="ch25">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.29 · 代码版：1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch25.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a class="active" data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch25.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch25"><div class="chapter-header"><span class="chapter-num">30 · 全景与前沿</span><h1>前沿与未来</h1><p class="chapter-subtitle">大模型之后，往哪里走</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">选读</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：不写代码">代码 L0</span><span>⏱ 20 分钟</span><span>前置：<a href="ch24.html">四代语言模型串讲</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch24.html">29 · 四代语言模型串讲</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch24.html">前置章节</a>，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能对长上下文、多模态、智能体（Agent）等前沿方向各说出至少一条收益、成本和限制</li><li>能解释基准测试（benchmark）分数为什么不能代表可用性，并说出评估要看的维度</li><li>能判断一个新方向是在解决能力问题还是成本问题，并给出自己的学习优先级</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>当前 LLM 的能力边界在哪？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像博览群书的实习生：会写会说，但不会保证每句话都真。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 3 个任务，各判断模型能否独立可靠完成。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>边界包括事实可靠性、长链推理、实时性和工具执行权限。</p></details><a class="math-translator-card" href="#card-ch25-1">对应知识卡：卡 1 · 当前 LLM 的能力边界在哪</a></section><h3>当下最活跃的研究方向</h3>
+<p>每个方向都按同一张账单读：<strong>收益</strong>是什么、<strong>成本</strong>落在哪、<strong>限制</strong>在哪。只看收益不看后两项，就会把 demo 当成能力。</p>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="六条前沿路线按能力与成本两个维度排布：高效推理和小模型主要压成本，长上下文和多模态扩展输入，Agent 和推理能力扩展任务步数">
+  <title>六条前沿路线：先看收益，再看成本与限制</title>
+  <text x="500" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">六个方向，一张账单：收益 / 成本 / 限制</text>
+  <line x1="90" y1="300" x2="930" y2="300" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="90" y="326" font-size="14" fill="#5A6172">主要压成本</text>
+  <text x="930" y="326" text-anchor="end" font-size="14" fill="#5A6172">主要扩能力</text>
+  <g font-size="15" fill="#1A1F2E">
+    <rect x="80" y="70" width="250" height="76" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+    <text x="100" y="99" font-weight="700" fill="#4338CA">1 高效推理</text>
+    <text x="100" y="122" font-size="14">量化 / 蒸馏 / 分页 / 推测解码</text>
+    <text x="100" y="138" font-size="13" fill="#5A6172">收益：更少显存、更低延迟</text>
+    <rect x="375" y="70" width="250" height="76" rx="10" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="395" y="99" font-weight="700" fill="#0E7490">2 长上下文</text>
+<text x="395" y="122" font-size="14">稀疏 / 线性 / Ring Attention</text>
+    <text x="395" y="138" font-size="13" fill="#5A6172">收益：整本书、整个代码库</text>
+    <rect x="670" y="70" width="250" height="76" rx="10" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="690" y="99" font-weight="700" fill="#15803D">3 多模态</text>
+    <text x="690" y="122" font-size="14">文本 + 图像 + 音频 + 视频</text>
+    <text x="690" y="138" font-size="13" fill="#5A6172">收益：少一次“转成文本”</text>
+    <rect x="80" y="190" width="250" height="76" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="100" y="219" font-weight="700" fill="#C2410C">4 智能体 Agent</text>
+    <text x="100" y="242" font-size="14">计划 → 调工具 → 看结果 → 修正</text>
+    <text x="100" y="258" font-size="13" fill="#5A6172">收益：一次问答变多步任务</text>
+    <rect x="375" y="190" width="250" height="76" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="395" y="219" font-weight="700" fill="#B91C1C">5 推理能力</text>
+    <text x="395" y="242" font-size="14">思维链 + 强化学习 + 验证</text>
+    <text x="395" y="258" font-size="13" fill="#5A6172">收益：数学、代码、规划更稳</text>
+    <rect x="670" y="190" width="250" height="76" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="690" y="219" font-weight="700" fill="#6D28D9">6 小模型路线</text>
+    <text x="690" y="242" font-size="14">7B 以下 + 领域数据 + 蒸馏</text>
+    <text x="690" y="258" font-size="13" fill="#5A6172">收益：低延迟、可本地部署</text>
+  </g>
+  <text x="500" y="350" text-anchor="middle" font-size="13" fill="#5A6172">越靠右越偏“扩能力”，越靠左越偏“压成本”；每个方向都要同时回答：代价是什么、限制在哪。</text>
+</svg>
+<p class="figure-caption"><strong>图 30-1</strong> 六条前沿路线总图：高效推理与小模型主要压成本，长上下文与多模态扩展输入，Agent 与推理能力扩展任务步数；任何一条都不能只看收益。</p>
+</div>
+<h4>1. 高效推理</h4>
+<p>模型压缩（量化、剪枝、蒸馏）、KV 缓存优化、推测解码（Speculative Decoding）、分页注意力（PagedAttention）等。目标是用更少的显存和算力跑出同样好的结果。</p>
+<ul>
+<li><strong>收益</strong>：单位请求的显存、延迟和成本下降，让同一张卡服务更多并发。</li>
+<li><strong>成本</strong>：量化/剪枝带来精度损失和校准成本；推测解码要维护草稿模型；分页与连续批处理增加调度和显存管理复杂度。</li>
+<li><strong>限制</strong>：这些优化主要压<strong>成本</strong>，不提升模型能力上限；吞吐还受内存带宽、batch 大小和上下文长度约束。</li>
+</ul>
+<h4>2. 长上下文</h4>
+<p>传统 Transformer 注意力是 O(n²)，长序列显存爆炸。研究方向分两类：线性注意力、状态空间模型（Mamba/SSM）、稀疏注意力等改的是<strong>算法复杂度</strong>；<strong>Ring Attention</strong> 是<strong>分布式精确注意力</strong>，把序列切块放到多设备上环形传递 K/V，分摊单设备显存和计算，算法仍是精确的 O(n²) 两两注意力，并不降低复杂度。</p>
+<ul>
+<li><strong>收益</strong>：一次处理整本书、整个代码库或长对话，减少检索拼接和跨段丢失。</li>
+<li><strong>成本</strong>：注意力计算、KV Cache 显存和首 token 延迟都随长度上升；分布式方案还要付跨设备通信。</li>
+<li><strong>限制</strong>：窗口变长不等于模型会利用全部上下文，检索精度和位置泛化仍会衰减；单设备放不下时，Ring Attention 解决的是内存分摊，不是复杂度。</li>
+</ul>
+<h4>3. 多模态</h4>
+<p>文本只是信息的一种形式。多模态模型让 AI 同时理解文本、图像、音频、视频。GPT-4V、Gemini、LLaVA 等已经展示了强大的多模态能力。</p>
+<ul>
+<li><strong>收益</strong>：共享表示让模型直接读图、听音频、看视频，减少“先用另一个模型转成文本”的信息损失。</li>
+<li><strong>成本</strong>：视觉/音频编码器、跨模态对齐数据和训练算力都不便宜，推理时多模态 token 也占上下文。</li>
+<li><strong>限制</strong>：模态覆盖、分辨率/时序细节、跨模态幻觉和评测方法都还不成熟；一个模态的失败会污染整条链路。</li>
+</ul>
+<h4>4. 智能体（Agent）</h4>
+<p>大模型不只是聊天工具，还可以作为「大脑」驱动工具调用、任务规划、代码执行。AutoGPT、Devin、Cursor 等已经展示了 Agent 的潜力。</p>
+<ul>
+<li><strong>收益</strong>：把一次问答扩展成多步任务，能查资料、调工具、执行代码并根据结果修正。</li>
+<li><strong>成本</strong>：每一步都是一次模型调用，费用和延迟随步数累积；还需要权限、沙箱、日志和回滚。</li>
+<li><strong>限制</strong>：长程规划容易漂移，工具返回错误会被放大，错误会跨步累积；开放环境的安全边界很难穷举。</li>
+</ul>
+<h4>5. 推理能力</h4>
+<p>当前大模型在简单推理上表现不错，但复杂数学、逻辑推理仍然容易出错。o1、DeepSeek-R1 等推理模型通过「思维链」和强化学习，展示了更强的推理能力。</p>
+<ul>
+<li><strong>收益</strong>：在数学、代码、规划等可验证任务上，多步推理能显著提高正确率。</li>
+<li><strong>成本</strong>：更长的思维链意味着更多输出 token、更高延迟和更高费用；强化学习训练也不稳定。</li>
+<li><strong>限制</strong>：推理轨迹不一定可验证，“看起来对”的过程仍可能得出错误答案；对开放域任务，收益不一定能抵消成本。</li>
+</ul>
+<h4>6. 小模型路线</h4>
+<p>不是所有场景都需要千亿参数模型。小模型（7B 以下）在特定任务上可以媲美大模型，而且推理成本低、可以本地部署。Phi、Gemma、Qwen 等小模型展示了「小而精」的路线。</p>
+<ul>
+<li><strong>收益</strong>：低延迟、低成本和本地/隐私部署，适合窄领域、高并发或端侧场景。</li>
+<li><strong>成本</strong>：需要高质量领域数据、蒸馏或针对性微调，才能逼近大模型的任务表现。</li>
+<li><strong>限制</strong>：通用知识和跨领域泛化受容量限制；换一个任务往往要重新评估，不能把“小”当成普遍优势。</li>
+</ul>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/frontier-map.svg" alt="前沿方向地图：信息更多、步骤更多、更便宜三列与「能力还是成本 / 有没有可复现的基线 / 代价落在哪里」三个筛子" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">六个方向各自解决什么、账单落在哪；过一遍「能力还是成本 / 有没有可复现的基线 / 代价落在哪里」三个筛子，再决定要不要投入</figcaption>
+        </figure>
+<h3>可能的演变方向</h3>
+<ul>
+<li><strong>端侧 AI</strong>：模型越来越小，手机、PC 本地就能跑，隐私和延迟问题迎刃而解</li>
+<li><strong>AI 科学家</strong>：AI 不只是工具，还能自己提出假设、设计实验、发现新知识</li>
+<li><strong>世界模型</strong>：让 AI 理解物理世界的规律，像人一样预测行动的后果</li>
+<li><strong>对齐与安全</strong>：模型越强，越需要确保它的目标与人类一致，避免失控</li>
+</ul>
+<h3>benchmark 能说明什么、不能说明什么</h3>
+<p>榜单适合做粗筛，不适合做结论。常见问题有三类。<strong>数据污染</strong>（测试题出现在预训练语料里，分数虚高）。<strong>过拟合</strong>（针对榜单格式调 prompt，换个问法就崩）。<strong>任务错位</strong>（榜单考的是选择题，你的业务要的是长文档抽取）。更可靠的评估是拿你的真实任务做小规模盲测，同时记录正确率、延迟、成本和失败案例；benchmark 只用来判断「值不值得进一步试」。</p>
+<h3>给学习者的建议</h3>
+<p>技术会不断迭代，但基础不会变。向量、矩阵、梯度、概率、神经网络、注意力——这些是所有新技术的共同基础。把基础打牢，无论技术怎么变，你都能快速跟上。</p>
+<h3>一个方向值不值得跟：三个筛子</h3>
+<p>遇到新论文或新模型，先用三个筛子过一遍，再决定要不要投入时间：</p>
+<ol>
+<li><strong>它解决的是能力还是成本</strong>：能力问题（做不到）和成本问题（做得到但太贵）需要完全不同的验证方式。前者看失败案例是否真的消失，后者看单位请求的成本、延迟和吞吐。</li>
+<li><strong>它有没有可复现的基线</strong>：只看论文里的最好数字没有意义，要看它在同等数据、同等算力下能不能稳定超过一个强基线；没有基线就没有可比性。</li>
+<li><strong>它的代价落在哪里</strong>：长上下文换来的是显存和首 token 延迟，Agent 换来的是多步调用的费用和错误累积，量化换来的是精度损失。任何收益都有对应的账单，先找到账单再决定是否接受。</li>
+</ol>
+<p>举例：把上下文从 8K 拉到 128K，看起来是纯收益，但注意力成本、KV Cache 显存和检索精度都会随长度变化；如果你的任务其实只需要 4K，多出来的窗口只是把成本和噪声一起放大。判断标准永远是「在你的任务上测过」，而不是「榜单上更高」。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="判断一个新方向是否值得跟的三个筛子：它解决能力还是成本，有没有可复现基线，代价落在哪里；三道都过才做小规模试">
+  <title>三个筛子：先找账单，再投入时间</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">新方向先过三道筛子，再决定要不要投入</text>
+  <g font-size="14">
+    <rect x="30" y="60" width="240" height="90" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="150" y="86" text-anchor="middle" font-weight="700" fill="#1D4ED8">筛子 1：能力还是成本？</text>
+    <text x="150" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">做不到 → 看失败案例是否消失</text>
+    <text x="150" y="130" text-anchor="middle" font-size="13" fill="#1A1F2E">做得到但贵 → 看单位成本/延迟</text>
+    <rect x="330" y="60" width="240" height="90" rx="10" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="450" y="86" text-anchor="middle" font-weight="700" fill="#0E7490">筛子 2：有可复现基线吗？</text>
+    <text x="450" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">同数据、同算力、同评测</text>
+    <text x="450" y="130" text-anchor="middle" font-size="13" fill="#1A1F2E">能不能稳定超过强基线</text>
+    <rect x="630" y="60" width="240" height="90" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="750" y="86" text-anchor="middle" font-weight="700" fill="#C2410C">筛子 3：代价落在哪？</text>
+    <text x="750" y="110" text-anchor="middle" font-size="13" fill="#1A1F2E">长上下文 → 显存/首 token</text>
+    <text x="750" y="130" text-anchor="middle" font-size="13" fill="#1A1F2E">Agent → 多步费用/错误累积</text>
+  </g>
+  <g stroke="#64748B" stroke-width="2" marker-end="url(#arrow29b)">
+    <defs><marker id="arrow29b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#64748B"/></marker></defs>
+    <line x1="270" y1="105" x2="326" y2="105"/>
+    <line x1="570" y1="105" x2="626" y2="105"/>
+  </g>
+  <rect x="200" y="190" width="500" height="44" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+  <text x="450" y="217" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">三道都过 → 在自己的任务上做小规模试，而不是直接押注</text>
+  <text x="450" y="264" text-anchor="middle" font-size="13" fill="#B91C1C">任何一道过不了：先别投入；榜单更高不等于你的任务更好。</text>
+</svg>
+<p class="figure-caption"><strong>图 30-2</strong> 三个筛子：先判断解决能力还是成本，再看有没有可复现基线，最后找代价落在哪；三道都过才做小规模试。</p>
+</div>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch25-1">卡 1：当前 LLM 的能力边界在哪</h3>
+<ul>
+<li><strong>问题</strong>：当前 LLM 的能力边界在哪？</li>
+<li><strong>30 秒直觉</strong>：像博览群书的实习生：会写会说，但不会保证每句话都真。</li>
+<li><strong>看图</strong>：图 30-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 3 个任务，各判断模型能否独立可靠完成。</li>
+<li><strong>一句话定义</strong>：边界包括事实可靠性、长链推理、实时性和工具执行权限。</li>
+<li><strong>常见误会</strong>：把 demo 当能力。</li>
+<li><strong>检查题</strong>：能对长上下文、多模态、Agent 等方向各说出至少一条收益、成本和限制。</li>
+</ul>
+<h3 id="card-ch25-2">卡 2：多模态模型多了什么</h3>
+<ul>
+<li><strong>问题</strong>：多模态模型多了什么？</li>
+<li><strong>30 秒直觉</strong>：不只读文字，还能看图、听声音，把不同感官对齐到同一空间。</li>
+<li><strong>看图</strong>：图 30-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“看图回答问题”画一条图像→文本的流程。</li>
+<li><strong>一句话定义</strong>：多模态把图像、音频等编码到与文本共享的表示空间。</li>
+<li><strong>常见误会</strong>：只看 benchmark 排名。</li>
+<li><strong>检查题</strong>：能解释 benchmark 分数为什么不能直接代表可用性。</li>
+</ul>
+<h3 id="card-ch25-3">卡 3：推理和安全为什么是前沿重点</h3>
+<ul>
+<li><strong>问题</strong>：推理和安全为什么是前沿重点？</li>
+<li><strong>30 秒直觉</strong>：会答题不等于会思考；会说话不等于不会闯祸。</li>
+<li><strong>看图</strong>：图 30-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：各写一个推理失败和一个安全失败的例子。</li>
+<li><strong>一句话定义</strong>：推理关注多步规划与验证，安全关注滥用、越权和泄露。</li>
+<li><strong>常见误会</strong>：忽略成本、延迟与合规。</li>
+<li><strong>检查题</strong>：能列出一套结合真实任务的评估维度（正确性、成本、延迟、安全）。</li>
+</ul>
+<h2 id="term-cards">本章术语卡</h2>
+<ul>
+<li><strong>多模态</strong>：同时处理文本、图像、音频等多种输入；解决：让模型不止会读字。</li>
+<li><strong>推理模型</strong>：在回答前做多步思考或搜索的模型；解决：处理复杂问题。</li>
+<li><strong>能力边界</strong>：模型稳定能做到和做不到的范围；解决：避免过度承诺。</li>
+<li><strong>幻觉</strong>：模型生成看似合理但不真实的内容；解决：提醒答案需要核查。</li>
+<li><strong>安全对齐</strong>：让模型行为符合人类价值与规则；解决：降低滥用风险。</li>
+</ul>
+<h2 id="summary">总结</h2>
+<p>前沿方向看起来很多，但大多在回答三个问题。能不能处理更多信息（长上下文、多模态）、能不能做更多步骤（Agent、工具）、能不能更便宜（量化、MoE、蒸馏）。判断时把“收益 / 成本 / 限制”一起写出来。长上下文里，线性注意力、SSM、稀疏注意力改的是复杂度，Ring Attention 只做分布式精确注意力、分摊单设备显存，两者不能混为一谈。对学习者来说，先把注意力、训练流程和评估这三块打通，再挑一个方向深入，比追每一个新名词更有效。</p>
+<h2 id="common-errors">常见错误</h2>
+<ul>
+<li><strong>把 demo 当能力</strong>。精心挑选的演示看不出失败率和边界条件。</li>
+<li><strong>只看 benchmark 排名</strong>。榜单可能被污染或过拟合，也和你的任务分布不一致。</li>
+<li><strong>忽略成本、延迟与合规</strong>。能答对但贵十倍、慢三倍，业务上同样不可用。</li>
+<li><strong>追新方向却不打基础</strong>。注意力、优化、评估这些基础没打通，新名词只会增加焦虑。</li>
+</ul>
+<h2 id="self-check">自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
+<ul>
+<li>[ ] 能对长上下文、多模态、Agent 等方向各说出至少一条收益、成本和限制；</li>
+<li>[ ] 能解释 benchmark 分数为什么不能直接代表可用性；</li>
+<li>[ ] 能列出一套结合真实任务的评估维度（正确性、成本、延迟、安全）；</li>
+<li>[ ] 能判断一个新方向是在解决能力问题还是成本问题；</li>
+<li>[ ] 能给出自己接下来三个月的学习路径，并说明优先级理由。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch25">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>长上下文、多模态、Agent 分别主要在解决什么问题？各举出一条收益、一条成本和一条限制。</li>
+            <li>评价一个大模型，为什么不能只看 benchmark 分数？</li>
+            <li>从下面三个场景选一个：128K 合同审阅、手机端离线摘要、客服 Agent。用「能力还是成本 / 有没有可复现的基线 / 代价落在哪里」三个筛子判断该不该上对应方向，并设计一个本机可验证的最小实验（写清指标和通过阈值）。</li>
+            <li>运行 <code>uv run MiniLLM-Lab doctor</code>，记录它检查了哪些项（注意它不查数据）；再把 <code>user_config.yaml</code> 里的 <code>data.raw_dir</code> 临时改成 <code>data/not_exist</code>，运行 <code>uv run MiniLLM-Lab prepare --offline</code>，观察报错能否直接指出缺失的文件，并说明「可观测」为什么比「能跑」更重要。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>长上下文扩展可处理的信息量（收益：少做检索拼接；成本：KV Cache 显存和首 token 延迟；限制：窗口长不等于会用全）。多模态让模型理解图像/音频等非文本输入（收益：减少转文本的信息损失；成本：编码器、对齐数据和推理 token；限制：跨模态幻觉与评测困难）。Agent 让模型规划、调用工具并执行多步任务（收益：能完成多步任务；成本：调用费用与延迟随步数累积；限制：错误跨步放大、权限与安全边界难穷举）。</li>
+              <li>benchmark 可能被污染或过拟合，且不能覆盖真实任务的延迟、成本、安全、幻觉和用户体验；需要结合人工评估和线上指标。一个方向值不值得跟，要看它在你的数据上能否稳定超过强基线，以及代价落在显存、延迟还是错误率上。</li>
+              <li>示例（合同审阅）：这是**能力**问题——短窗口读不完合同，先测检索+分块的强基线；若 128K 窗口能把“跨条款引用”准确率从 70% 提到 90%，且 p95 首 token 延迟仍低于 5 秒、单份成本可接受，才值得上长上下文；否则只是把成本和噪声一起放大。最小实验。固定 50 份合同和同一套问题，比较「检索拼接 4K」与「整份 128K」的答案准确率、引用召回、p95 延迟和每份 token 成本，并记录失败案例；阈值先写死再跑，避免看完结果改标准。手机摘要与客服 Agent 同理，分别把“端侧内存/耗电”和“任务完成率/每单调用成本”写成可测指标。</li>
+            <li>doctor 会检查环境、依赖、设备和显存，但不查数据；把 <code>data.raw_dir</code> 改坏后，<code>prepare --offline</code> 应直接指出缺失的文件路径，而不是抛一堆堆栈。可观测意味着失败能被快速定位，这比一次跑通更能决定长期维护成本。</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch25-1">卡 1 · 当前 LLM 的能力边界在哪</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch25-2">卡 2 · 多模态模型多了什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch25-3">卡 3 · 推理和安全为什么是前沿重点</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch25-3">卡 3 · 推理和安全为什么是前沿重点</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch25-1">卡 1 · 当前 LLM 的能力边界在哪</a></li><li><a href="#card-ch25-2">卡 2 · 多模态模型多了什么</a></li><li><a href="#card-ch25-3">卡 3 · 推理和安全为什么是前沿重点</a></li></ol><a class="chapter-map-top" href="#ch25">回本章开头</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch24.html">← 29 四代语言模型串讲</a>
+<a href="ch26.html">31 评估与基准 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+</body>
+</html>

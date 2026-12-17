@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minimum Runnable · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch36.html">
+<link rel="alternate" hreflang="en" href="ch36.html">
+<link rel="alternate" hreflang="x-default" href="../ch36.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch36">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch36.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a class="active" data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch36.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">41 · MiniLLM-Lab Design and Implementation</span><h1>Minimum Runnable</h1><p class="chapter-subtitle">One command, one config, one fake training run</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Engineering track</span><span class="tut-level" title="Math: Arithmetic & percentages">Math L1</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 45 min</span><span>Prerequisites: <a href="ch35.html">Architecture and Layering</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch35.html">40 · Architecture and Layering</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch35.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can break the idea of &quot;getting it to run&quot; into three minimal parts (command entry, config object, and execution loop)</li><li>Can express success or failure with exit codes instead of making people read logs to judge</li><li>Can explain what &quot;fake training&quot; can and cannot verify</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What comes first, config or building the model?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Fill in the menu before lighting the stove: the config decides what the model looks like.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Write a minimal config with 4 fields.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Config holds the vocabulary, layers, dimensions, and batch; building the model instantiates parameters according to the config.</p></details><a class="math-translator-card" href="#card-ch36-1">Corresponding card: Card 1 · What comes first, config or building the model?</a></section><h3>Opening question</h3>
+<p>The requirements and layering are settled; how do we prove this structure actually runs? Many people plug in the real model at this point, and then environment, data, GPU memory, and logging problems all erupt at once, making it impossible to tell which layer broke.</p>
+<p>The right order is the opposite: <strong>first make one command run from start to finish, even if every step inside is fake.</strong></p>
+<h3>Minimal approach: one main function</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">()</span>
+    <span class="n">train</span><span class="p">(</span><span class="n">model</span><span class="p">)</span></code></pre>
+</div><p>Its problems are: parameters are hard-coded in the code, configuration is scattered everywhere, failures leave you reading a traceback, and every new entry point means copying it all again. None of this is about the model, yet it all becomes trouble once real training is attached.</p>
+<h3>Design: three minimal parts + one convention</h3>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Responsibility</th>
+<th>Minimal implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Command entry</td>
+<td>Turn string arguments into a structured call</td>
+<td><code>argparse</code> + subcommands</td>
+</tr>
+<tr>
+<td>Config object</td>
+<td>Schema defaults + user field overrides + validation</td>
+<td>dataclass defaults + field overrides</td>
+</tr>
+<tr>
+<td>Execution loop</td>
+<td>Iterate, print, decide the exit code</td>
+<td>one <code>for</code> loop</td>
+</tr>
+</tbody>
+</table>
+<p>There is only one convention: <strong>the exit code is the conclusion</strong>. 0 means success; 1 means a readiness gate failed (<code>ready</code> / <code>doctor</code>); 2 means an argument, config, or file error (argparse and <code>ValueError</code> / <code>FileNotFoundError</code> are handled uniformly). Scripts and CI look only at this; logs are for humans and do not carry the decision.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Exit-code decisions: 0 means success, 1 means a failed gate, and 2 means an argument, config, or file error; scripts and CI read only the exit code">
+  <title>Exit codes are the conclusion: three outcomes, 0 / 1 / 2</title>
+  <rect x="310" y="24" width="280" height="48" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="450" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">A command run finishes</text>
+  <line x1="450" y1="72" x2="450" y2="96" stroke="#64748B" stroke-width="2"/>
+  <text x="450" y="92" text-anchor="middle" font-size="13" fill="#5A6172">Tell scripts / CI the result through the exit code</text>
+  <g font-size="14">
+    <rect x="55" y="116" width="230" height="96" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="170" y="146" text-anchor="middle" font-size="24" font-weight="700" fill="#15803D">0</text>
+    <text x="170" y="172" text-anchor="middle" font-weight="700" fill="#15803D">Success</text>
+    <text x="170" y="194" text-anchor="middle" font-size="13" fill="#5A6172">Training / checks finish normally</text>
+    <rect x="335" y="116" width="230" height="96" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="450" y="146" text-anchor="middle" font-size="24" font-weight="700" fill="#C2410C">1</text>
+    <text x="450" y="172" text-anchor="middle" font-weight="700" fill="#C2410C">Readiness gate failed</text>
+    <text x="450" y="194" text-anchor="middle" font-size="13" fill="#5A6172">The verdict from ready / doctor</text>
+    <rect x="615" y="116" width="230" height="96" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="730" y="146" text-anchor="middle" font-size="24" font-weight="700" fill="#B91C1C">2</text>
+    <text x="730" y="172" text-anchor="middle" font-weight="700" fill="#B91C1C">Argument / config / file error</text>
+    <text x="730" y="190" text-anchor="middle" font-size="13" fill="#5A6172">argparse / ValueError</text>
+    <text x="730" y="205" text-anchor="middle" font-size="13" fill="#5A6172">FileNotFoundError</text>
+  </g>
+  <text x="450" y="244" text-anchor="middle" font-size="13" fill="#5A6172">Logs are for humans; scripts and CI trust only exit codes. Do not let "looks successful in the log" stand in for 0.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 41-1</strong> Exit codes are the conclusion: 0 success, 1 readiness gate failed, 2 argument/config/file error; scripts and CI trust only the exit code and do not guess the result from logs.</p>
+</div>
+<h3>Why start with fake training</h3>
+<p>Real training introduces four variables: torch, CUDA, GPU memory, and data format. Fake training replaces them all with constants:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">for step in range(steps):
+    loss = 8.0 * 0.82 ** step
+</code></pre>
+</div><p>It can verify: whether arguments are passed correctly, whether the config takes effect, whether the logs are readable, and whether error paths exit cleanly.
+It <strong>cannot</strong> verify: whether gradients are correct, whether the GPU memory estimate is accurate, or whether numbers overflow. Verifying these two classes of problems
+has to wait until Chapter 43 plugs in the real forward pass.</p>
+<h3>Run it</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/33_minimal_runnable.py
+</code></pre>
+</div><p>The lab uses a minimal CLI to demonstrate four paths: <code>train</code> returns 0 normally, an invalid config returns 1, an argument error returns 2, and <code>check</code> validates without training. Here 1 is a teaching convention in the lab to keep the three kinds of results separate; the real CLI assigns config and file errors to 2 (<code>main()</code> in <code>llm_lab/cli.py</code> catches <code>ValueError</code> / <code>FileNotFoundError</code>), leaving 1 only for the readiness verdict of <code>ready</code> / <code>doctor</code>. Configuration is not a recursive deep merge: <code>from_mapping()</code> in <code>core/config_schema.py</code> first fills every field with its schema default, then overrides fields one by one with those present in the YAML; unwritten fields keep their defaults, unknown keys in the other sections are ignored, and no third shape is &quot;merged&quot; out of the defaults and overrides. The only per-key update exception is <code>data.files</code>: it first copies the default filename map, then overrides the corresponding keys with the stage filenames the user provides (an unknown stage name there is rejected by validation).</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-runnable.svg" alt="Minimal runnable chain" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Minimum runnable: arguments → CLI → config → loop → exit code</figcaption>
+</figure>
+<h3>Runtime profiles: defaults are a set, not hardcoded values</h3>
+<p>The same code must run on an old 4 GB card and a new 24 GB card. A profile bundles three answers (how large seq_len should be on this machine, how far automatic batch tuning should go, and what the target effective batch is) into one set of defaults:</p>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th style="text-align:right">Typical GPU memory</th>
+<th style="text-align:right">seq_len cap</th>
+<th style="text-align:right"><code>auto_tune_max_batch</code> (automatic batch cap)</th>
+<th style="text-align:right">Target effective batch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>minimal</td>
+<td style="text-align:right">up to 4 GB</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">16</td>
+</tr>
+<tr>
+<td>balanced</td>
+<td style="text-align:right">up to 8 GB</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">32</td>
+</tr>
+<tr>
+<td>throughput</td>
+<td style="text-align:right">more than 8 GB</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">128</td>
+<td style="text-align:right">64</td>
+</tr>
+</tbody>
+</table>
+<p>The key is precedence: <strong>explicit user values beat profile defaults, and profile defaults beat code fallbacks</strong>.
+<code>select_profile(&quot;auto&quot;, hardware)</code> chooses a profile automatically from GPU memory; if you pass a profile explicitly, it is used directly.
+<code>auto_tune_max_batch</code> is a <strong>cap</strong>, not the &quot;default micro batch&quot;: in automatic mode the actual batch is determined by the three steps below, and 4/32/128 only guarantee that auto-tuning will not exceed that number.</p>
+<ol>
+<li><strong>Theoretical estimate</strong>: on a GPU, call <code>auto_calculate_batch_size(model, usable_vram, seq_len, stage, precision, gradient_checkpointing)</code>, doubling from 1 until the GPU memory budget (which keeps 12% headroom by default) no longer fits, then cap it at the profile's <code>auto_tune_max_batch</code>. The training entry point fixes the CPU fallback at 2; the pure, no-model plan <code>resolve_runtime_plan</code> is more conservative and starts from 1 when there is no GPU.</li>
+<li><strong>Measured GPU calibration</strong>: if <code>hardware.auto_tune</code> is on and the user did not set <code>micro_batch_size</code> by hand, before training a real forward + backward pass probes peak GPU memory, again capped by <code>auto_tune_max_batch</code>; the measured value overrides the theoretical one. The same profile can yield different batches on different GPUs or PyTorch/CUDA versions.</li>
+<li><strong>Reach the effective batch</strong>: <code>compute_accumulation_steps(micro_batch, target_effective_batch)</code> computes the gradient accumulation steps; the target effective batch is also chosen by &quot;explicit user value &gt; profile default&quot; (16/32/64).</li>
+</ol>
+<p>When the user sets <code>micro_batch_size</code> explicitly, it is neither capped nor calibrated by measurement: the human's decision wins.</p>
+<h3>Where to look in this project</h3>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Look here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nine CLI subcommands</td>
+<td><code>build_parser()</code> in <code>llm_lab/cli.py</code></td>
+</tr>
+<tr>
+<td>Config loading (schema defaults + field overrides)</td>
+<td><code>load_experiment_config()</code> in <code>core/config_loader.py</code> → <code>from_mapping()</code> in <code>core/config_schema.py</code></td>
+</tr>
+<tr>
+<td>Config validation (report all errors at once)</td>
+<td><code>ExperimentConfig.validate()</code> in <code>core/config_schema.py</code></td>
+</tr>
+<tr>
+<td>Pre-run readiness gate</td>
+<td><code>llm_lab/readiness/ready.py</code> and <code>checks.py</code></td>
+</tr>
+<tr>
+<td>Environment diagnostics (doctor)</td>
+<td><code>llm_lab/readiness/doctor.py</code></td>
+</tr>
+<tr>
+<td>Report rendering (text/json)</td>
+<td><code>llm_lab/readiness/render.py</code></td>
+</tr>
+<tr>
+<td>Profiles and defaults</td>
+<td><code>select_profile()</code> in <code>llm_lab/runtime/profiles.py</code></td>
+</tr>
+<tr>
+<td>Training script entry</td>
+<td><code>pipeline/train/_entry.py</code> and <code>pretrain.py</code> / <code>sft.py</code> / <code>dpo.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch36-1">Card 1: What comes first, config or building the model?</h3>
+<ul>
+<li><strong>Question</strong>: What comes first, config or building the model?</li>
+<li><strong>30-second intuition</strong>: Fill in the menu before lighting the stove: the config decides what the model looks like.</li>
+<li><strong>Look at the figure</strong>: Figure 41-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write a minimal config with 4 fields.</li>
+<li><strong>One-sentence definition</strong>: Config holds the vocabulary, layers, dimensions, and batch; building the model instantiates parameters according to the config.</li>
+<li><strong>Common misconception</strong>: Plugging in the real model right away.</li>
+<li><strong>Check question</strong>: Can you state the responsibility of each of the three minimal parts in one sentence?</li>
+</ul>
+<h3 id="card-ch36-2">Card 2: Why is fake training valuable?</h3>
+<ul>
+<li><strong>Question</strong>: Why is fake training valuable?</li>
+<li><strong>30-second intuition</strong>: Drive the route once with an empty truck to confirm the traffic lights and gas stations are fine.</li>
+<li><strong>Look at the figure</strong>: Figure 41-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Run one pass with a random batch and check whether the loss is a finite number.</li>
+<li><strong>One-sentence definition</strong>: Fake training uses random data to exercise forward, loss, backward, update, and logging.</li>
+<li><strong>Common misconception</strong>: Judging success or failure from logs.</li>
+<li><strong>Check question</strong>: Do you know why an argument error uses exit code 2 rather than 1?</li>
+</ul>
+<h3 id="card-ch36-3">Card 3: How do I read the one command and its output?</h3>
+<ul>
+<li><strong>Question</strong>: How do I read the one command and its output?</li>
+<li><strong>30-second intuition</strong>: The one command is the master switch; the output is the dashboard.</li>
+<li><strong>Look at the figure</strong>: Figure 41-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Run this chapter's command, copy down 3 lines of output, and explain each field.</li>
+<li><strong>One-sentence definition</strong>: Minimum runnable keeps only the main path; the output should contain step, loss, lr, and elapsed time.</li>
+<li><strong>Common misconception</strong>: Config defaults scattered everywhere.</li>
+<li><strong>Check question</strong>: Can you verify configuration, logs, and exit codes without plugging in a real model?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Config</strong>: A key-value set controlling the model and training parameters; Solves: adjust behavior without changing code.</li>
+<li><strong>Fake training</strong>: Runs the main training path on random data; Solves: verify the pipeline first.</li>
+<li><strong>Command-line entry point</strong>: The interface that starts the program with one command; Solves: lowers the barrier to use.</li>
+<li><strong>Output fields</strong>: Information the program prints, such as step, loss, and lr; Solves: makes runtime state readable.</li>
+<li><strong>Minimum runnable</strong>: A version that keeps only one end-to-end main path; Solves: get it running first, then add features.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>&quot;It runs&quot; is the minimum bar, but it has a clear structure: the command entry only parses, the config is validated in one place, and the execution loop decides the exit code. Once these three are separated, each can be tested on its own; mix them into one main function and, after connecting real training, you will be stuck asking &quot;which layer broke?&quot; Fake training is not laziness: it decouples the skeleton from the numbers so that only one class of problem appears at a time.</p>
+<figure class="chart-figure" data-chart="design-runtime-tiers" data-fallback="diagrams/design-runtime-tiers.svg">
+  <div class="chart-stage" role="img" aria-label="Defaults and caps of the three runtime profiles (minimal / balanced / throughput), and how auto_tune adapts within them"></div>
+  <noscript><img src="diagrams/design-runtime-tiers.svg" alt="Defaults and caps of the three runtime profiles (minimal / balanced / throughput), and how auto_tune adapts within them"></noscript>
+  <figcaption>Figure 41-2 Runtime profiles: minimal has a sequence cap of 256 and an auto-tune batch cap of 4; balanced is 512 / 32; throughput is 1024 / 128.</figcaption>
+</figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Plugging in the real model right away.</strong> Environment, data, and GPU memory problems appear at the same time, doubling the cost of tracking down the failure.</li>
+<li><strong>Judging success or failure from logs.</strong> Scripts cannot read prose; the exit code is the conclusion machines can use.</li>
+<li><strong>Config defaults scattered everywhere.</strong> Write <code>get(&quot;lr&quot;, 5e-4)</code> in ten places and you have ten versions.</li>
+<li><strong>Putting business logic in the entry layer.</strong> If the CLI trains directly, an HTTP entry point can only copy it.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] Can state the responsibility of each of the three minimal parts in one sentence;</li>
+<li>[ ] Know why an argument error uses exit code 2 rather than 1;</li>
+<li>[ ] Can verify configuration, logs, and exit codes without plugging in a real model.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch36">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why can fake training verify configuration and exit codes but not gradients?</li>
+            <li>What impact does changing configuration validation to "exit on the first error" have on users?</li>
+            <li>Run <code>uv run python labs/33_minimal_runnable.py</code>, delete the <code>lr</code> check in <code>validate</code>, and observe how the exit code of <code>train --lr -1</code> changes.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>Fake training's loss is a constant function with no backpropagation, so it cannot expose gradient bugs, numerical overflow, or GPU memory estimate errors. What it verifies is the skeleton: argument passing, config taking effect, log format, exit codes, and error paths.</li>
+              <li>Users have to edit one place, run once, edit another place, and restart repeatedly; worse, they may find an error in the first place only after fixing the fifth. Reporting all errors at once cuts the number of launches from N to 1 and makes the error messages easier for scripts to parse.</li>
+              <li>After deleting the check, <code>--lr -1</code> is no longer blocked, and the exit code changes from 1 to 0, letting an invalid config through. This shows that the exit code is observable evidence that validation actually ran.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch36-1">Card 1 · What comes first, config or building the model?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch36-2">Card 2 · Why is fake training valuable?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch36-3">Card 3 · How do I read the one command and its output?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch36-1">Card 1 · What comes first, config or building the model?</a></li><li><a href="#card-ch36-2">Card 2 · Why is fake training valuable?</a></li><li><a href="#card-ch36-3">Card 3 · How do I read the one command and its output?</a></li></ol><a class="chapter-map-top" href="#ch36">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch35.html">← 40 Architecture and Layering</a>
+<a href="ch37.html">42 Data Pipeline →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

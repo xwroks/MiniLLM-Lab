@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-TUTORIAL = DOCS / "v2"
+TUTORIAL = DOCS / "v1"
 SITE = TUTORIAL / "site"
 
 
@@ -88,10 +88,10 @@ def test_no_legacy_tutorial_paths():
     assert hits == [], "仍有旧教程路径:\n" + "\n".join(hits)
 
 
-def test_docs_entry_redirects_to_v2():
+def test_docs_entry_redirects_to_v1():
     redirect = read(DOCS / "index.html")
-    assert "url=v2/site/index.html" in redirect
-    assert "v2/site/index.html" in redirect
+    assert "url=v1/site/index.html" in redirect
+    assert "v1/site/index.html" in redirect
 
 
 def test_animated_svgs_are_well_formed_and_animated():
@@ -131,7 +131,7 @@ def test_inline_svgs_are_well_formed():
     import xml.etree.ElementTree as ET
 
     pages = sorted(SITE.glob("*.html"))
-    assert pages, "v2 站点页面缺失，请先运行 docs/v2/build.py"
+    assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
     for page in pages:
         text = read(page)
         ids = re.findall(r'id="([^"]+)"', text)
@@ -211,7 +211,7 @@ def test_data_guide_is_linked_and_actionable():
 
 def test_html_pages_include_diagram_animation_layer():
     pages = sorted(SITE.glob("*.html"))
-    assert pages, "v2 站点页面缺失，请先运行 docs/v2/build.py"
+    assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
     for page in pages:
         assert 'href="diagram-anim.css"' in read(page), f"{page.name} 未引入图表动画层"
     css = read(TUTORIAL / "diagram-anim.css")
@@ -305,7 +305,7 @@ def test_site_pages_show_consistent_version():
     assert code_match, "pyproject.toml 缺少 project.version"
     code_version = code_match.group(1)
     pages = sorted(SITE.glob("*.html"))
-    assert pages, "v2 站点页面缺失，请先运行 docs/v2/build.py"
+    assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
     tutorial_versions: set[str] = set()
     code_versions: set[str] = set()
     for page in pages:
@@ -426,13 +426,13 @@ def test_git_tag_matches_code_version_when_present():
         return
     code_tags = sorted(tag for tag in result.stdout.split() if re.fullmatch(r"v\d+\.\d+\.\d+", tag))
     if not code_tags:
-        # 教程版标签（tutorial-v2.0.19）与代码版号是两条线。
+        # 教程版标签（tutorial-v1.0.19）与代码版号是两条线。
         return
     assert code_tags == [f"v{version}"], f"Git 代码标签 {code_tags} 与代码版号 {version} 不一致"
 
 
 def test_project_versions_match_code_version():
-    """共享代码版号在所有工程位置一致；V2 教程版号独立演进。"""
+    """共享代码版号在所有工程位置一致；V1 教程版号独立演进。"""
     pyproject = read(ROOT / "pyproject.toml")
     match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
     assert match, "pyproject.toml 缺少 project.version"
@@ -458,12 +458,12 @@ def test_project_versions_match_code_version():
 
     tutorial_version = read(TUTORIAL / "VERSION").strip()
     assert re.fullmatch(r"\d+\.\d+\.\d+", tutorial_version), (
-        f"V2 教程版号不是 X.Y.Z: {tutorial_version}"
+        f"V1 教程版号不是 X.Y.Z: {tutorial_version}"
     )
 
 
 def test_doc_version_badges_match_code_version():
-    """README 与 V2 兼容性文档里的代码版徽标不能停在旧版本。"""
+    """README 与 V1 兼容性文档里的代码版徽标不能停在旧版本。"""
     pyproject = read(ROOT / "pyproject.toml")
     match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
     assert match, "pyproject.toml 缺少 project.version"
@@ -473,10 +473,10 @@ def test_doc_version_badges_match_code_version():
         "README.md 的教程版本徽标没有同步代码版号"
     )
     assert f"当前 `{version}`" in read(TUTORIAL / "README.md"), (
-        "docs/v2/README.md 的代码版号没有同步"
+        "docs/v1/README.md 的代码版号没有同步"
     )
     assert f"**共享代码版**：`{version}`" in read(TUTORIAL / "COMPATIBILITY.md"), (
-        "docs/v2/COMPATIBILITY.md 的共享代码版号没有同步"
+        "docs/v1/COMPATIBILITY.md 的共享代码版号没有同步"
     )
 
 
@@ -498,8 +498,8 @@ def test_doc_version_badges_match_tutorial_version():
         "README.md 的教程版本徽标没有同步教程版号"
     )
     assert f"当前 `{version}`" in read(TUTORIAL / "README.md"), (
-        "docs/v2/README.md 的教程版号没有同步"
+        "docs/v1/README.md 的教程版号没有同步"
     )
     assert f"**教程版**：`{version}`" in read(TUTORIAL / "COMPATIBILITY.md"), (
-        "docs/v2/COMPATIBILITY.md 的教程版号没有同步"
+        "docs/v1/COMPATIBILITY.md 的教程版号没有同步"
     )

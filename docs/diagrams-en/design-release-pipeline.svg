@@ -1,4 +1,4 @@
-<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 520" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Release gate: sixteen steps and five code version sites; stop at any non-zero step; after all pass, bump_code_version.py fans out to pyproject.toml, the llm_lab version, two console files, and uv.lock; docs/v2/VERSION is independent">
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 520" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="Release gate: sixteen steps and five code version sites; stop at any non-zero step; after all pass, bump_code_version.py fans out to pyproject.toml, the llm_lab version, two console files, and uv.lock; docs/v1/VERSION is independent">
   <title>Release gate: sixteen steps and five code version sites</title>
   <style>
     .h { font-size: 22px; font-weight: 700; fill: #1A1F2E; }
@@ -16,7 +16,7 @@
   </style>
   <rect width="1000" height="520" fill="#FAF8F5"/>
   <text x="30" y="34" class="h">Release gate: sixteen steps and five code version sites</text>
-  <text x="30" y="57" class="sub">Stop at the first non-zero step; the exit code is the verdict. The tutorial version docs/v2/VERSION is independent and not in the code fan-out.</text>
+  <text x="30" y="57" class="sub">Stop at the first non-zero step; the exit code is the verdict. The tutorial version docs/v1/VERSION is independent and not in the code fan-out.</text>
   <g fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25">
     <rect x="30" y="80" width="104" height="46" rx="8"/><rect x="146" y="80" width="104" height="46" rx="8"/><rect x="262" y="80" width="104" height="46" rx="8"/><rect x="378" y="80" width="104" height="46" rx="8"/>
     <rect x="494" y="80" width="104" height="46" rx="8"/><rect x="610" y="80" width="104" height="46" rx="8"/><rect x="726" y="80" width="104" height="46" rx="8"/><rect x="842" y="80" width="104" height="46" rx="8"/>
@@ -73,7 +73,7 @@
     <text x="680" y="401">package-lock.json</text><text x="860" y="401">uv.lock</text>
   </g>
   <text x="30" y="446" class="note">The code version fans out to five places; the current version read earlier also comes from pyproject.toml.</text>
-  <text x="30" y="470" class="note" style="fill:#B45309">docs/v2/VERSION is the tutorial version: independent, not in this fan-out, and not rewritten by code release.</text>
+  <text x="30" y="470" class="note" style="fill:#B45309">docs/v1/VERSION is the tutorial version: independent, not in this fan-out, and not rewritten by code release.</text>
   <text x="30" y="500" class="note">Release order: bump version → generate/build → check → commit → tag → sync HISTORY.</text>
   <defs><marker id="relArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/></marker></defs>
 </svg>

@@ -10,9 +10,9 @@
     uv run python scripts/bump_code_version.py major
     uv run python scripts/bump_code_version.py --set 1.26.5
 
-代码版与 V2 教程版**独立**：本脚本只改共享代码版（`pyproject.toml` 等），
-不会改 `docs/v2/VERSION`。V2 教程内容修订后按教程发布规则单独提升
-`docs/v2/VERSION`（见 `docs/v2/README.md`）。
+代码版与 V1 教程版**独立**：本脚本只改共享代码版（`pyproject.toml` 等），
+不会改 `docs/v1/VERSION`。V1 教程内容修订后按教程发布规则单独提升
+`docs/v1/VERSION`（见 `docs/v1/README.md`）。
 
 本脚本是代码版号的**唯一写入入口**，会同时同步以下位置，避免版本漂移：
 
@@ -25,10 +25,10 @@
 
 - ``CHANGELOG.md``：版本小节已存在时插到该小节的「### 变更」第一条；
   新版本则新建 ``## [X.Y.Z] - YYYY-MM-DD`` 小节，不再挤进旧版本标题下
-- ``docs/v2/history_notes.yaml``，随后自动重算 ``docs/v2/HISTORY.md``
+- ``docs/v1/history_notes.yaml``，随后自动重算 ``docs/v1/HISTORY.md``
   的版本锚点表与当前状态
 
-递增后务必重新运行 `uv run python docs/v2/build.py` 生成站点。
+递增后务必重新运行 `uv run python docs/v1/build.py` 生成站点。
 """
 
 from __future__ import annotations
@@ -47,8 +47,8 @@ CONSOLE_PACKAGE = PROJECT_ROOT / "console" / "package.json"
 CONSOLE_LOCK = PROJECT_ROOT / "console" / "package-lock.json"
 UV_LOCK = PROJECT_ROOT / "uv.lock"
 CHANGELOG = PROJECT_ROOT / "CHANGELOG.md"
-HISTORY_NOTES = PROJECT_ROOT / "docs" / "v2" / "history_notes.yaml"
-HISTORY_DIR = PROJECT_ROOT / "docs" / "v2"
+HISTORY_NOTES = PROJECT_ROOT / "docs" / "v1" / "history_notes.yaml"
+HISTORY_DIR = PROJECT_ROOT / "docs" / "v1"
 
 PATTERN = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 PARTS = ("major", "minor", "patch")
@@ -189,7 +189,7 @@ def insert_changelog_entry(version: str, note: str) -> bool:
 
 
 def sync_history(version: str) -> None:
-    """调用 docs/v2/sync_history.py 重算 HISTORY.md 的机械部分。"""
+    """调用 docs/v1/sync_history.py 重算 HISTORY.md 的机械部分。"""
     sys.path.insert(0, str(HISTORY_DIR))
     try:
         import sync_history as history_module
@@ -201,7 +201,7 @@ def sync_history(version: str) -> None:
     updated = history_module.render(current, anchors, version)
     if updated != current:
         history_module.HISTORY.write_text(updated, encoding="utf-8", newline="")
-        print("  synced docs/v2/HISTORY.md")
+        print("  synced docs/v1/HISTORY.md")
 
 
 def main() -> None:
@@ -243,14 +243,14 @@ def main() -> None:
 
     if args.note:
         if record_history_note(new, args.note):
-            print("  synced docs/v2/history_notes.yaml")
+            print("  synced docs/v1/history_notes.yaml")
         if insert_changelog_entry(new, args.note):
             print("  synced CHANGELOG.md")
     else:
         print("  [提示] 未传 --note，CHANGELOG 与 HISTORY 的说明需手工补")
 
     sync_history(new)
-    print("记得重新运行: uv run python docs/v2/build.py")
+    print("记得重新运行: uv run python docs/v1/build.py")
 
 
 if __name__ == "__main__":

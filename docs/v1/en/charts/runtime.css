@@ -1,0 +1,419 @@
+/* Chart runtime styles: containers, axis labels, annotation callouts, linked-inset panels, and the replay button.
+   Colors follow the same design system as docs/v1/demos/demo.css. */
+
+.chart-figure {
+  margin: 24px 0;
+  text-align: center;
+}
+
+.chart-stage {
+  position: relative;
+  width: 100%;
+  /* Give the canvas more height: below it we need room for ticks, axis names, the legend, and the callout strip;
+     at this height the plot area itself approaches the proportions of a landscape chart. */
+  height: 560px;
+  background: var(--chart-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.chart-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.chart-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.chart-title {
+  position: absolute;
+  top: 10px;
+  /* Left/right insets keep the box inside the stage and let long titles wrap at narrow widths. */
+  left: 12px;
+  right: 12px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--chart-label);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+/* Very narrow stages (~360px phones): a 19px title cannot keep the longest English titles
+   within two lines, so use the existing 15px chart text size. The 14 base declarations and
+   the recorded +2px font-size baseline are unchanged. */
+@media (max-width: 400px) {
+  .chart-title {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
+
+.chart-tick,
+.chart-axis-label,
+.chart-legend-item,
+.chart-point-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--chart-muted);
+  white-space: nowrap;
+}
+
+.chart-axis-label {
+  font-weight: 600;
+  color: var(--chart-label);
+  /* Axis titles are the longest overlay strings: allow wrapping inside the stage instead of running off both edges. */
+  width: max-content;
+  max-width: calc(100% - 16px);
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+/* 3D axis names: placed next to their axis endpoints and reprojected as the scene rotates. */
+.chart-axis-name {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--chart-label);
+  text-shadow: 0 0 2px var(--chart-bg), 0 0 3px var(--chart-bg);
+  white-space: nowrap;
+}
+
+/* Zero-origin label: small neutral gray on a light background, kept distinct from the colored data-point circles. */
+.chart-zero-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--chart-zero-bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--chart-muted);
+  white-space: nowrap;
+}
+
+.chart-tick-category {
+  font-size: 14px;
+  color: var(--chart-label);
+}
+
+/* Y-axis ticks: right-aligned and flush against the axis line. If centered, wide tick labels (such as 800)
+   would overlap the axis by half their width. */
+.chart-tick-y {
+  transform: translate(-100%, -50%);
+}
+
+.chart-axis-label-y {
+  transform: translate(-50%, -50%) rotate(-90deg);
+  transform-origin: center;
+  /* The rotated y-axis title stays on one line: wrapping would widen the left margin. */
+  width: auto;
+  max-width: none;
+  white-space: nowrap;
+}
+
+.chart-legend-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.3;
+  max-width: calc(100% - 24px);
+  transform: none;
+  white-space: normal;
+}
+
+.chart-legend-label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.chart-legend-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  /* Center the dot on the first text line even when a long legend label wraps to two lines. */
+  margin-top: calc((1.3em - 10px) / 2);
+  border-radius: 50%;
+}
+
+.chart-point-label {
+  /* Small text next to the dot; neutral near-black, far from the blue/green/red/orange/gray data dots. */
+  transform: translate(0, -50%);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--chart-label);
+  text-shadow: 0 0 2px var(--chart-bg), 0 0 3px var(--chart-bg);
+}
+
+/* 3D point labels: add a light backing when they sit over the perspective grid or spheres to keep them readable;
+   the 2D chart background is clean, so it keeps the original unbacked style. */
+.chart-point-label.is-3d {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--chart-point-label-bg);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* 3D points with annotations: labels get a dotted underline; click the label to see the annotation,
+   while the sphere itself only shows coordinates. */
+.chart-point-label.has-annotation {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+/* 3D annotation ring: a hollow circle in screen space around a data sphere, without covering the data color. */
+.chart-annotation-ring {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--chart-label);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* The 3D annotation ring is drawn one size larger than the 2D one: within 10px of the sphere center counts as the
+   data point, and only the ring edge (about 11px) counts as an annotation, so clicking the sphere center is never
+   stolen by the annotation. */
+.chart-annotation-ring.is-3d {
+  width: 18px;
+  height: 18px;
+}
+
+.chart-annotation-ring.is-warn {
+  border-color: var(--chart-warn-text);
+}
+
+.chart-callout {
+  position: absolute;
+  max-width: 196px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--chart-callout-border);
+  background: var(--chart-callout-bg);
+  color: var(--chart-label);
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: var(--chart-callout-shadow);
+}
+
+/* A 3D data point's callout is a multi-line "name / axis = value" panel: one axis per line, avoiding
+   mid-word breaks such as "Dimension 1 = 0.25, Di". After compressing line height and padding it still fits
+   in the 92px bottom callout strip (4 lines ≈ 76px). */
+.chart-callout.is-point {
+  white-space: pre-line;
+  line-height: 1.3;
+  padding: 4px 10px;
+  max-width: 260px;
+  text-align: left;
+}
+
+/* Bottom callout rail: callouts wait here without covering the plot; thin leader lines connect back to the
+   point they refer to. The height must match RAIL_HEIGHT in both backends (92px). */
+.chart-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 92px;
+  pointer-events: none;
+}
+
+.chart-leaders {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.chart-leader {
+  fill: none;
+  stroke: var(--chart-leader);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-leader.is-warn {
+  stroke: var(--chart-warn-text);
+}
+
+/* Leader lines for 3D point labels: they only pull the text back to its sphere and are fainter than annotation callout leaders. */
+.chart-point-leader {
+  stroke: var(--chart-leader);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-callout.is-warn {
+  border-color: var(--chart-warn-border);
+  color: var(--chart-warn-text);
+  background: var(--chart-warn-bg);
+}
+
+/* Idle hint for the callout rail: readers can tell annotations are clickable even before opening a dot. */
+.chart-hint {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: var(--chart-muted);
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+/* Values inside heatmap/matrix cells: color encodes category, and the number gives the precise count. */
+.chart-cell-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--chart-point-label-bg);
+  color: var(--chart-label);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-inset {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.chart-inset-title {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: var(--chart-muted);
+}
+
+.chart-inset-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 5px 0;
+  font-size: 15px;
+  color: var(--chart-muted);
+}
+
+.chart-inset-label {
+  width: 190px;
+  flex: none;
+}
+
+.chart-inset-track {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.chart-inset-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.chart-inset-fill.is-ok {
+  background: var(--success-border);
+}
+
+.chart-inset-value {
+  width: 104px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-replay {
+  margin-top: 10px;
+  padding: 5px 14px;
+  min-width: 72px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--chart-muted);
+  font-size: 15px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.chart-replay:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chart-replay:disabled {
+  cursor: default;
+  border-color: var(--border);
+  background: var(--chart-disabled-bg);
+  color: var(--chart-disabled-text);
+}
+
+.chart-replay:disabled:hover {
+  border-color: var(--border);
+  color: var(--chart-disabled-text);
+}
+
+.chart-fallback-note {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--warning-border);
+  background: var(--chart-callout-bg);
+  color: var(--warning-text);
+  font-size: 14px;
+}
+
+.chart-data {
+  margin-top: 10px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--chart-muted);
+}
+
+.chart-data table {
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+
+.chart-data caption {
+  padding: 4px 10px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--chart-label);
+}
+
+.chart-data th,
+.chart-data td {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-replay {
+    transition: none;
+  }
+}

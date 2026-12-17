@@ -1,4 +1,4 @@
-"""从代码本身生成模块地图：`docs/v2/MODULE_MAP.md`。
+"""从代码本身生成模块地图：`docs/v1/MODULE_MAP.md`。
 
 每个模块一行：路径、层、行数、职责（模块 docstring 首行）、对应的教程章节。
 目的是让「这个文件是干什么的、去哪读」可查，而不是靠人记。
@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC = ROOT / "docs" / "v2" / "MODULE_MAP.md"
-CONTENT = ROOT / "docs" / "v2" / "content"
+DOC = ROOT / "docs" / "v1" / "MODULE_MAP.md"
+CONTENT = ROOT / "docs" / "v1" / "content"
 PACKAGES = ("core", "llm_lab", "pipeline")
 
 LAYERS = [
@@ -146,7 +146,7 @@ def render(modules: list[Module]) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成 docs/v2 的 MODULE_MAP.md")
+    parser = argparse.ArgumentParser(description="生成 docs/v1 的 MODULE_MAP.md")
     parser.add_argument("--check", action="store_true", help="只检查是否为最新")
     args = parser.parse_args()
 

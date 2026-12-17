@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantization and Low-Bit Inference · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch31.html">
+<link rel="alternate" hreflang="en" href="ch31.html">
+<link rel="alternate" hreflang="x-default" href="../ch31.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch31">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch31.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a class="active" data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch31.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">36 · Engineering and Projects</span><h1>Quantization and Low-Bit Inference</h1><p class="chapter-subtitle">Smaller weights for lower GPU memory</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Advanced track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch21.html">Inference and Deployment</a>, <a href="ch22.html">Memory Optimization</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch21.html">26 · Inference and Deployment</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch21.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can write the scale formula for symmetric quantization and explain where the maximum value 127 (qmax) comes from</li><li>Can estimate the weight memory of a 7B model under fp16 / int8 / 4bit, and the size of the KV cache</li><li>Can explain how outliers, per-channel granularity, and the calibration set affect quantization error, and when the zero point is used</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What do range and grid points mean?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Replace a continuous ruler with a stepped ruler whose marks are limited to fixed positions.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Divide 0–1 into 4 grid points and write down which one 0.3 is closest to.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Quantization maps floating-point numbers to a finite set of discrete grid points, represented by a scale factor and a zero point.</p></details><a class="math-translator-card" href="#card-ch31-1">Corresponding card: Card 1 · What do range and grid points mean?</a></section><div class="callout callout-warning">
+<div class="callout-title">Chapter scope: technical topic</div>
+<p style="margin:0">The MiniLLM-Lab main repository (<code>llm_lab/</code>) implements the main line "pretraining → SFT → DPO → inference → console." It has **no** quantized inference module. This chapter uses the minimal implementation in <code>labs/28_quantization.py</code> to explain the principles and trade-offs; to integrate it into the production path, you need to add the specification, implementation, and tests yourself following the process in Chapter 48.</p>
+</div>
+<h3>Opening question</h3>
+<p>A 7B model needs about 14 GB just to store fp16 weights, before counting the KV cache and intermediate activations. If you only have 8 GB of GPU memory, can you shrink the weights?</p>
+<p>Yes: that is quantization, <strong>representing the same number with fewer bits</strong>. But shrinking is not free: error enters, and outliers can amplify that error badly.</p>
+<h3>Minimal approach: map floating-point numbers to integers</h3>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/quantization-flow.svg" alt="Quantization and low-bit inference: the weight mapping flow" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">fp16 weights → scale + round → int8 / 4bit: smaller weights for lower GPU memory</figcaption>
+</figure>
+<p>For example, int8 symmetric quantization:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">scale = max(|W|) / 127
+W_int8 = round(W / scale)        # quantize
+W_restored = W_int8 * scale      # dequantize
+</code></pre>
+</div><p>Only the <code>int8</code> weights and <code>scale</code> are stored; dequantization happens before computation. At 8bit, each parameter takes 1 byte, so weights become 1/4 of fp32.</p>
+<p>If the value distribution is asymmetric (for example, all activations are positive), use <strong>asymmetric quantization</strong> and store one extra zero point:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">scale = (max - min) / (2^b - 1)
+zero_point = round(-min / scale)                 # round to [0, 2^b - 1]
+W_int8 = clip(round(W / scale) + zero_point, 0, 2^b - 1)
+W_restored = (W_int8 - zero_point) * scale
+</code></pre>
+</div><p>The zero point shifts <code>[min, max]</code> to <code>[0, 2^b-1]</code>: the scale is set by the width of the interval, the zero point places 0 on a grid point, quantization must <code>clip</code> to the legal range, and dequantization subtracts the zero point first. The cost is one extra stored parameter and a little more computation. Weights are usually close to symmetric, so symmetric quantization (<code>zero_point = 0</code>) remains the common choice.</p>
+<h3>Where does the error come from?</h3>
+<p>Quantization error has two sources:</p>
+<ol>
+<li><strong>Rounding error</strong>: <code>round</code> squashes continuous values onto a finite set of grid points. int8 has 256 representable values, while 4bit has only 16; coarser grid points mean larger error.</li>
+<li><strong>Clipping error</strong>: values beyond <code>±max</code> are <code>clamp</code>ed away and simply lost.</li>
+</ol>
+<p>The second kind is more dangerous. Suppose one layer's weights contain a <code>+50</code> outlier while everything else is within <code>±0.5</code>:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">per-tensor: scale = 50 / 127 ≈ 0.39
+normal weight 0.3 / 0.39 ≈ 0.77 → round to 1 → dequantized 0.39
+</code></pre>
+</div><p>Almost all normal values get squashed to 0 or ±0.39, and the layer is basically ruined. <strong>An outlier inflates the scale and pushes all normal values to the edge of the grid</strong>, which is the core tension of quantization.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How an outlier inflates the scale: under per-tensor, one +50 outlier squeezes normal weights near zero; under per-channel, the outlier only affects its own channel">
+  <title>Outliers inflate the scale: why granularity can save normal values</title>
+  <text x="225" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#B91C1C">per-tensor: one outlier ruins a layer</text>
+  <text x="675" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">per-channel: outliers locked in small rooms</text>
+  <g font-size="13">
+    <text x="40" y="62" fill="#5A6172">Weight distribution</text>
+    <line x1="40" y1="80" x2="410" y2="80" stroke="#94A3B8" stroke-width="1.5"/>
+    <g fill="#3B82F6">
+      <circle cx="150" cy="80" r="4"/><circle cx="165" cy="80" r="4"/><circle cx="180" cy="80" r="4"/><circle cx="195" cy="80" r="4"/><circle cx="210" cy="80" r="4"/><circle cx="225" cy="80" r="4"/>
+    </g>
+    <circle cx="390" cy="80" r="5" fill="#DC2626"/>
+    <text x="330" y="62" fill="#B91C1C">+50 outlier</text>
+    <text x="190" y="104" text-anchor="middle" fill="#5A6172">Normal values mostly within ±0.5</text>
+    <text x="40" y="142" fill="#5A6172">Quantization grid</text>
+    <line x1="40" y1="160" x2="410" y2="160" stroke="#94A3B8" stroke-width="1.5"/>
+    <g stroke="#CBD5E1">
+      <line x1="150" y1="150" x2="150" y2="170"/><line x1="180" y1="150" x2="180" y2="170"/><line x1="210" y1="150" x2="210" y2="170"/><line x1="240" y1="150" x2="240" y2="170"/><line x1="270" y1="150" x2="270" y2="170"/><line x1="300" y1="150" x2="300" y2="170"/>
+    </g>
+    <text x="225" y="194" text-anchor="middle" fill="#B91C1C">Normal values squeezed near 0; resolution lost</text>
+    <text x="225" y="216" text-anchor="middle" fill="#5A6172">scale = 50 / 127 ≈ 0.39: grid too coarse</text>
+    <text x="490" y="62" fill="#5A6172">Compute a separate scale per channel</text>
+    <rect x="490" y="76" width="170" height="64" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
+    <text x="575" y="100" text-anchor="middle" fill="#1D4ED8">Channel A: normal values</text>
+    <text x="575" y="122" text-anchor="middle" fill="#15803D">small scale, fine grid</text>
+    <rect x="680" y="76" width="170" height="64" rx="8" fill="#FEF2F2" stroke="#DC2626"/>
+    <text x="765" y="100" text-anchor="middle" fill="#B91C1C">Channel B: contains +50</text>
+    <text x="765" y="122" text-anchor="middle" fill="#B91C1C">only affects itself</text>
+    <text x="670" y="170" text-anchor="middle" fill="#15803D">Outliers no longer inflate others' scale</text>
+    <text x="670" y="194" text-anchor="middle" fill="#5A6172">Cost: one extra scale per group</text>
+    <text x="670" y="216" text-anchor="middle" fill="#5A6172">Finer granularity, smaller error, more metadata</text>
+  </g>
+  <text x="450" y="262" text-anchor="middle" font-size="13" fill="#B91C1C">Check outliers first, then pick granularity: per-tensor is cheapest; per-channel / group-wise is more stable but stores more scales.</text>
+  <text x="450" y="286" text-anchor="middle" font-size="13" fill="#5A6172">Quantization error = rounding error + clipping error; clipping is more dangerous because information beyond ±max is simply lost.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 36-1</strong> How outliers inflate the scale: under per-tensor, one +50 squeezes normal weights near 0; per-channel/group-wise granularity locks the outlier into its own channel or group at the cost of storing more scales.</p>
+</div>
+<h3>Granularity: lock outliers into small rooms</h3>
+<ul>
+<li><strong>per-tensor</strong>: one scale for the whole tensor; simplest, and most vulnerable to outliers;</li>
+<li><strong>per-channel</strong>: one scale per output channel; an outlier channel no longer affects the others;</li>
+<li><strong>group-wise</strong>: one scale for every 32/64/128 weights; the standard approach for 4bit quantization.</li>
+</ul>
+<p>Finer granularity means smaller error, but <strong>the scales themselves must be stored</strong>:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">per-tensor  int8: 1 byte/parameter + 4 bytes
+per-channel int8: 1 byte/parameter + 4 bytes × rows
+group-32    int8: 1 byte/parameter + 4 bytes × groups
+</code></pre>
+</div><p>When groups are too small, scale overhead eats the savings. In the lab, with 8,192 parameters and int8 group=32, storage grows from 8.0 KiB to 9.0 KiB. At 4bit the measurements are clearer: group 16/32/64/128 storage is 6.0/5.0/4.5/4.2 KiB, and <code>mean_error</code> is 0.028/0.032/0.037/0.041. Smaller groups reduce error, but the number of scales multiplies. group=32 is a common compromise, not unconditionally optimal; at 4bit, group=8 storage already reaches 8.0 KiB (about half of fp16's 16 KiB), and only group=1 exceeds fp16. Whether finer is worth it should be decided by the measured error/storage ratio, not by saying &quot;finer is always better.&quot;</p>
+<h3>Calibration: don't guess the scale</h3>
+<p>A weight's <code>max(|W|)</code> can be computed directly, but the range of activations depends on the input. So activation quantization needs a <strong>calibration set</strong>:</p>
+<ol>
+<li>Take 100–500 representative real inputs;</li>
+<li>Run a forward pass and collect each layer's activation distribution;</li>
+<li>Determine the scale with min-max or a percentile (for example, 99.9%);</li>
+<li>Validate error on samples outside the calibration set.</li>
+</ol>
+<p>Min-max is easily skewed by extreme values; a percentile clips a small tail and is often more stable. A mismatch between the calibration-set distribution and production is a common cause of a sudden quality drop after quantization.</p>
+<h3>The GPU memory bill: weights are only the first item</h3>
+<p>7B model, estimated by parameter count:</p>
+<table>
+<thead>
+<tr>
+<th>Precision</th>
+<th style="text-align:right">Bytes per parameter</th>
+<th style="text-align:right">Weights</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fp32</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">28 GB</td>
+</tr>
+<tr>
+<td>fp16</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">14 GB</td>
+</tr>
+<tr>
+<td>int8</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">7 GB</td>
+</tr>
+<tr>
+<td>4bit</td>
+<td style="text-align:right">0.5</td>
+<td style="text-align:right">3.5 GB</td>
+</tr>
+</tbody>
+</table>
+<p>Note: the table uses decimal GB (1 GB = 10^9 bytes); in GiB (1024^3 bytes), fp16 is about 13.0 GiB. Do not mix the two units in the same passage.</p>
+<p>But inference also has the KV cache:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">KV bytes = 2 × layers × kv_heads × head_dim × seq_len × batch × bytes
+</code></pre>
+</div><p>For 32 layers, 32 heads, head_dim=128, sequence 4096, batch=1, and fp16, that is about <strong>2.1GB</strong>. Double the context and it doubles; double the concurrency and it doubles again.</p>
+<p>So &quot;4bit weights are 3.5GB (decimal); will it run on an 8GB card?&quot; depends on context and concurrency, not on weights alone. KV cache quantization (compressing the cache to int8) saves exactly this part.</p>
+<h3>Weights, activations, and cache are three different things</h3>
+<ul>
+<li><strong>W4A16</strong>: 4bit weights, fp16 activations. The most common inference setup; simple to implement, with little accuracy loss;</li>
+<li><strong>W8A8</strong>: 8bit weights and activations; requires calibration, and both speed and memory are better, but accuracy risk is higher;</li>
+<li><strong>KV cache quantization</strong>: compresses only the cache; the biggest gain for long contexts.</li>
+</ul>
+<p>They can be combined, but errors also compound. Before launch, compare task metrics before and after quantization on the same evaluation set, not just perplexity.</p>
+<h3>Run it</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/28_quantization.py
+</code></pre>
+</div><p>Watch the output with five questions in mind:</p>
+<ol>
+<li>How many times larger is per-tensor's <code>mean_error</code> than per-channel's?</li>
+<li>Why are the <code>max_error</code> values of per-tensor and per-channel about the same?</li>
+<li>Why does group-32 int8 storage exceed per-tensor storage?</li>
+<li>Why is 4bit's <code>max_error</code> an order of magnitude larger than 8bit's?</li>
+<li>As group_size increases from 16 to 128, how do error and storage change?</li>
+</ol>
+<h3>Code walkthrough: the core of 28_quantization.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">qmax</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="n">bits</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+<span class="n">scale</span> <span class="o">=</span> <span class="n">tensor</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">qmax</span>
+<span class="n">quantized</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">tensor</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="o">-</span><span class="n">qmax</span><span class="p">,</span> <span class="n">qmax</span><span class="p">)</span>
+<span class="n">restored</span> <span class="o">=</span> <span class="n">quantized</span> <span class="o">*</span> <span class="n">scale</span>
+
+<span class="c1"># group-wise: reshape to (rows, groups, group_size), then take the max over the last dimension</span>
+<span class="n">groups</span> <span class="o">=</span> <span class="n">padded</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">group_size</span><span class="p">)</span>
+<span class="n">scale</span> <span class="o">=</span> <span class="n">groups</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">amax</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span></code></pre>
+</div><p>Three details:</p>
+<ul>
+<li><strong><code>qmax = 127</code>, not 128</strong>: the symmetric interval is <code>[-127, 127]</code>; using 128 would overflow;</li>
+<li><strong><code>clamp</code> is essential</strong>: after <code>round</code>, values can still fall outside the range, especially with outliers;</li>
+<li><strong>the group reshape order</strong>: grouping along the last dimension means &quot;32 adjacent weights in the same row share a scale,&quot; matching the layout in real quantization libraries.</li>
+</ul>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch31-1">Card 1: What do range and grid points mean?</h3>
+<ul>
+<li><strong>Question</strong>: What do range and grid points mean?</li>
+<li><strong>30-second intuition</strong>: Replace a continuous ruler with a stepped ruler whose marks are limited to fixed positions.</li>
+<li><strong>Look at the figure</strong>: Figure 36-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Divide 0–1 into 4 grid points and write down which one 0.3 is closest to.</li>
+<li><strong>One-sentence definition</strong>: Quantization maps floating-point numbers to a finite set of discrete grid points, represented by a scale factor and a zero point.</li>
+<li><strong>Common misconception</strong>: Counting only the weights and not the KV cache.</li>
+<li><strong>Check question</strong>: Can you write the scale formula for symmetric quantization and explain why <code>qmax</code> is 127?</li>
+</ul>
+<h3 id="card-ch31-2">Card 2: Why does 4bit save roughly 4×?</h3>
+<ul>
+<li><strong>Question</strong>: Why does 4bit save roughly 4×?</li>
+<li><strong>30-second intuition</strong>: Each number used to take 16 bits and now takes only 4; the box is three quarters smaller.</li>
+<li><strong>Look at the figure</strong>: Figure 36-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: 7B parameters in fp16 is about 14 GB; roughly how many GB in 4bit?</li>
+<li><strong>One-sentence definition</strong>: When the bit width drops from 16 to 4, weight storage is about 1/4 of the original.</li>
+<li><strong>Common misconception</strong>: Shipping activation quantization to production without calibration.</li>
+<li><strong>Check question</strong>: Can you explain how an outlier affects the whole layer through the scale, and why per-channel helps?</li>
+</ul>
+<h3 id="card-ch31-3">Card 3: Where does quantization error come from?</h3>
+<ul>
+<li><strong>Question</strong>: Where does quantization error come from?</li>
+<li><strong>30-second intuition</strong>: Like measuring height with a coarse ruler: whatever falls between two marks can only be rounded.</li>
+<li><strong>Look at the figure</strong>: Figure 36-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Represent 0.27 on a 0.25 grid and compute the absolute error.</li>
+<li><strong>One-sentence definition</strong>: Error comes from clipping/rounding, outlier squeezing, and the dynamic range of activations.</li>
+<li><strong>Common misconception</strong>: Treating quantization as lossless compression.</li>
+<li><strong>Check question</strong>: Can you estimate weight GPU memory for a 7B model under fp16 / int8 / 4bit?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Range</strong>: The interval from the smallest to the largest value in a group. Solves: sets the quantization scale factor.</li>
+<li><strong>4-bit quantization</strong>: Represents floating-point weights approximately with 4-bit integers. Solves: cuts storage to about a quarter.</li>
+<li><strong>Grid point</strong>: A discrete numerical value allowed after quantization. Solves: maps continuous values to a finite set.</li>
+<li><strong>Quantization error</strong>: The difference between the original value and its quantized grid point. Solves: measures precision loss.</li>
+<li><strong>Dequantization</strong>: Restores low-bit integers to approximate floating-point values. Solves: brings computation back to the floating-point domain.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Quantization compresses continuous weights into discrete grid points; the error comes from rounding and clipping, and the culprit behind clipping is outliers. The way to fight outliers is finer granularity: per-channel and group-wise. But the scales themselves cost storage, so finer is not always better. Activation quantization also needs a calibration set. Finally, the GPU memory bill must count weights, the KV cache, and concurrency together; quantization is only one item in it.</p>
+<figure class="chart-figure" data-chart="quantize-grid" data-fallback="diagrams/quantize-grid.svg">
+  <div class="chart-stage" role="img" aria-label="Grid density of 8bit vs 4bit, and precision loss when outliers inflate the scale"></div>
+  <noscript><img src="diagrams/quantize-grid.svg" alt="Grid density of 8bit vs 4bit, and precision loss when outliers inflate the scale"></noscript>
+  <figcaption>Figure 36-2  Quantization grid points: 8bit has 256 representable values (255 intervals) and 4bit has only 16 (15 intervals); the tensor maximum 20.46 sets the per-tensor 4bit range to ±20.46 (grid step 2.92), so ordinary weights snap to only a few coarse grid points (e.g. −6.76 and −6.91 both become −5.85), and detail is lost.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">fp32_kib</th><td>32</td></tr><tr><th scope="row">max_abs</th><td>20.463</td></tr><tr><th scope="row">scale_4bit</th><td>2.92329</td></tr></tbody></table></details></figure>
+<h4>Interactive demo: quantization grid points and outliers</h4>
+<p><a href="demos/quantize.html">Open the quantization grid demo →</a></p>
+<p>Drag the bit-width and outlier sliders to see directly how the scale, the maximum error, and &quot;how many grid points normal values still get&quot; change.</p>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Counting only the weights and not the KV cache.</strong> With 4bit weights at 3.5GB (decimal), the KV cache under a long context can be larger than the weights.</li>
+<li><strong>Shipping activation quantization to production without calibration.</strong> If the calibration set and production distribution differ, accuracy drops for no obvious reason.</li>
+<li><strong>Treating quantization as lossless compression.</strong> 4bit always loses information; the only question is how much.</li>
+<li><strong>Ignoring hardware support.</strong> Not every GPU has efficient int8/4bit kernels; saving memory on paper does not automatically mean faster in practice.</li>
+<li><strong>Looking only at perplexity, not task metrics.</strong> A small rise in perplexity can mean classification or extraction has already collapsed.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can write the scale formula for symmetric quantization and explain why <code>qmax</code> is 127;</li>
+<li>[ ] I can explain how an outlier affects the whole layer through the scale, and why per-channel helps;</li>
+<li>[ ] I can estimate weight GPU memory for a 7B model under fp16 / int8 / 4bit;</li>
+<li>[ ] I can write the KV cache estimation formula and explain how it relates to context length;</li>
+<li>[ ] I can run the lab and explain why a smaller group reduces error while storage can still grow.</li>
+</ul>
+<h2>Practice</h2>
+<div class="think-box exercise-box" id="exercises-ch31">
+  <div class="think-box-title">Exercises</div>
+  <ol>
+    <li>If a layer of weights has only one very large outlier, why does the <code>mean_error</code> of per-tensor quantization get noticeably worse while <code>max_error</code> changes little?</li>
+    <li>A 7B model uses 4bit weights (about 3.5GB decimal) and runs an 8K context on an 8GB card. Why can it still OOM? What else do you need to estimate?</li>
+    <li>Run <code>labs/28_quantization.py</code>, change <code>group_size</code> to 8 and 256, and record error and storage; then change the outlier scale factor on row 0 from 20 to 2 and observe how per-tensor error changes.</li>
+  </ol>
+  <details>
+    <summary>Reference answer</summary>
+    <ol>
+      <li>per-tensor's scale is set by the maximum value; the outlier inflates the scale, so all normal values are squeezed onto a few grid points and overall rounding error rises, which worsens <code>mean_error</code>. <code>max_error</code> is mostly determined by the quantization step of the outlier itself; that step was already large, so it changes little. This is exactly why the mean is what reveals precision collapse.</li>
+      <li>You also have to count the KV cache: with 32 layers, 32 heads, head_dim=128, an 8K context, and fp16, it is about 4.3 GB (decimal; 4 GiB). Add 3.5GB of weights, activations, and framework overhead, and 8GB is easily insufficient. Shorten the context, reduce concurrency, quantize the KV cache, or move to a GPU with more memory.</li>
+      <li>The smaller the group, the closer the scale stays to the local value range and the smaller the error, but the number of scales multiplies. Measured at 4bit in this lab: group=16 stores 6.0 KiB with <code>mean_error</code> 0.028; group=32 is 5.0 KiB / 0.032; group=64 is 4.5 KiB / 0.037; group=128 is 4.2 KiB / 0.041. group=8 storage rises to 8.0 KiB, still below fp16's 16 KiB, but scale overhead already takes half; only group=1 exceeds fp16. group=256 behaves like group=128 (4.2 KiB / 0.041), because each 128-wide row is padded into a single group. After lowering the outlier factor from 20 to 2, per-tensor <code>mean_error</code> drops from 0.040 to 0.004 (and <code>max_error</code> from 0.081 to 0.008): the scale is no longer dominated by the extreme value. This shows quantization quality depends on the data distribution, not just the algorithm.</li>
+    </ol>
+  </details>
+<div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch31-1">Card 1 · What do range and grid points mean?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch31-2">Card 2 · Why does 4bit save roughly 4×?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch31-3">Card 3 · Where does quantization error come from?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch31-1">Card 1 · What do range and grid points mean?</a></li><li><a href="#card-ch31-2">Card 2 · Why does 4bit save roughly 4×?</a></li><li><a href="#card-ch31-3">Card 3 · Where does quantization error come from?</a></li></ol><a class="chapter-map-top" href="#ch31">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch30.html">← 35 Safety and Alignment</a>
+<a href="ch32.html">37 Long Context and Position Extrapolation →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoRA 与高效微调 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch27.html">
+<link rel="alternate" hreflang="en" href="en/ch27.html">
+<link rel="alternate" hreflang="x-default" href="ch27.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch27">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.29 · 代码版：1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch27.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
+<a class="active" data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch27.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">32 · 评估与扩展</span><h1>LoRA 与高效微调</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch19.html">24 · 监督微调 SFT</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch19.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清低秩适配（LoRA）为什么只训练两个小矩阵 A/B，以及 B 为什么从 0 开始</li><li>给一层 4096×4096、r=16，能算出 LoRA 参数占比</li><li>能说清秩（rank）、缩放系数（alpha）、目标模块（target_modules）各调什么，以及「固定 alpha 调大 rank」为什么看起来没效果</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>LoRA 的低秩分解在省什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>不改整本大字典，只在旁边加一张小抄。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 d=4096、r=8，算 A/B 的参数量。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>LoRA 冻结原权重，只训练两个低秩矩阵 A 和 B。</p></details><a class="math-translator-card" href="#card-ch27-1">对应知识卡：卡 1 · LoRA 的低秩分解在省什么</a></section><div class="callout callout-warning">
+<div class="callout-title">本章定位：技术专题</div>
+<p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线。**没有** LoRA 模块。本章用 <code>labs/24_lora.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 48 章的流程补规格、实现与测试。</p>
+</div>
+<h3>开场问题</h3>
+<p>全量 SFT 到底贵在哪？拿一个 7B 模型算一笔账：fp16 权重 14GB，梯度 14GB，Adam 的一阶、二阶动量各 28GB。合计 <strong>84GB</strong>，还没算中间激活。单张 80GB 卡都很紧张。</p>
+<p>但如果你只是想教模型一种回答风格、一套领域术语，真的需要改动全部 70 亿个参数吗？LoRA 的答案是：<strong>不需要，改动量本身是低秩的。</strong></p>
+<h3>最小方案：冻结底座，只学一个低秩修正</h3>
+<p>LoRA（Low-Rank Adaptation）把微调带来的权重变化写成两个小矩阵的乘积：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">W&#x27; = W + (alpha / r) · B @ A
+</code></pre>
+</div><ul>
+<li><code>W</code> 是原权重，形状 <code>(out_features, in_features)</code>，<strong>冻结</strong>，不存梯度和优化器状态；</li>
+<li><code>A</code> 的形状是 <code>(r, in_features)</code>，<code>B</code> 的形状是 <code>(out_features, r)</code>；</li>
+<li><code>r</code> 是秩，通常取 4–64，远小于 <code>in_features</code>。</li>
+</ul>
+<p>训练时只更新 <code>A</code>、<code>B</code>。<code>B</code> 初始化为全 0，所以训练第一步 <code>B @ A = 0</code>，模型输出和原模型完全一致——这叫<strong>零初始化</strong>，保证微调不会一上来就破坏底座能力。</p>
+<h4>为什么可以假设“改动是低秩的”</h4>
+<p>微调通常只改变模型行为的一小部分：语气、格式、领域词汇。这些变化不需要动用整个高维空间，用几十维的子空间就能表达。秩 <code>r</code> 就是给这个子空间留的宽度。</p>
+<p>这个假设不成立时（例如要教模型一门全新语言，或做大规模能力注入），LoRA 会欠拟合——loss 降不下去，评估集也上不去。这时要么加 rank、加 target_modules，要么回到全量微调。</p>
+<h3>参数量怎么算</h3>
+<p>一层 <code>4096 × 4096</code> 的线性层：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">全量参数 = 4096 × 4096            = 16,777,216
+LoRA r=16 = 4096×16 + 16×4096     = 131,072   （0.78%）
+LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
+</code></pre>
+</div><p>平方层可以记成 <code>2 · r · d</code>。真正省下的不只是参数：<strong>梯度、Adam 动量、优化器状态都只针对 A/B</strong>，这部分才是显存的大头。</p>
+<p>注意这里的百分比是<strong>单个投影层</strong>的占比，不是整个 7B 模型。LoRA 的可训练参数由 <code>target_modules</code> 决定：只挂 <code>q</code>/<code>v</code> 时，每层只有两个投影被加 adapter，整模型占比远低于单层占比；再挂 <code>o</code>、FFN 的 <code>gate/up/down</code> 或 embedding，占比会成倍上升。因此“LoRA 只训练 0.4%–0.8% 参数”这句话必须带上 target_modules 的范围，不能当成 7B 全模型的固定数字。</p>
+<p>7B 模型全量 SFT 要 80GB 以上；LoRA 的优化器状态只按 adapter 参数量计，能从几十 GB 降到几百 MB。这才是消费级显卡微调大模型的关键，但具体省多少取决于 target_modules 和 rank。</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/lora-adapter.svg" alt="LoRA 结构：冻结原权重，只训练 A、B 两个小矩阵" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">左：全量 SFT 的显存账；右：LoRA 只训练 A、B 两个小矩阵，其余全部冻结</figcaption>
+        </figure>
+<h3>rank、alpha、target_modules 怎么选</h3>
+<h4>rank</h4>
+<ul>
+<li><code>r=4–8</code>：风格、格式、简单术语，够用且最省；</li>
+<li><code>r=16–32</code>：领域知识、复杂指令遵循；</li>
+<li><code>r=64+</code>：接近全量微调的能力，但参数量优势开始变小。</li>
+</ul>
+<p>rank 不是越大越好。判断标准是<strong>评估集</strong>，不是训练 loss——rank 太大时训练 loss 会继续降，评估分数却可能因为过拟合而下降。</p>
+<h4>alpha</h4>
+<p>真正起作用的是缩放系数 <code>alpha / r</code>：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">alpha = 16, r = 8   → scale = 2.0
+alpha = 16, r = 64  → scale = 0.25
+</code></pre>
+</div><p>所以常见做法是 <code>alpha = 2r</code>（8/16、16/32、32/64），让 rank 变化时更新幅度大致不变。如果你固定 <code>alpha=16</code> 却把 <code>r</code> 从 8 调到 64，等效学习率会掉到原来的 1/8，看起来就像“大 rank 没用”——这其实是缩放 bug，不是 LoRA 的结论。</p>
+<h4>target_modules</h4>
+<ul>
+<li>只挂 <code>q</code>、<code>v</code>（原论文做法）：参数最少，适合风格微调；</li>
+<li>挂 <code>q/k/v/o</code> + FFN 的 <code>gate/up/down</code>：表达能力强，参数约多 3–5 倍；</li>
+<li>全挂所有线性层：接近全量微调的效果，也接近它的显存开销。</li>
+</ul>
+<p>经验顺序是：先 <code>q/v</code>，不够再加 <code>o</code> 和 FFN，最后才考虑加 rank。<strong>加模块通常比加 rank 更划算</strong>，因为 FFN 承载了大量事实知识。</p>
+<h3>训练与部署</h3>
+<ul>
+<li><strong>学习率</strong>：LoRA 常用 <code>1e-4</code>–<code>2e-4</code>，比全量微调大一个量级，因为可训练参数少；</li>
+<li><strong>epoch</strong>：1–3 轮，和 SFT 一样容易过拟合；</li>
+<li><strong>dropout</strong>：<code>0.05</code> 左右，小数据集上能稳住；</li>
+<li><strong>合并</strong>：推理前把 <code>W + scale·B@A</code> 算回一个矩阵，<strong>没有额外延迟</strong>，但一个底座只能带一个 adapter；</li>
+<li><strong>不合并</strong>：多租户场景下按请求切换 adapter，灵活但多一点计算。</li>
+</ul>
+<h4>QLoRA 又是什么</h4>
+<p>QLoRA 在 LoRA 基础上把<strong>冻结的底座</strong>量化到 4bit（NF4），再加双重量化和分页优化器。它省的是底座存储，不改变“只训练低秩增量”的核心。7B 模型 4bit 底座约 3.5GB，配合 LoRA，一张 8–12GB 的消费卡就能跑小 batch 微调。</p>
+<p>注意：QLoRA 的训练速度通常比 fp16 LoRA 慢，因为每次前向都要反量化。它换的是<strong>显存</strong>，不是速度。</p>
+<h3>跑起来</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/24_lora.py
+</code></pre>
+</div><p>带着三个问题看输出：</p>
+<ol>
+<li>LoRA 参数占底座的比例是多少？为什么它比 4096×4096 层的 0.39% 高这么多？</li>
+<li><code>step=0</code> 时的 loss 是多少？为什么它等于“底座原样输出”的误差？</li>
+<li>只更新 A/B，loss 能降多少？降不下去说明什么？</li>
+</ol>
+<h3>代码精读：24_lora.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="k">class</span><span class="w"> </span><span class="nc">LoRALinear</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">rank</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">base</span> <span class="o">=</span> <span class="n">base</span>
+        <span class="k">for</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">base</span><span class="o">.</span><span class="n">parameters</span><span class="p">():</span>
+            <span class="n">parameter</span><span class="o">.</span><span class="n">requires_grad</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># 底座冻结</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">/</span> <span class="n">rank</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">a</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">rank</span><span class="p">,</span> <span class="n">base</span><span class="o">.</span><span class="n">in_features</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.01</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">b</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">out_features</span><span class="p">,</span> <span class="n">rank</span><span class="p">))</span>  <span class="c1"># 零初始化</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">base</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">a</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span></code></pre>
+</div><p>三个细节：</p>
+<ul>
+<li><strong><code>self.b</code> 全 0</strong>：<code>B@A = 0</code>，训练起点与原模型完全一致；梯度会先流进 <code>B</code>，<code>A</code> 随后获得非零梯度。</li>
+<li><strong><code>x @ A.T</code></strong> 把 <code>(batch, in)</code> 压到 <code>(batch, r)</code>，再 <code>@ B.T</code> 升回 <code>(batch, out)</code>——这个“窄颈”就是低秩约束本身。</li>
+<li><strong><code>scale</code> 在 forward 里乘</strong>：所以改 <code>alpha</code> 不需要重新初始化，但改 <code>r</code> 会同时改变参数量和缩放，两个变量要分开看。</li>
+</ul>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch27-1">卡 1：LoRA 的低秩分解在省什么</h3>
+<ul>
+<li><strong>问题</strong>：LoRA 的低秩分解在省什么？</li>
+<li><strong>30 秒直觉</strong>：不改整本大字典，只在旁边加一张小抄。</li>
+<li><strong>看图</strong>：图 32-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 d=4096、r=8，算 A/B 的参数量。</li>
+<li><strong>一句话定义</strong>：LoRA 冻结原权重，只训练两个低秩矩阵 A 和 B。</li>
+<li><strong>常见误会</strong>：只训练了 adapter，推理时忘了加载或合并。</li>
+<li><strong>检查题</strong>：能写出 <code>W' = W + (alpha/r)·B@A</code>，并说清 A、B 各自的形状。</li>
+</ul>
+<h3 id="card-ch27-2">卡 2：LoRA 参数量怎么算</h3>
+<ul>
+<li><strong>问题</strong>：LoRA 参数量怎么算？</li>
+<li><strong>30 秒直觉</strong>：参数量约等于 r×(输入维+输出维)，比全量小几个数量级。</li>
+<li><strong>看图</strong>：图 32-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：d_in=4096、d_out=4096、r=8，算 8×4096×2。</li>
+<li><strong>一句话定义</strong>：A 是 r×d_in，B 是 d_out×r，可训练参数为两者之和。</li>
+<li><strong>常见误会</strong>：固定 alpha 调 rank。</li>
+<li><strong>检查题</strong>：能解释为什么 <code>B</code> 要初始化为 0，以及训练第一步发生了什么。</li>
+</ul>
+<h3 id="card-ch27-3">卡 3：合并回权重和何时用 LoRA</h3>
+<ul>
+<li><strong>问题</strong>：合并回权重和何时用 LoRA？</li>
+<li><strong>30 秒直觉</strong>：小抄背熟后可以并进大字典，推理就不多带东西。</li>
+<li><strong>看图</strong>：图 32-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：说出“单任务上线”和“多任务切换”各选哪种部署。</li>
+<li><strong>一句话定义</strong>：W′=W+BA，合并后推理无额外延迟；多任务可保留旁路切换。</li>
+<li><strong>常见误会</strong>：只挂 <code>q/v</code> 却期待模型学会大量新事实。</li>
+<li><strong>检查题</strong>：给一层 <code>4096×4096</code>、<code>r=16</code>，能算出 LoRA 参数占比约 0.78%。</li>
+</ul>
+<h2 id="term-cards">本章术语卡</h2>
+<ul>
+<li><strong>LoRA</strong>：冻结原权重，只训练低秩旁路；解决：低成本微调大模型。</li>
+<li><strong>RAG</strong>（延伸）：先检索外部文档，再让模型基于文档回答；解决：补知识、降幻觉。</li>
+<li><strong>向量检索</strong>（延伸）：用 Embedding 相似度找相关片段；解决：从海量文档中召回候选。</li>
+<li><strong>Agent</strong>（延伸）：让模型提议工具调用，由执行层校验并执行；解决：把模型接到真实世界。</li>
+<li><strong>工具调用</strong>（延伸）：模型输出结构化调用请求；解决：查询、计算、操作外部系统。</li>
+</ul>
+<h2 id="summary">总结</h2>
+<p>LoRA 的核心不是“少训练几个参数”，而是<strong>冻结底座 + 低秩增量</strong>这个结构。它同时省掉了梯度和优化器状态，让微调从“改全部权重”变成“学一个小修正”。rank 决定子空间宽度，alpha 决定更新幅度，target_modules 决定改哪里；三者要一起调，且必须用评估集判断。QLoRA 再往前一步，把底座压到 4bit，用速度换显存。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/lora-qlora.svg" alt="QLoRA：4bit 量化基座冻结，计算时逐块反量化，只训练 bf16 的 LoRA 适配器" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">QLoRA = 4bit 基座 + bf16 适配器：量化只针对冻结基座，反量化逐块发生；显存省一半、速度慢 10%~30%。embedding 与输出头通常保持高精度。</figcaption>
+</figure>
+<figure class="chart-figure" data-chart="rank-ladder" data-fallback="diagrams/rank-ladder.svg">
+  <div class="chart-stage" role="img" aria-label="LoRA 单层 4096×4096 投影的 rank 阶梯：r=4/8/16 对应 0.2%/0.4%/0.8%，r=32/64 已超过 1%"></div>
+  <noscript><img src="diagrams/rank-ladder.svg" alt="LoRA 单层 4096×4096 投影的 rank 阶梯：r=4/8/16 对应 0.2%/0.4%/0.8%，r=32/64 已超过 1%"></noscript>
+  <figcaption>图 32-1　LoRA 单层投影的 rank 阶梯。该层 4096×4096 + 4096 bias 共 16,781,312 个参数一动不动，rank=4 只要 32,768 个（0.1953%），rank=64 是 524,288 个（3.1242%）。整模型占比还要乘上 target_modules 的数量，不能把单层占比直接当成 70 亿参数模型的占比。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">base_params</th><td>16781312</td></tr><tr><th scope="row">in_features</th><td>4096</td></tr><tr><th scope="row">out_features</th><td>4096</td></tr><tr><th scope="row">toy_base_params</th><td>4160</td></tr></tbody></table></details></figure>
+把本章主线压缩成四步（图 32-2）：**冻结原权重 → 加低秩旁路 → 只训 A/B → 合并回权重**。
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：冻结→旁路→训练→合并">
+  <title>本章主线：冻结原权重 → 加低秩旁路 → 只训 A/B → 合并回权重</title>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：冻结→旁路→训练→合并</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">冻结原权重</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr31)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">加低秩旁路</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr31)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">只训 A/B</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr31)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">合并回权重</text>
+  <defs><marker id="arr31" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+</svg>
+<p class="figure-caption"><strong>图 32-2</strong> 本章主线回顾：冻结→旁路→训练→合并。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
+</div>
+<h2 id="common-errors">常见错误</h2>
+<ul>
+<li><strong>只训练了 adapter，推理时忘了加载或合并</strong>。加载的是底座，输出自然和微调前一模一样，却很容易被误判成“LoRA 没效果”。</li>
+<li><strong>固定 alpha 调 rank</strong>。<code>r</code> 翻倍会让 <code>alpha/r</code> 减半，等效学习率骤降；要么同步放大 alpha，要么改完 rank 重新扫学习率。</li>
+<li><strong>只挂 <code>q/v</code> 却期待模型学会大量新事实</strong>。FFN 才是事实知识的主要载体，模块选窄了，加多少 rank 都补不回来。</li>
+<li><strong>在 adapter 上继续做全量微调</strong>，或者把合并后的底座当成可复用产物——前者失去 LoRA 的意义，后者让 adapter 无法热切换。</li>
+<li><strong>只看训练 loss 选 rank</strong>。训练 loss 单调变好、评估集变差，是 LoRA 过拟合最典型的表现。</li>
+</ul>
+<h2 id="self-check">自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
+<ul>
+<li>[ ] 能写出 <code>W' = W + (alpha/r)·B@A</code>，并说清 A、B 各自的形状；</li>
+<li>[ ] 能解释为什么 <code>B</code> 要初始化为 0，以及训练第一步发生了什么；</li>
+<li>[ ] 给一层 <code>4096×4096</code>、<code>r=16</code>，能算出 LoRA 参数占比约 0.78%；</li>
+<li>[ ] 能说出“固定 alpha 把 rank 调大”为什么会看起来没效果；</li>
+<li>[ ] 能跑通 lab，并解释 <code>step=0</code> 的 loss 为什么不为 0、之后靠什么下降。</li>
+</ul>
+<h2>练习</h2>
+<div class="think-box exercise-box" id="exercises-ch27">
+  <div class="think-box-title">练习</div>
+  <ol>
+    <li>LoRA 假设“微调带来的权重变化是低秩的”。什么任务下这个假设会明显不成立？那时应该怎么调整？</li>
+    <li>把 <code>r</code> 从 16 调到 64，但 <code>alpha</code> 固定为 16，实际发生了什么？如果希望更新幅度不变，应该怎么改？</li>
+    <li>运行 <code>labs/24_lora.py</code>（默认打印 rank 2/4/8/16/64），记录各 rank 的 LoRA 参数与最终 loss；再把 <code>run_rank</code> 的 rank 列表改成 2、8、16、64 重跑一遍，解释 loss 为什么随 rank 下降、rank=4 与 rank=8 的占比差多少，以及为什么玩具底座的占比远高于正文里 4096×4096 单层的 0.39%。</li>
+  </ol>
+  <details>
+    <summary>参考答案</summary>
+    <ol>
+      <li>教一门全新语言、注入大量新事实、或做大规模能力改造时，变化不再落在低维子空间，LoRA 会欠拟合。应先加 FFN 等 target_modules，再提高 rank，最后才考虑全量微调；判断依据是评估集而不是训练 loss。</li>
+      <li>缩放系数 <code>alpha/r</code> 从 1.0 降到 0.25，等效学习率变成原来的 1/4，模型看起来“学了但没学会”。若要保持幅度，应把 alpha 同步放大到 64（即 <code>alpha=2r</code>），或把学习率提高约 4 倍并重新扫参。</li>
+      <li>参数量按 <code>2·r·d</code> 线性增长：本实验 <code>d=64</code>，rank 2/8/16/64 分别是 256/1024/2048/8192；底座是 64×64+64=4160。rank=4 的 512 占 12.3%，rank=8 的 1024 占 24.6%，都远高于 4096×4096 单层的 0.39%。占比取决于 <code>r/d</code>，底座越小占比越大；rank=64 的 8192 甚至超过玩具底座本身。本实验数据充足、目标平滑，最终 loss 随 rank 单调下降（实测约 0.564/0.383/0.224/0.015）；虽然 <code>alpha/r</code> 随 rank 变小，但这里容量收益压过了等效学习率下降。真实微调数据少时，才会出现 rank 变大、训练 loss 降而评估变差的情况。</li>
+    </ol>
+  </details>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch27-1">卡 1 · LoRA 的低秩分解在省什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch27-2">卡 2 · LoRA 参数量怎么算</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch27-3">卡 3 · 合并回权重和何时用 LoRA</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch27-1">卡 1 · LoRA 的低秩分解在省什么</a></li><li><a href="#card-ch27-2">卡 2 · LoRA 参数量怎么算</a></li><li><a href="#card-ch27-3">卡 3 · 合并回权重和何时用 LoRA</a></li></ol><a class="chapter-map-top" href="#ch27">回本章开头</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch26.html">← 31 评估与基准</a>
+<a href="ch28.html">33 RAG 与向量检索 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评估与指标 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch40.html">
+<link rel="alternate" hreflang="en" href="en/ch40.html">
+<link rel="alternate" hreflang="x-default" href="ch40.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+
+</head>
+<body data-chapter="ch40">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.29 · 代码版：1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch40.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a class="active" data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch40.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch40"><div class="chapter-header"><span class="chapter-num">45 · MiniLLM-Lab设计与实现</span><h1>评估与指标</h1><p class="chapter-subtitle">指标口径比模型更影响结论</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 40 分钟</span><span>前置：<a href="ch26.html">评估与基准</a>、<a href="ch38.html">训练内核</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch26.html">31 · 评估与基准</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch26.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清“按 batch 平均”与“按有效 token 加权”的差异，并手算一个例子</li><li>能正确计算 perplexity，并解释为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>指标树怎么从目标拆到可测项？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像拆任务：总目标一层层拆到每天能检查的小项。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给“助手好用”拆 3 个子指标。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>指标树把业务目标拆成可计算的子指标和阈值。</p></details><a class="math-translator-card" href="#card-ch40-1">对应知识卡：卡 1 · 指标树怎么从目标拆到可测项</a></section><h3>开场问题</h3>
+<p>训练跑起来了，接下来要回答“模型好不好”。</p>
+<p>同一个模型，换个平均方式，loss 能差出 0.8——足以让两条实验曲线看起来完全不同。
+大多数“这版不如上版”的判断，问题不在模型，而在<strong>口径</strong>。</p>
+<h3>最小方案：把所有 loss 平均一下</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="n">loss</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">batch_losses</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">batch_losses</span><span class="p">)</span></code></pre>
+</div><p>这是“按 batch 平均”。它假设每个 batch 同等重要，但 batch 的有效 token 数并不相同：
+一个 100 token 的 batch 与一个 10 token 的 batch 被赋予相同权重，后者被放大了 10 倍。</p>
+<h3>设计：三个指标，两个陷阱</h3>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>定义</th>
+<th>陷阱</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>loss</td>
+<td>平均交叉熵</td>
+<td>按 batch 平均 vs 按 token 加权</td>
+</tr>
+<tr>
+<td>perplexity</td>
+<td><code>exp(loss)</code></td>
+<td>异常大的 loss 会溢出</td>
+</tr>
+<tr>
+<td>偏好准确率</td>
+<td>chosen 严格高于 rejected 的占比</td>
+<td>两侧用不同参考模型算分</td>
+</tr>
+</tbody>
+</table>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/design-evaluation.svg" alt="评估与指标：口径对比" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">图 45-1　评估与指标：按 batch 平均 vs 按有效 token 加权</figcaption>
+</figure>
+<h3>陷阱一：分母是谁</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">按 batch 平均： (1.0 + 3.0) / 2            = 2.00
+按 token 加权： (1.0×100 + 3.0×10) / 110   = 1.18
+</code></pre>
+</div><p>后者才是“模型在每个 token 上的平均表现”。有效 token 指 <code>labels != -100</code> 的位置：
+SFT 里只有 assistant 回复参与计算，padding 与问句都被置成 -100，
+所以不能用 <code>batch_size × seq_len</code> 当分母。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="按 batch 平均与按 token 加权的对比：100 token 的 batch loss 1.0，10 token 的 batch loss 3.0；按 batch 平均得 2.0，按 token 加权得 1.18">
+  <title>分母是谁：batch 平均会把小 batch 放大十倍</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">两个 batch，两种平均：2.00 vs 1.18</text>
+  <g font-size="14">
+    <rect x="50" y="60" width="360" height="60" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+    <text x="230" y="84" text-anchor="middle" font-weight="700" fill="#1D4ED8">batch A：100 个有效 token</text>
+    <text x="230" y="105" text-anchor="middle" font-size="13" fill="#1A1F2E">loss = 1.0</text>
+    <rect x="50" y="135" width="36" height="60" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="100" y="158" font-size="13" fill="#B45309">batch B</text>
+    <text x="100" y="176" font-size="13" fill="#B45309">10 token</text>
+    <text x="146" y="170" font-size="13" fill="#1A1F2E">loss = 3.0</text>
+  </g>
+  <g font-size="14">
+    <rect x="480" y="55" width="360" height="62" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+    <text x="660" y="78" text-anchor="middle" font-weight="700" fill="#B91C1C">按 batch 平均</text>
+    <text x="660" y="100" text-anchor="middle" fill="#1A1F2E">(1.0 + 3.0) / 2 = 2.00</text>
+    <rect x="480" y="135" width="360" height="62" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+    <text x="660" y="158" text-anchor="middle" font-weight="700" fill="#15803D">按有效 token 加权</text>
+    <text x="660" y="180" text-anchor="middle" fill="#1A1F2E">(1.0×100 + 3.0×10) / 110 = 1.18</text>
+  </g>
+  <text x="450" y="232" text-anchor="middle" font-size="13" fill="#B91C1C">小 batch 被赋予和大 batch 相同的权重，相当于把它的 loss 放大了 10 倍。</text>
+  <text x="450" y="256" text-anchor="middle" font-size="13" fill="#5A6172">分母用 labels != -100 的有效 token，不是 batch_size × seq_len。</text>
+</svg>
+<p class="figure-caption"><strong>图 45-2</strong> 按 batch 平均与按有效 token 加权的差异：100 token 的 batch A 与 10 token 的 batch B，按 batch 平均得 2.00，按 token 加权得 1.18；小 batch 会被放大十倍。</p>
+</div>
+<h3>陷阱二：perplexity 的指数</h3>
+<p><code>exp(loss)</code> 在 loss 正常时很小，但模型坏掉或数据错位时 loss 可能到几十，
+<code>exp(50)</code> 直接溢出成 <code>inf</code>，报告就坏了。做法是给指数设上限（例如 20，
+<code>safe_perplexity</code> 就是这么做的）；报告里用 <code>perplexity_truncated</code> 记这个标志，
+方便判断这条 perplexity 还能不能用来横向比较。如果 loss 本身是 NaN/Inf，
+<code>safe_perplexity</code> 直接报错、不生成报告——那已经不是“截断”能解释的问题。
+<code>perplexity_truncated</code> 是增量字段，报告的 <code>schema_version</code> 仍为 1；消费方应容忍未知键。</p>
+<h3>偏好准确率：只比大小</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">accuracy = count(chosen &gt; rejected) / N
+</code></pre>
+</div><p>注意“严格”：相等算没学会，不计入。也不要用平均分差——差值的量纲会随 beta 变化，
+准确率则稳定。</p>
+<h3>实现</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/37_evaluation.py
+</code></pre>
+</div><p>Lab 对照两种平均（2.00 vs 1.18）、验证 perplexity 定义与截断、算一组偏好准确率，
+并把报告写成 JSON 再读回校验。</p>
+<h4>报告最小 schema（字段按 stage 条件出现）</h4>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+<th>适用 stage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td>报告格式版本，消费者可据此兼容</td>
+<td>全部</td>
+</tr>
+<tr>
+<td><code>stage</code></td>
+<td>评估阶段（pretrain / sft / dpo）</td>
+<td>全部</td>
+</tr>
+<tr>
+<td><code>metrics.loss</code></td>
+<td>按有效 token（DPO 按样本对）加权的平均损失</td>
+<td>全部</td>
+</tr>
+<tr>
+<td><code>metrics.perplexity</code> / <code>metrics.perplexity_truncated</code></td>
+<td>指数结果与是否触发上限</td>
+<td>仅 pretrain / sft（非 DPO）</td>
+</tr>
+<tr>
+<td><code>metrics.tokens_per_second</code></td>
+<td>本次评估的吞吐</td>
+<td>仅 pretrain / sft（非 DPO）</td>
+</tr>
+<tr>
+<td><code>metrics.preference_accuracy</code></td>
+<td>chosen 严格大于 rejected 的比例</td>
+<td>仅 DPO</td>
+</tr>
+<tr>
+<td><code>metrics.chosen_reward</code> / <code>rejected_reward</code> / <code>reward_margin</code></td>
+<td>DPO 两侧平均 reward 与差值</td>
+<td>仅 DPO</td>
+</tr>
+<tr>
+<td><code>resource_metrics.total_tokens</code> 等</td>
+<td>有效 token 数与资源占用；DPO 把 chosen 与 rejected 两侧都计入</td>
+<td>全部</td>
+</tr>
+<tr>
+<td><code>samples</code> / <code>errors</code></td>
+<td>生成样本与失败记录；<code>samples</code> 只在配置了固定提示词时出现</td>
+<td>全部</td>
+</tr>
+</tbody>
+</table>
+<p>这些字段不是所有 stage 都固定存在：<code>Evaluator.evaluate()</code> 只对非 DPO 阶段追加
+<code>perplexity</code>、<code>perplexity_truncated</code> 与 <code>tokens_per_second</code>；DPO 的
+<code>preference_accuracy</code> 和 reward 字段由 <code>DPOStrategy.compute()</code> 产出。下游应按
+<code>stage</code> 与字段是否存在来判断口径，不要假设两个阶段共享同一套键。
+Lab 37 的 JSON 是简化演示；生产 <code>Evaluator</code> 按上表条件写出报告。</p>
+<p><code>EvaluationResult</code> 不直接包含 checkpoint 与数据指纹；它们由训练入口、运行清单和 manifest 记录。报告不是日志的堆叠，而是可被下游读取的契约；字段缺失或分母不明，就无法横向比较。</p>
+<h3>本项目的实现（指路）</h3>
+<table>
+<thead>
+<tr>
+<th>关心的问题</th>
+<th>看这里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>加权指标</td>
+<td><code>llm_lab/evaluation/metrics.py</code> 的 <code>WeightedMetrics</code></td>
+</tr>
+<tr>
+<td>perplexity 截断与标志</td>
+<td><code>llm_lab/evaluation/metrics.py</code> 的 <code>safe_perplexity()</code> / <code>PERPLEXITY_LIMIT</code></td>
+</tr>
+<tr>
+<td>偏好准确率</td>
+<td>同文件的 <code>preference_accuracy()</code></td>
+</tr>
+<tr>
+<td>分阶段评估</td>
+<td><code>llm_lab/evaluation/evaluator.py</code> 的 <code>Evaluator</code></td>
+</tr>
+<tr>
+<td>资源基准</td>
+<td><code>llm_lab/evaluation/benchmark.py</code> 的 <code>run_benchmark()</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch40-1">卡 1：指标树怎么从目标拆到可测项</h3>
+<ul>
+<li><strong>问题</strong>：指标树怎么从目标拆到可测项？</li>
+<li><strong>30 秒直觉</strong>：像拆任务：总目标一层层拆到每天能检查的小项。</li>
+<li><strong>看图</strong>：图 45-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“助手好用”拆 3 个子指标。</li>
+<li><strong>一句话定义</strong>：指标树把业务目标拆成可计算的子指标和阈值。</li>
+<li><strong>常见误会</strong>：用 <code>batch_size × seq_len</code> 当分母。</li>
+<li><strong>检查题</strong>：能解释为什么按 token 加权更接近真实表现。</li>
+</ul>
+<h3 id="card-ch40-2">卡 2：混淆矩阵怎么指导取舍</h3>
+<ul>
+<li><strong>问题</strong>：混淆矩阵怎么指导取舍？</li>
+<li><strong>30 秒直觉</strong>：看错抓和错放哪个代价大，再调阈值。</li>
+<li><strong>看图</strong>：图 45-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“宁可错杀不可放过”的场景选更高指标。</li>
+<li><strong>一句话定义</strong>：混淆矩阵展示 TP/FP/FN/TN，决定 precision/recall 取舍。</li>
+<li><strong>常见误会</strong>：perplexity 直接 <code>exp</code>。</li>
+<li><strong>检查题</strong>：知道 SFT 的有效 token 是哪些位置。</li>
+</ul>
+<h3 id="card-ch40-3">卡 3：对比和显著性为什么不能只看均值</h3>
+<ul>
+<li><strong>问题</strong>：对比和显著性为什么不能只看均值？</li>
+<li><strong>30 秒直觉</strong>：两个班平均分差 1 分，可能只是运气，不是教学差异。</li>
+<li><strong>看图</strong>：图 45-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 A/B 两组各 5 个分数，算均值并说能否下结论。</li>
+<li><strong>一句话定义</strong>：对比要看样本量、方差和置信区间，避免把噪声当提升。</li>
+<li><strong>常见误会</strong>：偏好准确率用大于等于。</li>
+<li><strong>检查题</strong>：能说出报告里至少四个必备字段。</li>
+</ul>
+<h2 id="term-cards">本章术语卡</h2>
+<ul>
+<li><strong>指标树</strong>：从业务目标拆到可计算子指标的结构；解决：让评估不跑偏。</li>
+<li><strong>Precision</strong>：预测为正的样本里真正为正的比例；解决：衡量误报。</li>
+<li><strong>Recall</strong>：真正为正的样本里被找回的比例；解决：衡量漏报。</li>
+<li><strong>混淆矩阵</strong>：TP/FP/FN/TN 四格计数表；解决：计算分类指标。</li>
+<li><strong>显著性</strong>：差异不太可能由随机波动造成；解决：避免把噪声当提升。</li>
+</ul>
+<h2 id="summary">总结</h2>
+<p>评估的第一个坑不是模型，是分母。按有效 token 加权才接近“每个 token 的平均表现”；
+perplexity 是 loss 的指数，必须防溢出；偏好准确率看严格大小，不看分差。
+把指标写成报告而不是日志，才能让“这版到底是多少”可复现。</p>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/design-metrics-gate.svg" alt="评估的三指标（loss、perplexity、偏好准确率）与各自的陷阱、闸门" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">同一份日志，三个指标三种口径：loss 按有效 token 加权、perplexity 有上限、偏好准确率必须严格大于。非有限 loss 直接判失败，不要当成「很大但有效」。</figcaption>
+</figure>
+<h2 id="common-errors">常见错误</h2>
+<ul>
+<li><strong>用 <code>batch_size × seq_len</code> 当分母</strong>。padding 与问句被算进去，loss 系统性偏低。</li>
+<li><strong>perplexity 直接 <code>exp</code></strong>。loss 异常时溢出成 <code>inf</code>。</li>
+<li><strong>偏好准确率用大于等于</strong>。相等被当成学会，指标虚高。</li>
+<li><strong>报告只写日志</strong>。回头无法复现“当时到底是哪个数”。</li>
+</ul>
+<h2 id="self-check">自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
+<ul>
+<li>[ ] 能解释为什么按 token 加权更接近真实表现；</li>
+<li>[ ] 知道 SFT 的有效 token 是哪些位置；</li>
+<li>[ ] 能说出报告里至少四个必备字段。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch40">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>一个 batch 有 8 条样本、每条 128 token，其中一半是 padding。用 <code>batch×seq</code> 当分母会高估还是低估 loss？</li>
+            <li>loss 从 2.0 降到 1.0，perplexity 从多少降到多少？</li>
+            <li>DPO 评估里的偏好准确率怎么算？为什么它和 perplexity 不能混在同一张报告里直接比较？</li>
+            <li>运行 <code>uv run python labs/37_evaluation.py</code>，把 <code>TOKENS</code> 改成 <code>[10, 100]</code>，观察加权结果是否变化并解释。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>会低估。padding 位置的 loss 通常为 0（被 ignore），把它们算进分母等于用一堆“免费的正确”稀释错误，loss 看起来更小。</li>
+              <li><code>exp(2.0) ≈ 7.39</code>，<code>exp(1.0) ≈ 2.72</code>。perplexity 可以理解为每一步要在多少个候选里犹豫，下降说明不确定性显著降低。</li>
+              <li>偏好准确率 = chosen 的隐式奖励（或 log-prob）高于 rejected 的样本比例；它衡量偏好排序，perplexity 衡量 token 预测，分母与含义不同，报告里要按 stage 分列并写清口径。</li>
+              <li>结果不变。加权平均是 <code>(l1×t1 + l2×t2)/(t1+t2)</code>，交换两组只是交换加法顺序，总和与分母都不变。会变的是“按 batch 平均”，但那本来就不是正确口径。</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch40-1">卡 1 · 指标树怎么从目标拆到可测项</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch40-2">卡 2 · 混淆矩阵怎么指导取舍</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch40-3">卡 3 · 对比和显著性为什么不能只看均值</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch40-3">卡 3 · 对比和显著性为什么不能只看均值</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch40-1">卡 1 · 指标树怎么从目标拆到可测项</a></li><li><a href="#card-ch40-2">卡 2 · 混淆矩阵怎么指导取舍</a></li><li><a href="#card-ch40-3">卡 3 · 对比和显著性为什么不能只看均值</a></li></ol><a class="chapter-map-top" href="#ch40">回本章开头</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch39.html">← 44 检查点与恢复</a>
+<a href="ch41.html">46 推理服务 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+</body>
+</html>

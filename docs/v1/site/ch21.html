@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>推理与部署 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch21.html">
+<link rel="alternate" hreflang="en" href="en/ch21.html">
+<link rel="alternate" hreflang="x-default" href="ch21.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch21">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.29 · 代码版：1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch21.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a class="active" data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch21.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch21"><div class="chapter-header"><span class="chapter-num">26 · 训练与推理</span><h1>推理与部署</h1><p class="chapter-subtitle">训练好的模型怎样服务用户</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 30 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch20.html">25 · 偏好对齐 DPO</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch20.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环，并说清键值缓存（KV Cache）加速了哪一步</li><li>能说清温度（temperature）和核采样（top-p）分别在改什么</li><li>能区分结束原因（finish_reason）的 stop 与 length，并说明前端该怎么处理</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>自回归生成为什么一次只出一个 token？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像接龙，必须等上一个词出来，才能猜下一个。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给“大模型很”，写出生成 3 个 token 的循环。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>自回归模型把已生成序列作为输入，逐步预测下一个 token。</p></details><a class="math-translator-card" href="#card-ch21-1">对应知识卡：卡 1 · 自回归生成为什么一次只出一个 token</a></section><div class="figure">
+<svg style="max-width:1040px" viewBox="0 0 1040 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自回归生成循环：输入前缀进入模型，模型预测下一个 token，采样后追加到输入；虚线把输出反馈回输入，循环直到生成 EOS 或达到最大长度">
+  <title>自回归生成循环</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow21" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+    <marker id="arrow21l" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4F46E5"/></marker>
+  </defs>
+  <text x="40" y="40" font-size="14" fill="#5A6172">每一步只预测并追加 1 个 token</text>
+  <rect x="30" y="80" width="200" height="76" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="130" y="108" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">输入前缀</text>
+  <text x="130" y="130" text-anchor="middle" font-size="14" fill="#5A6172">今天天气</text>
+  <rect x="290" y="80" width="200" height="76" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="390" y="108" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">模型前向</text>
+  <text x="390" y="130" text-anchor="middle" font-size="14" fill="#5A6172">下一个 token 分布</text>
+  <rect x="550" y="80" width="200" height="76" rx="9" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="650" y="108" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">采样</text>
+  <text x="650" y="130" text-anchor="middle" font-size="14" fill="#5A6172">贪心 / 温度 / top-p</text>
+  <rect x="810" y="80" width="200" height="76" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="910" y="108" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">追加到输入</text>
+  <text x="910" y="130" text-anchor="middle" font-size="14" fill="#5A6172">今天天气真</text>
+  <line x1="230" y1="118" x2="290" y2="118" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow21)"/>
+  <line x1="490" y1="118" x2="550" y2="118" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow21)"/>
+  <line x1="750" y1="118" x2="810" y2="118" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow21)"/>
+  <path d="M 910 156 L 910 300 L 130 300 L 130 186" fill="none" stroke="#4F46E5" stroke-width="2" stroke-dasharray="7 5"/>
+  <line x1="130" y1="186" x2="130" y2="156" stroke="#4F46E5" stroke-width="2.5" marker-end="url(#arrow21l)"/>
+  <text x="520" y="330" text-anchor="middle" font-size="14" fill="#4338CA">循环：把生成的 token 追加为输入，直到生成 EOS 或达到最大长度</text>
+</svg>
+          <p class="figure-caption"><strong>图 26-1</strong> 自回归生成：输入开头→预测下一个词→采样→拼回输入→循环，一个词一个词地生成完整文本</p>
+        </div>
+<h3>开场问题</h3>
+<p>模型训练好了，保存在一个checkpoint文件里。但用户要的是一个能对话、能写文章、能写代码的AI助手。怎么把训练好的模型变成一个可用的服务？生成文本的过程是怎样的？</p>
+<h3>最小方案：加载模型，循环生成</h3>
+<p>最朴素的推理流程：</p>
+<ol>
+<li>加载模型权重到GPU。</li>
+<li>把用户输入变成token（Tokenizer编码）。</li>
+<li>模型前向传播，得到下一个词的概率分布。</li>
+<li>从概率分布中选一个词（采样或贪心）。</li>
+<li>把这个词拼到输入后面，重复步骤3-4，直到生成结束符或达到最大长度。</li>
+</ol>
+<p>这就是<strong>自回归生成（Autoregressive Generation）</strong>——一个词一个词地生成，每个新词都基于之前所有词。</p>
+<h3>发现不足：生成速度慢，显存占用大</h3>
+<p>朴素的自回归生成有两个问题：第一，每生成一个词都要重新计算所有之前词的注意力，浪费计算；第二，生成过程中KV缓存不断增长，长文本显存爆炸。需要优化。</p>
+<h3>迭代：采样策略和推理优化</h3>
+<h4>采样策略</h4>
+<ul>
+<li><strong>贪心解码</strong>：每次选概率最高的词。简单但容易重复、单调。</li>
+<li><strong>随机采样</strong>：按概率分布随机选。多样性好，但可能生成不相关的内容。</li>
+<li><strong>Temperature</strong>：调整概率分布的「尖锐度」。Temperature低→更确定（接近贪心），高→更随机（更多样性）。</li>
+<li><strong>Top-k</strong>：只从概率最高的k个词中采样，过滤掉低概率词。</li>
+<li><strong>Top-p（核采样）</strong>：从累积概率达到p的最小词集中采样，动态调整候选数量。</li>
+</ul>
+<p>本项目实现了 Temperature 和 Top-p；Top-k 在这里只作概念介绍，<code>GenerationRequest</code> 并没有 <code>top_k</code> 字段。</p>
+<h3>部署方式</h3>
+<ul>
+<li><strong>API服务</strong>：用FastAPI等框架封装成HTTP接口，用户通过API调用。适合云端部署。</li>
+<li><strong>本地推理</strong>：用llama.cpp、Ollama等工具在本地CPU/GPU上运行。适合隐私敏感场景。</li>
+<li><strong>边缘部署</strong>：量化后的小模型可以在手机、嵌入式设备上运行。</li>
+</ul>
+<h4>连续批处理与分页注意力</h4>
+<p>静态 batching 要等一批请求全部结束才能收下一批；短请求被长请求拖住，GPU 空转。<strong>连续批处理</strong>在每个解码步重新组 batch，完成的请求立刻退出，新请求可以随时加入。</p>
+<p><strong>PagedAttention</strong> 把 KV Cache 切成固定大小的块，像虚拟内存一样按需分配，减少为「最大长度」预留的浪费；前缀缓存则让相同 system prompt 的请求复用已算好的 KV。</p>
+<p>这两个优化的共同前提是 <strong>KV Cache 布局可控</strong>：块表、引用计数、驱逐策略都要正确，否则会读出别人的缓存。单卡小服务可以先用简单 batching；并发上来后再引入分页和连续批处理。</p>
+<h3>本项目的推理服务</h3>
+<p>MiniLLM-Lab提供了完整的推理服务：用 <code>uv run MiniLLM-Lab generate</code> 命令行生成文本，用 <code>uv run MiniLLM-Lab serve</code> 启动HTTP API服务。推理时默认开启KV缓存，支持temperature、top-p、stop、seed等采样参数。</p>
+<h3>一次请求返回什么</h3>
+<p>一个兼容 OpenAI 风格的响应大致长这样：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">JSON</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-json"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"choices"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"assistant"</span><span class="p">,</span><span class="w"> </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">},</span><span class="w"> </span><span class="nt">"finish_reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stop"</span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"usage"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"prompt_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nt">"completion_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="nt">"total_tokens"</span><span class="p">:</span><span class="w"> </span><span class="mi">92</span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</div><p><code>finish_reason</code> 是最容易被忽略、却必须处理的字段：</p>
+<ul>
+<li><strong><code>stop</code></strong>：命中 EOS 或停止词，回答自然结束；</li>
+<li><strong><code>length</code></strong>：达到 <code>max_tokens</code> 被截断，用户看到的可能是半句话，应该提示或调大上限；</li>
+<li><strong><code>content_filter</code></strong>：被安全策略截断（部分服务商支持）。</li>
+</ul>
+<p><code>usage</code> 用于计费、限流和容量规划。注意 <code>prompt_tokens</code> 也会计费，长系统提示词不是免费的。</p>
+<p>另外，<code>temperature=0</code> 只表示「取概率最高的 token」，并不保证两次输出逐字相同：批处理顺序、浮点累加、并行算子都可能带来微小差异。需要严格可复现时，要固定 seed 并接受同一硬件、同一版本的前提。</p>
+<h3>代码精读：推理 API 怎么写</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">llm_lab.inference</span><span class="w"> </span><span class="kn">import</span> <span class="n">GenerationEngine</span><span class="p">,</span> <span class="n">GenerationRequest</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">GenerationEngine</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">)</span>  <span class="c1"># 加载模型一次，反复使用</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/v1/chat/completions"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+    <span class="n">messages</span> <span class="o">=</span> <span class="n">request</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]</span>  <span class="c1"># OpenAI 兼容：system / user / assistant 列表</span>
+
+    <span class="c1"># 生成前按训练时的同一 chat template 渲染一次，做长度预检。</span>
+    <span class="c1"># 这个示例选择“超长直接拒绝”；也可以去掉这段，让引擎按 max_tokens</span>
+    <span class="c1"># 预算自动裁剪最早的历史消息（见 fit_messages_to_context）。</span>
+    <span class="n">prompt_ids</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">apply_chat_template</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">tokenize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">add_generation_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">prompt_ids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">engine</span><span class="o">.</span><span class="n">max_seq_len</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">400</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="s2">"messages 超过模型上下文上限"</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+        <span class="n">GenerationRequest</span><span class="p">(</span>
+            <span class="n">messages</span><span class="o">=</span><span class="n">messages</span><span class="p">,</span>  <span class="c1"># 不要传 input_ids/prompt：三种输入必须且只能选一种</span>
+            <span class="n">max_tokens</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max_tokens"</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span>
+            <span class="n">temperature</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"temperature"</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">),</span>
+            <span class="n">top_p</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"top_p"</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">),</span>
+            <span class="n">stop</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stop"</span><span class="p">),</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"choices"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"index"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"message"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">text</span><span class="p">},</span>
+                <span class="s2">"finish_reason"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">finish_reason</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">],</span>
+        <span class="s2">"usage"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"prompt_tokens"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">prompt_tokens</span><span class="p">,</span>
+            <span class="s2">"completion_tokens"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">completion_tokens</span><span class="p">,</span>
+            <span class="s2">"total_tokens"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">total_tokens</span><span class="p">,</span>
+        <span class="p">},</span>
+    <span class="p">}</span></code></pre>
+</div><p>核心就三步：加载模型 → 接收 <code>messages</code> → 调用 <code>GenerationEngine.generate()</code> 生成。真实项目里的 <code>llm_lab/api/app.py</code> 用 Pydantic 的 <code>ChatCompletionRequest</code> 校验字段、用流式接口逐块返回；上面是为了讲清契约而简化的同步版本。</p>
+<p><code>messages</code> 流程的关键是<strong>复用训练时的 chat template</strong>：<code>GenerationRequest(messages=...)</code> 由引擎调用 <code>fit_messages_to_context</code> → <code>tokenizer.apply_chat_template(..., add_generation_prompt=True)</code>，渲染结果必须和 SFT 训练时完全一致。不要手拼 <code>User: ... Assistant:</code>，也不要把 <code>messages</code> 和 <code>input_ids</code> 同时传（构造函数会拒绝）。<code>GenerationEngine</code> 内部自动处理 KV 缓存、采样策略、上下文裁剪和停止条件；返回值里的 <code>finish_reason</code> 与 <code>usage</code> 必须原样透传给客户端。</p>
+<h3>代码精读：命令行生成</h3>
+<blockquote>
+<p>下面是<strong>底层 raw completion 示例</strong>：直接用 <code>input_ids</code> 喂 token，不经过 chat template，<strong>不是项目的 Chat Completions API 示例</strong>。对话请求请用上一节的 <code>messages</code> 流程；只有做纯文本续写、调试 tokenizer 或对比采样参数时才这样调用。</p>
+</blockquote>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+    <span class="n">GenerationRequest</span><span class="p">(</span>
+        <span class="n">input_ids</span><span class="o">=</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"人工智能"</span><span class="p">),</span>
+        <span class="n">max_tokens</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>  <span class="c1"># 0=贪心，越高越随机</span>
+        <span class="n">top_p</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span>  <span class="c1"># 核采样：只在累积概率前90%的词里挑</span>
+        <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>  <span class="c1"># 固定随机种子，便于复现</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">finish_reason</span><span class="p">)</span>  <span class="c1"># stop / length</span></code></pre>
+</div><p>这些参数控制生成质量:<code>temperature</code> 调随机性，<code>top_p</code> 过滤低概率词的长尾，<code>seed</code> 让采样可复现。本项目没有实现 <code>top_k</code> 和 <code>repetition_penalty</code>；需要更可控的输出时，优先降低 <code>temperature</code> 或收紧 <code>top_p</code>。</p>
+<h3>服务指标：部署时看什么</h3>
+<p>训练完模型，部署章关心的不是单条 demo 好不好看，而是 <strong>SLA 与容量</strong>。至少记录下面四类指标：</p>
+<ul>
+<li><strong>延迟</strong>：首 token 延迟（TTFT）、每输出 token 时间（TPOT/ITL）、端到端延迟，分别看 p50 与 p95；长 prompt 主要推高 TTFT，长回答主要推高总延迟。</li>
+<li><strong>吞吐</strong>：prefill 与 decode 的 tokens/s 分开记；同时记录并发数和批大小，否则“每秒多少 token”没有可比性。</li>
+<li><strong>结束原因与用量</strong>：<code>finish_reason</code> 的 <code>stop</code>/<code>length</code> 分布、<code>usage.prompt_tokens/completion_tokens</code>；<code>length</code> 比例升高通常说明 <code>max_tokens</code> 或上下文预算不够。</li>
+<li><strong>上下文预算</strong>：<code>prompt_tokens + max_tokens ≤ max_seq_len</code>；system prompt、RAG 上下文和多轮历史都占 <code>prompt_tokens</code>，也计入成本和首 token 延迟。</li>
+</ul>
+<p>PPL 与 BLEU 是<strong>离线模型指标</strong>，不是服务指标：PPL（<code>e^交叉熵</code>）衡量语言模型对文本的预测能力，BLEU 衡量输出与参考译文的 n-gram 重合，二者都依赖任务与参考数据。它们的口径与使用场景见 <a href="ch26.html">第 31 章：评估与基准</a> 和 <a href="ch40.html">第 45 章：评估与指标</a>；不要拿 PPL 或 BLEU 当线上 SLA。</p>
+<div class="callout callout-tip">
+<div class="callout-title">本项目的 evaluator</div>
+          <p style="margin:0">MiniLLM-Lab 内置评估器：<code>uv run MiniLLM-Lab evaluate sft --checkpoint checkpoints/sft_best.pth</code>，在评估集上计算 loss、perplexity、tokens_per_second 等指标并保存离线报告。它默认不传 prompt，不会给生成质量打分；要看对话效果请用 <code>uv run MiniLLM-Lab generate</code>，要压测服务请结合 <code>serve</code> 记录延迟、吞吐和 <code>finish_reason</code>。</p>
+        </div>
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch41.html">第 46 章：推理服务</a>、<a href="ch42.html">第 47 章：控制面</a>。</p>
+</div>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch21-1">卡 1：自回归生成为什么一次只出一个 token</h3>
+<ul>
+<li><strong>问题</strong>：自回归生成为什么一次只出一个 token？</li>
+<li><strong>30 秒直觉</strong>：像接龙，必须等上一个词出来，才能猜下一个。</li>
+<li><strong>看图</strong>：图 26-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“大模型很”，写出生成 3 个 token 的循环。</li>
+<li><strong>一句话定义</strong>：自回归模型把已生成序列作为输入，逐步预测下一个 token。</li>
+<li><strong>常见误会</strong>：把 <code>finish_reason=length</code> 当成正常结束。</li>
+<li><strong>检查题</strong>：能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环。</li>
+</ul>
+<h3 id="card-ch21-2">卡 2：KV cache 缓存了什么</h3>
+<ul>
+<li><strong>问题</strong>：KV cache 缓存了什么？</li>
+<li><strong>30 秒直觉</strong>：像考试时把算过的中间结果留在草稿纸上，下一题直接查。</li>
+<li><strong>看图</strong>：图 26-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：比较有缓存和无缓存生成 5 个 token 的计算次数。</li>
+<li><strong>一句话定义</strong>：KV cache 保存历史 token 的 Key/Value，避免每步重算。</li>
+<li><strong>常见误会</strong>：temperature 和 top_p 一起乱调。</li>
+<li><strong>检查题</strong>：能解释 KV Cache 加速了哪一步，代价是什么。</li>
+</ul>
+<h3 id="card-ch21-3">卡 3：延迟和吞吐分别被什么影响</h3>
+<ul>
+<li><strong>问题</strong>：延迟和吞吐分别被什么影响？</li>
+<li><strong>30 秒直觉</strong>：延迟是第一位顾客等多久，吞吐是店里一小时能服务多少人。</li>
+<li><strong>看图</strong>：图 26-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给“batch 变大”写一个延迟变化和一个吞吐变化。</li>
+<li><strong>一句话定义</strong>：首 token 延迟受预填和排队影响，吞吐受 batch 和显存影响。</li>
+<li><strong>常见误会</strong>：不设 <code>max_tokens</code>。</li>
+<li><strong>检查题</strong>：能说清 temperature、top-p 分别在改什么。</li>
+</ul>
+<h2 id="term-cards">本章术语卡</h2>
+<ul>
+<li><strong>显存</strong>（延伸）：GPU 上可供张量使用的内存；解决：决定模型能不能跑、batch 能多大。</li>
+<li><strong>KV Cache</strong>（延伸）：缓存已生成 token 的 Key/Value；解决：避免每步重复计算历史。</li>
+<li><strong>梯度累积</strong>（延伸）：多个 micro-batch 累加梯度再更新；解决：小显存凑大 batch。</li>
+<li><strong>梯度检查点</strong>（延伸）：不存全部激活，反向时重算；解决：用计算换显存。</li>
+<li><strong>混合精度</strong>（延伸）：用 fp16/bf16 计算、fp32 保底；解决：提速并省显存。</li>
+</ul>
+<h2 id="summary">总结</h2>
+<p>从「训练好的模型怎么用」出发，我们理解了自回归生成的流程，掌握了各种采样策略，以及API服务、本地推理、边缘部署三种部署方式。推理部署是把模型变成产品的关键一步。至于如何让推理更快、更省显存，下一章显存优化详细讲。</p>
+<div class="code-ref">对应代码：llm_lab/inference/generation.py、llm_lab/api/app.py、llm_lab/api/server.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/generation-loop.svg" alt="自回归生成循环" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">每一步：前向 → 采样 → 追加 → 缓存 K/V → 再前向</figcaption>
+</figure>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/kv-cache.svg" alt="KV Cache：历史 K/V 复用，新 token 只追加一格" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+          <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">KV Cache：历史 K/V 复用，新 token 只追加一格</figcaption>
+        </figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run MiniLLM-Lab serve
+uv run python labs/21_sparse_attention.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">启动本机 API；同时用 lab 21 观察 KV Cache 的显存账。lab 21 的标题虽含“稀疏注意力与 FlashAttention”，本章只取其中 KV Cache 一节；稀疏窗口与 FlashAttention 的完整推导留到显存优化/长上下文章节。</p>
+        </div>
+<figure class="chart-figure" data-chart="kv-cache-growth" data-fallback="diagrams/kv-cache-growth.svg">
+  <div class="chart-stage" role="img" aria-label="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></div>
+  <noscript><img src="diagrams/kv-cache-growth.svg" alt="KV Cache 随生成步数逐步追加，权重不变、显存线性增长"></noscript>
+  <figcaption>图 26-2　KV Cache 随生成步数线性增长：假设 batch=1、8 层、4 个 KV 头、head_dim=64、fp16（每元素 2 字节），每 token 8192 字节；512 个 token 时 4 MiB。这是单样本缓存，不含权重与激活。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">at_full</th><td>4</td></tr><tr><th scope="row">bytes_per_token</th><td>8192</td></tr><tr><th scope="row">head_dim</th><td>64</td></tr><tr><th scope="row">hidden_size</th><td>512</td></tr><tr><th scope="row">max_seq_len</th><td>512</td></tr><tr><th scope="row">num_kv_heads</th><td>4</td></tr><tr><th scope="row">num_layers</th><td>8</td></tr></tbody></table><table><caption>curve</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>32</td><td>0.25</td></tr><tr><td>64</td><td>0.5</td></tr><tr><td>96</td><td>0.75</td></tr><tr><td>128</td><td>1</td></tr><tr><td>160</td><td>1.25</td></tr><tr><td>192</td><td>1.5</td></tr><tr><td>224</td><td>1.75</td></tr><tr><td>256</td><td>2</td></tr><tr><td>288</td><td>2.25</td></tr><tr><td>320</td><td>2.5</td></tr><tr><td>352</td><td>2.75</td></tr><tr><td>384</td><td>3</td></tr><tr><td>416</td><td>3.25</td></tr><tr><td>448</td><td>3.5</td></tr><tr><td>480</td><td>3.75</td></tr><tr><td>512</td><td>4</td></tr></tbody></table></details></figure>
+把本章主线压缩成四步（图 26-3）：**请求进入 → 前向计算 → 采样输出 → 返回响应**。
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：请求→前向→采样→返回">
+  <title>本章主线：请求进入 → 前向计算 → 采样输出 → 返回响应</title>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：请求→前向→采样→返回</text>
+  <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
+  <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">请求进入</text>
+  <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr25)"/>
+  <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">前向计算</text>
+  <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr25)"/>
+  <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
+  <text x="562" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">采样输出</text>
+  <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr25)"/>
+  <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">返回响应</text>
+  <defs><marker id="arr25" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
+  <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
+</svg>
+<p class="figure-caption"><strong>图 26-3</strong> 本章主线回顾：请求→前向→采样→返回。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
+</div>
+<h2 id="common-errors">常见错误</h2>
+<ul>
+<li><strong>把 <code>finish_reason=length</code> 当成正常结束</strong>。回答其实被截断了，前端却当完整答案展示，用户会以为模型说完了。</li>
+<li><strong>temperature 和 top_p 一起乱调</strong>。两个都在改分布形状，同时大幅调整很难判断是谁的功劳；一次只动一个。</li>
+<li><strong>不设 <code>max_tokens</code></strong>。长尾请求会占满显存和连接，拖垮整个服务。</li>
+<li><strong>忽略 prompt token 成本</strong>。系统提示词、检索上下文都计入计费，长上下文服务尤其明显。</li>
+<li><strong>每个请求都重新加载模型</strong>。应该启动时加载一次 <code>GenerationEngine</code>，请求间复用。</li>
+<li><strong>没有超时和并发上限</strong>。单条慢请求会排队拖死后面所有请求。</li>
+</ul>
+<h2 id="self-check">自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
+<ul>
+<li>[ ] 能画出「前向 → 采样 → 拼回输入 → 再前向」的自回归循环；</li>
+<li>[ ] 能解释 KV Cache 加速了哪一步，代价是什么；</li>
+<li>[ ] 能说清 temperature、top-p 分别在改什么；</li>
+<li>[ ] 能区分 <code>finish_reason</code> 的 <code>stop</code> 与 <code>length</code>，并说明前端该怎么处理；</li>
+<li>[ ] 能跑通 <code>uv run MiniLLM-Lab serve</code>，并看懂响应里的 <code>usage</code>。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch21">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>KV Cache 为什么能加速生成？它大约占多少显存？</li>
+            <li>temperature=0 和 temperature=1 的输出有什么区别？finish_reason=length 和 stop 呢？</li>
+          <li>运行 <code>uv run MiniLLM-Lab serve</code> 启动服务，发一个 <code>max_tokens=5</code> 的请求，记录 <code>finish_reason</code>、<code>usage</code> 和返回文本，并解释前端为什么必须处理 <code>length</code>。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>缓存历史 token 的 K/V，新 token 只做增量前向，避免重复计算。单样本显存约为 <code>2 × 层数 × KV 头数 × 头维度 × 序列长度 × 每元素字节数</code>；batch 大于 1 还要再乘 batch。算之前先写明 batch、层数、KV 头数、head_dim、序列长度与 dtype（fp16/bf16 每元素 2 字节）。</li>
+              <li>0 是贪心、输出确定；1 按原始概率采样、更多样。length 表示达到长度上限、回答被截断，stop 表示命中 EOS 或停止字符串、自然结束。</li>
+              <li>请求会在 5 个 token 处停下，<code>finish_reason</code> 是 <code>length</code>，文本可能停在半句，<code>usage.completion_tokens</code> 为 5。前端若不区分 <code>stop</code> 和 <code>length</code>，会把截断内容当完整答案展示；流式响应还要处理最后一个 chunk 的收尾和未完成的多字节字符。</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch21-1">卡 1 · 自回归生成为什么一次只出一个 token</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch21-2">卡 2 · KV cache 缓存了什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch21-3">卡 3 · 延迟和吞吐分别被什么影响</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch21-1">卡 1 · 自回归生成为什么一次只出一个 token</a></li><li><a href="#card-ch21-2">卡 2 · KV cache 缓存了什么</a></li><li><a href="#card-ch21-3">卡 3 · 延迟和吞吐分别被什么影响</a></li></ol><a class="chapter-map-top" href="#ch21">回本章开头</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch20.html">← 25 偏好对齐 DPO</a>
+<a href="ch22.html">27 显存优化 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

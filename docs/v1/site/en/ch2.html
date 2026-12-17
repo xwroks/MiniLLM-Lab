@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vectors and Similarity · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch2.html">
+<link rel="alternate" hreflang="en" href="ch2.html">
+<link rel="alternate" hreflang="x-default" href="../ch2.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch2">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch2.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a class="active" data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch2.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch2"><div class="chapter-header"><span class="chapter-num">03 · Math Foundations</span><h1>Vectors and Similarity</h1><p class="chapter-subtitle">How computers represent &quot;similarity&quot;</p></div><div class="chapter-meta"><span class="tut-badge">Beginner</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Copy commands">Code L1</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch0.html">What AI Is</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch0.html">01 · What AI Is</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch0.html">prerequisite chapter</a>, or see the <a href="basics.html#basic1">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Use a sequence of numbers to represent a word&#x27;s features</li><li>Hand-calculate the dot product, magnitude, and cosine similarity of two vectors</li><li>Explain the difference between cosine similarity and Euclidean distance, and why word vectors usually use cosine</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>Why can't we just assign each word an ID?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>An ID is like a student number: it only says &quot;who it is&quot;, not &quot;who it resembles&quot;.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Number cat, tiger, and goldfish two different ways, compute the differences each time, and see whether the conclusion flips.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>An ID is an arbitrary order; change the ordering and the distances change, so it cannot carry meaning.</p></details><a class="math-translator-card" href="#card-ch2-1">Corresponding card: Card 1 · Why can&#x27;t we just assign each word an ID?</a></section><div class="callout callout-tip">
+<div class="callout-title">Stuck?</div>
+          <p style="margin:0">First read <a href="basics.html#basic1">Basics 1: Vectors</a> and <a href="basics.html#basic2">Basics 2: Vector Operations</a>, do the hand calculation once in 5 minutes, then come back.</p>
+        </div>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1D size score: goldfish 0.05, bird 0.15, cat 0.25, rabbit 0.26, dog 0.45, tiger 0.90, shark 0.95; cat and rabbit almost overlap">
+  <title>1D size score: one number cannot hold rich meaning</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow-ch21-axis" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+  </defs>
+  <text x="40" y="30" font-size="16" font-weight="700" fill="#1A1F2E">Size in one dimension: one number cannot hold rich meaning</text>
+  <text x="40" y="52" font-size="14" fill="#5A6172">Compress 7 animals into one "size score": 0 = tiny, 1 = huge</text>
+  <line x1="90" y1="130" x2="840" y2="130" stroke="#5A6172" stroke-width="2" marker-end="url(#arrow-ch21-axis)" data-fixed="true"/>
+  <text x="855" y="134" font-size="14" fill="#5A6172">Size</text>
+  <circle cx="126" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="200" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="273" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="281" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="419" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="747" cy="130" r="7" fill="#3B82F6"/>
+  <circle cx="784" cy="130" r="7" fill="#3B82F6"/>
+  <text x="126" y="112" text-anchor="middle" font-size="14" fill="#1A1F2E">Goldfish</text>
+  <text x="126" y="162" text-anchor="middle" font-size="14" fill="#5A6172">0.05</text>
+  <text x="200" y="112" text-anchor="middle" font-size="14" fill="#1A1F2E">Bird</text>
+  <text x="200" y="162" text-anchor="middle" font-size="14" fill="#5A6172">0.15</text>
+  <text x="277" y="112" text-anchor="middle" font-size="14" fill="#1A1F2E">Cat / Rabbit</text>
+  <text x="277" y="162" text-anchor="middle" font-size="14" fill="#5A6172">0.25 / 0.26</text>
+  <text x="419" y="112" text-anchor="middle" font-size="14" fill="#1A1F2E">Dog</text>
+  <text x="419" y="162" text-anchor="middle" font-size="14" fill="#5A6172">0.45</text>
+  <text x="765" y="112" text-anchor="middle" font-size="14" fill="#1A1F2E">Tiger / Shark</text>
+  <text x="765" y="162" text-anchor="middle" font-size="14" fill="#5A6172">0.90 / 0.95</text>
+  <text x="450" y="214" text-anchor="middle" font-size="14" fill="#5A6172">Cat 0.25 / Rabbit 0.26 almost overlap; cat and shark differ by only 0.70,</text>
+  <text x="450" y="236" text-anchor="middle" font-size="14" fill="#5A6172">but one lives on land and one in water. One dimension cannot separate meaning.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 3-1</strong> Compressing 7 animals into one "size score". Goldfish and bird are at the left end (small); cat and rabbit have almost the same size (0.25 / 0.26); shark and tiger are at the right end (large). Yet one dimension cannot hold rich meaning.</p>
+</div>
+<h3>Opening question</h3>
+<p>Computers only understand numbers. If you tell it &quot;cat&quot;, &quot;tiger&quot;, &quot;goldfish&quot;, &quot;rabbit&quot;, or &quot;shark&quot;, it has no idea what those words mean, let alone which ones are more alike. Yet large language models (LLMs) can accurately judge that &quot;cat and tiger&quot; are far more similar than &quot;cat and goldfish&quot;, and that &quot;rabbit and cat&quot; are more alike than &quot;rabbit and shark&quot;. How do they do it?</p>
+<p>The answer to this question is the cornerstone of all large language model technology. Once you understand it, you understand the most basic principle of how AI processes language.</p>
+<h3>Minimal approach: give each word an ID</h3>
+<p>The simplest idea: assign each word a number. Cat = 1, tiger = 2, dog = 3, goldfish = 4, rabbit = 5, bird = 6, shark = 7. Then use the difference between numbers to represent similarity: the smaller the difference, the more alike they are.</p>
+<div class="callout callout-tip">
+<div class="callout-title">The problem with numbering</div>
+          <p style="margin:0 0 6px">Cat (1) and tiger (2) differ by 1; cat (1) and goldfish (4) differ by 3 → cat and tiger seem more alike ✓</p>
+          <p style="margin:0 0 6px">But try a different numbering: cat = 1, goldfish = 2, tiger = 3 → cat and goldfish now differ by 1 and seem more alike ✗</p>
+          <p style="margin:0">Numbers are assigned by hand; change the order and the conclusion changes. <strong>The numbers themselves carry no semantic information.</strong></p>
+        </div>
+<h3>Where it falls short: one number cannot hold a word's meaning</h3>
+<p>A word has many attributes: size, how fierce it is, whether it can fly, whether it lives in water or on land, whether it has fur, whether it is a mammal... A single number cannot express all of this information.</p>
+<p>For example, in Figure 3-1, cat and rabbit have almost the same size score (0.25 vs. 0.26), yet one belongs to the cat family and the other to the rabbit family, completely different; shark and tiger also have close size scores (0.95 vs. 0.90), but one is aquatic and one is terrestrial. <strong>A single dimension mixes completely different things together.</strong></p>
+<p>Moreover, the &quot;distance&quot; between numbers is meaningless: the difference between 2 and 3 has nothing to do with &quot;how similar a cat and a tiger are&quot;. We need a representation that can express multiple features at once.</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2D scatter plot: positions of 7 animals on size (horizontal axis) and ferocity (vertical axis); cat and rabbit have almost the same size but different ferocity; tiger and shark sit in the upper right">
+  <title>A 2D vector: size × ferocity</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow-ch22-x" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+    <marker id="arrow-ch22-y" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5A6172"/></marker>
+  </defs>
+  <text x="40" y="30" font-size="16" font-weight="700" fill="#1A1F2E">A 2D vector: size × ferocity</text>
+  <text x="40" y="52" font-size="14" fill="#5A6172">Only 2 of the 4 dimensions (size, ferocity, flies, aquatic) are drawn; flies and aquatic are omitted.</text>
+  <line x1="272.5" y1="80" x2="272.5" y2="410" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="435" y1="80" x2="435" y2="410" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="597.5" y1="80" x2="597.5" y2="410" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="110" y1="325" x2="760" y2="325" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="110" y1="240" x2="760" y2="240" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="110" y1="155" x2="760" y2="155" stroke="#E5E7EB" stroke-width="1"/>
+  <line x1="96" y1="410" x2="780" y2="410" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-x)" data-fixed="true"/>
+  <line x1="110" y1="410" x2="110" y2="70" stroke="#5A6172" stroke-width="1.5" marker-end="url(#arrow-ch22-y)" data-fixed="true"/>
+  <line x1="110" y1="410" x2="110" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="272.5" y1="410" x2="272.5" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="435" y1="410" x2="435" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="597.5" y1="410" x2="597.5" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="760" y1="410" x2="760" y2="416" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="410" x2="110" y2="410" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="325" x2="110" y2="325" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="240" x2="110" y2="240" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="155" x2="110" y2="155" stroke="#5A6172" stroke-width="1"/>
+  <line x1="104" y1="80" x2="110" y2="80" stroke="#5A6172" stroke-width="1"/>
+  <text x="110" y="452" text-anchor="middle" font-size="14" fill="#5A6172">0</text>
+  <text x="272.5" y="452" text-anchor="middle" font-size="14" fill="#5A6172">0.25</text>
+  <text x="435" y="452" text-anchor="middle" font-size="14" fill="#5A6172">0.50</text>
+  <text x="597.5" y="452" text-anchor="middle" font-size="14" fill="#5A6172">0.75</text>
+  <text x="760" y="452" text-anchor="middle" font-size="14" fill="#5A6172">1.00</text>
+  <text x="98" y="414" text-anchor="end" font-size="14" fill="#5A6172">0</text>
+  <text x="98" y="329" text-anchor="end" font-size="14" fill="#5A6172">0.25</text>
+  <text x="98" y="244" text-anchor="end" font-size="14" fill="#5A6172">0.50</text>
+  <text x="98" y="159" text-anchor="end" font-size="14" fill="#5A6172">0.75</text>
+  <text x="98" y="84" text-anchor="end" font-size="14" fill="#5A6172">1.00</text>
+  <text x="435" y="474" text-anchor="middle" font-size="14" fill="#5A6172">Size (0 = small, 1 = large)</text>
+  <text x="54" y="240" text-anchor="middle" font-size="14" fill="#5A6172" transform="rotate(-90 54 240)">Ferocity</text>
+  <circle cx="142.5" cy="403.4" r="6" fill="#3B82F6"/>
+  <circle cx="207.5" cy="377.0" r="6" fill="#3B82F6"/>
+  <circle cx="272.5" cy="344.0" r="6" fill="#3B82F6"/>
+  <circle cx="279.0" cy="393.5" r="6" fill="#3B82F6"/>
+  <circle cx="402.5" cy="245.0" r="6" fill="#3B82F6"/>
+  <circle cx="695.0" cy="129.5" r="6" fill="#3B82F6"/>
+  <circle cx="727.5" cy="162.5" r="6" fill="#3B82F6"/>
+  <text x="152" y="402" text-anchor="start" font-size="14" fill="#1A1F2E">Goldfish (0.05, 0.02)</text>
+  <text x="150" y="356" text-anchor="start" font-size="14" fill="#1A1F2E">Bird (0.15, 0.10)</text>
+  <text x="292" y="338" text-anchor="start" font-size="14" fill="#1A1F2E">Cat (0.25, 0.20)</text>
+  <text x="296" y="384" text-anchor="start" font-size="14" fill="#1A1F2E">Rabbit (0.26, 0.05)</text>
+  <text x="415" y="241" text-anchor="start" font-size="14" fill="#1A1F2E">Dog (0.45, 0.50)</text>
+  <text x="683" y="116" text-anchor="end" font-size="14" fill="#1A1F2E">Tiger (0.90, 0.85)</text>
+  <text x="740" y="167" text-anchor="start" font-size="14" fill="#1A1F2E">Shark (0.95, 0.75)</text>
+</svg>
+          <p class="figure-caption"><strong>Figure 3-2</strong> A 2D vector: the positions of 7 animals in the "size + ferocity" coordinate system. Cat and rabbit have almost the same size, while bird and goldfish are smaller; dog is in the middle; tiger and shark are in the upper right, with shark largest in size and tiger highest in ferocity</p>
+        </div>
+<h3>Iteration: represent a word with a sequence of numbers</h3>
+<p>Since one number is not enough, use a sequence of numbers. Each number represents one feature dimension. For example, use 4 numbers to describe an animal: <code>[size, ferocity, flies, aquatic]</code>. Each dimension takes a value from 0 to 1, where 0 means not at all and 1 means very strong.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Describing 7 animals with numbers</div>
+          <p style="margin:0 0 6px">Cat = [0.25, 0.20, 0.0, 0.0] (small, somewhat fierce, cannot fly, not aquatic)</p>
+          <p style="margin:0 0 6px">Dog = [0.45, 0.50, 0.0, 0.0] (medium, fairly fierce, cannot fly, not aquatic)</p>
+          <p style="margin:0 0 6px">Tiger = [0.90, 0.85, 0.0, 0.0] (large, very fierce, cannot fly, not aquatic)</p>
+          <p style="margin:0 0 6px">Shark = [0.95, 0.75, 0.0, 1.0] (largest, very fierce, cannot fly, aquatic)</p>
+          <p style="margin:0 0 6px">Rabbit = [0.26, 0.05, 0.0, 0.0] (about as large as a cat, gentle, cannot fly, not aquatic)</p>
+          <p style="margin:0 0 6px">Bird = [0.15, 0.10, 1.0, 0.0] (small, gentle, can fly, not aquatic)</p>
+          <p style="margin:0">Goldfish = [0.05, 0.02, 0.0, 1.0] (tiny, gentle, cannot fly, aquatic)</p>
+        </div>
+<p>This sequence of numbers is called a <strong>vector</strong>. Each number is called a &quot;dimension&quot;. Looking at the vectors above, you can spot patterns:</p>
+<ul>
+<li><strong>Cat, dog, tiger</strong>: The first two dimensions (size, ferocity) grow steadily, while the last two are 0; they are all terrestrial mammals.</li>
+<li><strong>Cat and rabbit</strong>: Almost the same size (0.25 / 0.26), and both are gentle; <strong>bird</strong> is smaller, but its &quot;flies&quot; dimension is 1, unlike cat and rabbit.</li>
+<li><strong>Shark and goldfish</strong>: Their &quot;aquatic&quot; dimension is 1, but shark is large and fierce while goldfish is small and gentle.</li>
+<li><strong>Tiger vs. shark</strong>: Close in size and ferocity, but one is terrestrial and one is aquatic; the vectors differ in the 4th dimension.</li>
+</ul>
+<p>That is the power of vectors: <strong>words with similar meanings have similar vectors; words with different meanings differ along the corresponding dimensions.</strong></p>
+<h3>How to measure similarity: dot product and cosine similarity</h3>
+<p>With vectors in hand, how do we quantify how similar two vectors are? The most intuitive method is the <strong>dot product</strong>: multiply corresponding positions and add them up. The larger the dot product, the more the two vectors point in the same direction.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Hand-calculating dot products: several comparisons</div>
+          <p style="margin:0 0 6px"><strong>Cat · tiger</strong> = 0.25×0.90 + 0.20×0.85 + 0×0 + 0×0 = 0.225 + 0.170 = <strong>0.395</strong></p>
+          <p style="margin:0 0 6px"><strong>Cat · dog</strong> = 0.25×0.45 + 0.20×0.50 + 0×0 + 0×0 = 0.1125 + 0.100 = <strong>0.213</strong></p>
+          <p style="margin:0 0 6px"><strong>Cat · rabbit</strong> = 0.25×0.26 + 0.20×0.05 + 0×0 + 0×0 = 0.065 + 0.010 = <strong>0.075</strong></p>
+          <p style="margin:0 0 6px"><strong>Cat · goldfish</strong> = 0.25×0.05 + 0.20×0.02 + 0×0 + 0×1.0 = 0.0125 + 0.004 = <strong>0.0165</strong> (float32 has tiny internal rounding errors; the lab displays 4 decimal places)</p>
+          <p style="margin:0"><strong>Tiger · shark</strong> = 0.90×0.95 + 0.85×0.75 + 0×0 + 0×1.0 = 0.855 + 0.6375 = <strong>1.4925 ≈ 1.493</strong></p>
+        </div>
+<p>Looking at the results: the dot product of cat and tiger (0.395) is far larger than that of cat and goldfish (0.0165), which matches intuition. But notice that the dot product of tiger · shark (1.493) is much larger than that of cat · tiger: this is because the tiger and shark vectors are longer (their values are larger), and <strong>the dot product is affected by vector length</strong>.</p>
+<h4>Problem: the dot product is unfair</h4>
+<p>If you multiply every number in the tiger vector by 2, the dot product also doubles, but the tiger's &quot;direction&quot; has not changed. Two vectors with exactly the same direction but different lengths can have very different dot products, which is unfair. We need a similarity measure that looks only at direction, not length.</p>
+<h4>Solution: cosine similarity</h4>
+<p><strong>Cosine similarity</strong> = dot product ÷ (length of vector A × length of vector B). Normalize the vectors first (make their length 1), then compute the dot product. This way we look only at direction, not length.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Hand-calculating cosine similarity (4D vectors)</div>
+          <p style="margin:0 0 6px">Vector length formula: |v| = √(v₁² + v₂² + v₃² + v₄²)</p>
+          <p style="margin:0 0 6px">|cat| = √(0.25² + 0.20² + 0² + 0²) = √0.1025 ≈ 0.320</p>
+          <p style="margin:0 0 6px">|tiger| = √(0.90² + 0.85² + 0² + 0²) = √1.5325 ≈ 1.238</p>
+          <p style="margin:0 0 6px">|goldfish| = √(0.05² + 0.02² + 0² + 1²) = √1.0029 ≈ 1.001</p>
+          <p style="margin:0 0 6px"><strong>cos(cat, tiger)</strong> = 0.395 ÷ (0.320 × 1.238) ≈ <strong>0.997</strong> (both are terrestrial carnivores, so their directions are almost identical)</p>
+          <p style="margin:0 0 6px"><strong>cos(cat, dog)</strong> = 0.213 ÷ (0.320 × 0.673) ≈ <strong>0.987</strong></p>
+          <p style="margin:0 0 6px"><strong>cos(cat, rabbit)</strong> = 0.075 ÷ (0.320 × 0.265) ≈ <strong>0.885</strong></p>
+          <p style="margin:0"><strong>cos(cat, goldfish)</strong> = 0.0165 ÷ (0.320 × 1.001) ≈ <strong>0.0515</strong> (one is terrestrial and one is aquatic, so their directions are nearly perpendicular)</p>
+        </div>
+<p>Cosine similarity ranges from [-1, 1]:</p>
+<ul>
+<li><strong>Close to 1</strong>: The directions are almost the same, and the meanings are very similar (cat and tiger 0.997, both terrestrial carnivores).</li>
+<li><strong>Close to 0</strong>: The directions are perpendicular, and the meanings are unrelated (cat and goldfish 0.0515, one terrestrial and one aquatic).</li>
+<li><strong>Close to -1</strong>: The directions are opposite, and the meanings are opposite.</li>
+</ul>
+<p>Large language models use cosine similarity to judge whether word meanings are similar. Note: cat and goldfish have a cosine similarity of only 0.0515 because goldfish's &quot;aquatic&quot; dimension is 1 while cat's is 0. <strong>The more dimensions, the stronger the discrimination; a 4D vector can already clearly distinguish terrestrial and aquatic animals.</strong></p>
+<h4>Another measure: Euclidean distance</h4>
+<p>Besides the dot product and cosine, there is <strong>Euclidean distance</strong>: the straight-line distance between the endpoints of two vectors. Formula: √((x₁-y₁)² + (x₂-y₂)² + ...). The smaller the distance, the more similar.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Comparing Euclidean distances</div>
+          <p style="margin:0 0 6px">distance(cat, tiger) = √((0.25-0.90)² + (0.20-0.85)²) = √(0.4225 + 0.4225) ≈ <strong>0.919</strong></p>
+          <p style="margin:0 0 6px">distance(cat, dog) = √((0.25-0.45)² + (0.20-0.50)²) = √(0.04 + 0.09) ≈ <strong>0.361</strong></p>
+          <p style="margin:0">distance(cat, rabbit) = √((0.25-0.26)² + (0.20-0.05)²) = √(0.0001 + 0.0225) ≈ <strong>0.150</strong></p>
+        </div>
+<p>Euclidean distance looks at the &quot;difference in absolute position&quot;, while cosine similarity looks at the &quot;difference in direction&quot;. In large language models, word vectors usually use cosine similarity because we care about semantic direction rather than the absolute length of the vector.</p>
+<h3>Vector addition: combining features</h3>
+<p>Adding two vectors means adding the numbers at corresponding positions. Intuitively, this combines two features.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Adding animal vectors</div>
+          <p style="margin:0 0 6px">Cat + tiger = [0.25+0.90, 0.20+0.85, 0+0, 0+0] = [1.15, 1.05, 0, 0]</p>
+          <p style="margin:0 0 6px">Meaning: a "super felid" even bigger and fiercer than a tiger (the values exceed 1 because they are not normalized)</p>
+          <p style="margin:0 0 6px">Bird + goldfish = [0.15+0.05, 0.10+0.02, 1.0+0, 0+1.0] = [0.20, 0.12, 1.0, 1.0]</p>
+          <p style="margin:0">Meaning: a "flying fish" that both flies and swims; vector addition can combine concepts that do not exist in nature</p>
+        </div>
+<p>A classic example is analogical reasoning with word vectors: <strong>king - man + woman ≈ queen</strong>. This shows that semantic relationships are hidden in vector space: subtract the &quot;male&quot; feature and add the &quot;female&quot; feature, and you get &quot;queen&quot; from &quot;king&quot;. LLM word vectors can learn such relationships automatically, with no manual specification.</p>
+<h3>High-dimensional vectors: word vectors in LLMs</h3>
+<p>The examples above use only 4 dimensions (size, ferocity, flies, aquatic), but a word's real meaning is far more complex than 4 features. For example, the word &quot;cat&quot; also includes: whether it has fur, whether it catches mice, whether it is a pet, what sound it makes, its relationship with humans... These all need dimensions to express.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Word vector dimensions of different models</div>
+          <p style="margin:0 0 6px">This project's quickstart teaching model: <strong>256 dimensions</strong> (4 layers, 4 heads)</p>
+          <p style="margin:0 0 6px">This project's default small preset: <strong>512 dimensions</strong> (8 layers, 8 heads)</p>
+          <p style="margin:0 0 6px">GPT-2: <strong>768 dimensions</strong></p>
+          <p style="margin:0 0 6px">GPT-3: <strong>12288 dimensions</strong></p>
+          <p style="margin:0">LLaMA-7B: <strong>4096 dimensions</strong></p>
+        </div>
+<p>The higher the dimension, the more nuanced the features it can represent, but the more computation it requires (the cost of matrix multiplication grows with the square of the dimension). You can imagine it as describing all the semantic features of a word with thousands of numbers, and these features are <strong>not specified by hand</strong>: the model learns them automatically from massive amounts of text. The model might learn that dimension 137 means &quot;is cute&quot; and dimension 2048 means &quot;is related to water&quot;; we do not need to define these in advance.</p>
+<p>This is the magic of deep learning: <strong>we only provide data and objectives, and the model discovers useful feature representations on its own.</strong></p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch2-1">Card 1: Why can't we just assign each word an ID?</h3>
+<ul>
+<li><strong>Question</strong>: Why can't we just assign each word an ID?</li>
+<li><strong>30-second intuition</strong>: An ID is like a student number: it only says &quot;who it is&quot;, not &quot;who it resembles&quot;.</li>
+<li><strong>Look at the figure</strong>: Figure 3-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Number cat, tiger, and goldfish two different ways, compute the differences each time, and see whether the conclusion flips.</li>
+<li><strong>One-sentence definition</strong>: An ID is an arbitrary order; change the ordering and the distances change, so it cannot carry meaning.</li>
+<li><strong>Common misconception</strong>: Directly comparing the dot products of vectors with different lengths.</li>
+<li><strong>Check question</strong>: Can you hand-calculate the dot product, magnitude, and cosine similarity of two 4D vectors?</li>
+</ul>
+<h3 id="card-ch2-2">Card 2: What does cosine similarity actually measure?</h3>
+<ul>
+<li><strong>Question</strong>: What does cosine similarity actually measure?</li>
+<li><strong>30-second intuition</strong>: It is like looking at the directions of two arrows, not how long the arrows are.</li>
+<li><strong>Look at the figure</strong>: Figure 3-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Use (1,2) and (2,1): the dot product is 4, both magnitudes are √5, and the cosine is 0.8.</li>
+<li><strong>One-sentence definition</strong>: Cosine equals the dot product divided by the product of the two magnitudes; it looks only at the angle and ranges from -1 to 1.</li>
+<li><strong>Common misconception</strong>: Assuming cosine &quot;is always positive&quot;.</li>
+<li><strong>Check question</strong>: Can you state the range of cosine similarity and what 1, 0, and -1 each represent?</li>
+</ul>
+<h3 id="card-ch2-3">Card 3: Where do word vectors come from?</h3>
+<ul>
+<li><strong>Question</strong>: Where do word vectors come from?</li>
+<li><strong>30-second intuition</strong>: They are not a dictionary filled in by a teacher, but coordinates the model learns from many sentences.</li>
+<li><strong>Look at the figure</strong>: Figure 3-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Run <code>labs/01_vector.py</code> and compare the cosine scores for cat–tiger and cat–goldfish.</li>
+<li><strong>One-sentence definition</strong>: Word vectors are learned parameters; training usually places words with similar contexts close together in space.</li>
+<li><strong>Common misconception</strong>: Forgetting to normalize vectors before storing them in an index.</li>
+<li><strong>Check question</strong>: Can you explain why word vectors usually use cosine rather than the raw dot product?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Vector</strong>: An ordered sequence of numbers that can represent a direction, position, or features; Solves: turns objects into computable coordinates.</li>
+<li><strong>Similarity</strong>: A measure of how close two vectors are; Solves: decides whether two texts or two images belong to the same category.</li>
+<li><strong>Cosine similarity</strong>: The cosine of the angle between two vectors, looking only at direction and not length; Solves: lets texts of different lengths be compared.</li>
+<li><strong>Matrix</strong> (extension): A table of numbers arranged in rows and columns, viewable as a linear transformation; Solves: batch coordinate transformations and projections.</li>
+<li><strong>Linear transformation</strong> (extension): A coordinate transformation that preserves addition and scalar multiplication; Solves: a unified language for rotation, scaling, and projection.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>We started from the question &quot;How does a computer know how similar two words are?&quot; and went through a complete iterative process:</p>
+<ol>
+<li><strong>Numbering scheme</strong>: Give each word an ID → fails; IDs carry no meaning</li>
+<li><strong>One-dimensional score</strong>: Use a single number (such as size) → not enough; one dimension cannot hold rich meaning</li>
+<li><strong>Vectors</strong>: Represent a word with a sequence of numbers → succeeds; multiple dimensions can express rich features</li>
+<li><strong>Dot product</strong>: Quantify similarity → flawed; affected by vector length</li>
+<li><strong>Cosine similarity</strong>: Normalize first and look only at direction → mature solution; the standard practice in LLMs</li>
+</ol>
+<p>Vectors are the most basic tool LLMs use to process language: every word, every character, and every token becomes a vector, and all computations (attention, feed-forward networks, training) happen in vector space. Once you understand vectors, you understand 80% of the mathematical foundation of LLMs.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it: hand-calculate vector similarity
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/01_vector.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Hand-calculate vector addition, dot products, and cosine similarity, and use numbers to prove that "cat and tiger are more alike than cat and goldfish".</p>
+        </div>
+<h3>Code walkthrough: the core of 01_vector.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="c1"># 4D vectors for 7 animals: [size, ferocity, flies, aquatic]</span>
+<span class="n">cat</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+<span class="n">tiger</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.85</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+<span class="n">shark</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.95</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>
+<span class="n">rabbit</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.26</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+
+<span class="n">dot</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">tiger</span><span class="p">)</span>  <span class="c1"># dot product: multiply corresponding positions and add = 0.395</span>
+<span class="n">cos</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">tiger</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">cat</span><span class="o">.</span><span class="n">norm</span><span class="p">()</span> <span class="o">*</span> <span class="n">tiger</span><span class="o">.</span><span class="n">norm</span><span class="p">())</span>  <span class="c1"># cosine similarity ≈ 0.997</span>
+<span class="n">dist</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">cat</span> <span class="o">-</span> <span class="n">tiger</span><span class="p">)</span>  <span class="c1"># Euclidean distance ≈ 0.919</span></code></pre>
+</div><p><code>torch.tensor()</code> creates a vector, <code>torch.dot()</code> computes the dot product, <code>.norm()</code> computes vector length, and <code>torch.norm(a-b)</code> computes Euclidean distance. Cosine similarity = dot product ÷ the product of the lengths; it looks only at direction, not length.</p>
+<div class="code-ref">Corresponding code: labs/01_vector.py</div>
+<figure class="chart-figure" data-chart="vector-similarity" data-fallback="diagrams/vector-similarity.svg">
+  <div class="chart-stage" role="img" aria-label="Word vectors of 7 animals in a 3D coordinate system and their cosine similarities"></div>
+  <noscript><img src="diagrams/vector-similarity.svg" alt="The static fallback figure shows only three representative animals: cat and tiger point in almost the same direction, while cat and goldfish are nearly perpendicular"></noscript>
+  <figcaption>Figure 3-3 Word vectors of 7 animals in the "size / ferocity / aquatic" 3D view (the "flies" dimension is not drawn; the static fallback shows only three representatives). Cat and tiger have cosine 0.997, while cat and goldfish have only 0.0515; cosine looks only at direction.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><caption>pairs</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>cat</td><td>dog</td><td>0.986706</td></tr><tr><td>cat</td><td>tiger</td><td>0.996632</td></tr><tr><td>cat</td><td>shark</td><td>0.770906</td></tr><tr><td>cat</td><td>rabbit</td><td>0.88479</td></tr><tr><td>cat</td><td>bird</td><td>0.176751</td></tr><tr><td>cat</td><td>goldfish</td><td>0.051463</td></tr><tr><td>dog</td><td>tiger</td><td>0.996709</td></tr><tr><td>dog</td><td>shark</td><td>0.759849</td></tr><tr><td>dog</td><td>rabbit</td><td>0.797297</td></tr><tr><td>dog</td><td>bird</td><td>0.171903</td></tr><tr><td>dog</td><td>goldfish</td><td>0.048244</td></tr><tr><td>tiger</td><td>shark</td><td>0.767902</td></tr><tr><td>tiger</td><td>rabbit</td><td>0.843599</td></tr><tr><td>tiger</td><td>bird</td><td>0.174895</td></tr><tr><td>tiger</td><td>goldfish</td><td>0.050011</td></tr><tr><td>shark</td><td>rabbit</td><td>0.684408</td></tr><tr><td>shark</td><td>bird</td><td>0.136335</td></tr><tr><td>shark</td><td>goldfish</td><td>0.675759</td></tr><tr><td>rabbit</td><td>bird</td><td>0.163549</td></tr><tr><td>rabbit</td><td>goldfish</td><td>0.052801</td></tr><tr><td>bird</td><td>goldfish</td><td>0.009336</td></tr></tbody></table></details></figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Rotate it (interactive)</div>
+<p style="margin:0 0 6px">The figure above is a static projection. The demo below presents the same three vectors in a 3D coordinate system; you can drag to rotate and scroll to zoom, and by turning to different angles you can see what "cat and tiger point almost the same way, cat and goldfish are nearly perpendicular" looks like in 3D.</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="demos/vector-3d.html" target="_blank">Open the 3D vector demo →</a></p>
+        </div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding lab)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/01_vector.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Observe the difference in cosine similarity between cat–tiger and cat–goldfish.</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">The animal vectors in the output show only 2 decimal places: PyTorch stores decimals as float32 by default, and 0.2 cannot be represented exactly in binary, so internally it is 0.2000000029...; dot products, cosine, and other computations still use full precision.</p>
+        </div>
+<figure class="chart-figure" data-chart="vector-evolution" data-fallback="diagrams/vector-evolution.svg">
+  <div class="chart-stage" role="img" aria-label="From vocabulary IDs to one-hot to dense vectors, and finally measuring similarity with dot product and cosine"></div>
+  <noscript><img src="diagrams/vector-evolution.svg" alt="From IDs to one-hot to dense vectors: one-hot vectors are pairwise orthogonal, while dense vectors bring cat and tiger close in direction"></noscript>
+  <figcaption>Figure 3-4 From vocabulary IDs to one-hot to dense vectors: the three one-hot vectors are pairwise orthogonal, equally distant from one another, and only say "who it is"; dense vectors are what make cat and tiger point in similar directions. The interactive 3D view takes the first three semantic dimensions (size, ferocity, can fly), where "can fly" is 0 for all three animals; the static fallback draws only the size and ferocity axes. The two sets of axes mean different things: the one-hot axes are three vocabulary positions, while the dense-vector axes are semantic dimensions; here they are placed in the same schematic box for comparison.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">vocab</th><td>3</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Directly comparing dot products of vectors with different lengths.</strong> Long vectors have a natural advantage; a large dot product does not mean greater semantic similarity. Normalize first or use cosine instead.</li>
+<li><strong>Assuming cosine &quot;is always positive&quot;.</strong> Its range is <code>[-1, 1]</code>, and it is negative when the directions are opposite; thresholds must be calibrated against the actual distribution, never assumed to start at 0.</li>
+<li><strong>Forgetting to normalize vectors before indexing them.</strong> With inner-product retrieval, long documents systematically rank higher and look &quot;highly relevant&quot;.</li>
+<li><strong>Mixing thresholds for cosine and Euclidean distance.</strong> The two have different scales; the same 0.8 can mean very similar under cosine and far apart under distance.</li>
+<li><strong>Using IDs or single-dimensional scores instead of vectors.</strong> IDs carry no meaning, one dimension cannot hold multiple features, and changing the order changes the conclusion.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can hand-calculate the dot product, magnitude, and cosine similarity of two 4D vectors;</li>
+<li>[ ] I can state the range of cosine similarity and what 1, 0, and -1 each represent;</li>
+<li>[ ] I can explain why word vectors usually use cosine rather than the raw dot product;</li>
+<li>[ ] I can explain the relationship between &quot;normalize vectors first, then take the inner product&quot; and &quot;compute cosine directly&quot;;</li>
+<li>[ ] I can run <code>labs/01_vector.py</code> successfully and explain the score difference between cat–tiger and cat–goldfish.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch2">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Cat · tiger = 0.395, cat · goldfish = 0.0165. Why are the cosine similarities about 0.997 and 0.0515, respectively? What does cosine actually look at?</li>
+            <li>If you multiply every component of cat's vector by 10, how do the cosine similarity and Euclidean distance change?</li>
+            <li>Run <code>labs/01_vector.py</code>, change cat's "flies" dimension from 0 to 0.8, then look at the cosine similarities for cat–tiger and cat–goldfish again, and explain whether the ranking changes and why.</li>
+          </ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>Cosine is the dot product divided by the product of the two vector lengths; it looks only at direction, not length. Cat and tiger point in similar directions, while cat and goldfish differ greatly in direction.</li>
+              <li>Cosine stays unchanged (the direction does not change); Euclidean distance grows by a factor of 10.</li>
+              <li>Cosine only looks at direction: once cat's vector gains a nonzero dimension, its magnitude grows and its direction shifts, the angle with tiger (flies = 0) increases, and similarity drops; its similarity with goldfish also changes. Whether the ranking flips depends on the size of the shift, which shows that "adding one more dimension" is enough to change nearest-neighbor relationships, so vector design must fit the task.</li>
+            </ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch2-1">Card 1 · Why can&#x27;t we just assign each word an ID?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch2-2">Card 2 · What does cosine similarity actually measure?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch2-3">Card 3 · Where do word vectors come from?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch2-1">Card 1 · Why can&#x27;t we just assign each word an ID?</a></li><li><a href="#card-ch2-2">Card 2 · What does cosine similarity actually measure?</a></li><li><a href="#card-ch2-3">Card 3 · Where do word vectors come from?</a></li></ol><a class="chapter-map-top" href="#ch2">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch1.html">← 02 Your First End-to-End Run</a>
+<a href="ch3.html">04 Matrices and Linear Transformations →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

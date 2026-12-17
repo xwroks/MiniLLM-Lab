@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pretraining · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch18.html">
+<link rel="alternate" hreflang="en" href="ch18.html">
+<link rel="alternate" hreflang="x-default" href="../ch18.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch18">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch18.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a class="active" data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch18.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch18"><div class="chapter-header"><span class="chapter-num">22 · Training and Inference</span><h1>Pretraining</h1><p class="chapter-subtitle">First teach the model to continue the text</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read multi-file engineering code">Code L3</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch15.html">The Transformer Architecture</a>, <a href="ch16.html">Tokenizers and Vocabularies</a>, <a href="ch17b.html">Data Engineering</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch15.html">18 · The Transformer Architecture</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch15.html">prerequisite chapter</a>, or see the <a href="basics.html#basic9">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Be able to explain why pretraining uses tokens[:-1] as input and tokens[1:] as labels, and what -100 does</li><li>Be able to distinguish training loss from validation loss, and know how a checkpoint and *_best.pth differ</li><li>Be able to troubleshoot a loss that will not go down in this order (data → shift → learning rate → capacity → numerics → overfitting)</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What is pretraining's next-token objective, and what is a batch?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Cut a long text into many &quot;continue the sentence&quot; questions and guess them together in a batch.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Cut one sentence into 3 &quot;context → next token&quot; training samples.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Pretraining predicts the next token from the preceding text; a batch is a group of samples processed in parallel at one time.</p></details><a class="math-translator-card" href="#card-ch18-1">Corresponding card: Card 1 · Pretraining&#x27;s next-token objective and batches</a></section><div class="figure">
+<svg style="max-width:1040px" viewBox="0 0 1040 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Next-token prediction: the input prompt has four tokens (The, weather, is, really); after the Transformer model, the output is a probability distribution over the next token: good 0.45, nice 0.25, clear 0.20, other 0.10, totaling 1.00, all illustrative values">
+  <title>Next-token prediction: the prompt goes through the model to give a probability distribution over the next token (illustrative values)</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow18" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="40" font-size="14" fill="#5A6172">Input prompt (4 tokens)</text>
+  <rect x="40" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="79" y="98" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">The</text>
+  <rect x="130" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="169" y="98" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">weather</text>
+  <rect x="220" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="259" y="98" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">is</text>
+  <rect x="310" y="60" width="78" height="64" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="349" y="98" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">really</text>
+  <line x1="388" y1="92" x2="470" y2="92" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow18)"/>
+  <text x="429" y="82" text-anchor="middle" font-size="14" fill="#5A6172">Forward</text>
+  <rect x="470" y="60" width="190" height="64" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="565" y="86" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Transformer model</text>
+  <text x="565" y="108" text-anchor="middle" font-size="14" fill="#5A6172">Predict the next token</text>
+  <line x1="660" y1="92" x2="740" y2="92" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow18)"/>
+  <text x="700" y="82" text-anchor="middle" font-size="14" fill="#5A6172">softmax</text>
+  <rect x="740" y="44" width="270" height="192" rx="9" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="875" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Next-token probabilities (demo)</text>
+  <text x="875" y="87" text-anchor="middle" font-size="14" fill="#5A6172">4 representative entries, total 1.00</text>
+  <text x="762" y="111" font-size="16" font-weight="700" fill="#15803D">good</text>
+  <rect x="800" y="99" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="99" width="63" height="16" rx="4" fill="#22C55E"/>
+  <text x="960" y="112" text-anchor="middle" font-size="14" fill="#5A6172">45%</text>
+  <text x="762" y="139" font-size="15" font-weight="700" fill="#1A1F2E">nice</text>
+  <rect x="800" y="127" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="127" width="35" height="16" rx="4" fill="#3B82F6"/>
+  <text x="960" y="140" text-anchor="middle" font-size="14" fill="#5A6172">25%</text>
+  <text x="762" y="167" font-size="15" font-weight="700" fill="#1A1F2E">clear</text>
+  <rect x="800" y="155" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="155" width="28" height="16" rx="4" fill="#3B82F6"/>
+  <text x="960" y="168" text-anchor="middle" font-size="14" fill="#5A6172">20%</text>
+  <text x="762" y="195" font-size="15" font-weight="700" fill="#1A1F2E">other</text>
+  <rect x="800" y="183" width="140" height="16" rx="4" fill="#DBEAFE"/>
+  <rect x="800" y="183" width="14" height="16" rx="4" fill="#3B82F6"/>
+  <text x="960" y="196" text-anchor="middle" font-size="14" fill="#5A6172">10%</text>
+  <text x="40" y="278" font-size="14" fill="#5A6172">Probabilities are illustrative, not measured: P(good)=0.45, P(nice)=0.25, P(clear)=0.20, P(other)=0.10, total 1.00.</text>
+  <text x="40" y="304" font-size="14" fill="#5A6172">Training uses cross-entropy to raise the probability of the correct answer, &quot;good&quot;; inference samples one token from the distribution.</text>
+</svg>
+          <p class="figure-caption"><strong>Figure 22-1</strong> Next-token prediction: given the preceding text, the model outputs a probability distribution over all words; training makes the probability of the correct answer higher and higher</p>
+        </div>
+<h3>Opening question</h3>
+<p>A randomly initialized Transformer knows nothing. How do we teach it language? The most direct idea is to teach it grammar, vocabulary, and common sense, but there is too much to teach. Is there a simpler way for the model to learn all of language knowledge from data on its own?</p>
+<h3>Minimal approach: next-token prediction</h3>
+<p>The simplest idea: show the model a large amount of text and let it do &quot;next-token prediction&quot;: given the preceding tokens, predict the next one. For example, show it &quot;The weather is really&quot; and let it predict &quot;good&quot;. When it predicts wrong, compute the loss with cross-entropy and update the parameters by backpropagation.</p>
+<h3>What can this task teach?</h3>
+<p>&quot;Next-token prediction&quot; looks simple, but to do it well, the model must learn many things:</p>
+<ul>
+<li><strong>Grammar</strong>: &quot;I eat&quot; is followed by a noun, not a verb.</li>
+<li><strong>Vocabulary</strong>: which words often appear together.</li>
+<li><strong>Common sense</strong>: &quot;Water at 100 degrees&quot; is followed by &quot;boils&quot;, which requires physical common sense.</li>
+<li><strong>Reasoning</strong>: after &quot;Alice is taller than Bob, and Bob is taller than Charlie&quot;, the next part is &quot;Alice is the tallest&quot;, which requires logical reasoning.</li>
+<li><strong>Knowledge</strong>: &quot;The capital of China is&quot; is followed by &quot;Beijing&quot;, which requires factual knowledge.</li>
+</ul>
+<p>To predict the next token accurately across all kinds of text, the model must internalize all of this knowledge. That is the magic of pretraining: a simple task forces out general language ability.</p>
+<h3>The data for pretraining</h3>
+<p>Pretraining needs massive data. Take GPT-3 as an example: the paper gives a corpus pool of about <strong>500 billion tokens (499B, after filtering and before sampling)</strong>, and about <strong>300 billion tokens (300B)</strong> are actually sampled for training; the sources are Common Crawl (filtered, about 60% sampling weight), WebText2 (22%), Books1 (8%), Books2 (8%), and Wikipedia (3%), with <strong>no code corpus</strong>. Code ability comes from later models that continue training on code (such as Codex), or from models that deliberately add code to their pretraining data; do not describe GPT-3's pretraining data as &quot;including code&quot;.</p>
+<p>Data quality and diversity matter: garbage in, garbage out. Data preprocessing includes deduplication, filtering low-quality content, mixing different sources, and setting appropriate sampling ratios. The percentages here are sampling weights, not the raw shares of the corpus pool; different sources also have different epoch counts.</p>
+<h3>The compute cost of pretraining</h3>
+<p>Pretraining is the most compute-hungry stage. GPT-3's training compute is about <strong>3.14×10²³ FLOPs</strong>, and the paper converts this to about <strong>355 GPU-years</strong>. Note that this is <strong>cluster-aggregate</strong> GPU time, not &quot;one A100 running for 355 years&quot;: with about 10,000 V100 GPUs in parallel, 355 GPU-years is about 13 days of pure compute time (excluding communication, restarts, and failure recovery). Always state the GPU model and card count when quoting hardware numbers; otherwise the numbers cannot be compared.</p>
+<p>The good news is that pretraining is a one-time cost: a trained model can be used for many downstream tasks without pretraining again.</p>
+<h3>What a pretrained model can do</h3>
+<p>A pretrained model is a &quot;language model&quot;: give it a beginning, and it can continue the text. But it is not yet an &quot;assistant&quot;: if you ask it a question, it may keep making up a story instead of answering; if you ask it to write an email, it may not know the format. To become a useful assistant, it still needs supervised fine-tuning (SFT) and preference alignment (DPO/RLHF).</p>
+<h3>Pretraining in this project</h3>
+<p>MiniLLM-Lab's pretraining demonstrates the full workflow on a small dataset: prepare data → build the DataLoader → training loop → save checkpoints. Use <code>uv run MiniLLM-Lab prepare</code> to prepare the data and <code>uv run MiniLLM-Lab train pretrain</code> to start pretraining.</p>
+<h3>When loss will not go down, check in this order</h3>
+<p>When training is stuck, the worst thing to do is change the learning rate, switch models, and add data all at once. Troubleshoot in order from cheapest to most expensive, changing only one variable at a time:</p>
+<ol>
+<li><strong>Check the data first</strong>: decode the batch back to text and confirm there is no gibberish, empty samples, or whole-sequence truncation; check that tokens are all within the vocabulary and that BOS/EOS come in pairs; check whether the proportion of <code>-100</code> in labels is abnormally high.</li>
+<li><strong>Check the shift next</strong>: a language model's inputs are <code>tokens[:-1]</code> and its labels are <code>tokens[1:]</code>. If you forget to shift by one position, the model is learning to &quot;copy the current token&quot;, and loss gets stuck at a level that is not high but will not go down.</li>
+<li><strong>Check the learning rate next</strong>: violent loss oscillation or NaN usually means the learning rate is too large or there is no warmup; an almost flat loss line may mean it is too small. First run a few dozen steps on a small model with short sequences to confirm the direction.</li>
+<li><strong>Check capacity and step count next</strong>: if the model is too small or has too few layers, loss will plateau at a higher level; if there are too few steps, the model will not even fit the training set.</li>
+<li><strong>Check numerical precision last</strong>: fp16 easily underflows gradients to 0 when they are tiny; use loss scaling (such as <code>torch.cuda.amp.GradScaler</code>) to scale up the loss and then unscale it; switching to bf16 is another option; also confirm that the loss is not near <code>log(0)</code>.</li>
+<li><strong>Separate out overfitting</strong>: if training loss falls while validation loss rises, it is time to stop early, add data, or add regularization, not to keep tuning the learning rate.</li>
+</ol>
+<p>Note: gradient clipping deals with exploding gradients (a gradient norm that is too large), not underflow, and it cannot replace loss scaling. In fp16 training, do loss scaling first, then clip the unscaled gradients as needed; mixing the two up will neither fix underflow nor contain a real explosion.</p>
+<p>The criterion is not &quot;how low the loss gets&quot; but <strong>whether validation loss falls steadily and generated samples go from gibberish to readable text</strong>. Look at both together.</p>
+<div class="callout callout-tip">
+<div class="callout-title">How the system does it</div>
+<p style="margin:0">This chapter covers "what to do"; for the engineering implementation, see <a href="ch38.html">Chapter 43: Training Core</a>, <a href="ch39.html">Chapter 44: Checkpoints and Recovery</a>, and <a href="ch37.html">Chapter 42: Data Pipeline</a>.</p>
+</div>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch18-1">Card 1: Pretraining's next-token objective and batches</h3>
+<ul>
+<li><strong>Question</strong>: What is pretraining's next-token objective, and what is a batch?</li>
+<li><strong>30-second intuition</strong>: Cut a long text into many &quot;continue the sentence&quot; questions and guess them together in a batch.</li>
+<li><strong>Look at the figure</strong>: Figure 22-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Cut one sentence into 3 &quot;context → next token&quot; training samples.</li>
+<li><strong>One-sentence definition</strong>: Pretraining predicts the next token from the preceding text; a batch is a group of samples processed in parallel at one time.</li>
+<li><strong>Common misconception</strong>: Input and labels are not shifted by one position.</li>
+<li><strong>Check question</strong>: Can you explain why the input is <code>tokens[:-1]</code> and the labels are <code>tokens[1:]</code>?</li>
+</ul>
+<h3 id="card-ch18-2">Card 2: What a falling loss curve can tell you</h3>
+<ul>
+<li><strong>Question</strong>: What can a falling loss curve tell you?</li>
+<li><strong>30-second intuition</strong>: Like a thermometer: a drop means the fever is down, but it does not mean full recovery.</li>
+<li><strong>Look at the figure</strong>: Figure 22-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw a curve where training loss falls while validation first falls and then rises, and mark the overfitting point.</li>
+<li><strong>One-sentence definition</strong>: Falling training loss means a better fit to the training distribution; only validation loss shows generalization.</li>
+<li><strong>Common misconception</strong>: Computing loss at padding positions too.</li>
+<li><strong>Check question</strong>: Can you state the role of <code>-100</code> in loss computation and what happens if you forget to set it?</li>
+</ul>
+<h3 id="card-ch18-3">Card 3: Why data scale cannot simply be increased at will</h3>
+<ul>
+<li><strong>Question</strong>: Why can't data scale be increased at will?</li>
+<li><strong>30-second intuition</strong>: Like eating: your portion has to match your stomach; too much is hard to digest, too little leaves you undernourished.</li>
+<li><strong>Look at the figure</strong>: Figure 22-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Compare two plans: &quot;double the parameters and keep the data the same&quot; and &quot;grow both together&quot;.</li>
+<li><strong>One-sentence definition</strong>: Data size must match parameter count and compute, or returns diminish or training is insufficient.</li>
+<li><strong>Common misconception</strong>: Using training loss to judge how good a model is.</li>
+<li><strong>Check question</strong>: Can you troubleshoot a loss that will not go down in the order data → shift → learning rate → capacity → numerics → overfitting?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Pretraining</strong>: first learn language on large-scale unlabeled corpora; Solves: acquiring general capability.</li>
+<li><strong>Scaling laws</strong> (extension): loss falls as a power law with parameters, data, and compute; Solves: guiding budget allocation.</li>
+<li><strong>SFT</strong> (extension): supervised fine-tuning on instruction-response data; Solves: teaching the model to follow instructions.</li>
+<li><strong>Preference alignment</strong> (extension): adjust outputs using human preference data; Solves: making the model more helpful and safer.</li>
+<li><strong>DPO</strong> (extension): directly optimize a loss over preference pairs without a reward model; Solves: simplifying the RLHF pipeline.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;how do we teach a model language,&quot; we found that the simple task of next-token prediction can force out general language ability. Pretraining trains a model on massive data and is the foundation of large model capability. But a pretrained model can only &quot;continue the text&quot;; it still needs SFT and DPO to become an assistant that &quot;helps&quot;.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            Run it: start pretraining
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run MiniLLM-Lab prepare
+uv run MiniLLM-Lab train pretrain</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Prepare the data, then start pretraining; watch the loss go down and see how next-token prediction is trained.</p>
+        </div>
+<div class="code-ref">Corresponding code: llm_lab/training/engine.py, llm_lab/training/runner.py, llm_lab/training/strategies.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/pretrain-pipeline.svg" alt="Pretraining data pipeline" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Raw text → tokens → fixed-length sequences → memmap → bucketed batches → forward/backward → checkpoint</figcaption>
+</figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding experiment)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run MiniLLM-Lab prepare
+uv run MiniLLM-Lab train pretrain</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Prepare the data and start pretraining; after an interruption, rerunning resumes from the recovery point.</p>
+        </div>
+<figure class="chart-figure" data-chart="pretrain-shift" data-fallback="diagrams/pretrain-shift.svg">
+  <div class="chart-stage" role="img" aria-label="Pretraining's self-supervised signal: the sentence &quot;I love artificial intelligence.&quot; is shifted left by one position; the input is x[:-1] and the labels are x[1:], so every position predicts the next token"></div>
+  <noscript><img src="diagrams/pretrain-shift.svg" alt="Pretraining's self-supervised signal: the sentence &quot;I love artificial intelligence.&quot; is shifted left by one position; the input is x[:-1] and the labels are x[1:], so every position predicts the next token"></noscript>
+  <figcaption>Figure 22-2 Self-supervised signal: the sentence "I love artificial intelligence." (tokens 76 → 4937 → 5194 → 4450 → 49) is shifted left by one position; the input is x[:-1] = 76 → 4937 → 5194 → 4450 and the labels are x[1:] = 4937 → 5194 → 4450 → 49, so every position predicts the next token.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">shift</th><td>1</td></tr></tbody></table></details></figure>
+<figure class="chart-figure" data-chart="packing-bucketing" data-fallback="diagrams/packing-bucketing.svg">
+  <div class="chart-stage" role="img" aria-label="Random sampling vs length bucketing: random sampling spends about 40% of slots on padding, while length bucketing brings it down to about 6%"></div>
+  <noscript><img src="diagrams/packing-bucketing.svg" alt="Random sampling vs length bucketing: random sampling spends about 40% of slots on padding, while length bucketing brings it down to about 6%"></noscript>
+  <figcaption>Figure 22-3 Random sampling vs length bucketing: for the same batch of data, random sampling spends about 40.1% of slots on padding, while length bucketing brings it down to 6.2%.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">bucket_ratio</th><td>0.062047</td></tr><tr><th scope="row">flat_tokens</th><td>26938</td></tr><tr><th scope="row">max_len</th><td>439</td></tr><tr><th scope="row">min_len</th><td>19</td></tr><tr><th scope="row">random_ratio</th><td>0.400845</td></tr><tr><th scope="row">records</th><td>120</td></tr><tr><th scope="row">seq_batch</th><td>8</td></tr></tbody></table><table><caption>offsets</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>31</td></tr><tr><td>31</td><td>209</td></tr><tr><td>209</td><td>435</td></tr><tr><td>435</td><td>585</td></tr><tr><td>585</td><td>855</td></tr><tr><td>855</td><td>1194</td></tr><tr><td>1194</td><td>1586</td></tr><tr><td>1586</td><td>1863</td></tr><tr><td>1863</td><td>2219</td></tr><tr><td>2219</td><td>2351</td></tr><tr><td>2351</td><td>2386</td></tr><tr><td>2386</td><td>2785</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Input and labels are not shifted by one position.</strong> <code>input_ids</code> and <code>labels</code> line up exactly, so the model learns to copy the input; loss gets stuck and generation repeats itself.</li>
+<li><strong>Computing loss at padding positions too.</strong> If you forget to mark padding as <code>-100</code>, the model treats a large amount of &quot;predict the blank&quot; as the task; loss looks artificially low but generation is poor.</li>
+<li><strong>Using training loss to judge how good a model is.</strong> Training loss reflects only the degree of memorization; validation loss and generated samples reflect generalization.</li>
+<li><strong>Carrying the SFT learning rate straight over to pretraining.</strong> Pretraining usually needs a larger learning rate with warmup; applying a small learning rate directly can make it look like &quot;the model is not learning at all.&quot;</li>
+<li><strong>Not checking the recovery point after an interruption.</strong> What gets restored includes the optimizer, step count, and data order; if any one is wrong, the loss curve will show a cliff.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can explain why the input is <code>tokens[:-1]</code> and the labels are <code>tokens[1:]</code>;</li>
+<li>[ ] I can state the role of <code>-100</code> in loss computation and what happens if you forget to set it;</li>
+<li>[ ] I can troubleshoot a loss that will not go down in the order data → shift → learning rate → capacity → numerics → overfitting;</li>
+<li>[ ] I can distinguish training loss from validation loss and know when to stop early;</li>
+<li>[ ] I can run <code>prepare</code> + <code>train pretrain</code> successfully and explain how a checkpoint differs from <code>*_best.pth</code>.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch18">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>What is the objective of pretraining? Why can it use large-scale unlabeled text?</li>
+            <li>Why can't the validation set be skipped? What do <code>-100</code> in labels and <code>*_best.pth</code> mean?</li>
+            <li>Run <code>uv run MiniLLM-Lab train pretrain</code> for a few dozen steps, interrupt it, then run it again; record the recovered step and loss, and explain what a checkpoint must save besides the weights.</li>
+          </ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>The objective is to predict the next token (or a masked token); the supervision signal is constructed directly from the text itself, so no human labels are needed.</li>
+              <li>The validation set reflects generalization ability; training loss can be artificially low because of memorization; <code>-100</code> means that position does not contribute to the loss; <code>*_best.pth</code> holds the weights at the end of the stage (the name <code>best</code> is kept).</li>
+              <li>After recovery, the step continues from the breakpoint, and the loss should not show a cliff; a checkpoint must also save the optimizer state, learning rate scheduler, epoch/data order, and random seed. Missing any one of them can make the curve jump or repeat samples. Saving only weights supports inference, not continued training.</li>
+            </ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch18-1">Card 1 · Pretraining&#x27;s next-token objective and batches</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch18-2">Card 2 · What a falling loss curve can tell you</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch18-3">Card 3 · Why data scale cannot simply be increased at will</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch18-1">Card 1 · Pretraining&#x27;s next-token objective and batches</a></li><li><a href="#card-ch18-2">Card 2 · What a falling loss curve can tell you</a></li><li><a href="#card-ch18-3">Card 3 · Why data scale cannot simply be increased at will</a></li></ol><a class="chapter-map-top" href="#ch18">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch17b.html">← 21 Data Engineering</a>
+<a href="ch18b.html">23 Scaling Laws →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

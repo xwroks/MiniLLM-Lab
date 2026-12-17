@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>偏好对齐 DPO · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch20.html">
+<link rel="alternate" hreflang="en" href="en/ch20.html">
+<link rel="alternate" hreflang="x-default" href="ch20.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch20">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.29 · 代码版：1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch20.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
+<a class="active" data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch20.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">25 · 训练与推理</span><h1>偏好对齐 DPO</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调 SFT</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch19.html">24 · 监督微调 SFT</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch19.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>偏好对在比较什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像让模型看两份作业，告诉它哪份更好。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给一个提示，写一对好回答和差回答。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>偏好对是同一个提示下的 chosen 与 rejected 两条回答。</p></details><a class="math-translator-card" href="#card-ch20-1">对应知识卡：卡 1 · 偏好对在比较什么</a></section><div class="figure">
+<svg style="max-width:1040px" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DPO 偏好对：问题 1+1=？ 分出 Chosen（简洁正确，1+1=2。）和 Rejected（啰嗦）；DPO 提高 Chosen 的概率、降低 Rejected 的概率">
+  <title>DPO 偏好对：同一个问题的 Chosen 与 Rejected 回答</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow20" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="40" y="40" font-size="14" fill="#5A6172">同一个 prompt 的两条回答，由人类标出更喜欢哪条</text>
+  <rect x="390" y="56" width="260" height="68" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="520" y="87" text-anchor="middle" font-size="17" font-weight="700" fill="#1D4ED8">问题：1 + 1 = ？</text>
+  <text x="520" y="108" text-anchor="middle" font-size="14" fill="#5A6172">同一个 prompt</text>
+  <line x1="520" y1="124" x2="520" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
+  <line x1="330" y1="148" x2="710" y2="148" stroke="#3B82F6" stroke-width="2.5"/>
+  <line x1="330" y1="148" x2="330" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
+  <line x1="710" y1="148" x2="710" y2="208" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow20)"/>
+  <rect x="180" y="208" width="300" height="132" rx="9" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="330" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Chosen（更受偏好）</text>
+  <text x="330" y="272" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">1+1=2。</text>
+  <text x="330" y="302" text-anchor="middle" font-size="14" fill="#5A6172">简洁、直接、正确</text>
+  <rect x="560" y="208" width="300" height="132" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+  <text x="710" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">Rejected（不被偏好）</text>
+  <text x="710" y="266" text-anchor="middle" font-size="14" fill="#1A1F2E">1+1=2。这是一个基础的数学问题，</text>
+  <text x="710" y="284" text-anchor="middle" font-size="14" fill="#1A1F2E">在十进制下……</text>
+  <text x="710" y="308" text-anchor="middle" font-size="14" fill="#5A6172">啰嗦、绕弯子</text>
+  <rect x="190" y="366" width="660" height="56" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="520" y="400" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">DPO：提高 Chosen 概率 ↑，降低 Rejected 概率 ↓</text>
+</svg>
+          <p class="figure-caption"><strong>图 25-1</strong> DPO偏好对：同一个问题，人类更喜欢的回答（Chosen）和不喜欢的回答（Rejected），让模型学会偏好</p>
+        </div>
+<h3>开场问题</h3>
+<p>SFT后的模型能回答问题了，但回答可能很啰嗦、可能有偏见、可能不够安全。比如你问「1+1等于几」，它可能回答「1+1等于2。这是一个基础的数学问题，在十进制下...」——正确但啰嗦。怎么让模型的回答更符合人类偏好——简洁、有用、安全？</p>
+<h3>最小方案：RLHF（强化学习人类反馈）</h3>
+<p>最早的方法是<strong>RLHF</strong>：先训练一个「奖励模型」，给模型的回答打分（人类觉得好的回答分高），然后用强化学习（PPO）让模型最大化奖励分数。这就是InstructGPT和ChatGPT用的方法。</p>
+<h3>发现不足：RLHF太复杂</h3>
+<p>RLHF有三个阶段：SFT→训练奖励模型→PPO强化学习。每个阶段都需要大量工程调优，PPO训练不稳定，奖励模型容易被「钻空子」（模型学会讨好奖励模型而不是真正变好）。有没有更简单的方法？</p>
+<h3>迭代：DPO（直接偏好优化）</h3>
+<p>2023年提出的<strong>DPO</strong>（Direct Preference Optimization）把偏好对齐简化成了一个分类问题。核心思想：给模型看「同一个问题的两个回答，一个人类更喜欢（chosen），一个不喜欢（rejected）」，让模型增加给chosen回答的概率、减少给rejected回答的概率。</p>
+<div class="callout callout-tip">
+<div class="callout-title">DPO的直觉</div>
+          <p style="margin:0">不需要奖励模型，不需要强化学习。直接用「偏好对」来微调模型：让好回答的概率变高，坏回答的概率变低。一个损失函数搞定，和普通的监督微调一样简单稳定。</p>
+        </div>
+<h3>DPO的数据</h3>
+<p>DPO需要「偏好对」数据：同一个prompt，有两个回答，标注哪个更好。可以来自：</p>
+<ul>
+<li><strong>人类标注</strong>：让人比较两个回答，选更好的。质量高但贵。</li>
+<li><strong>AI标注</strong>：用GPT-4等强模型来比较和选择。成本低，质量不错。</li>
+<li><strong>隐式反馈</strong>：用户点击、复制、停留时间等行为数据。</li>
+</ul>
+<p>偏好对的字段格式、转换命令和质量检查清单，见 <a href="../../data-guide.md">docs/data-guide.md（共享操作手册，预训练/SFT/DPO 各阶段通用）</a>。先确认 chosen/rejected 长度分布和来源一致，再开始训练。</p>
+<h3>DPO vs RLHF</h3>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
+            <thead><tr><th>维度</th><th>RLHF</th><th>DPO</th></tr></thead>
+            <tbody>
+              <tr><td>训练阶段</td><td>SFT→奖励模型→PPO（3阶段）</td><td>SFT→DPO（2阶段）</td></tr>
+              <tr><td>稳定性</td><td>PPO训练不稳定，需要大量调优</td><td>和SFT一样稳定，超参数少</td></tr>
+              <tr><td>奖励模型</td><td>需要单独训练，容易被钻空子</td><td>不需要，隐式包含在损失里</td></tr>
+              <tr><td>效果</td><td>成熟，ChatGPT用的方法</td><td>更简单，效果接近RLHF，开源主流</td></tr>
+            </tbody>
+          </table>
+        </div>
+<h3>对齐算法谱系</h3>
+<p>DPO 不是唯一选择。看一个新方法，先问三个问题：用什么数据、损失怎么构造、是否需要参考模型或奖励模型。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>核心</th>
+<th>参考/奖励模型</th>
+<th>典型取舍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RLHF + PPO</td>
+<td>奖励模型打分，PPO 在线优化</td>
+<td>需要奖励模型</td>
+<td>表达能力强，但链路长、训练不稳定</td>
+</tr>
+<tr>
+<td>DPO</td>
+<td>成对偏好直接写成分类损失</td>
+<td>需要参考模型</td>
+<td>稳定、简单，工程上最常用</td>
+</tr>
+<tr>
+<td>IPO</td>
+<td>把偏好差距当回归目标</td>
+<td>需要参考模型</td>
+<td>对过度自信更保守</td>
+</tr>
+<tr>
+<td>KTO</td>
+<td>用「好/坏」二元反馈，不要求成对</td>
+<td>需要参考模型</td>
+<td>数据更容易收集</td>
+</tr>
+<tr>
+<td>ORPO</td>
+<td>在 SFT 损失上加 odds-ratio 偏好项</td>
+<td>不需要参考模型</td>
+<td>单阶段、省显存</td>
+</tr>
+<tr>
+<td>SimPO</td>
+<td>长度归一化的平均对数概率 margin</td>
+<td>不需要参考模型</td>
+<td>省掉参考模型，需仔细调长度偏置</td>
+</tr>
+</tbody>
+</table>
+<p>这些变体主要改「数据形式、损失、是否需要参考模型」，并没有改变对齐的目标：让模型相对变好，而不是绝对提高某个分数。奖励模型和 PPO 仍然适用于需要在线探索或可验证奖励的场景；选择时先看数据形态和显存预算，不要同时换数据、损失和超参。</p>
+<h3>参考模型：给「变好」设一个锚点</h3>
+<p>DPO 的损失可以写成（简化版，忽略常数）：</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">L = -log σ( β · [ log π(y+) - log π_ref(y+) - (log π(y-) - log π_ref(y-)) ] )
+</code></pre>
+</div><ul>
+<li><code>π</code> 是正在训练的模型，<code>π_ref</code> 是<strong>冻结的 SFT 模型</strong>；</li>
+<li>比的不是「chosen 的绝对概率」，而是「相对参考模型提升了多少」；</li>
+<li><code>y+</code> 是 chosen，<code>y-</code> 是 rejected。</li>
+</ul>
+<p>这里的 <code>log π(y)</code> 在实际实现里是<strong>回复所有有效 token 的 log-prob 求和</strong>（本项目 <code>sequence_log_probs</code> 用 mask 后 <code>.sum(dim=-1)</code>），默认<strong>没有按回复长度取平均</strong>。所以 margin 不是“平均每个 token 的概率差”；chosen 和 rejected 长度差很多时，长度会混进 margin，出现“越长越占优”的偏置。要比较平均概率，需要显式除以有效 token 数（SimPO 一类方法就这么做），或至少按长度分层看指标。</p>
+<p>为什么必须有 <code>π_ref</code>？如果没有它，模型可以靠整体放大所有回答的概率、或者破坏语言能力来降低 loss——它只需要让 chosen 比 rejected 高，不需要保持「正常说话」。参考模型提供了一个锚点：<strong>可以偏离，但每一步都要付代价。</strong></p>
+<p>工程上要注意：</p>
+<ul>
+<li><code>π_ref</code> 必须冻结，不更新、不存优化器状态；训练时只做前向；</li>
+<li>如果拆开训练，参考 logprob 可以<strong>预先算好缓存</strong>（本项目的「参考分数缓存」），省掉每步一次前向；</li>
+<li>缓存必须和当前 tokenizer、chat template、checkpoint 严格对应，换其中任何一个都要重算；</li>
+<li>显存上多一份前向，但比 RLHF 的奖励模型 + PPO 便宜得多。</li>
+</ul>
+<h3>beta：约束的松紧</h3>
+<p><code>β</code> 控制「允许偏离参考模型多远」：</p>
+<ul>
+<li><strong>β 太小</strong>（如 0.01）：约束几乎消失，模型会猛优化偏好数据，容易过拟合、语言能力退化；</li>
+<li><strong>β 太大</strong>（如 0.7 以上，极端到 1.0）：更新被压得很小，训练慢，效果不明显，甚至欠拟合；</li>
+<li><strong>常用起点</strong>：<strong>0.1</strong>（本项目 <code>core/default_config.yaml</code> 与 <code>user_config.yaml</code> 的默认值），再和学习率一起在 0.05–0.5 的小范围扫。0.3 更保守，0.7 约束很强；三个档位是同一把旋钮的不同位置，不要在不同章节给出互相矛盾的“推荐值”。</li>
+</ul>
+<p><code>β</code> 不是孤立超参数，它和 chosen/rejected 的分数差、数据质量一起决定更新幅度。判断依据不能只看 DPO loss，还要看：</p>
+<ol>
+<li>chosen 与 rejected 的 margin 是否在上升；</li>
+<li>与参考模型的 KL 是否失控；</li>
+<li>留出偏好集上的准确率；</li>
+<li>通用能力（问答、写作）有没有回退。</li>
+</ol>
+<h3>本项目的DPO</h3>
+<p>MiniLLM-Lab实现了DPO偏好对齐：准备偏好对数据→计算DPO损失→微调。用 <code>uv run MiniLLM-Lab train dpo</code> 开始偏好对齐。</p>
+<h3>三阶段训练总结</h3>
+<p>大模型的训练是三个阶段：</p>
+<ol>
+<li><strong>预训练</strong>：看海量文本，学会「接话」——获得通用语言能力。</li>
+<li><strong>SFT</strong>：看指令-回答对，学会「听话」——理解指令并给出回答。</li>
+<li><strong>DPO/RLHF</strong>：看偏好对，学会「说人话」——回答更符合人类偏好。</li>
+</ol>
+<p>每个阶段解决一个问题，层层递进，最终得到一个有用、安全、符合人类偏好的AI助手。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：DPO 偏好对齐
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run MiniLLM-Lab train dpo</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用偏好对数据做 DPO 训练，让模型回答更符合人类偏好，完成三阶段训练的最后一步。</p>
+        </div>
+<div class="code-ref">对应代码：llm_lab/training/strategies.py（DPOStrategy）、llm_lab/training/reference_cache.py、llm_lab/training/runner.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/dpo-flow.svg" alt="DPO 训练流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">策略模型与冻结的参考模型对比，直接用偏好对构造 margin，不需要奖励模型</figcaption>
+</figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run MiniLLM-Lab train dpo</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">用偏好对做 DPO；首次会构建参考分数缓存。</p>
+        </div>
+<div class="callout callout-tip">
+<div class="callout-title">系统怎么做到的</div>
+<p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 43 章：训练内核</a>、<a href="ch39.html">第 44 章：检查点与恢复</a>。</p>
+</div>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch20-1">卡 1：偏好对在比较什么</h3>
+<ul>
+<li><strong>问题</strong>：偏好对在比较什么？</li>
+<li><strong>30 秒直觉</strong>：像让模型看两份作业，告诉它哪份更好。</li>
+<li><strong>看图</strong>：图 25-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给一个提示，写一对好回答和差回答。</li>
+<li><strong>一句话定义</strong>：偏好对是同一个提示下的 chosen 与 rejected 两条回答。</li>
+<li><strong>常见误会</strong>：参考模型没有冻结。</li>
+<li><strong>检查题</strong>：能写出 DPO 比较的是「相对参考模型的概率提升」，而不是绝对概率。</li>
+</ul>
+<h3 id="card-ch20-2">卡 2：margin 和 β 在调什么</h3>
+<ul>
+<li><strong>问题</strong>：margin 和 β 在调什么？</li>
+<li><strong>30 秒直觉</strong>：margin 是拉开差距，β 是拉住模型别跑太远。</li>
+<li><strong>看图</strong>：图 25-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：β 变大时，模型更保守还是更激进？用一句话回答。</li>
+<li><strong>一句话定义</strong>：DPO 增大 chosen 与 rejected 的 log 概率差，β 控制偏离参考模型的程度。</li>
+<li><strong>常见误会</strong>：把同一个模型同时当 <code>π</code> 和 <code>π_ref</code>。</li>
+<li><strong>检查题</strong>：能解释 <code>π_ref</code> 为什么必须冻结，以及不冻结会发生什么。</li>
+</ul>
+<h3 id="card-ch20-3">卡 3：DPO 和 RLHF 差在哪</h3>
+<ul>
+<li><strong>问题</strong>：DPO 和 RLHF 差在哪？</li>
+<li><strong>30 秒直觉</strong>：RLHF 先训裁判再比赛，DPO 直接拿偏好对当裁判。</li>
+<li><strong>看图</strong>：图 25-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：画出 RLHF 和 DPO 两条流程，标出 DPO 省掉的模块。</li>
+<li><strong>一句话定义</strong>：DPO 不需要单独奖励模型，直接用偏好对优化策略。</li>
+<li><strong>常见误会</strong>：参考分数缓存与当前配置不一致。</li>
+<li><strong>检查题</strong>：能说出 <code>β</code> 太小和太大各自的症状。</li>
+</ul>
+<h2 id="term-cards">本章术语卡</h2>
+<ul>
+<li><strong>数据采集</strong>：从网页、书籍、代码等来源收集原始文本；解决：决定模型能见到什么。</li>
+<li><strong>清洗</strong>：去掉乱码、广告、重复和有害内容；解决：提高语料可用性。</li>
+<li><strong>去重</strong>：删除完全相同或高度相似的样本；解决：防止模型背样本。</li>
+<li><strong>配比</strong>：控制不同来源、语言、领域数据的比例；解决：让能力结构符合目标。</li>
+<li><strong>数据污染</strong>：测试题混进训练语料；解决：避免评估分数虚高。</li>
+</ul>
+<h2 id="summary">总结</h2>
+<p>RLHF 用奖励模型加 PPO，效果成熟但链路长、训练不稳定；DPO 把偏好直接写成损失，省掉奖励模型和强化学习循环，代价是需要一个冻结的参考模型和合适的 <code>β</code>。约束太松，模型会为偏好数据无限偏移、损伤语言能力；太紧则几乎学不动。判断 DPO 成功与否不能只看 loss，要同时看 chosen margin、与参考模型的 KL、留出集准确率，以及通用能力有没有回退。</p>
+<figure class="chart-figure" data-chart="dpo-margin" data-fallback="diagrams/dpo-margin.svg">
+  <div class="chart-stage" role="img" aria-label="DPO 的 margin：chosen 与 rejected 的对数概率差；margin 越负损失越大，margin=0 只是不分高下"></div>
+  <noscript><img src="diagrams/dpo-margin.svg" alt="DPO 的 margin：chosen 与 rejected 的对数概率差；margin 越负损失越大，margin=0 只是不分高下"></noscript>
+  <figcaption>图 25-2　DPO 的 margin：margin=-2 时损失 2.127（最难，模型把 rejected 排得更高），margin=0 时 0.693（不分高下），margin=2 时 0.127（容易）——margin 越负，损失越大。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">beta</th><td>1</td></tr><tr><th scope="row">hardest</th><td>0</td></tr></tbody></table></details></figure>
+<figure class="chart-figure" data-chart="dpo-beta" data-fallback="diagrams/dpo-beta.svg">
+  <div class="chart-stage" role="img" aria-label="DPO 的 β 三个档位：0.1 是常用起点、学得快但需盯住 KL；0.3 更保守；0.7 约束很强、可能欠拟合"></div>
+  <noscript><img src="diagrams/dpo-beta.svg" alt="DPO 的 β 三个档位：0.1 是常用起点、学得快但需盯住 KL；0.3 更保守；0.7 约束很强、可能欠拟合"></noscript>
+  <figcaption>图 25-3　DPO 的 β 三档：同一个 margin=0.5，β=0.1 时损失 0.6685、β=0.3 时 0.6210、β=0.7 时 0.5334——β 越大越保守；常用起点是 0.1，0.3/0.7 只用于需要更强约束的对照。</figcaption>
+</figure>
+<h2 id="common-errors">常见错误</h2>
+<ul>
+<li><strong>参考模型没有冻结</strong>。<code>π_ref</code> 跟着一起更新，锚点就没了，DPO 退化成不稳定的自博弈。</li>
+<li><strong>把同一个模型同时当 <code>π</code> 和 <code>π_ref</code></strong>。比值恒为 1，loss 没有梯度信号。</li>
+<li><strong>参考分数缓存与当前配置不一致</strong>。换了 tokenizer、模板或 checkpoint 却没重算缓存，训练目标会悄悄错位。</li>
+<li><strong>只看 DPO loss</strong>。loss 降不代表回答变好，必须同时看 chosen margin、KL 和留出集准确率。</li>
+<li><strong><code>β</code> 取极端值</strong>。太小会过拟合偏好数据、语言能力退化；太大则几乎学不动。</li>
+<li><strong>忽略长度偏差</strong>。如果 chosen 平均比 rejected 长 40%，模型很可能只学到「越长越好」，而不是内容更好。</li>
+</ul>
+<h2 id="self-check">自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
+<ul>
+<li>[ ] 能写出 DPO 比较的是「相对参考模型的概率提升」，而不是绝对概率；</li>
+<li>[ ] 能解释 <code>π_ref</code> 为什么必须冻结，以及不冻结会发生什么；</li>
+<li>[ ] 能说出 <code>β</code> 太小和太大各自的症状；</li>
+<li>[ ] 能列出除 DPO loss 之外至少三个要监控的指标；</li>
+<li>[ ] 能说明本项目按回复 token log-prob 求和、默认没有长度归一化，以及这会带来什么偏置；</li>
+<li>[ ] 能跑通 <code>uv run MiniLLM-Lab train dpo</code>，并说明参考分数缓存的作用。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch20">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>DPO 为什么需要冻结的参考模型？β 太大或太小分别会怎样？</li>
+            <li>DPO 和 RLHF 的主要区别是什么？</li>
+          <li>运行 <code>uv run MiniLLM-Lab train dpo</code>，把配置里的 <code>beta</code> 从默认 0.1 分别改成 0.01 和 1.0，记录 chosen 与 rejected 的 margin 和 KL，并解释哪个更容易过拟合偏好数据。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>参考模型提供初始策略基准，防止模型为偏好数据无限偏移：没有它，模型可以靠整体放大概率或损伤语言能力来降低 loss。β 太小约束弱，容易过拟合偏好数据、语言能力退化；β 太大更新被压小，训练慢、效果不明显。</li>
+              <li>RLHF 需要奖励模型和 PPO 强化学习循环；DPO 直接用偏好对构造损失，省掉奖励模型和 RL 循环，更稳定。</li>
+              <li>β=0.01 时约束很弱，margin 涨得快，但和参考模型的 KL 迅速变大、语言能力容易退化；β=1.0 时更新被压小，margin 涨得慢。判断不能只看 margin，要同时看 KL、留出集准确率和通用能力有没有回退。</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch20-1">卡 1 · 偏好对在比较什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch20-2">卡 2 · margin 和 β 在调什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch20-3">卡 3 · DPO 和 RLHF 差在哪</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch20-1">卡 1 · 偏好对在比较什么</a></li><li><a href="#card-ch20-2">卡 2 · margin 和 β 在调什么</a></li><li><a href="#card-ch20-3">卡 3 · DPO 和 RLHF 差在哪</a></li></ol><a class="chapter-map-top" href="#ch20">回本章开头</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch19.html">← 24 监督微调 SFT</a>
+<a href="ch21.html">26 推理与部署 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

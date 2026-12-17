@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LABS = ROOT / "labs"
-DATA_DIR = ROOT / "docs" / "v2" / "charts" / "data"
+DATA_DIR = ROOT / "docs" / "v1" / "charts" / "data"
 
 # 图表 id → 提供数据的实验脚本（相对仓库根）。
 # 新增图表时在这里登记，导出脚本会检查 lab 是否提供了 chart_data() 钩子。

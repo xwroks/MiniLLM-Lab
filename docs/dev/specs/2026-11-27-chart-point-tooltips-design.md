@@ -1,13 +1,13 @@
 <!-- HISTORICAL-DOC-BANNER -->
 > **历史文档**：本文记录当时的方案、路径与命令，可能已与当前代码不一致。
-> 现行用法以 [架构说明](../../architecture.md)、[教程说明](../../v2/README.md) 和 [CHANGELOG](../../../CHANGELOG.md) 为准。
+> 现行用法以 [架构说明](../../architecture.md)、[教程说明](../../v1/README.md) 和 [CHANGELOG](../../../CHANGELOG.md) 为准。
 > **不要照本文执行命令。**
 
 # 图表数据点点击提示设计
 
 日期：2026-11-27
 状态：已实现（2026-11-30）
-范围：`docs/v2/charts/` 下的 2D / 3D 图表运行时
+范围：`docs/v1/charts/` 下的 2D / 3D 图表运行时
 
 ## 1. 目标
 
@@ -121,7 +121,7 @@
 - `nearestTarget(targets, x, y, radius)`：在 `{x, y, ...}` 目标数组中返回 `{ target, distance }`，没有则返回 `null`。
 - `resolveTarget(annotationHit, annotationsById, pointHit)`：按屏幕距离选最近目标；`annotationHit` 为 `{ id, distance } | null`，`pointHit` 为 `{ target, distance } | null`，距离相同注解优先。
 
-这些函数不碰 DOM、不碰 three.js，可以直接在 `docs/v2/charts/tests/core.test.mjs` 中测试。
+这些函数不碰 DOM、不碰 three.js，可以直接在 `docs/v1/charts/tests/core.test.mjs` 中测试。
 
 ### 5.2 `backend-2d.js`
 
@@ -148,7 +148,7 @@
 
 - 复用 `.chart-callout`、`.chart-leader`、`.chart-rail`、`.chart-hint`，不新增视觉样式。
 - 不需要修改任何图表模块；`vector-similarity.js` 中的 7 个动物点已经全部带名称，自动获得点选能力。
-- 生成物 `docs/v2/site/charts/*` 由 `docs/v2/build.py` 重新构建，不手工编辑。
+- 生成物 `docs/v1/site/charts/*` 由 `docs/v1/build.py` 重新构建，不手工编辑。
 
 ## 6. 边界与权衡
 
@@ -164,7 +164,7 @@
 
 ### 7.1 Node 单元测试
 
-在 `docs/v2/charts/tests/core.test.mjs` 覆盖：
+在 `docs/v1/charts/tests/core.test.mjs` 覆盖：
 
 - 3D 带点标签：`猫：大小 0.25 · 凶猛 0.2 · 水生 0`。
 - 2D 无点标签、系列多个点：包含系列名与 `#序号`。
@@ -177,9 +177,9 @@
 
 ### 7.2 站点与回归
 
-- `node --test "docs/v2/charts/tests/*.test.mjs"`
-- `uv run pytest -q tests/test_charts.py tests/test_v2_tutorial.py`
-- `uv run python docs/v2/build.py`
+- `node --test "docs/v1/charts/tests/*.test.mjs"`
+- `uv run pytest -q tests/test_charts.py tests/test_v1_tutorial.py`
+- `uv run python docs/v1/build.py`
 - `uv run ruff check .`（只涉及 Python 生成物时也要保持门禁通过）
 
 ### 7.3 手工验收
@@ -195,11 +195,11 @@
 
 ## 8. 涉及文件
 
-- `docs/v2/charts/core.js`
-- `docs/v2/charts/backend-2d.js`
-- `docs/v2/charts/backend-3d.js`
-- `docs/v2/charts/tests/core.test.mjs`
-- `docs/v2/site/charts/*`（构建生成）
+- `docs/v1/charts/core.js`
+- `docs/v1/charts/backend-2d.js`
+- `docs/v1/charts/backend-3d.js`
+- `docs/v1/charts/tests/core.test.mjs`
+- `docs/v1/site/charts/*`（构建生成）
 - 本文档
 
 不涉及：图表模块、章节正文、数据快照、Python 运行时。

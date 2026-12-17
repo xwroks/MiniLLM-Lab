@@ -3,12 +3,12 @@
 > 🌐 语言 / Language: **简体中文** · [English](README.en.md)
 
 > 项目式课程：从需求开始，一步一步写出一个可运行、可测试、可发布的本地训练平台。
-> 与 [`docs/v2`](../v2/README.md)（AI 教程）**配套但不合并**：
-> AI 教程讲“大模型怎么训练出来”，这门课讲“训练平台怎么造出来”。V2 第 38–47 章负责设计判断，本课负责逐行实现。
+> 与 [`docs/v1`](../v1/README.md)（AI 教程）**配套但不合并**：
+> AI 教程讲“大模型怎么训练出来”，这门课讲“训练平台怎么造出来”。V1 第 38–47 章负责设计判断，本课负责逐行实现。
 
 ## 课程定位
 
-| 维度 | 这门课 | AI 教程（V2 第 38–47 章） |
+| 维度 | 这门课 | AI 教程（V1 第 38–47 章） |
 |---|---|---|
 | 目标 | 会设计并造出一个训练平台 | 理解 LLM 原理并跑通训练 |
 | 前置 | Python + pytest + git 基础 | 无需深度学习基础 |
@@ -49,10 +49,10 @@ uv run python docs\build\build.py
 
 同一个构建脚本同时生成中文站点 `docs/build/site/` 与英文站点 `docs/build/site/en/`，可直接打开 `site/index.html` 或 `site/en/index.html`。
 英文课程内容源为 `docs/build/content-en/`，英文示例在 `docs/build/examples-en/`，英文图集为 `docs/diagrams-en/`（与中文共享图集 `docs/diagrams/` 成对，各 104 张）；中文课程页面、README 与示例保持中文。
-这门课的站点由 `docs/build/build.py` 独立生成，不读取 `docs/v2` 的内容或模板。
+这门课的站点由 `docs/build/build.py` 独立生成，不读取 `docs/v1` 的内容或模板。
 
 ## 与仓库其它部分的关系
 
 - 示例代码在 `docs/build/examples/`，**不**进入 `labs/`，因此不会影响 AI 教程的练习表与数值契约；
-- 课程测试在 `tests/test_build_tutorial.py`，与 `docs/v2` 的测试相互独立；
+- 课程测试在 `tests/test_build_tutorial.py`，与 `docs/v1` 的测试相互独立；
 - 版本号沿用共享代码版号（`pyproject.toml`），不单独维护。

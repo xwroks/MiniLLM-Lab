@@ -19,7 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-V2 = DOCS / "v2"
+V1 = DOCS / "v1"
 BUILD = DOCS / "build"
 
 # 读者文档（中文版与英文版同目录，文件名只差 .en）。
@@ -36,16 +36,16 @@ DOC_PAIRS = [
     "docs/guide",
     "docs/training-console",
     "docs/build/README",
-    "docs/v2/README",
-    "docs/v2/COMPATIBILITY",
-    "docs/v2/GLOSSARY",
-    "docs/v2/LEARNING",
-    "docs/v2/PATHWAYS",
-    "docs/v2/QUALITY",
-    "docs/v2/THEME_REPORT",
-    "docs/v2/reference",
-    "docs/v2/checkpoints",
-    "docs/v2/advanced",
+    "docs/v1/README",
+    "docs/v1/COMPATIBILITY",
+    "docs/v1/GLOSSARY",
+    "docs/v1/LEARNING",
+    "docs/v1/PATHWAYS",
+    "docs/v1/QUALITY",
+    "docs/v1/THEME_REPORT",
+    "docs/v1/reference",
+    "docs/v1/checkpoints",
+    "docs/v1/advanced",
     "scripts/linux/README",
     "scripts/macos/README",
     "scripts/windows/README",
@@ -55,9 +55,9 @@ DOC_PAIRS = [
 # 生成物/历史归档/正式法律原文没有英文版，英文文档可继续链接中文目标。
 CHINESE_ONLY_DOCS = {
     "docs/exercises.md",
-    "docs/v2/CHAPTER_LAB_MAP.md",
-    "docs/v2/MODULE_MAP.md",
-    "docs/v2/HISTORY.md",
+    "docs/v1/CHAPTER_LAB_MAP.md",
+    "docs/v1/MODULE_MAP.md",
+    "docs/v1/HISTORY.md",
     "CHANGELOG.md",
 }
 
@@ -188,7 +188,7 @@ def test_chinese_docs_keep_switch_only_plus_original_language():
 
 def test_meta_pages_strip_doc_switch_lines_and_stay_bilingual():
     for page in ("reference", "checkpoints", "advanced"):
-        for site_dir, lang in ((V2 / "site", "zh"), (V2 / "site" / "en", "en")):
+        for site_dir, lang in ((V1 / "site", "zh"), (V1 / "site" / "en", "en")):
             html = (site_dir / f"{page}.html").read_text(encoding="utf-8")
             assert "🌐" not in html, f"{site_dir.relative_to(ROOT)}/{page}.html 泄漏了文档切换行"
             if lang == "en":
@@ -199,15 +199,15 @@ def test_meta_pages_strip_doc_switch_lines_and_stay_bilingual():
 
 
 def test_english_tutorial_brand_drops_english_edition_suffix():
-    pages = sorted((V2 / "site" / "en").glob("*.html"))
+    pages = sorted((V1 / "site" / "en").glob("*.html"))
     assert len(pages) == 56
     problems = [
         page.name for page in pages if "English Edition" in page.read_text(encoding="utf-8")
     ]
     assert problems == [], "英文教程页面仍带 English Edition 标签:\n" + "\n".join(problems)
-    index = (V2 / "site" / "en" / "index.html").read_text(encoding="utf-8")
+    index = (V1 / "site" / "en" / "index.html").read_text(encoding="utf-8")
     assert "<strong>MiniLLM-Lab</strong>" in index, "英文教程侧栏品牌应为 MiniLLM-Lab"
-    assert "MiniLLM-Lab · V2 Tutorial" in index, "英文教程 kicker/banner 应保留 V2 Tutorial 标签"
+    assert "MiniLLM-Lab · V1 Tutorial" in index, "英文教程 kicker/banner 应保留 V1 Tutorial 标签"
     assert "MiniLLM-Lab · English Edition" not in index
     title = re.search(r"<title>(.*?)</title>", index, re.S)
     assert title and "MiniLLM-Lab" in title.group(1)
@@ -225,15 +225,15 @@ def test_all_image_sets_have_english_counterparts():
         assert not CJK.search(path.read_text(encoding="utf-8")), (
             f"{path.relative_to(ROOT)}: 英文图集残留汉字"
         )
-    assert not (V2 / "en" / "diagrams").exists(), (
-        "旧的 docs/v2/en/diagrams 应已合并到 docs/diagrams-en"
+    assert not (V1 / "en" / "diagrams").exists(), (
+        "旧的 docs/v1/en/diagrams 应已合并到 docs/diagrams-en"
     )
     assert not (BUILD / "diagrams-en").exists(), (
         "旧的 docs/build/diagrams-en 应已合并到 docs/diagrams-en"
     )
 
-    zh_shots = sorted((V2 / "plans" / "screenshots").glob("*.png"), key=lambda p: p.name)
-    en_shots = sorted((V2 / "plans" / "screenshots-en").glob("*.png"), key=lambda p: p.name)
+    zh_shots = sorted((V1 / "plans" / "screenshots").glob("*.png"), key=lambda p: p.name)
+    en_shots = sorted((V1 / "plans" / "screenshots-en").glob("*.png"), key=lambda p: p.name)
     assert len(zh_shots) == 19
     assert [p.name for p in en_shots] == [p.name for p in zh_shots], (
         "screenshots 与 screenshots-en 文件名不成对"
@@ -252,12 +252,12 @@ def test_favicons_and_english_site_assets_are_paired():
     assert (BUILD / "site" / "favicon.svg").read_bytes() == zh_favicon.encode("utf-8")
     assert (BUILD / "site" / "en" / "favicon.svg").read_bytes() == en_favicon.encode("utf-8")
 
-    v2_zh_favicon = (V2 / "assets" / "favicon.svg").read_text(encoding="utf-8")
-    v2_en_favicon = (V2 / "en" / "assets" / "favicon.svg").read_text(encoding="utf-8")
-    assert CJK.search(v2_zh_favicon)
-    assert not CJK.search(v2_en_favicon)
-    assert (V2 / "site" / "assets" / "favicon.svg").read_bytes() == v2_zh_favicon.encode("utf-8")
-    assert (V2 / "site" / "en" / "assets" / "favicon.svg").read_bytes() == v2_en_favicon.encode(
+    v1_zh_favicon = (V1 / "assets" / "favicon.svg").read_text(encoding="utf-8")
+    v1_en_favicon = (V1 / "en" / "assets" / "favicon.svg").read_text(encoding="utf-8")
+    assert CJK.search(v1_zh_favicon)
+    assert not CJK.search(v1_en_favicon)
+    assert (V1 / "site" / "assets" / "favicon.svg").read_bytes() == v1_zh_favicon.encode("utf-8")
+    assert (V1 / "site" / "en" / "assets" / "favicon.svg").read_bytes() == v1_en_favicon.encode(
         "utf-8"
     )
 
@@ -269,15 +269,15 @@ def test_english_docs_carry_current_versions():
     )
     assert code_version
     version = code_version.group(1)
-    tutorial_version = (V2 / "VERSION").read_text(encoding="utf-8").strip()
+    tutorial_version = (V1 / "VERSION").read_text(encoding="utf-8").strip()
     readme_en = (ROOT / "README.en.md").read_text(encoding="utf-8")
     assert version in readme_en and tutorial_version in readme_en, (
         "README.en.md 版本号与当前代码/教程版本不一致"
     )
     for name in ("README.en.md", "COMPATIBILITY.en.md"):
-        text = (V2 / name).read_text(encoding="utf-8")
+        text = (V1 / name).read_text(encoding="utf-8")
         assert version in text and tutorial_version in text, (
-            f"docs/v2/{name} 版本号与当前版本不一致"
+            f"docs/v1/{name} 版本号与当前版本不一致"
         )
 
 

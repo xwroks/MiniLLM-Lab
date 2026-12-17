@@ -1,4 +1,4 @@
-<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 520" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="发布门禁十六步与五处代码版本位：任一步非零即停止；全部通过后由 bump_code_version.py 扇出到 pyproject.toml、llm_lab 版本、两个 console 文件和 uv.lock；docs/v2/VERSION 独立">
+<svg data-static="true" xmlns="http://www.w3.org/2000/svg" role="img" shape-rendering="geometricPrecision" viewBox="0 0 1000 520" font-family="'Segoe UI', 'Microsoft YaHei', sans-serif" aria-label="发布门禁十六步与五处代码版本位：任一步非零即停止；全部通过后由 bump_code_version.py 扇出到 pyproject.toml、llm_lab 版本、两个 console 文件和 uv.lock；docs/v1/VERSION 独立">
   <title>发布门禁：十六步与五处代码版本位</title>
   <style>
     .h { font-size: 22px; font-weight: 700; fill: #1A1F2E; }
@@ -16,7 +16,7 @@
   </style>
   <rect width="1000" height="520" fill="#FAF8F5"/>
   <text x="30" y="34" class="h">发布门禁：十六步与五处代码版本位</text>
-  <text x="30" y="57" class="sub">任一步非零即停；退出码就是结论。教程版 docs/v2/VERSION 独立，不参与代码版扇出。</text>
+  <text x="30" y="57" class="sub">任一步非零即停；退出码就是结论。教程版 docs/v1/VERSION 独立，不参与代码版扇出。</text>
   <g fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.25">
     <rect x="30" y="80" width="104" height="46" rx="8"/><rect x="146" y="80" width="104" height="46" rx="8"/><rect x="262" y="80" width="104" height="46" rx="8"/><rect x="378" y="80" width="104" height="46" rx="8"/>
     <rect x="494" y="80" width="104" height="46" rx="8"/><rect x="610" y="80" width="104" height="46" rx="8"/><rect x="726" y="80" width="104" height="46" rx="8"/><rect x="842" y="80" width="104" height="46" rx="8"/>
@@ -73,7 +73,7 @@
     <text x="680" y="401">package-lock.json</text><text x="860" y="401">uv.lock</text>
   </g>
   <text x="30" y="446" class="note">代码版号五处扇出；前面读到的当前版本也来自 pyproject.toml。</text>
-  <text x="30" y="470" class="note" style="fill:#B45309">docs/v2/VERSION 是教程版号：独立递增，不在这条扇出链里，也不由代码 release 改写。</text>
+  <text x="30" y="470" class="note" style="fill:#B45309">docs/v1/VERSION 是教程版号：独立递增，不在这条扇出链里，也不由代码 release 改写。</text>
   <text x="30" y="500" class="note">发布顺序：版本递增 → 生成/构建 → 检查 → 提交 → 打标签 → 同步 HISTORY。</text>
   <defs><marker id="relArrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#94A3B8"/></marker></defs>
 </svg>

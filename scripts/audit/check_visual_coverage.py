@@ -1,4 +1,4 @@
-"""Visual coverage audit for V2 chapters.
+"""Visual coverage audit for V1 chapters.
 
 Counts interactive chart instances and inline SVGs. Default is report-only;
 `--check` enforces the LEARNING.md minimum of 3 visuals per chapter.
@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT = ROOT / "docs" / "v1" / "content"
 
 
 def body_of(text: str) -> str:

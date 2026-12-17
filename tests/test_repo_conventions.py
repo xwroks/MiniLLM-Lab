@@ -190,18 +190,18 @@ def test_unix_scripts_use_lf():
 def test_site_copy_sources_use_lf():
     """站点构建按字节复制这些源文件；源文件 CRLF 会破坏跨平台产物一致性。"""
     roots = (
-        "docs/v2/assets",
-        "docs/v2/demos",
-        "docs/v2/diagrams",
-        "docs/v2/vendor",
-        "docs/v2/charts",
+        "docs/v1/assets",
+        "docs/v1/demos",
+        "docs/v1/diagrams",
+        "docs/v1/vendor",
+        "docs/v1/charts",
         "docs/diagrams",
     )
     suffixes = {".html", ".css", ".js", ".mjs", ".json", ".svg", ".txt"}
     paths = [
-        ROOT / "docs" / "v2" / name for name in ("theme.css", "tutorial.css", "diagram-anim.css")
+        ROOT / "docs" / "v1" / name for name in ("theme.css", "tutorial.css", "diagram-anim.css")
     ]
-    paths += [ROOT / "docs" / "v2" / "index.html", ROOT / "docs" / "index.html"]
+    paths += [ROOT / "docs" / "v1" / "index.html", ROOT / "docs" / "index.html"]
     paths += [ROOT / "docs" / "build" / name for name in ("style.css", "favicon.svg")]
     for root in roots:
         paths.extend(

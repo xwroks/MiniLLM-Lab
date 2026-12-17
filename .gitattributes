@@ -1,5 +1,5 @@
 # 生成物标记：GitHub 会折叠这些文件的 diff，避免真实改动被构建产物淹没。
-docs/v2/site/** linguist-generated=true text eol=lf
+docs/v1/site/** linguist-generated=true text eol=lf
 docs/build/site/** linguist-generated=true text eol=lf
 llm_lab/console/static/** linguist-generated=true
 docs/index.html linguist-generated=true
@@ -16,15 +16,15 @@ docs/index.html linguist-generated=true
 
 # 站点构建按字节复制这些源文件；源与产物必须同为 LF，否则 Windows
 # autoCRLF 检出的副本会让重建后的站点与已提交产物逐字节不一致。
-docs/v2/assets/** text eol=lf
-docs/v2/demos/** text eol=lf
-docs/v2/diagrams/** text eol=lf
-docs/v2/vendor/** text eol=lf
-docs/v2/charts/** text eol=lf
-docs/v2/*.css text eol=lf
-docs/v2/index.html text eol=lf
-docs/v2/content-en/** text eol=lf
-docs/v2/en/** text eol=lf
+docs/v1/assets/** text eol=lf
+docs/v1/demos/** text eol=lf
+docs/v1/diagrams/** text eol=lf
+docs/v1/vendor/** text eol=lf
+docs/v1/charts/** text eol=lf
+docs/v1/*.css text eol=lf
+docs/v1/index.html text eol=lf
+docs/v1/content-en/** text eol=lf
+docs/v1/en/** text eol=lf
 docs/diagrams/** text eol=lf
 docs/diagrams-en/** text eol=lf
 docs/build/content-en/** text eol=lf
@@ -44,4 +44,4 @@ docs/index.html text eol=lf
 *.woff2 binary
 
 # 生成的图表数据快照统一 LF，保证跨平台逐字节比较
-docs/v2/charts/data/** text eol=lf
+docs/v1/charts/data/** text eol=lf

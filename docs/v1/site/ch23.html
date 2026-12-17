@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>混合专家 MoE 与蒸馏 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch23.html">
+<link rel="alternate" hreflang="en" href="en/ch23.html">
+<link rel="alternate" hreflang="x-default" href="ch23.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch23">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.29 · 代码版：1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch23.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
+<a class="active" data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch23.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch23"><div class="chapter-header"><span class="chapter-num">28 · 训练与推理</span><h1>混合专家 MoE 与蒸馏</h1><p class="chapter-subtitle">万亿参数为何只激活一小部分</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch22.html">显存优化</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch22.html">27 · 显存优化</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch22.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释 Top-k 路由（只选前 k 个专家）为什么能在大总参数下保持低计算量</li><li>能说清路由不均衡的两种后果、负载均衡辅助损失与容量因子的取舍</li><li>能解释软标签比硬标签多带了什么信息</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>MoE 的路由和 top-k 在做什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像医院分诊：每个病人只被分到最对口的几个科室。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 4 个专家分数 (0.1,0.6,0.2,0.1)，选 top-2。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>路由器给每个 token 打分，只激活 top-k 个专家。</p></details><a class="math-translator-card" href="#card-ch23-1">对应知识卡：卡 1 · MoE 的路由和 top-k 在做什么</a></section><div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MoE 路由：8 个专家，数学 token 由路由器选中专家 3 和 5，只计算这两个并加权输出">
+  <title>MoE 路由：8 个专家，每个 token 只激活 top-2</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow23" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6B7280"/></marker>
+    <marker id="arrow23g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#16A34A"/></marker>
+  </defs>
+  <rect x="40" y="190" width="120" height="60" rx="9" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="100" y="216" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">输入 Token</text>
+  <text x="100" y="235" text-anchor="middle" font-size="14" fill="#5A6172">数学问题</text>
+  <rect x="210" y="190" width="140" height="60" rx="9" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="280" y="214" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">Router</text>
+<text x="280" y="233" text-anchor="middle" font-size="14" fill="#5A6172">8 专家打分 → top-2</text>
+  <line x1="160" y1="220" x2="210" y2="220" stroke="#6B7280" stroke-width="2" marker-end="url(#arrow23)"/>
+  <rect x="440" y="65" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="85" text-anchor="middle" font-size="14" fill="#5A6172">专家 1</text>
+  <rect x="440" y="105" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="125" text-anchor="middle" font-size="14" fill="#5A6172">专家 2</text>
+  <rect x="440" y="145" width="160" height="30" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="520" y="165" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">专家 3 ✓</text>
+  <rect x="440" y="185" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="205" text-anchor="middle" font-size="14" fill="#5A6172">专家 4</text>
+  <rect x="440" y="225" width="160" height="30" rx="6" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="520" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">专家 5 ✓</text>
+  <rect x="440" y="265" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="285" text-anchor="middle" font-size="14" fill="#5A6172">专家 6</text>
+  <rect x="440" y="305" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="325" text-anchor="middle" font-size="14" fill="#5A6172">专家 7</text>
+  <rect x="440" y="345" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="520" y="365" text-anchor="middle" font-size="14" fill="#5A6172">专家 8</text>
+  <line x1="350" y1="220" x2="440" y2="80" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="120" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="160" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <line x1="350" y1="220" x2="440" y2="200" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="240" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <line x1="350" y1="220" x2="440" y2="280" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="320" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="350" y1="220" x2="440" y2="360" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="600" y1="160" x2="760" y2="205" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <line x1="600" y1="240" x2="760" y2="235" stroke="#16A34A" stroke-width="2" marker-end="url(#arrow23g)"/>
+  <text x="675" y="177" text-anchor="middle" font-size="14" fill="#15803D">w₃</text>
+  <text x="675" y="252" text-anchor="middle" font-size="14" fill="#15803D">w₅</text>
+  <rect x="760" y="190" width="150" height="60" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+  <text x="835" y="214" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">加权输出</text>
+  <text x="835" y="233" text-anchor="middle" font-size="14" fill="#5A6172">Σ wᵢ·Expertᵢ(x)</text>
+  <line x1="120" y1="406" x2="150" y2="406" stroke="#16A34A" stroke-width="2"/>
+  <text x="160" y="410" font-size="14" fill="#15803D">绿色实线：选中，参与计算</text>
+  <line x1="420" y1="406" x2="450" y2="406" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="460" y="410" font-size="14" fill="#5A6172">灰色虚线：未选中，跳过计算</text>
+  <text x="500" y="442" text-anchor="middle" font-size="14" fill="#5A6172">8 个专家都在模型参数里；这个 token 只算 top-2（2/8），其余 6 个不参与前向。</text>
+  <text x="500" y="464" text-anchor="middle" font-size="14" fill="#5A6172">专家编号仅示意；真实 MoE 的分工由训练得到，不保证能贴成固定的人类标签。</text>
+</svg>
+<p class="figure-caption"><strong>图 28-1</strong> MoE 混合专家：模型有 8 个专家，路由器给每个专家打分并只取 top-2。这个数学 token 选中专家 3、5，只计算这两个并加权输出；其余 6 个跳过。专家编号仅示意，真实分工由训练得到。</p>
+</div>
+<div class="callout callout-warning">
+<div class="callout-title">本章定位：独立对照实验</div>
+<p style="margin:0">MoE 与蒸馏在本项目里以 <code>experiments/03_moe_distillation.py</code> 的形式实现，**不在**主训练路径（<code>MiniLLM-Lab train pretrain|sft|dpo</code>）中；本章讲清原理与取舍，并给出可运行的对照实验。</p>
+</div>
+<h3>开场问题</h3>
+<p>GPT-4据说有1.8万亿参数，但每次推理只激活其中一小部分（约几百亿）。这怎么可能？参数越多模型越强，但推理成本也越高——能不能既有大模型的能力，又有小模型的速度？</p>
+<h3>最小方案：稠密模型（所有参数都用）</h3>
+<p>普通的Transformer是「稠密模型」——每个token都要经过所有层、所有参数。模型越大，推理越慢、越贵。要增强能力，只能增加参数，但推理成本线性增长。</p>
+<h3>发现不足：不是所有参数都对每个token有用</h3>
+<p>观察发现：处理「数学问题」时，模型中某些神经元更活跃；处理「文学创作」时，另一些神经元更活跃。不是所有参数都对每个token有用——大部分参数在大部分时候是「闲置」的。能不能让每个token只调用一部分参数？</p>
+<h3>迭代：MoE（混合专家架构）</h3>
+<p><strong>MoE</strong>（Mixture of Experts，混合专家）的核心思想：把FFN层拆成多个「专家」（每个专家是一个独立的FFN），用一个「路由器」（Router）决定每个token该调用哪些专家。</p>
+<div class="callout callout-tip">
+<div class="callout-title">MoE的工作方式</div>
+          <p style="margin:0 0 8px">假设有8个专家，每个token选择top-2个专家。</p>
+          <p style="margin:0 0 8px">数学问题 → 调用专家3和专家5（擅长计算）</p>
+          <p style="margin:0">文学问题 → 调用专家1和专家6（擅长语言）</p>
+        </div>
+<p>这样，模型总参数量可以很大（比如 1.8 万亿），但每个 token 只激活 top-2 专家（约几百亿参数）。<strong>每 token 的计算量</strong>接近同激活参数的小模型。注意这不等于“推理一定更快”：实际延迟还受路由开销、专家并行通信、batch 大小和内核实现影响；教学版逐专家循环的朴素实现，在小 batch 下甚至可能比稠密模型更慢。真正的收益要看端到端吞吐和延迟实测，而不是只看激活参数比例。训练时所有专家都会被不同 token 激活，都能学到东西——前提是路由没有塌缩到少数专家。</p>
+<h3>MoE的关键技术</h3>
+<ul>
+<li><strong>负载均衡</strong>：防止所有 token 都涌向同一个专家，导致其他专家收不到梯度、等于白占显存。常用做法是在主损失上加<strong>负载均衡辅助损失</strong>，例如 Switch Transformer 的形式 <code>L_aux = α · N · Σ_i f_i · P_i</code>：<code>f_i</code> 是分给专家 i 的 token 比例，<code>P_i</code> 是路由器给专家 i 的平均概率，N 是专家数。它惩罚“分配集中”，但权重 α 太大会牺牲主任务效果，需要小范围调。训练时要监控每个专家的 top-1 份额、路由熵和丢弃率，而不是只看总 loss。</li>
+<li><strong>容量因子（capacity factor）</strong>：每个专家在一个 batch 里最多接收 <code>capacity_factor × (token 数 / 专家数)</code> 个 token（有的实现按 top-k 槽位算，公式差一个 k）。容量满了，超出的 token 会被丢弃或走残差。<strong>cf 太小</strong>会丢 token、损失信息；<strong>cf 太大</strong>会为最坏情况预留显存和算力，降低稀疏激活的收益。训练常用 1.0–1.25，推理可以更宽松；它是吞吐、显存和质量的三角取舍。</li>
+<li><strong>专家并行</strong>：不同专家放在不同GPU上，token路由到对应GPU计算；路由和 all-to-all 通信会成为新的瓶颈。</li>
+<li><strong>共享专家</strong>：所有token都调用的专家，处理通用知识，减少每个专家都要重复学习的公共表示。</li>
+</ul>
+<h3>模型蒸馏：把大模型的能力「传授」给小模型</h3>
+<p>MoE 试图用稀疏激活缓解「大模型推理贵」的问题，但还有另一个思路：<strong>知识蒸馏（Knowledge Distillation）</strong>。用大模型（教师）来训练小模型（学生），让小模型学到大模型的能力。</p>
+<p>关键是<strong>软标签（Soft Labels）</strong>：教师模型输出的不是「正确答案是A」，而是「A概率90%，B概率8%，C概率2%」。这些概率分布里藏着「暗知识」——比如B和C为什么也有一定概率，说明它们和A有某种相似性。学生模型学习这个软标签，比只学硬标签（A是正确答案）能学到更多。</p>
+<div class="callout callout-tip">
+<div class="callout-title">蒸馏损失</div>
+          <p style="margin:0">蒸馏损失 = α × KL散度(学生vs教师软标签) + (1-α) × 交叉熵(学生vs真实标签)</p>
+        </div>
+<h3>MoE和蒸馏的关系</h3>
+<p>MoE和蒸馏是两种不同的效率优化方向：</p>
+<ul>
+<li><strong>MoE</strong>：训练大模型，推理时只用一部分。适合需要超强能力的场景。</li>
+<li><strong>蒸馏</strong>：用大模型教小模型，推理时用小模型。适合需要低成本部署的场景。</li>
+</ul>
+<p>两者也可以结合：先训练一个MoE大模型，再蒸馏成一个稠密小模型。</p>
+<h3>本项目的MoE和蒸馏实验</h3>
+<p>MiniLLM-Lab 提供了 MoE 和蒸馏的对照实验：用 <code>uv run python experiments/03_moe_distillation.py</code> 可以对比稠密模型与 MoE 的参数量、激活参数、专家负载和容量因子，以及两个同预算学生（仅硬标签 vs 软+硬标签）的蒸馏效果。实验还会用固定 warmup 和重复次数测一次 <strong>FFN 模块的微基准</strong>——它只说明这个教学实现的本机前向耗时，不是端到端推理速度结论；温度的最佳值也由实测表计算，不预先写死。</p>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch23-1">卡 1：MoE 的路由和 top-k 在做什么</h3>
+<ul>
+<li><strong>问题</strong>：MoE 的路由和 top-k 在做什么？</li>
+<li><strong>30 秒直觉</strong>：像医院分诊：每个病人只被分到最对口的几个科室。</li>
+<li><strong>看图</strong>：图 28-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 4 个专家分数 (0.1,0.6,0.2,0.1)，选 top-2。</li>
+<li><strong>一句话定义</strong>：路由器给每个 token 打分，只激活 top-k 个专家。</li>
+<li><strong>常见误会</strong>：把总参数当成推理成本。</li>
+<li><strong>检查题</strong>：能解释 top-k 路由为什么能在大总参数下保持低计算量。</li>
+</ul>
+<h3 id="card-ch23-2">卡 2：负载均衡为什么必须管</h3>
+<ul>
+<li><strong>问题</strong>：负载均衡为什么必须管？</li>
+<li><strong>30 秒直觉</strong>：所有病人都挤一个科室，其他专家闲着，等于白养。</li>
+<li><strong>看图</strong>：图 28-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：给 8 个 token 的路由结果，数每个专家被选几次。</li>
+<li><strong>一句话定义</strong>：负载均衡让 token 均匀分配到专家，避免路由塌缩。</li>
+<li><strong>常见误会</strong>：不做负载均衡。</li>
+<li><strong>检查题</strong>：能说清路由不均衡的两种后果和常见缓解手段。</li>
+</ul>
+<h3 id="card-ch23-3">卡 3：蒸馏在传什么</h3>
+<ul>
+<li><strong>问题</strong>：蒸馏在传什么？</li>
+<li><strong>30 秒直觉</strong>：老师不只给答案，还给“为什么排除其他选项”的提示。</li>
+<li><strong>看图</strong>：图 28-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：比较 one-hot 标签和 soft 概率，各写一个信息量差异。</li>
+<li><strong>一句话定义</strong>：蒸馏让小模型学习大模型的输出分布，而不只是硬标签。</li>
+<li><strong>常见误会</strong>：蒸馏只学硬标签。</li>
+<li><strong>检查题</strong>：能解释软标签比硬标签多带了什么信息。</li>
+</ul>
+<h2 id="term-cards">本章术语卡</h2>
+<ul>
+<li><strong>MoE</strong>：多个专家 + 路由器，每 token 只激活少数专家；解决：总参数大、单 token 计算省。</li>
+<li><strong>蒸馏</strong>：小模型学大模型的输出分布；解决：压缩能力到小模型。</li>
+<li><strong>Benchmark</strong>（延伸）：标准化评测集与指标；解决：横向比较模型能力。</li>
+<li><strong>数据污染</strong>（延伸）：测试题混进训练语料；解决：分数虚高、评估失真。</li>
+<li><strong>LoRA</strong>（延伸）：冻结原权重，只训练低秩旁路；解决：低成本微调大模型。</li>
+</ul>
+<h2 id="summary">总结</h2>
+<p>从「大模型推理太贵」出发，我们发现不是所有参数都对每个 token 有用，于是有了 MoE。每个 token 只调用一部分专家，总参数量大但每 token 的计算量小；实际延迟还要看路由、通信和实现，不能仅凭激活比例就断言更快。另一个思路是蒸馏——用大模型的软标签教小模型，让小模型获得大模型的能力。两者都是大模型工程化的重要技术，也都要用端到端指标验收。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：MoE与蒸馏对比
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python experiments/03_moe_distillation.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比稠密模型与 MoE 的参数量、激活参数、专家负载和容量因子，以及硬标签学生与软标签学生的蒸馏效果；微基准只测 FFN 模块，不代表端到端推理速度。</p>
+        </div>
+<div class="code-ref">对应代码：experiments/03_moe_distillation.py</div>
+<figure class="chart-figure" data-chart="moe-routing" data-fallback="diagrams/moe-routing.svg">
+  <div class="chart-stage" role="img" aria-label="MoE 路由的三维场景：路由器在一片空间上方，只把 token 交给 8 个专家中的 2 个"></div>
+  <noscript><img src="diagrams/moe-routing.svg" alt="MoE 路由示意（静态图只画 4 个专家）：路由器把 token 交给专家 3 和专家 7"></noscript>
+  <figcaption>图 28-2　Router 只激活 top-2 专家，其余跳过计算。下方是 8 个专家的 top-1 负载分布（10 个 token 的分配），小样本下负载有明显倾斜（示意中专家 4 占 30%）。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">tokens</th><td>10</td></tr><tr><th scope="row">top_k</th><td>2</td></tr><tr><th scope="row">total_params</th><td>4206600</td></tr></tbody></table></details></figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python experiments/03_moe_distillation.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看 MoE 参数账、路由负载与软标签蒸馏。</p>
+        </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/distillation-soft-labels.svg" alt="知识蒸馏：教师软标签 + 学生 logits，损失由软分布 KL 与硬标签交叉熵加权" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">软标签（0.8/0.15/0.05）比 one-hot 多说两类之间的关系，这是「暗知识」；<code>T²</code> 让拉平后的梯度回到与硬标签相当的尺度。蒸馏不提高上限，只压缩成本。</figcaption>
+</figure>
+<figure class="chart-figure" data-chart="moe-activation-ratio" data-fallback="diagrams/moe-activation-ratio.svg">
+  <div class="chart-stage" role="img" aria-label="MoE 的总参数与激活参数是两个预算：显存按总参数，算力按每 token 的激活专家"></div>
+  <noscript><img src="diagrams/moe-activation-ratio.svg" alt="MoE 的总参数与激活参数是两个预算：显存按总参数，算力按每 token 的激活专家"></noscript>
+  <figcaption>图 28-3　MoE 的两个预算：总参数 4206600，是稠密 525568 的约 8 倍（精确 8.0039 倍，显存按它算），但每 token 只激活 1051136（占总量 0.2499）。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">active_params</th><td>1051136</td></tr><tr><th scope="row">active_ratio</th><td>0.249878</td></tr><tr><th scope="row">dense_params</th><td>525568</td></tr><tr><th scope="row">dense_ratio</th><td>0.124939</td></tr><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">moe_params</th><td>4206600</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">top_k</th><td>2</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">常见错误</h2>
+<ul>
+<li><strong>把总参数当成推理成本</strong>。MoE 每 token 只激活少数专家，比较时要看激活参数。</li>
+<li><strong>不做负载均衡</strong>。少数专家吃掉大部分 token，其余专家收不到梯度，等于白占显存。</li>
+<li><strong>蒸馏只学硬标签</strong>。丢掉教师分布里的「次优类别关系」，小模型学不到暗知识。</li>
+<li><strong>忽略容量因子</strong>。专家容量满了会丢 token，输出质量无声下降。</li>
+</ul>
+<h2 id="self-check">自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
+<ul>
+<li>[ ] 能解释 top-k 路由为什么能在大总参数下保持低计算量；</li>
+<li>[ ] 能说清路由不均衡的两种后果和常见缓解手段；</li>
+<li>[ ] 能解释软标签比硬标签多带了什么信息；</li>
+<li>[ ] 能区分「参数效率」和「推理成本」两个不同指标；</li>
+<li>[ ] 能跑通 <code>experiments/03_moe_distillation.py</code>，并解读专家负载直方图。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch23">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>MoE 的 top-k 路由为什么能省计算？路由不均衡会带来什么问题？</li>
+            <li>知识蒸馏里，教师的软标签为什么比硬标签包含更多信息？</li>
+          <li>运行 <code>uv run python experiments/03_moe_distillation.py</code>，把 <code>temperature_variants</code> 从 <code>[1.0, 1.5, 2.0]</code> 扩展为 <code>[0.5, 1.0, 1.5, 2.0, 3.0]</code> 再跑一次，记录学生准确率和 loss，并解释温度过低和过高分别有什么害处。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>每个 token 只激活少数专家，计算量不随总专家数线性增长；路由不均衡会让少数专家过载、其余闲置，需要负载均衡辅助损失。容量因子给每个专家设上限，cf 太小会丢 token、cf 太大会浪费显存和算力，它和负载均衡一起决定吞吐与质量。</li>
+              <li>软标签给出各类别的相对概率，包含「哪些错误答案更像正确答案」的暗知识；硬标签只有一个 0/1 目标。</li>
+            <li>先看脚本打印的实测表：选 val 准确率最高（并列时再比 val loss）的 T，记录本机的 <code>T_best</code>；换种子、换数据或换 ALPHA 都要重测，不要背固定结论。机制上，T 过低（如 0.5）时教师分布接近 one-hot，软标签退化成硬标签，暗知识消失；T 过高（如 3.0）会把教师对确定性位置的锋利判断也一起拉平，暗知识被噪声淹没。温度要和软标签权重 ALPHA 一起小范围扫，并报告多次运行的波动，而不是只挑一次最好看的结果。</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch23-1">卡 1 · MoE 的路由和 top-k 在做什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch23-2">卡 2 · 负载均衡为什么必须管</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch23-3">卡 3 · 蒸馏在传什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch23-1">卡 1 · MoE 的路由和 top-k 在做什么</a></li><li><a href="#card-ch23-2">卡 2 · 负载均衡为什么必须管</a></li><li><a href="#card-ch23-3">卡 3 · 蒸馏在传什么</a></li></ol><a class="chapter-map-top" href="#ch23">回本章开头</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch22.html">← 27 显存优化</a>
+<a href="ch24.html">29 四代语言模型串讲 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

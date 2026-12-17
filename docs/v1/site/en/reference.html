@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick reference · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../reference.html">
+<link rel="alternate" hreflang="en" href="reference.html">
+<link rel="alternate" hreflang="x-default" href="../reference.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+
+</head>
+<body data-chapter="">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../reference.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a class="active" aria-current="page" data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../reference.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="reference"><div class="chapter-header"><span class="chapter-num">R · Reference &amp; tools</span><h1>Quick reference</h1><p class="chapter-subtitle">Terms, formulas, commands, and troubleshooting</p></div><blockquote>
+<p>A quick reference does not replace the chapters. It only helps you find things; every conclusion must be verified against the matching chapter and lab.</p>
+</blockquote>
+<h2>1. Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>English term</th>
+<th>One-sentence explanation</th>
+<th>Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token</td>
+<td>token</td>
+<td>The smallest unit the model reads and writes; it may be a character, a word, or a subword</td>
+<td><a href="ch16.html#ch16">Chapter 19</a></td>
+</tr>
+<tr>
+<td>Tokenizer</td>
+<td>tokenizer</td>
+<td>Splits text into tokens and maps tokens to integer ids</td>
+<td><a href="ch16.html#ch16">Chapter 19</a></td>
+</tr>
+<tr>
+<td>Embedding</td>
+<td>embedding</td>
+<td>A vector representation obtained by looking up a token id in a table</td>
+<td><a href="ch12.html#ch12">Chapter 14</a></td>
+</tr>
+<tr>
+<td>Logits</td>
+<td>logits</td>
+<td>Unnormalized scores output by the model's last layer</td>
+<td><a href="ch18.html#ch18">Chapter 22</a></td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td>softmax</td>
+<td>Turns logits into a probability distribution that sums to 1</td>
+<td><a href="ch5.html#ch5">Chapter 6</a></td>
+</tr>
+<tr>
+<td>Cross-entropy</td>
+<td>cross-entropy</td>
+<td>The negative log probability of the target token; the main loss for language models</td>
+<td><a href="ch5.html#ch5">Chapter 6</a></td>
+</tr>
+<tr>
+<td>Perplexity</td>
+<td>perplexity</td>
+<td>exp(average cross-entropy); depends on the vocabulary, so it cannot be compared across vocabularies</td>
+<td><a href="ch11.html#ch11">Chapter 13</a></td>
+</tr>
+<tr>
+<td>Attention</td>
+<td>attention</td>
+<td>Uses Q/K/V to weight and aggregate context across all positions</td>
+<td><a href="ch14.html#ch14">Chapter 17</a></td>
+</tr>
+<tr>
+<td>Causal mask</td>
+<td>causal mask</td>
+<td>During generation, prevents position i from seeing future positions j&gt;i</td>
+<td><a href="ch14.html#ch14">Chapter 17</a></td>
+</tr>
+<tr>
+<td>KV Cache</td>
+<td>KV cache</td>
+<td>Caches past K/V so the prefix is not recomputed when generating a new token</td>
+<td><a href="ch21.html#ch21">Chapter 26</a></td>
+</tr>
+<tr>
+<td>Pretraining</td>
+<td>pretrain</td>
+<td>Next-token prediction on massive amounts of text</td>
+<td><a href="ch18.html#ch18">Chapter 22</a></td>
+</tr>
+<tr>
+<td>Supervised fine-tuning</td>
+<td>SFT</td>
+<td>Trains on instruction–answer pairs, computing loss only on the assistant segment</td>
+<td><a href="ch19.html#ch19">Chapter 24</a></td>
+</tr>
+<tr>
+<td>Preference pair</td>
+<td>preference pair</td>
+<td>For the same prompt, the chosen and rejected responses</td>
+<td><a href="ch20.html#ch20">Chapter 25</a></td>
+</tr>
+<tr>
+<td>DPO</td>
+<td>direct preference optimization</td>
+<td>Builds a margin and loss directly from preference pairs, with no reward model</td>
+<td><a href="ch20.html#ch20">Chapter 25</a></td>
+</tr>
+<tr>
+<td>RLHF</td>
+<td>RLHF</td>
+<td>Preference alignment via a reward model plus PPO</td>
+<td><a href="ch20.html#ch20">Chapter 25</a></td>
+</tr>
+<tr>
+<td>LoRA</td>
+<td>low-rank adaptation</td>
+<td>Freezes W and trains only low-rank matrices A and B</td>
+<td><a href="ch27.html#ch27">Chapter 32</a></td>
+</tr>
+<tr>
+<td>Quantization</td>
+<td>quantization</td>
+<td>Represents weights or activations with lower bit width to save GPU memory and bandwidth</td>
+<td><a href="ch31.html#ch31">Chapter 36</a></td>
+</tr>
+<tr>
+<td>MoE</td>
+<td>mixture of experts</td>
+<td>Each token activates only some experts, so total parameters are large but active parameters are few</td>
+<td><a href="ch23.html#ch23">Chapter 28</a></td>
+</tr>
+<tr>
+<td>Distillation</td>
+<td>distillation</td>
+<td>Teaches a small model with a large model's soft labels or outputs</td>
+<td><a href="ch23.html#ch23">Chapter 28</a></td>
+</tr>
+<tr>
+<td>RAG</td>
+<td>retrieval-augmented generation</td>
+<td>Retrieves evidence first, then lets the model generate with that evidence</td>
+<td><a href="ch28.html#ch28">Chapter 33</a></td>
+</tr>
+<tr>
+<td>Chunking</td>
+<td>chunking</td>
+<td>Splits documents into the smallest retrievable passages</td>
+<td><a href="ch28.html#ch28">Chapter 33</a></td>
+</tr>
+<tr>
+<td>Rerank</td>
+<td>rerank</td>
+<td>Uses a more expensive model to reorder the recall candidates</td>
+<td><a href="ch28.html#ch28">Chapter 33</a></td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>agent</td>
+<td>A controlled loop of observe → decide → tool → observe again</td>
+<td><a href="ch29.html#ch29">Chapter 34</a></td>
+</tr>
+<tr>
+<td>Tool schema</td>
+<td>tool schema</td>
+<td>The type, enum, and required-field contract for tool parameters</td>
+<td><a href="ch29.html#ch29">Chapter 34</a></td>
+</tr>
+<tr>
+<td>Guardrail</td>
+<td>guardrail</td>
+<td>A three-layer safety defense for input, execution, and output</td>
+<td><a href="ch30.html#ch30">Chapter 35</a></td>
+</tr>
+<tr>
+<td>Checkpoint</td>
+<td>checkpoint</td>
+<td>Parameters + optimizer state + RNG + data position</td>
+<td><a href="ch39.html#ch39">Chapter 44</a></td>
+</tr>
+<tr>
+<td>memmap</td>
+<td>memory-mapped file</td>
+<td>Binary token files + an index, reading samples on demand</td>
+<td><a href="ch37.html#ch37">Chapter 42</a></td>
+</tr>
+<tr>
+<td>Benchmark</td>
+<td>benchmark</td>
+<td>Public leaderboards; good for coarse screening, not the same as usability</td>
+<td><a href="ch26.html#ch26">Chapter 31</a></td>
+</tr>
+<tr>
+<td>Data contamination</td>
+<td>contamination</td>
+<td>Test questions or answers appear in the training corpus, inflating scores</td>
+<td><a href="ch26.html#ch26">Chapter 31</a></td>
+</tr>
+<tr>
+<td>Deduplication</td>
+<td>deduplication</td>
+<td>Removes exact or near-duplicate samples to avoid distribution shift and validation leakage</td>
+<td><a href="ch17b.html#ch17b">Chapter 21</a></td>
+</tr>
+<tr>
+<td>Data mixture</td>
+<td>mixture</td>
+<td>Sampling weights for each source, determining which capabilities the model leans toward</td>
+<td><a href="ch17b.html#ch17b">Chapter 21</a></td>
+</tr>
+<tr>
+<td>Scaling law</td>
+<td>scaling law</td>
+<td>The empirical ratio of parameters to tokens under a fixed compute budget</td>
+<td><a href="ch18b.html#ch18b">Chapter 23</a></td>
+</tr>
+</tbody>
+</table>
+<h2>2. Formula reference</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Formula</th>
+<th>Notes</th>
+<th>Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linear layer</td>
+<td>y = Wx + b</td>
+<td>Parameter count d_in × d_out + d_out</td>
+<td><a href="ch3.html#ch3">Chapter 4</a></td>
+</tr>
+<tr>
+<td>Cosine similarity</td>
+<td>cos(a,b) = a·b / (‖a‖‖b‖)</td>
+<td>Looks only at direction, not magnitude</td>
+<td><a href="ch2.html#ch2">Chapter 3</a></td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td>softmax(z_i) = e^{z_i} / Σ_j e^{z_j}</td>
+<td>The numerical implementation subtracts the maximum first to prevent overflow</td>
+<td><a href="ch5.html#ch5">Chapter 6</a></td>
+</tr>
+<tr>
+<td>Cross-entropy</td>
+<td>L = −Σ_i y_i log p_i</td>
+<td>Reduces to −log p_target for one-hot labels</td>
+<td><a href="ch5.html#ch5">Chapter 6</a></td>
+</tr>
+<tr>
+<td>Perplexity</td>
+<td>PPL = exp(L)</td>
+<td>L is the average cross-entropy; vocabularies must match when comparing</td>
+<td><a href="ch11.html#ch11">Chapter 13</a></td>
+</tr>
+<tr>
+<td>Scaled dot-product attention</td>
+<td>softmax(QKᵀ / √d_k) V</td>
+<td>Softmax saturates when the dot product is too large</td>
+<td><a href="ch14.html#ch14">Chapter 17</a></td>
+</tr>
+<tr>
+<td>Multi-head attention</td>
+<td>Concat(head_1…head_h) W_O</td>
+<td>Each head projects Q/K/V independently, then concatenates</td>
+<td><a href="ch15.html#ch15">Chapter 18</a></td>
+</tr>
+<tr>
+<td>LoRA parameter count</td>
+<td>r(d_in + d_out)</td>
+<td>When d_in = d_out = d, this is 2rd; scale α/r</td>
+<td><a href="ch27.html#ch27">Chapter 32</a></td>
+</tr>
+<tr>
+<td>DPO margin</td>
+<td>β[(log π_c − log π_r) − (log π_ref,c − log π_ref,r)]</td>
+<td>chosen minus rejected, then aligned against the reference model</td>
+<td><a href="ch20.html#ch20">Chapter 25</a></td>
+</tr>
+<tr>
+<td>DPO loss</td>
+<td>−log σ(margin)</td>
+<td>The larger the margin, the smaller the loss</td>
+<td><a href="ch20.html#ch20">Chapter 25</a></td>
+</tr>
+<tr>
+<td>KV cache size</td>
+<td>2 × L × H_kv × d_head × T × B × bytes</td>
+<td>One copy each for K and V; GQA uses H_kv rather than the total head count</td>
+<td><a href="ch21.html#ch21">Chapter 26</a></td>
+</tr>
+<tr>
+<td>7B full SFT GPU memory</td>
+<td>weights 14 + gradients 14 + Adam m/v 28+28 = 84GB</td>
+<td>BF16 weights/gradients, FP32 optimizer states; activations not counted</td>
+<td><a href="ch27.html#ch27">Chapter 32</a></td>
+</tr>
+<tr>
+<td>Rough training compute estimate</td>
+<td>C ≈ 6ND; D ≈ 20N ⇒ N ≈ sqrt(C/120)</td>
+<td>Order-of-magnitude estimate for a dense Transformer; does not replace ablation experiments</td>
+<td><a href="ch18b.html#ch18b">Chapter 23</a></td>
+</tr>
+</tbody>
+</table>
+<h2>3. Command reference</h2>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Command</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run the minimal pipeline</td>
+<td><code>uv run python quickstart.py</code></td>
+<td>No real data; complete one training + generation run first</td>
+</tr>
+<tr>
+<td>Environment checkup</td>
+<td><code>uv run MiniLLM-Lab doctor</code></td>
+<td>Python, PyTorch, GPU, and GPU memory budget</td>
+</tr>
+<tr>
+<td>Data readiness</td>
+<td><code>uv run MiniLLM-Lab ready --stage pretrain</code></td>
+<td>Checks pretraining data and the tokenizer</td>
+</tr>
+<tr>
+<td>Prepare data</td>
+<td><code>uv run MiniLLM-Lab prepare</code></td>
+<td>Normalize, split into sequences, write to disk, and create the train/validation split</td>
+</tr>
+<tr>
+<td>Pretraining</td>
+<td><code>uv run MiniLLM-Lab train pretrain</code></td>
+<td>Next-token prediction</td>
+</tr>
+<tr>
+<td>Supervised fine-tuning</td>
+<td><code>uv run MiniLLM-Lab train sft</code></td>
+<td>Computes loss only on the assistant segment</td>
+</tr>
+<tr>
+<td>Preference alignment</td>
+<td><code>uv run MiniLLM-Lab train dpo</code></td>
+<td>Builds the margin from preference pairs</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td><code>uv run MiniLLM-Lab evaluate sft --output-dir runs/evaluation</code></td>
+<td>Loss, perplexity, and preference accuracy</td>
+</tr>
+<tr>
+<td>Generation</td>
+<td><code>uv run MiniLLM-Lab generate --prompt &quot;Hello&quot; --max-tokens 64</code></td>
+<td>Command-line sampling</td>
+</tr>
+<tr>
+<td>Start the service</td>
+<td><code>uv run MiniLLM-Lab serve</code></td>
+<td>HTTP / Chat Completions</td>
+</tr>
+<tr>
+<td>Resource benchmark</td>
+<td><code>uv run MiniLLM-Lab benchmark --profile minimal --steps 5</code></td>
+<td>Reproducible GPU memory/speed baseline</td>
+</tr>
+<tr>
+<td>Rough scaling estimate</td>
+<td><code>uv run python experiments/04_scaling_laws.py</code></td>
+<td>Estimates parameter count and token budget from compute</td>
+</tr>
+<tr>
+<td>Console</td>
+<td><code>uv run MiniLLM-Lab console</code></td>
+<td>Local training management UI</td>
+</tr>
+<tr>
+<td>Single lab</td>
+<td><code>uv run python labs/14_transformer.py</code></td>
+<td>Replace the number with the matching lab; see the exercise index for all commands</td>
+</tr>
+<tr>
+<td>Full quality gate</td>
+<td><code>scripts\check.bat</code> (Windows), <code>scripts/linux/check.sh</code> (Linux), or <code>scripts/macos/check.sh</code> (macOS)</td>
+<td>Links, commands, figures, tests, and builds</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Troubleshooting index</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check first</th>
+<th>Action</th>
+<th>Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>loss is NaN / Inf</td>
+<td>Numerical stability</td>
+<td>Lower the learning rate, check mixed precision and gradient clipping, and find the first bad batch</td>
+<td><a href="ch18.html#ch18">Chapter 22</a></td>
+</tr>
+<tr>
+<td>loss does not decrease at all</td>
+<td>Data and labels</td>
+<td>Check whether tokens[:-1] / tokens[1:] are misaligned, whether labels are all -100, and whether the learning rate is reasonable</td>
+<td><a href="ch18.html#ch18">Chapter 22</a></td>
+</tr>
+<tr>
+<td>GPU memory OOM</td>
+<td>Capacity and lifecycle</td>
+<td>First lower micro-batch / seq_len, then consider gradient accumulation, gradient checkpointing, and activation recomputation</td>
+<td><a href="ch22.html#ch22">Chapter 27</a></td>
+</tr>
+<tr>
+<td>Generation is very slow</td>
+<td>KV cache and batching</td>
+<td>Check whether the prefix is recomputed every step, whether the KV cache is enabled, and whether batches are idling</td>
+<td><a href="ch21.html#ch21">Chapter 26</a></td>
+</tr>
+<tr>
+<td>Answers get worse after training</td>
+<td>Template consistency</td>
+<td>Check whether training and inference reuse the same chat template and whether special tokens match</td>
+<td><a href="ch19.html#ch19">Chapter 24</a></td>
+</tr>
+<tr>
+<td>loss does not match after resume</td>
+<td>Checkpoint five-piece state</td>
+<td>Check whether the fingerprint, RNG, optimizer state, and data position are restored together</td>
+<td><a href="ch39.html#ch39">Chapter 44</a></td>
+</tr>
+<tr>
+<td>RAG answers off-topic</td>
+<td>Retrieval chain</td>
+<td>Walk through chunking → recall → rerank → context assembly, checking candidates and citations at each layer</td>
+<td><a href="ch28.html#ch28">Chapter 33</a></td>
+</tr>
+<tr>
+<td>Agent does not stop</td>
+<td>Termination conditions</td>
+<td>Check whether max_steps, duplicate detection, and timeout are all checked on every round</td>
+<td><a href="ch29.html#ch29">Chapter 34</a></td>
+</tr>
+<tr>
+<td>Output contains PII / leaks</td>
+<td>Output guardrail</td>
+<td>Check whether sensitive-information scanning, citation validation, and refusal are enabled</td>
+<td><a href="ch30.html#ch30">Chapter 35</a></td>
+</tr>
+<tr>
+<td>Evaluation scores are untrustworthy</td>
+<td>Methodology and contamination</td>
+<td>Check whether the denominator counts valid tokens, whether the test set entered training, and whether the sample size is large enough</td>
+<td><a href="ch26.html#ch26">Chapter 31</a></td>
+</tr>
+<tr>
+<td>429 / 500</td>
+<td>Admission and contract</td>
+<td>Concurrency limits, request validation, health checks, and error codes</td>
+<td><a href="ch41.html#ch41">Chapter 46</a></td>
+</tr>
+<tr>
+<td>Curves are not comparable after changing data</td>
+<td>Data fingerprint</td>
+<td>Check whether the meta / split / tokenizer fingerprints changed</td>
+<td><a href="ch37.html#ch37">Chapter 42</a></td>
+</tr>
+<tr>
+<td>Capabilities become lopsided after changing the data mixture</td>
+<td>Data engineering</td>
+<td>Check each source's token count, sampling weight, and deduplication rate</td>
+<td><a href="ch17b.html#ch17b">Chapter 21</a></td>
+</tr>
+<tr>
+<td>Environment will not run</td>
+<td>Hardware and profile</td>
+<td>Run doctor first, then choose a runtime profile based on GPU memory</td>
+<td><a href="ch0.html#ch0">Chapter 1</a></td>
+</tr>
+</tbody>
+</table>
+</section>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+</body>
+</html>

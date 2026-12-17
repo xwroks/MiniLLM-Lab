@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Optimization · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch22.html">
+<link rel="alternate" hreflang="en" href="ch22.html">
+<link rel="alternate" hreflang="x-default" href="../ch22.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch22">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch22.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a class="active" data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch22.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch22"><div class="chapter-header"><span class="chapter-num">27 · Training and Inference</span><h1>Memory Optimization</h1><p class="chapter-subtitle">Making large models run within limited GPU memory</p></div><div class="chapter-meta"><span class="tut-badge">Advanced</span><span class="tut-path">Advanced track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 35 min</span><span>Prerequisites: <a href="ch21.html">Inference and Deployment</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch21.html">26 · Inference and Deployment</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch21.html">prerequisite chapter</a>, or see the <a href="basics.html#basic4">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can list the four main parts of training GPU memory (weights, gradients, optimizer state, and activations)</li><li>Can explain why mixed precision saves GPU memory and how bf16 and fp16 differ</li><li>Can explain what gradient checkpointing and length bucketing each save and what they cost</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What are the four consumers of training GPU memory?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Like four roommates sharing an apartment: weights, gradients, optimizer state, and activations each occupy a room.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Estimate weight memory for a 7B model in fp16 and write out the calculation.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>GPU memory is mainly spent on parameters, gradients, optimizer state, and intermediate activations.</p></details><a class="math-translator-card" href="#card-ch22-1">Corresponding card: Card 1 · What are the four consumers of training GPU memory?</a></section><h3>Opening question</h3>
+<p>The previous chapter covered the basic inference flow. In real deployment, however, two painful problems appear: generation is slow (attention is recomputed for every token), and GPU memory runs out (model weights + KV cache fill it up). How can we make large models run fast and lean on limited hardware?</p>
+<h3>Minimal approach: optimize nothing</h3>
+<p>The simplest approach: store the model weights in full fp32 precision, recompute attention over all previous tokens for every new token, and add no cache. The result: a 7-billion-parameter model needs 28 GB of GPU memory (fp32), generating one token takes seconds, and the setup is unusable.</p>
+<h3>Finding the gap: memory and speed bottlenecks</h3>
+<ul>
+<li><strong>Memory bottleneck</strong>: fp32 weights are too large, and the KV cache for long text keeps growing.</li>
+<li><strong>Speed bottleneck</strong>: attention over history is recomputed at every step, O(n²) complexity.</li>
+<li><strong>Compute bottleneck</strong>: fp32 computation is slow and GPU utilization is low.</li>
+</ul>
+<h3>Iteration: eight performance optimization techniques</h3>
+<h4>1. KV cache (inference speedup)</h4>
+<p>When generating the n-th token, the K and V of the first n-1 tokens have already been computed and do not need to be recomputed. Cache them and compute only the new token's K and V at each step. This speeds generation up several times and is the most basic inference optimization.</p>
+<div class="callout callout-tip">
+<div class="callout-title">The cost of the KV cache</div>
+          <p style="margin:0">The cache itself consumes GPU memory. For **32 layers, 32 KV heads, head_dim=128, fp16, batch=1**, a 4096-token sequence needs about 2 GiB of KV cache (<code>2 × 32 × 32 × 128 × 4096 × 2 B</code>). With GQA and 8 KV heads, it is about 0.5 GiB; double the batch or the number of KV heads and the footprint doubles too. The "4–8 GB" figures often seen online usually assume a larger batch, more KV heads, or a longer context. When citing them, state these five assumptions explicitly.</p>
+        </div>
+<h4>2. Quantization (memory compression)</h4>
+<p>Compress weights from fp16 (2 bytes) to int8 (1 byte) or int4 (0.5 bytes), halving GPU memory or cutting it by three-quarters. Whether quality drops after quantization <strong>depends on the model, quantization scheme, calibration data, and evaluation task</strong>; it is not a fixed conclusion that &quot;int4 is nearly lossless.&quot; GPTQ/AWQ may approach fp16 on common chat tasks, but long-tail knowledge, code, math, and long-context tasks are more likely to degrade. The group size, whether the KV cache is quantized, and whether activations are quantized also change the result. Before launch, compare int4 against fp16 on your own evaluation set using task metrics, rather than looking only at perplexity or someone else's leaderboard.</p>
+<div class="table-wrap">
+<table>
+            <colgroup><col style="width:20%"><col style="width:20%"><col style="width:30%"><col style="width:30%"></colgroup>
+            <thead><tr><th>Precision</th><th>7B model memory</th><th>Speed</th><th>Quality loss</th></tr></thead>
+            <tbody>
+              <tr><td>fp16</td><td>14 GB</td><td>Baseline</td><td>None</td></tr>
+              <tr><td>int8</td><td>7 GB</td><td>About 1.2–1.5× (measure it)</td><td>Depends on model and task; measure it</td></tr>
+              <tr><td>int4</td><td>3.5 GB</td><td>About 1.5–2× (measure it)</td><td>Depends on model, quantization scheme, and task; measure it</td></tr>
+            </tbody>
+          </table>
+        </div>
+<p>The &quot;7B model memory&quot; column counts <strong>weights only</strong>: fp16 is about <code>7×10^9 × 2 B ≈ 14 GB</code> (roughly in decimal GB). int8/int4 halve or quarter the weights; KV cache, activations, and framework overhead are not included, so actual usage is higher. Speed multipliers depend on GPU, batch size, sequence length, and kernel implementation and cannot be treated as promises.</p>
+<figure class="chart-figure" data-chart="training-memory" data-fallback="diagrams/training-memory.svg">
+  <div class="chart-stage" role="img" aria-label="The four components of training GPU memory and the roles of mixed precision, gradient accumulation, gradient checkpointing, and quantization"></div>
+  <noscript><img src="diagrams/training-memory.svg" alt="The four components of training GPU memory and the roles of mixed precision, gradient accumulation, gradient checkpointing, and quantization"></noscript>
+  <figcaption>Figure 27-1 The four parts of training GPU memory: weights 50.3 MB (bf16), gradients 100.5 MB (fp32), optimizer state 201 MB (m+v of fp32 AdamW), and activations 16 MB (rough estimate, fp32 elements). Optimizer state is 4× the weights. Assumptions: hidden=512, 8 layers, 8 heads (4 KV heads, head_dim=64), vocab=6400, max_seq_len=512, micro_batch=1; activations are estimated as <code>batch × seq × hidden × layers × 2 × 4 B</code>, excluding the attention score matrix (SDPA does not materialize it). This is a teaching ledger. The <code>estimate_vram_usage</code> function in <code>core/config.py</code> uses a per-token activation factor of <code>12 × hidden</code> plus a fixed overhead; the accounting differs, so the two cannot be compared item by item.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">grad_over_weights</th><td>2</td></tr><tr><th scope="row">hidden_size</th><td>512</td></tr><tr><th scope="row">max_seq_len</th><td>512</td></tr><tr><th scope="row">num_layers</th><td>8</td></tr><tr><th scope="row">optimizer_over_weights</th><td>4</td></tr><tr><th scope="row">params</th><td>26350080</td></tr><tr><th scope="row">total_mb</th><td>367.812</td></tr></tbody></table></details></figure>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="OOM troubleshooting order: first determine which of weights, gradients, optimizer state, and activations is largest, then choose mixed precision, gradient accumulation, gradient checkpointing, or a smaller batch or sequence length">
+  <title>Which account to check first on OOM: four ledgers, four levers</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">When GPU memory runs short, don't buy a new GPU first: measure all four accounts</text>
+  <rect x="330" y="48" width="240" height="44" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+  <text x="450" y="75" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">CUDA out of memory</text>
+  <line x1="450" y1="92" x2="450" y2="112" stroke="#64748B" stroke-width="2"/>
+  <text x="450" y="110" text-anchor="middle" font-size="13" fill="#5A6172">Print or estimate the four footprints first and find the largest</text>
+  <g font-size="14">
+    <rect x="40" y="128" width="195" height="90" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+    <text x="137" y="152" text-anchor="middle" font-weight="700" fill="#1D4ED8">Weights</text>
+    <text x="137" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">fp32 → bf16/fp16</text>
+    <text x="137" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">then consider int8 / int4</text>
+    <rect x="250" y="128" width="195" height="90" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+    <text x="347" y="152" text-anchor="middle" font-weight="700" fill="#0E7490">Gradients</text>
+    <text x="347" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">split into micro-batches</text>
+    <text x="347" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">divide loss by accum. steps</text>
+    <rect x="460" y="128" width="195" height="90" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="557" y="152" text-anchor="middle" font-weight="700" fill="#6D28D9">Optimizer state</text>
+    <text x="557" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">AdamW m+v: 4× weights</text>
+    <text x="557" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">test 8-bit optimizers first</text>
+    <rect x="670" y="128" width="195" height="90" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+    <text x="767" y="152" text-anchor="middle" font-weight="700" fill="#C2410C">Activations</text>
+    <text x="767" y="174" text-anchor="middle" font-size="13" fill="#1A1F2E">use gradient checkpointing</text>
+    <text x="767" y="194" text-anchor="middle" font-size="13" fill="#1A1F2E">cut batch / sequence length</text>
+  </g>
+  <text x="450" y="250" text-anchor="middle" font-size="13" fill="#B91C1C">Do not change three things at once: change one variable at a time, or you will not know what improved the metrics.</text>
+  <text x="450" y="274" text-anchor="middle" font-size="13" fill="#5A6172">Measure first, then change: record peak memory for one config, change one thing, and measure again to see whether the lever worked.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 27-2</strong> OOM troubleshooting order: first confirm which of the four accounts, weights, gradients, optimizer state, or activations, is largest, then pick the matching lever; change one variable at a time and measure peak GPU memory again afterward.</p>
+</div>
+<h4>3. Gradient accumulation (large batch on small GPU memory)</h4>
+<p>When GPU memory cannot fit the target batch, do not shrink the logical batch. Split it into several micro-batches: each forward/backward pass computes only a small chunk. Gradients accumulate until enough steps are collected, then one update is applied.</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">logical batch = micro_batch × accumulation steps
+micro=2, accumulate 16 steps → effective batch=32
+</code></pre>
+</div><p>Two easy mistakes:</p>
+<ul>
+<li><strong>Divide the loss by the accumulation steps</strong> (this project uses <code>group_size</code>); otherwise gradients are scaled up 16×, which is secretly raising the learning rate;</li>
+<li><strong>Still update when the last group is short</strong>; otherwise the gradients from the final few micro-batches are dropped.</li>
+</ul>
+<p>The benefit is that gradient quality is decoupled from GPU memory: a 4 GB card with micro=2 + 16 accumulation steps can reach a logical batch of 32. The cost is extra forward passes over the same data and slightly lower throughput.</p>
+<h4>4. Gradient checkpointing (training memory optimization)</h4>
+<p>During training, backpropagation needs intermediate activations from the forward pass to compute gradients, and these activations consume a lot of GPU memory. The idea of gradient checkpointing is: do not save all activations during the forward pass; recompute the needed parts during the backward pass. It trades compute for GPU memory, cutting training memory by 30–50%.</p>
+<h4>5. Mixed-precision training (speed + memory)</h4>
+<p>Most computation uses fp16 or bf16 (fast and memory-efficient), while master weights, gradient accumulation, and some sensitive operations stay in fp32 (for precision). The two half-precision formats make different trade-offs:</p>
+<ul>
+<li><strong>fp16</strong>: 5 exponent bits and 10 mantissa bits. Higher precision, but a narrow dynamic range (maximum about 65504, smallest normal about <code>6×10^-5</code>, smallest subnormal about <code>6×10^-8</code>). Very small gradients easily underflow to 0, so training usually needs <strong>loss scaling</strong> (<code>torch.cuda.amp.GradScaler</code>): scale up the loss first, then scale the gradients back down after the backward pass.</li>
+<li><strong>bf16</strong>: 8 exponent bits and 7 mantissa bits. Its dynamic range is close to fp32, so it usually does not need loss scaling. The cost is fewer mantissa bits for the same 16 bits and slightly lower precision. Modern GPUs (Ampere and later) support bf16 natively, and this project prefers bf16 by default.</li>
+</ul>
+<p><strong>Loss scaling and gradient clipping are not the same thing</strong>: loss scaling solves fp16 underflow of small gradients; gradient clipping caps the gradient norm to prevent gradient explosion. The correct order is loss scaling → unscale → clip as needed; using clipping as an &quot;underflow guard&quot; does not work. On supported GPUs, mixed precision usually speeds up training by about 1.5–2× and reduces activation memory by about 40%. The exact gains depend on the model, sequence length, and hardware.</p>
+<h4>6. FlashAttention (attention speedup)</h4>
+<p>Standard attention writes the full n×n attention matrix to GPU memory and reads it back to compute. FlashAttention tiles the computation and runs it in GPU SRAM without writing the full matrix to HBM. With less I/O, it is 2–4× faster and reduces memory from O(n²) to O(n). It is standard in modern large-model training and inference.</p>
+<h4>7. Speculative decoding (generation speedup)</h4>
+<p>A small model (the draft model) quickly generates several candidate tokens, and the large model verifies all candidates in parallel at once. If the small model guesses k tokens correctly, k tokens are generated in one step, giving a 2–3× speedup. The small model is usually a distilled version of the large model or a smaller model from the same family.</p>
+<h4>8. Length bucketing (less padding)</h4>
+<p>Samples in the same batch must be padded to equal length. With random batching, one 512-token sample pads every short sample in the batch up to 512. Padding can waste 30–40% of slots (in lab 34, random sampling wastes about 40.1%). <strong>Length bucketing</strong> first sorts samples by length or assigns them to length buckets, then builds batches within each bucket. Padding can drop to a few percentage points (about 6.2% after bucketing in lab 34).</p>
+<ul>
+<li><strong>Goal</strong>: saves compute and GPU memory on wasted padding, raising the share of useful tokens per batch; it does not change model structure or algorithmic complexity.</li>
+<li><strong>Cost</strong>: you need length statistics and sorting/index building, so the data loader is more complex; samples in the same bucket are more similar in topic, so batch composition is no longer fully random and may introduce slight distribution bias.</li>
+<li><strong>When to use</strong>: worthwhile only when length variance is large and padding overhead is high; if packing already packs multiple short samples into fixed-length sequences, or lengths within a batch are already close, the gain is limited. In practice, shuffle within buckets, use a larger shuffle buffer, or adopt dynamic batching by token count rather than sample count to balance throughput and randomness.</li>
+</ul>
+<p><strong>The first seven techniques + length bucketing</strong> can be combined, but each trades one resource for another. KV cache trades GPU memory for speed, quantization trades precision for memory, gradient accumulation trades throughput for batch size, and checkpointing trades compute for memory. Mixed precision trades numeric range for throughput, FlashAttention trades more complex kernels for I/O, speculative decoding trades a draft model for latency, and bucketing trades randomness in data order for padding. Locate the bottleneck first, then pick the matching technique.</p>
+<h3>Performance optimization in this project</h3>
+<p>MiniLLM-Lab enables KV cache and mixed precision by default and supports FlashAttention (if the GPU supports it). Use <code>experiments/02_performance_optimization.py</code> to compare speed and GPU memory with and without the optimizations. In the project root's <code>user_config.yaml</code>, you can adjust precision, gradient checkpointing, target effective batch size, and other parameters (such as <code>hardware.precision</code>, <code>hardware.gradient_checkpointing</code>, <code>hardware.target_effective_batch_size</code>); <code>core/default_config.yaml</code> is only a reference for defaults, and edits there do not take effect.</p>
+<div class="callout callout-tip">
+<div class="callout-title">How the system implements it</div>
+<p style="margin:0">This chapter covers "what to do"; for the engineering implementation, see <a href="ch38.html">Chapter 43: Training Core</a> and <a href="ch39.html">Chapter 44: Checkpoints and Recovery</a>.</p>
+</div>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch22-1">Card 1: What are the four consumers of training GPU memory?</h3>
+<ul>
+<li><strong>Question</strong>: What are the four consumers of training GPU memory?</li>
+<li><strong>30-second intuition</strong>: Like four roommates sharing an apartment: weights, gradients, optimizer state, and activations each occupy a room.</li>
+<li><strong>Look at the figure</strong>: Figure 27-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Estimate weight memory for a 7B model in fp16 and write out the calculation.</li>
+<li><strong>One-sentence definition</strong>: GPU memory is mainly spent on parameters, gradients, optimizer state, and intermediate activations.</li>
+<li><strong>Common misconception</strong>: Counting only weights and ignoring activations and optimizer state.</li>
+<li><strong>Check question</strong>: Can you list the four main parts of training GPU memory: weights, gradients, optimizer state, and activations?</li>
+</ul>
+<h3 id="card-ch22-2">Card 2: How do you estimate GPU memory for a 7B model?</h3>
+<ul>
+<li><strong>Question</strong>: How do you estimate GPU memory for a 7B model?</li>
+<li><strong>30-second intuition</strong>: First count the bags of rice for the weights, then count how many bags gradients and the optimizer need.</li>
+<li><strong>Look at the figure</strong>: Figure 27-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: 7B × 2 bytes ≈ 14 GB; then explain why training needs far more than 14 GB.</li>
+<li><strong>One-sentence definition</strong>: Inference needs about 2 bytes per parameter; training also needs gradients and optimizer state.</li>
+<li><strong>Common misconception</strong>: Not using loss scaling with fp16.</li>
+<li><strong>Check question</strong>: Can you explain why mixed precision saves GPU memory and how bf16 differs from fp16?</li>
+</ul>
+<h3 id="card-ch22-3">Card 3: How do gradient checkpointing and quantization save GPU memory?</h3>
+<ul>
+<li><strong>Question</strong>: How do gradient checkpointing and quantization save GPU memory?</li>
+<li><strong>30-second intuition</strong>: Checkpointing trades time for space; quantization replaces a big box with a small box.</li>
+<li><strong>Look at the figure</strong>: Figure 27-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Write one benefit and one cost for &quot;store activations&quot; and &quot;recompute activations&quot;.</li>
+<li><strong>One-sentence definition</strong>: Checkpointing avoids storing all activations and recomputes them during backward; quantization stores weights/activations at lower bit width.</li>
+<li><strong>Common misconception</strong>: Using gradient checkpointing during inference.</li>
+<li><strong>Check question</strong>: Can you distinguish what loss scaling (fp16 underflow) and gradient clipping (gradient explosion) each solve?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>GPU memory</strong>: Memory on the GPU available to tensors; Solves: determines whether a model can run and how large a batch can be.</li>
+<li><strong>KV cache</strong>: Caches the Key/Value of generated tokens; Solves: avoids recomputing history at every step.</li>
+<li><strong>Gradient accumulation</strong>: Accumulates gradients over several micro-batches, then updates; Solves: reaches a large batch on small memory.</li>
+<li><strong>Gradient checkpointing</strong>: Does not store all activations and recomputes them during backward; Solves: trades compute for GPU memory.</li>
+<li><strong>Mixed precision</strong>: Computes in fp16/bf16 with fp32 as a fallback; Solves: speeds up and saves GPU memory.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;the model is too large to run,&quot; we found a double bottleneck in GPU memory and speed, and iterated to eight optimization techniques. KV caching saves repeated computation, quantization compresses weights, gradient accumulation reaches a large batch on small memory, and gradient checkpointing saves training memory. Mixed precision and FlashAttention speed things up, speculative decoding lowers latency, and length bucketing reduces padding. These techniques should be combined. <strong>Only if int4 quantization still meets your evaluation set</strong> can a 7-billion-parameter model run in 8 GB of GPU memory with about 3.5 GB of weights. KV cache, activations, and framework overhead still consume the remaining space; once concurrency and context length rise, it may still OOM. int4 is not unconditionally &quot;nearly lossless&quot; and must be validated with task metrics; the &quot;runs in 8 GB&quot; claim above also has explicit prerequisites.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it: performance optimization comparison
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python experiments/02_performance_optimization.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Compare speed and GPU memory across attention implementations, AMP, and gradient checkpointing, and measure the KV cache speedup to get a concrete feel for the optimizations.</p>
+        </div>
+<div class="code-ref">Corresponding code: experiments/02_performance_optimization.py, llm_lab/inference/generation.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding experiment)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python experiments/02_performance_optimization.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Compare memory and speed for attention implementations (SDPA vs. hand-written), AMP, and gradient checkpointing, and measure the KV cache speedup (the KV cache section compares time only, not memory).</p>
+        </div>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Counting only weights and ignoring activations and optimizer state</strong>. Training GPU memory is often several times the weight footprint; OOM usually comes from these two.</li>
+<li><strong>Not using loss scaling with fp16</strong>. Small gradients underflow to 0, and training silently stalls.</li>
+<li><strong>Using gradient checkpointing during inference</strong>. It trades recomputation for training memory and only makes inference slower.</li>
+<li><strong>Mixing lengths in one batch after bucketing</strong>. That is no bucketing at all, and the padding ratio stays high.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can list the four main parts of training GPU memory: weights, gradients, optimizer state, and activations;</li>
+<li>[ ] I can explain why mixed precision saves GPU memory and how bf16 differs from fp16;</li>
+<li>[ ] I can distinguish what loss scaling (fp16 underflow) and gradient clipping (gradient explosion) each solve;</li>
+<li>[ ] I can explain the cost of trading compute for GPU memory with gradient checkpointing;</li>
+<li>[ ] I can explain how length bucketing reduces padding;</li>
+<li>[ ] I can run <code>experiments/02_performance_optimization.py</code> successfully and understand the memory comparison.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch22">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Why can mixed precision save GPU memory without noticeably hurting accuracy? What is the difference between bf16 and fp16?</li>
+            <li>What do gradient checkpointing and length bucketing each trade for what?</li>
+          <li>Run <code>uv run python experiments/02_performance_optimization.py</code>, raise <code>max_seq_len</code> and the <code>ids</code> shape in the script's <code>bench_precision_checkpoint()</code> by one step from <code>256</code> and <code>(4, 256)</code> (for example, to <code>512</code> and <code>(4, 512)</code>), run it again, record the GPU memory and time gaps, and explain why the gaps grow. The table's row names depend on the device branch: with an NVIDIA GPU (CUDA), the three rows are <code>fp32 (no optimization)</code>, <code>BF16 AMP</code> (older cards that do not support bf16 show <code>FP16 AMP</code>), and the matching <code>BF16 AMP + checkpointing</code> row (<code>FP16 AMP + checkpointing</code> on older cards). The script has **no** <code>fp32 + gradient checkpointing</code> row on CUDA, so split the comparison into two pairs: first compare <code>fp32 (no optimization)</code> with the <code>BF16 AMP</code>/<code>FP16 AMP</code> row (the gain from precision), then compare that <code>AMP</code> row with its <code>AMP + checkpointing</code> row (only the checkpoint switch differs, so their gap is the cost of checkpointing); on CPU only, AMP is skipped automatically (fixed fp32), the table has only two rows, <code>fp32 (no optimization)</code> and <code>fp32 + gradient checkpointing</code>, and **the memory column always shows <code>N/A(CPU)</code>**: <code>peak_vram_gb()</code> reads <code>torch.cuda.max_memory_allocated()</code> only on CUDA, so there is no memory metric to measure on CPU. In that case you can only compare time (how much checkpointing slows this step down); the memory difference requires a machine with a GPU.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>The forward pass and activations use 2-byte floats, while master weights and optimizer state stay in fp32; bf16 has more exponent bits and a dynamic range close to fp32, so it usually needs no loss scaling; fp16 has more mantissa bits and higher precision, but a narrow dynamic range, so it easily overflows or underflows and training usually needs GradScaler for loss scaling. Gradient clipping handles only gradient explosion and cannot replace loss scaling.</li>
+              <li>Gradient checkpointing trades recomputation for GPU memory (it does not save all activations and recomputes them during backward); length bucketing trades less padding for higher effective throughput.</li>
+              <li>As sequence length or batch size grows, activation memory rises, so the absolute memory saved by checkpointing grows; but the backward pass also has more steps to recompute, so the time gap grows with it. When memory is sufficient, turning checkpointing off is faster; when memory is insufficient, it is the line between running and not running, so choose based on the bottleneck. Note that <code>max_seq_len</code> and the <code>ids</code> shape in experiment 02 are hardcoded in the script; change both together, or the model will fail because the sequence is too long. The rows to compare also depend on the device branch: on CUDA there is no <code>fp32 + gradient checkpointing</code>, so you can isolate the effect of checkpointing only by comparing the <code>AMP</code> row (<code>BF16 AMP</code> or <code>FP16 AMP</code>) with its <code>AMP + checkpointing</code> row (and isolate precision with <code>fp32 (no optimization)</code> vs. the <code>AMP</code> row); on CPU there is a <code>fp32 + gradient checkpointing</code> row, but the memory column is <code>N/A(CPU)</code>, so you can read only the time.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch22-1">Card 1 · What are the four consumers of training GPU memory?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch22-2">Card 2 · How do you estimate GPU memory for a 7B model?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch22-3">Card 3 · How do gradient checkpointing and quantization save GPU memory?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch22-1">Card 1 · What are the four consumers of training GPU memory?</a></li><li><a href="#card-ch22-2">Card 2 · How do you estimate GPU memory for a 7B model?</a></li><li><a href="#card-ch22-3">Card 3 · How do gradient checkpointing and quantization save GPU memory?</a></li></ol><a class="chapter-map-top" href="#ch22">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch21.html">← 26 Inference and Deployment</a>
+<a href="ch23.html">28 Mixture of Experts (MoE) and Distillation →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

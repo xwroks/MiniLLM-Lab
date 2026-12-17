@@ -1,6 +1,6 @@
 """模块地图必须与代码同步，并且真的覆盖每个模块。
 
-`docs/v2/MODULE_MAP.md` 由 `scripts/generate_module_map.py` 从代码生成。
+`docs/v1/MODULE_MAP.md` 由 `scripts/generate_module_map.py` 从代码生成。
 这里做三件事：
 
 1. 重新生成一次，确认提交的文件就是最新版本（防止代码新增模块后地图过期）；
@@ -17,9 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "generate_module_map.py"
-DOC = ROOT / "docs" / "v2" / "MODULE_MAP.md"
-README = ROOT / "docs" / "v2" / "README.md"
-CONTENT = ROOT / "docs" / "v2" / "content"
+DOC = ROOT / "docs" / "v1" / "MODULE_MAP.md"
+README = ROOT / "docs" / "v1" / "README.md"
+CONTENT = ROOT / "docs" / "v1" / "content"
 
 
 def load_generator():
@@ -65,7 +65,7 @@ def test_every_module_has_a_duty_line():
 
 def test_module_map_is_linked_from_tutorial_readme():
     text = README.read_text(encoding="utf-8")
-    assert "MODULE_MAP.md" in text, "docs/v2/README.md 没有链接到模块地图"
+    assert "MODULE_MAP.md" in text, "docs/v1/README.md 没有链接到模块地图"
 
 
 def test_module_map_rows_have_valid_columns():

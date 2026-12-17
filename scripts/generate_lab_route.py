@@ -1,4 +1,4 @@
-"""生成章节与实验的单一事实源：`docs/v2/lab_route.yaml` 和 `docs/v2/CHAPTER_LAB_MAP.md`。
+"""生成章节与实验的单一事实源：`docs/v1/lab_route.yaml` 和 `docs/v1/CHAPTER_LAB_MAP.md`。
 
 教程源文件名（`ch10b.md`）与页面显示章号（第 12 章）不是一回事；
 lab 文件编号（`labs/17_ffnn_lm.py`）与教学顺序也不是一回事。
@@ -22,11 +22,11 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT = ROOT / "docs" / "v1" / "content"
 LABS = ROOT / "labs"
 GUIDE = ROOT / "docs" / "guide.md"
-ROUTE_YAML = ROOT / "docs" / "v2" / "lab_route.yaml"
-ROUTE_MD = ROOT / "docs" / "v2" / "CHAPTER_LAB_MAP.md"
+ROUTE_YAML = ROOT / "docs" / "v1" / "lab_route.yaml"
+ROUTE_MD = ROOT / "docs" / "v1" / "CHAPTER_LAB_MAP.md"
 
 
 @dataclass(frozen=True)

@@ -25,7 +25,7 @@ DOC_TEST_PATHS = (
     "tests/test_repo_audit.py",
     "tests/test_docs_consistency.py",
     "tests/test_readme_claims.py",
-    "tests/test_v2_quality.py",
+    "tests/test_v1_quality.py",
     "tests/test_repo_conventions.py",
 )
 
@@ -33,9 +33,9 @@ DOC_TEST_PATHS = (
 DOC_EXTRA_COMMANDS = (
     ["uv", "run", "python", "scripts/audit/check_links.py"],
     ["uv", "run", "python", "scripts/audit/check_commands.py"],
-    ["uv", "run", "python", "docs/v2/build.py"],
+    ["uv", "run", "python", "docs/v1/build.py"],
     ["uv", "run", "python", "docs/build/build.py"],
-    ["uv", "run", "pytest", "-q", "tests/test_v2_tutorial.py"],
+    ["uv", "run", "pytest", "-q", "tests/test_v1_tutorial.py"],
 )
 
 FULL_COMMAND = ["uv", "run", "pytest", "-q"]

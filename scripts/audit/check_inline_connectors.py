@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT = ROOT / "docs" / "v1" / "content"
 SVG = "{http://www.w3.org/2000/svg}"
 EDGE_TOL = 8.0
 SPACING_MIN = 16.0

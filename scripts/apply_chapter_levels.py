@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-CONTENT = Path(__file__).resolve().parents[1] / "docs" / "v2" / "content"
+CONTENT = Path(__file__).resolve().parents[1] / "docs" / "v1" / "content"
 
 # id: (math_level, code_level, visual_min, practice_min)
 LEVELS = {

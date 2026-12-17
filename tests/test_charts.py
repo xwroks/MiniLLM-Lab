@@ -12,9 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-VENDOR = ROOT / "docs" / "v2" / "vendor"
-DEMOS = ROOT / "docs" / "v2" / "demos"
-CHARTS = ROOT / "docs" / "v2" / "charts"
+VENDOR = ROOT / "docs" / "v1" / "vendor"
+DEMOS = ROOT / "docs" / "v1" / "demos"
+CHARTS = ROOT / "docs" / "v1" / "charts"
 CHART_MODULES = CHARTS / "charts"
 CHART_DATA = CHARTS / "data"
 
@@ -30,16 +30,16 @@ def _load_export_module():
 
 
 def test_three_js_is_shared_vendor():
-    """three.js 提升为 docs/v2/vendor/，演示页不再自带副本。"""
-    assert (VENDOR / "three.min.js").is_file(), "docs/v2/vendor/three.min.js 缺失"
-    assert not (DEMOS / "vendor").exists(), "demos/vendor 应该已被提升到 docs/v2/vendor/"
+    """three.js 提升为 docs/v1/vendor/，演示页不再自带副本。"""
+    assert (VENDOR / "three.min.js").is_file(), "docs/v1/vendor/three.min.js 缺失"
+    assert not (DEMOS / "vendor").exists(), "demos/vendor 应该已被提升到 docs/v1/vendor/"
     text = (DEMOS / "vector-3d.html").read_text(encoding="utf-8")
     assert 'src="../vendor/three.min.js"' in text, "vector-3d.html 应引用共享 vendor"
 
 
 def test_build_emits_chart_assets_and_data_table(tmp_path):
     """含图章节页要带上运行时脚本、数据 js 与内联数据表。"""
-    from docs.v2.build import build_site
+    from docs.v1.build import build_site
 
     out = tmp_path / "site"
     build_site(out_dir=out)

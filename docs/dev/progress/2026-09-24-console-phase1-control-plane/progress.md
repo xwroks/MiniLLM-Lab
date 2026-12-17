@@ -1,6 +1,6 @@
 <!-- HISTORICAL-DOC-BANNER -->
 > **历史文档**：本文记录当时的方案、路径与命令，可能已与当前代码不一致。
-> 现行用法以 [架构说明](../../../architecture.md)、[教程说明](../../../v2/README.md) 和 [CHANGELOG](../../../../CHANGELOG.md) 为准。
+> 现行用法以 [架构说明](../../../architecture.md)、[教程说明](../../../v1/README.md) 和 [CHANGELOG](../../../../CHANGELOG.md) 为准。
 > **不要照本文执行命令。**
 
 # SDD ledger — plan: docs/superpowers/plans/2026-09-24-console-phase1-control-plane.md

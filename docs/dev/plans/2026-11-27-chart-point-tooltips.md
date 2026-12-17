@@ -1,6 +1,6 @@
 <!-- HISTORICAL-DOC-BANNER -->
 > **历史文档**：本文记录当时的方案、路径与命令，可能已与当前代码不一致。
-> 现行用法以 [架构说明](../../architecture.md)、[教程说明](../../v2/README.md) 和 [CHANGELOG](../../../CHANGELOG.md) 为准。
+> 现行用法以 [架构说明](../../architecture.md)、[教程说明](../../v1/README.md) 和 [CHANGELOG](../../../CHANGELOG.md) 为准。
 > **不要照本文执行命令。**
 
 > **实现备注（2026-11-30）**：`nearestPoint` 已由 `nearestTarget` 取代，命中规则为最近目标优先、等距注解优先；以文末「2026-11-30 修正」和设计文档为准。
@@ -18,13 +18,13 @@
 ## Global Constraints
 
 - 运行时文件（`core.js`、`backend-*.js`）保持 ES5 风格：只用 `var` 和 `function`，不使用箭头函数、模板字符串、`let`、`const`。
-- 不修改任何 `docs/v2/charts/charts/*.js` 图表模块；`vector-similarity.js` 的 7 个动物点应自动生效。
+- 不修改任何 `docs/v1/charts/charts/*.js` 图表模块；`vector-similarity.js` 的 7 个动物点应自动生效。
 - 复用 `.chart-callout`、`.chart-leader`、`.chart-rail`、`.chart-hint`，不新增视觉样式。
 - 注解点优先显示原 `annotation.label`；普通点显示「名称 + 坐标」。
 - 点击与拖拽阈值固定为 `4` CSS 像素；命中半径固定为 `16` CSS 像素。
 - 只登记当前渲染进度下已经可见的数据点。
-- 构建产物 `docs/v2/site/charts/*` 只能由 `uv run python docs/v2/build.py` 重新生成，不手工编辑。
-- 每个任务结束前运行 `node --check` 和 `node --test "docs/v2/charts/tests/*.test.mjs"`。
+- 构建产物 `docs/v1/site/charts/*` 只能由 `uv run python docs/v1/build.py` 重新生成，不手工编辑。
+- 每个任务结束前运行 `node --check` 和 `node --test "docs/v1/charts/tests/*.test.mjs"`。
 - 所有命令在仓库根目录执行。
 
 ---
@@ -32,8 +32,8 @@
 ### Task 1: Core 提示格式化与命中工具
 
 **Files:**
-- Modify: `docs/v2/charts/core.js`（在 `formatNumber` 与 `validateSpec` 之间新增函数，并加入导出）
-- Test: `docs/v2/charts/tests/core.test.mjs`（在现有 `formatNumber` 测试之后追加）
+- Modify: `docs/v1/charts/core.js`（在 `formatNumber` 与 `validateSpec` 之间新增函数，并加入导出）
+- Test: `docs/v1/charts/tests/core.test.mjs`（在现有 `formatNumber` 测试之后追加）
 
 **Interfaces:**
 - Consumes: 无。
@@ -49,7 +49,7 @@
 
 - [ ] **Step 1: 写失败的测试**
 
-在 `docs/v2/charts/tests/core.test.mjs` 的 `formatNumber` 测试之后追加：
+在 `docs/v1/charts/tests/core.test.mjs` 的 `formatNumber` 测试之后追加：
 
 ```js
 test("formatTooltipValue 按数量级保留有效数字", () => {
@@ -227,14 +227,14 @@ test("resolveTarget 注解优先于数据点", () => {
 Run:
 
 ```bash
-node --test "docs/v2/charts/tests/*.test.mjs"
+node --test "docs/v1/charts/tests/*.test.mjs"
 ```
 
 Expected: 新增测试失败，错误包含 `Core.formatTooltipValue is not a function` 或 `Core.formatPointTooltip is not a function`。
 
 - [ ] **Step 3: 实现 core 函数**
 
-在 `docs/v2/charts/core.js` 的 `formatNumber()` 之后、`validateSpec()` 之前插入：
+在 `docs/v1/charts/core.js` 的 `formatNumber()` 之后、`validateSpec()` 之前插入：
 
 ```js
   /* 提示文本里的单个数值：按数量级选择小数位。
@@ -420,8 +420,8 @@ Expected: 新增测试失败，错误包含 `Core.formatTooltipValue is not a fu
 Run:
 
 ```bash
-node --check docs/v2/charts/core.js
-node --test "docs/v2/charts/tests/*.test.mjs"
+node --check docs/v1/charts/core.js
+node --test "docs/v1/charts/tests/*.test.mjs"
 ```
 
 Expected: 所有测试通过，输出包含 `# pass`，无 `# fail`。
@@ -429,7 +429,7 @@ Expected: 所有测试通过，输出包含 `# pass`，无 `# fail`。
 - [ ] **Step 5: 提交**
 
 ```bash
-git add docs/v2/charts/core.js docs/v2/charts/tests/core.test.mjs
+git add docs/v1/charts/core.js docs/v1/charts/tests/core.test.mjs
 git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
 ```
 
@@ -438,7 +438,7 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
 ### Task 2: 2D 后端支持点击任意数据点
 
 **Files:**
-- Modify: `docs/v2/charts/backend-2d.js`
+- Modify: `docs/v1/charts/backend-2d.js`
 
 **Interfaces:**
 - Consumes:
@@ -746,8 +746,8 @@ git commit -m "feat(charts): 增加点选提示的格式化与命中工具" -m "
 Run:
 
 ```bash
-node --check docs/v2/charts/backend-2d.js
-node --test "docs/v2/charts/tests/*.test.mjs"
+node --check docs/v1/charts/backend-2d.js
+node --test "docs/v1/charts/tests/*.test.mjs"
 ```
 
 Expected: 语法检查无输出；Node 测试全部通过。
@@ -755,7 +755,7 @@ Expected: 语法检查无输出；Node 测试全部通过。
 - [ ] **Step 7: 提交**
 
 ```bash
-git add docs/v2/charts/backend-2d.js
+git add docs/v1/charts/backend-2d.js
 git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
 ```
 
@@ -764,7 +764,7 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
 ### Task 3: 3D 后端支持点击任意数据点
 
 **Files:**
-- Modify: `docs/v2/charts/backend-3d.js`
+- Modify: `docs/v1/charts/backend-3d.js`
 
 **Interfaces:**
 - Consumes:
@@ -1149,8 +1149,8 @@ git commit -m "feat(charts): 2D 图支持点击任意数据点查看提示" -m "
 Run:
 
 ```bash
-node --check docs/v2/charts/backend-3d.js
-node --test "docs/v2/charts/tests/*.test.mjs"
+node --check docs/v1/charts/backend-3d.js
+node --test "docs/v1/charts/tests/*.test.mjs"
 ```
 
 Expected: 语法检查无输出；Node 测试全部通过。
@@ -1158,7 +1158,7 @@ Expected: 语法检查无输出；Node 测试全部通过。
 - [ ] **Step 7: 提交**
 
 ```bash
-git add docs/v2/charts/backend-3d.js
+git add docs/v1/charts/backend-3d.js
 git commit -m "feat(charts): 3D 图支持点击任意数据点查看提示" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
 ```
 
@@ -1167,10 +1167,10 @@ git commit -m "feat(charts): 3D 图支持点击任意数据点查看提示" -m "
 ### Task 4: 重建站点并完成回归验收
 
 **Files:**
-- Generated: `docs/v2/site/charts/core.js`
-- Generated: `docs/v2/site/charts/backend-2d.js`
-- Generated: `docs/v2/site/charts/backend-3d.js`
-- Test: 现有 `tests/test_charts.py`、`tests/test_v2_tutorial.py`
+- Generated: `docs/v1/site/charts/core.js`
+- Generated: `docs/v1/site/charts/backend-2d.js`
+- Generated: `docs/v1/site/charts/backend-3d.js`
+- Test: 现有 `tests/test_charts.py`、`tests/test_v1_tutorial.py`
 
 **Interfaces:**
 - Consumes: Task 1–3 的运行时实现。
@@ -1181,7 +1181,7 @@ git commit -m "feat(charts): 3D 图支持点击任意数据点查看提示" -m "
 Run:
 
 ```bash
-uv run python docs/v2/build.py
+uv run python docs/v1/build.py
 ```
 
 Expected: 输出 `generated 57 files ...`，退出码 0。
@@ -1198,19 +1198,19 @@ git diff --stat
 Expected: 至少包含：
 
 ```text
- M docs/v2/site/charts/backend-2d.js
- M docs/v2/site/charts/backend-3d.js
- M docs/v2/site/charts/core.js
+ M docs/v1/site/charts/backend-2d.js
+ M docs/v1/site/charts/backend-3d.js
+ M docs/v1/site/charts/core.js
 ```
 
-不应出现 `docs/v2/site/charts/charts/*.js` 的修改（图表模块未改）。
+不应出现 `docs/v1/site/charts/charts/*.js` 的修改（图表模块未改）。
 
 - [ ] **Step 3: 运行 Python 图表与站点测试**
 
 Run:
 
 ```bash
-uv run pytest -q tests/test_charts.py tests/test_v2_tutorial.py
+uv run pytest -q tests/test_charts.py tests/test_v1_tutorial.py
 ```
 
 Expected: 全部通过，无 `failed`。
@@ -1221,17 +1221,17 @@ Run:
 
 ```bash
 uv run ruff check .
-node --check docs/v2/charts/core.js
-node --check docs/v2/charts/backend-2d.js
-node --check docs/v2/charts/backend-3d.js
-node --test "docs/v2/charts/tests/*.test.mjs"
+node --check docs/v1/charts/core.js
+node --check docs/v1/charts/backend-2d.js
+node --check docs/v1/charts/backend-3d.js
+node --test "docs/v1/charts/tests/*.test.mjs"
 ```
 
 Expected: `ruff` 输出 `All checks passed!`；`node --check` 无输出；Node 测试全部通过。
 
 - [ ] **Step 5: 手工验收 3D 词向量图**
 
-打开构建后的 `docs/v2/site/ch2.html`（或本地静态服务器），找到「余弦相似度：夹角越小，语义越近」图，逐项检查：
+打开构建后的 `docs/v1/site/ch2.html`（或本地静态服务器），找到「余弦相似度：夹角越小，语义越近」图，逐项检查：
 
 - 依次点击猫、狗、老虎、鲨鱼、兔子、鸟、金鱼，底部都能出现提示。
 - 猫、老虎、金鱼显示原有语义注解。
@@ -1262,7 +1262,7 @@ Expected: 最后输出 `[PASS] all checks passed`，12/12 步通过。
 - [ ] **Step 8: 提交生成物**
 
 ```bash
-git add docs/v2/site/charts/core.js docs/v2/site/charts/backend-2d.js docs/v2/site/charts/backend-3d.js
+git add docs/v1/site/charts/core.js docs/v1/site/charts/backend-2d.js docs/v1/site/charts/backend-3d.js
 git commit -m "build(charts): 重建交互式图表站点产物" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
 ```
 

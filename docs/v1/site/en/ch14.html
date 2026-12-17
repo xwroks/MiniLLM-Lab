@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attention Mechanism · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch14.html">
+<link rel="alternate" hreflang="en" href="ch14.html">
+<link rel="alternate" hreflang="x-default" href="../ch14.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch14">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch14.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a class="active" data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch14.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">17 · Transformers and Tokenization</span><h1>Attention Mechanism</h1><p class="chapter-subtitle">Each word decides for itself where to look</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Gradients, probability, matrix math">Math L3</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 45 min</span><span>Prerequisites: <a href="ch13.html">RNN and LSTM</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch13.html">16 · RNN and LSTM</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch13.html">prerequisite chapter</a>, or see the <a href="basics.html#basic12">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Can write Attention(Q,K,V)=softmax(QKᵀ/√d_k)V and explain the roles and shapes of Q, K, and V</li><li>Can explain why we divide by √d_k, and what the causal mask does during training and inference</li><li>Can explain d_head, concatenation, and W_O in multi-head attention, and the O(n²) cost of attention</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What are Q, K, and V each like?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>Q is what I want to find, K is the label on each position, and V is the content behind that label.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Use a QK score table for 3 tokens and circle the position with the highest score.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>Query and Key score each position to determine weights, and the weights are then used for a weighted sum of Value.</p></details><a class="math-translator-card" href="#card-ch14-1">Corresponding card: Card 1 · What are Q, K, and V each like?</a></section><h3>Opening question</h3>
+<p>Read the sentence &quot;Xiao Ming gave Xiao Hong an apple because he was hungry&quot;: who does &quot;he&quot; refer to? A person sees at once that it is Xiao Ming. But when an RNN/LSTM processes this sentence, information must be passed step by step; &quot;he&quot; and &quot;Xiao Ming&quot; are several positions apart, so the model struggles to connect them. Can we let each word see all the other words directly and decide for itself whom to pay attention to?</p>
+<h3>Minimal approach: every word looks at every word and takes the average</h3>
+<p>The simplest idea: each word's representation = the average of all word representations. This way every word &quot;sees&quot; all words, with no step-by-step passing. But it clearly has a problem: all words are equally important, with no differentiation. &quot;He&quot; should focus on &quot;Xiao Ming,&quot; not on &quot;an apple&quot; or &quot;gave.&quot; Moreover, averaging squeezes the information from all positions into the same vector, so the model cannot even tell who is in which position.</p>
+<h3>Finding the gap: an average has no focus</h3>
+<p>Averaging gives every word the same weight. But different words have different importance: to understand &quot;he,&quot; you need to focus on &quot;Xiao Ming&quot;; to understand &quot;eat,&quot; you need to focus on &quot;apples.&quot; We need a mechanism that lets each word compute for itself &quot;which words should I attend to, and how much to each,&quot; and then takes a weighted sum. The weights must be decided dynamically from the input content, not from a fixed table.</p>
+<h3>Iteration: from averaging to attention</h3>
+<p><strong>Attention</strong> is exactly a dynamic weighted average: for the query at the current position, first compute a matching score for each position, then use softmax to turn the scores into weights that sum to 1, and finally take a weighted sum of the content at all positions. The weights are not a parameter table; they are computed from the input every time.</p>
+<p>The same token needs different representations when &quot;querying others&quot; and when &quot;being queried by others,&quot; so attention learns three roles for each token:</p>
+<ul>
+<li><strong>Q (Query)</strong>: the current word asking &quot;What am I looking for?&quot;</li>
+<li><strong>K (Key)</strong>: each word saying &quot;What clue do I have?&quot;</li>
+<li><strong>V (Value)</strong>: the &quot;content&quot; each word actually contributes.</li>
+</ul>
+<p>Q, K, and V are not the tokens themselves; they are obtained by projecting token vectors through three learnable linear projections:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">Q = X W_Q     K = X W_K     V = X W_V
+</code></pre>
+</div><p>Here X is the n×d_model input (n tokens, each with d_model dimensions); W_Q and W_K are d_model×d_k projection matrices, and W_V is a d_model×d_v projection matrix (this book assumes d_k = d_v by default). In self-attention, Q, K, and V all come from the same X, which is why it is called &quot;self&quot; attention.</p>
+<div class="callout callout-tip">
+<div class="callout-title">Q/K/V in one sentence</div>
+Q is "what I am looking for," K is "what clue I provide," and V is "what content I contribute if attended to." All three are learned projections, not hand-written labels.
+</div>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Self-attention mechanism: Q dots with the K of every word and is passed through softmax to obtain attention weights, which then take a weighted sum of all V">
+  <title>Self-attention: Q and K compute the weights, and the weights take a weighted sum of V</title>
+  <defs>
+    <marker id="qarrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#f59e0b"/></marker>
+    <marker id="karrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366F1"/></marker>
+    <marker id="warrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#ef4444"/></marker>
+    <marker id="varrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#06b6d4"/></marker>
+    <marker id="sarrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#22c55e"/></marker>
+  </defs>
+  <text x="450" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#1A1F2E">Self-attention: Q and K compute weights; weights sum V</text>
+  <text x="450" y="54" text-anchor="middle" font-size="14" fill="#5A6172">Current word gives Q; all words give K/V; dot product + softmax yields weights; weights sum over all V</text>
+  <rect x="50" y="120" width="140" height="75" rx="8" fill="#eef2ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="120" y="150" text-anchor="middle" font-size="18" font-weight="700" fill="#1D4ED8">Q</text>
+  <text x="120" y="172" text-anchor="middle" font-size="14" fill="#5A6172">current query · 1×d</text>
+  <rect x="300" y="86" width="150" height="84" rx="8" fill="#eef2ff" stroke="#6366F1" stroke-width="2"/>
+  <text x="375" y="114" text-anchor="middle" font-size="17" font-weight="700" fill="#4338CA">K (all words)</text>
+  <text x="375" y="136" text-anchor="middle" font-size="14" fill="#5A6172">K₁ K₂ … Kₙ · n×d</text>
+  <text x="375" y="156" text-anchor="middle" font-size="14" fill="#5A6172">Key of each token</text>
+  <rect x="300" y="220" width="150" height="84" rx="8" fill="#ecfeff" stroke="#06b6d4" stroke-width="2"/>
+  <text x="375" y="248" text-anchor="middle" font-size="17" font-weight="700" fill="#0E7490">V (all words)</text>
+  <text x="375" y="270" text-anchor="middle" font-size="14" fill="#5A6172">V₁ V₂ … Vₙ · n×d</text>
+  <text x="375" y="290" text-anchor="middle" font-size="14" fill="#5A6172">Value of each token</text>
+  <rect x="540" y="86" width="180" height="84" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+  <text x="630" y="112" text-anchor="middle" font-size="17" font-weight="700" fill="#B91C1C">Attention weights</text>
+  <text x="630" y="134" text-anchor="middle" font-size="14" fill="#5A6172">softmax(QKᵀ/√d)</text>
+  <text x="630" y="154" text-anchor="middle" font-size="14" fill="#5A6172">1×n, rows sum to 1</text>
+  <rect x="540" y="220" width="180" height="84" rx="8" fill="#eef2ff" stroke="#4F46E5" stroke-width="2"/>
+  <text x="630" y="246" text-anchor="middle" font-size="17" font-weight="700" fill="#4338CA">Weighted sum</text>
+  <text x="630" y="268" text-anchor="middle" font-size="14" fill="#5A6172">Σ wᵢ Vᵢ</text>
+  <text x="630" y="288" text-anchor="middle" font-size="14" fill="#5A6172">1×d</text>
+  <rect x="770" y="220" width="110" height="84" rx="8" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+  <text x="825" y="246" text-anchor="middle" font-size="17" font-weight="700" fill="#15803D">Output</text>
+  <text x="825" y="268" text-anchor="middle" font-size="14" fill="#5A6172">Context vector</text>
+  <text x="825" y="288" text-anchor="middle" font-size="14" fill="#5A6172">1×d</text>
+  <g stroke-width="2" fill="none">
+    <line x1="630" y1="74" x2="630" y2="86" stroke="#f59e0b"/>
+    <line x1="528" y1="128" x2="540" y2="128" stroke="#6366F1"/>
+    <line x1="630" y1="208" x2="630" y2="220" stroke="#ef4444"/>
+    <line x1="528" y1="262" x2="540" y2="262" stroke="#06b6d4"/>
+    <line x1="758" y1="262" x2="770" y2="262" stroke="#22c55e"/>
+  </g>
+  <path d="M 120 120 L 120 64 L 630 64 L 630 86" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#qarrow)"/>
+  <path d="M 450 128 L 540 128" fill="none" stroke="#6366F1" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#karrow)"/>
+  <path d="M 630 170 L 630 220" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#warrow)"/>
+  <path d="M 450 262 L 540 262" fill="none" stroke="#06b6d4" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#varrow)"/>
+  <path d="M 720 262 L 770 262" fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#sarrow)"/>
+  <text x="450" y="344" text-anchor="middle" font-size="14" fill="#5A6172">Attention(Q,K,V) = softmax(Q·Kᵀ/√d) · V</text>
+  <text x="450" y="366" text-anchor="middle" font-size="14" fill="#5A6172">Q·K gives n scores; softmax normalizes them into weights; the weights then take a weighted sum of all V.</text>
+</svg>
+<p class="figure-caption"><strong>Figure 17-1</strong> One data flow of self-attention (with the current word as the query): this query's Q (1×d) dots with the K of all tokens (n×d), and softmax yields 1×n weights; the weights then take a weighted sum of all V (n×d), producing a 1×d context vector.</p>
+</div>
+<p><strong>Formula</strong>: <code>Attention(Q, K, V) = softmax(QKᵀ / √d_k) V</code>.</p>
+<p>Unpacked, it is just three steps:</p>
+<ol>
+<li><strong>Compute scores</strong>: <code>S = QKᵀ</code>. <code>Q</code> is n×d_k and <code>Kᵀ</code> is d_k×n, so the product is n×n; row i, column j is the dot product of the i-th query and the j-th key.</li>
+<li><strong>Normalize</strong>: apply softmax to each row of S to get the weight matrix A; the weights for each query sum to 1.</li>
+<li><strong>Weighted sum</strong>: <code>O = A V</code>; each query uses its own n weights to take a weighted average of all V, producing an output of shape n×d_v.</li>
+</ol>
+<p><strong>Why divide by √d_k?</strong> If every component of Q and K is approximately independent with variance 1, the variance of the dot product grows linearly with d_k. When d_k is large, the scores are large and softmax is pushed toward one-hot: the maximum is close to 1, the rest are close to 0, and so are the gradients. Dividing by √d_k brings the scale of the dot product back to about 1, putting softmax in a regime that is easier to learn from. It is not decoration to &quot;make the scores smaller&quot;; it controls variance and avoids saturation.</p>
+<h3>Walk through it with numbers</h3>
+<div class="callout callout-tip">
+<div class="callout-title">Hand-calculate a full attention step (3 words, d_k = 2)</div>
+<p style="margin:0 0 8px">Sentence: "I eat apples." To make each step easy to see, take 2-dimensional K and V:</p>
+<p style="margin:0 0 8px">K(I) = [1, 0], K(eat) = [0, 1], K(apples) = [1, 1]</p>
+<p style="margin:0 0 8px">V(I) = [1, 0], V(eat) = [0, 1], V(apples) = [1, 1]</p>
+<p style="margin:0 0 8px">Now compute the query for the word "eat": Q(eat) = [0.8, 0.9].</p>
+<p style="margin:0 0 8px">① Dot-product scores: with "I" it is 0.8×1 + 0.9×0 = 0.8; with "eat" it is 0.9; with "apples" it is 1.7.</p>
+<p style="margin:0 0 8px">② Divide by √d_k = √2 ≈ 1.414 to get [0.566, 0.636, 1.202].</p>
+<p style="margin:0 0 8px">③ softmax: [0.252, 0.271, 0.477]. The three weights sum to 1, and "apples" gets the largest share.</p>
+<p style="margin:0 0 8px">④ Weighted sum: 0.252×[1,0] + 0.271×[0,1] + 0.477×[1,1] = [0.729, 0.748].</p>
+<p style="margin:0">So the new representation of "eat" is about [0.73, 0.75]: it still keeps some of "eat"'s own information, but mostly blends in the content of the object "apples."</p>
+</div>
+<p>Here V is set equal to K only to keep the hand calculation short; in a real model W_K and W_V are two independent sets of parameters: K handles matching, and V handles the content contributed. Scores look only at K; the final weighted sum is over V.</p>
+<p>Figure 17-2 shows the weights in the &quot;it&quot; row for the lab's default 7 tokens; these are not the same numbers as the 3-word hand calculation above. The figure shows the actual output after random initialization.</p>
+<figure class="chart-figure" data-chart="attention-weights" data-fallback="diagrams/attention-weights.svg">
+  <div class="chart-stage" role="img" aria-label="Attention-weight dot plot for the 'it' row; the weights sum to 1"></div>
+  <noscript><img src="diagrams/attention-weights.svg" alt="Attention-weight dot plot for the 'it' row; the weights sum to 1"></noscript>
+  <figcaption>Figure 17-2 Attention-weight dot plot for the "it" row: the horizontal axis is the weight, and each point's value is written beside it; after random initialization, 0.973 lands on "mat" and "cat" is almost 0. The weights always sum to 1, but which word they concentrate on is an accident of the random parameters, not semantics.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">its_index</th><td>4</td></tr></tbody></table><table><caption>matrix</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0.948707</td><td>0.04336</td><td>0.005594</td><td>0</td><td>0.001628</td><td>0.000192</td><td>0.000519</td></tr><tr><td>0.999084</td><td>1.4e-05</td><td>0.000888</td><td>0</td><td>1e-06</td><td>2e-06</td><td>1.1e-05</td></tr><tr><td>0.066465</td><td>0.026769</td><td>0.101598</td><td>0.643974</td><td>0.008361</td><td>0.068823</td><td>0.08401</td></tr><tr><td>0.000402</td><td>2e-06</td><td>0.006921</td><td>0.983051</td><td>2.7e-05</td><td>0.003197</td><td>0.006401</td></tr><tr><td>7e-06</td><td>0.000761</td><td>0.000451</td><td>0.973225</td><td>0.006976</td><td>0.013979</td><td>0.004601</td></tr><tr><td>0.003176</td><td>0.002172</td><td>0.024902</td><td>0.865825</td><td>0.009563</td><td>0.048374</td><td>0.045987</td></tr><tr><td>0.000344</td><td>0.000255</td><td>0.003872</td><td>0.979916</td><td>0.000316</td><td>0.008052</td><td>0.007245</td></tr></tbody></table></details></figure>
+<h3>Matrix view: compute all queries at once</h3>
+<p>Real implementations do not compute one word at a time; they project the whole sentence X into Q, K, and V in one shot and then do the matrix multiplications in one shot. The shapes for a single sequence can be memorized from this table:</p>
+<table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X</td>
+<td>n×d_model</td>
+<td>Input representation of the n tokens</td>
+</tr>
+<tr>
+<td>W_Q / W_K / W_V</td>
+<td>d_model×d_k / d_model×d_k / d_model×d_v</td>
+<td>Three learnable projections</td>
+</tr>
+<tr>
+<td>Q / K / V</td>
+<td>n×d_k / n×d_k / n×d_v</td>
+<td>Query, key, and value of each token</td>
+</tr>
+<tr>
+<td>S = QKᵀ</td>
+<td>n×n</td>
+<td>Score of each query against each key</td>
+</tr>
+<tr>
+<td>A = softmax(S/√d_k)</td>
+<td>n×n</td>
+<td>Attention weights with each row summing to 1</td>
+</tr>
+<tr>
+<td>O = AV</td>
+<td>n×d_v</td>
+<td>Contextual representation of each token</td>
+</tr>
+</tbody>
+</table>
+<p>During batch training, one more dimension B comes first: X is B×n×d_model, A is B×n×n, and O is B×n×d_v. Each row of A corresponds to a query and each column to a key; <strong>rows sum to 1, columns do not have to sum to 1</strong>, and the matrix is generally not symmetric. Do not misread &quot;column j is large&quot; as &quot;word j is important&quot;; it only means many queries are willing to look at it.</p>
+<figure class="chart-figure" data-chart="attention-heatmap" data-fallback="diagrams/attention-heatmap.svg">
+  <div class="chart-stage" role="img" aria-label="7×7 attention weight matrix: rows are queries, columns are keys, randomly initialized, and each row's weights sum to 1"></div>
+  <noscript><img src="diagrams/attention-heatmap.svg" alt="7×7 attention weight matrix: rows are queries, columns are keys, randomly initialized, and each row's weights sum to 1"></noscript>
+  <figcaption>Figure 17-3 Attention weight matrix: rows are queries and columns are keys, and each row's weights sum to 1; these are randomly initialized weights, so which word receives the concentration is an accident, not semantics.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">its_index</th><td>4</td></tr></tbody></table><table><caption>matrix</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0.948707</td><td>0.04336</td><td>0.005594</td><td>0</td><td>0.001628</td><td>0.000192</td><td>0.000519</td></tr><tr><td>0.999084</td><td>1.4e-05</td><td>0.000888</td><td>0</td><td>1e-06</td><td>2e-06</td><td>1.1e-05</td></tr><tr><td>0.066465</td><td>0.026769</td><td>0.101598</td><td>0.643974</td><td>0.008361</td><td>0.068823</td><td>0.08401</td></tr><tr><td>0.000402</td><td>2e-06</td><td>0.006921</td><td>0.983051</td><td>2.7e-05</td><td>0.003197</td><td>0.006401</td></tr><tr><td>7e-06</td><td>0.000761</td><td>0.000451</td><td>0.973225</td><td>0.006976</td><td>0.013979</td><td>0.004601</td></tr><tr><td>0.003176</td><td>0.002172</td><td>0.024902</td><td>0.865825</td><td>0.009563</td><td>0.048374</td><td>0.045987</td></tr><tr><td>0.000344</td><td>0.000255</td><td>0.003872</td><td>0.979916</td><td>0.000316</td><td>0.008052</td><td>0.007245</td></tr></tbody></table></details></figure>
+<p><a href="demos/attention.html">Open the attention heatmap demo →</a></p>
+<h3>Causal masking: no peeking at the future during generation</h3>
+<p>Decoders such as GPT generate from left to right. During training we want to compute all positions of a full sentence in parallel at once, but position t may use only words at positions ≤t; otherwise it would see the &quot;answer,&quot; and next-word prediction becomes cheating. The trick is to set the scores of future positions to negative infinity before softmax:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">M[i][j] = 0      if j ≤ i (allowed to look)
+M[i][j] = -∞     if j &gt; i (block the future)
+A = softmax((QKᵀ/√d_k) + M)
+</code></pre>
+</div><p>In softmax, <code>e^{-∞} = 0</code>, so blocked positions get a weight of exactly 0; the diagonal and lower triangle still normalize normally, and each row still sums to 1. <strong>Note that this is an additive mask</strong>: allowed positions get 0 and blocked positions get -∞; do not write &quot;blocked&quot; as 0, or softmax will still assign probability to them.</p>
+<p>The difference between training and inference also needs to be clear: during training the whole sentence is known, and an explicit mask allows all rows to be computed in parallel; during inference tokens are generated one at a time, and at step t only the first t K/V are available, so causality is naturally guaranteed by the generation order, with explicit masks used mainly for batching or a unified implementation. Variable-length batches also need a <strong>padding mask</strong> to block padding positions; it is a separate matter from the causal mask, and the two cannot substitute for each other.</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/attention-causal-mask.svg" alt="Causal mask: the upper triangle of a 4×4 matrix is negative infinity before softmax and 0 after softmax" style="width:100%;max-width:920px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Figure 17-4 Causal mask (4×4 illustration): each query can look only at itself and keys to its left; the upper triangle is set to -∞ before softmax and becomes 0 after softmax, while each row of the lower triangle still normalizes.</figcaption>
+</figure>
+<p>Bidirectional self-attention in an encoder does not need a causal mask because its job is to understand the complete input; only generative decoders (or causal LMs) need one. This is one reason BERT and GPT have different attention patterns.</p>
+<h3>Multi-head attention: one head cannot keep up</h3>
+<p>A single sentence can contain coreference, syntax, sentiment, and other relationships at once. One attention head can produce only one weighted combination; if it uses all its weights to track coreference, syntactic information may be squeezed out. <strong>Multi-head attention</strong> lets the model run attention in parallel in several low-dimensional subspaces and then concatenate and fuse the results:</p>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">head_i = Attention(X W_Q^i, X W_K^i, X W_V^i)
+MultiHead(X) = Concat(head_1, …, head_h) W_O
+</code></pre>
+</div><p>Let d_model = 8 and h = 2; then each head has d_head = d_model / h = 4. Each head has its own W_Q, W_K, W_V (8×4) and outputs 4 dimensions; the two heads are concatenated back to 8 dimensions and multiplied by W_O (8×8). Ignoring biases, the parameter count of full-width single-head attention is 3×8×8 + 8×8 = 256, and for two heads it is 3×(8×4)×2 + 8×8 = 256—<strong>with the total dimension unchanged, multi-head and single-head have similar parameter counts and compute</strong>, so multi-head does not simply multiply compute by h; it splits the same width into several subspaces.</p>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/multihead-split.svg" alt="Multi-head attention: the input is split into multiple heads, each head computes attention independently, and the concatenated result is output through W_O" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Figure 17-5 Structure of multi-head attention: split heads → each head computes attention independently → concatenate → output projection W_O. The diagram shows 3 heads; the experiment in Figure 17-6 uses 2 heads, and heads in real models are not guaranteed to have tidy, human-nameable divisions of labor like the diagram.</figcaption>
+</figure>
+<p>Lab 19 uses a 2-head toy model to show that &quot;different heads can attend to different positions.&quot; It is not trained; instead, preferences are injected by hand: head 0's queries mostly align with the previous position, and head 1's queries all align with the start of the sentence. Figure 17-6 shows the real weight matrices of these two heads on &quot;it is so tired.&quot;</p>
+<figure class="chart-figure" data-chart="multihead-weights" data-fallback="diagrams/multihead-weights.svg">
+  <div class="chart-stage" role="img" aria-label="4×4 attention weight matrices for two heads: head 0 mostly looks at the previous word, and head 1 mostly looks at the sentence-initial 'it'"></div>
+  <noscript><img src="diagrams/multihead-weights.svg" alt="4×4 attention weight matrices for two heads: head 0 mostly looks at the previous word, and head 1 mostly looks at the sentence-initial 'it'"></noscript>
+  <figcaption>Figure 17-6 Real weight matrices for the two heads (preferences injected by the experiment; not trained). Head 0, in the "so" row, gives 0.686 to "is" and 0.314 to "tired", so it does not strictly look only at the previous word; head 1 gives about 0.969 to the sentence-initial "it" and 0.0313 to "tired" at every position. In the same sentence and at the same position, the two heads have completely different distributions.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">head_dim</th><td>4</td></tr><tr><th scope="row">num_heads</th><td>2</td></tr></tbody></table></details></figure>
+<p><a href="demos/multihead.html">Open the multi-head attention demo (3 heads) →</a></p>
+<p>Two overinterpretations should be avoided here. First, the division of labor in the figure is injected by the experiment for demonstration; it is not that &quot;multi-head attention will always automatically learn a coreference head or a syntax head.&quot; Real models need training, and the learned patterns may be redundant, overlapping, or even hard to name. Second, multi-head is not h models each producing an answer and then voting; the heads simply divide work along the feature dimension, and W_O finally fuses them into one d_model-dimensional representation.</p>
+<p><strong>Self-attention vs. cross-attention</strong>: In self-attention, Q, K, and V all come from the same sequence; in cross-attention, Q comes from the decoder's current state, while K and V come from the encoder output (for example, the source-language sentence in translation). So self-attention weights are n×n, and cross-attention weights are n_decoder×n_encoder. The encoder-decoder architecture is covered in Chapter 20.</p>
+<h3>Advantages of attention</h3>
+<ul>
+<li><strong>Short paths</strong>: the information path between any two positions has length 1, with no step-by-step passing as in an RNN; long-range dependencies are easier to learn.</li>
+<li><strong>Parallel training</strong>: given the full sequence, the Q, K, V, and attention rows for all positions can be computed at the same time, so GPU utilization is high.</li>
+<li><strong>Dynamic weights</strong>: weights are computed from content, so the same word can attend to different positions in different sentences; neither a fixed window nor a fixed average can do that.</li>
+</ul>
+<p>But &quot;parallelizable&quot; refers to training and the prefill stage. Autoregressive inference still has to generate one token at a time, because step t+1 depends on step t's output; this is not a flaw of attention itself but a consequence of the directional nature of generation.</p>
+<h3>The cost of attention: O(n²)</h3>
+<p>Let the sequence length be n and the dimension of each head be d. QKᵀ computes n² scores, each a d-dimensional dot product, for O(n²d) compute; AV is also O(n²d), and softmax itself is O(n²). In GPU memory, an n×n score/weight matrix must be stored (one per head, per layer, and per batch sample), so it is on the order of O(n²). Double the sequence and the attention matrix becomes 4 times as large; when processing long documents with tens of thousands of tokens, this quickly becomes a bottleneck.</p>
+<p>Common engineering mitigations:</p>
+<ul>
+<li><strong>KV cache</strong>: during inference, cache the K and V already computed; each new token computes only its own Q/K/V, avoiding recomputation of the whole prefix. What it saves is redundant prefix computation; it does not turn the O(n²) of prefill into O(n).</li>
+<li><strong>FlashAttention</strong>: by tiling and reordering the computation, it avoids writing the full n×n matrix to GPU memory, reducing memory reads and writes; it is exact attention, but the compute is still O(n²d).</li>
+<li><strong>Sparse/linear attention</strong>: computes only a subset of connections or uses approximations to reduce complexity, but it sacrifices some modeling capacity; it is a trade-off, not a free lunch.</li>
+</ul>
+<p>Also, attention itself has no preference for position. Shuffle the token order and the attention weights move with it; without positional encoding, it approximates treating the sentence as a &quot;bag of words.&quot; Positional information is supplied by the positional encoding in Chapter 18.</p>
+<h3>Run it: inspect the weights and the difference attention makes</h3>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it 1: What do the attention weights look like?
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/13_attention.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Print the 7×7 attention matrix and the "it" row to verify that each row's weights sum to 1; then use <code>labs/19_multihead_attention.py</code> to see head splitting, concatenation, and W_O.</p>
+        </div>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it 2: How much difference does attention make?
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python experiments/01_with_vs_without_attention.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Train two small models with equal parameter counts on a copying task: the arm with attention reaches a lower loss and a higher copying success rate in the second segment. The experiment uses a causal mask so that neither arm can see the future.</p>
+        </div>
+<h3>Code walkthrough: the core of 13_attention.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">Q</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">W_q</span>  <span class="c1"># query: what am I looking for</span>
+<span class="n">K</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">W_k</span>  <span class="c1"># key: what clue do I provide</span>
+<span class="n">V</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">W_v</span>  <span class="c1"># value: what content do I contribute if attended to</span>
+
+<span class="n">scores</span> <span class="o">=</span> <span class="n">Q</span> <span class="o">@</span> <span class="n">K</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">Q</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">)</span>  <span class="c1"># similarity / √d_k</span>
+<span class="n">weights</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># normalize each row</span>
+<span class="n">output</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">V</span>  <span class="c1"># weighted sum</span></code></pre>
+</div><p>These three steps are the entire core of attention: compute scores, apply row-wise softmax, and take a weighted sum of V. In the code, <code>x</code> is n×d_model, <code>Q/K/V</code> are n×d_k, <code>scores</code> and <code>weights</code> are n×n, and <code>output</code> is n×d_v. <code>labs/19_multihead_attention.py</code> adds two things on top: splitting dimensions by head and applying the W_O projection after concatenation.</p>
+<div class="code-ref">Corresponding code: labs/13_attention.py, labs/19_multihead_attention.py, experiments/01_with_vs_without_attention.py</div>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch14-1">Card 1: What are Q, K, and V each like?</h3>
+<ul>
+<li><strong>Question</strong>: What are Q, K, and V each like?</li>
+<li><strong>30-second intuition</strong>: Q is what I want to find, K is the label on each position, and V is the content behind that label.</li>
+<li><strong>Look at the figure</strong>: Figure 17-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Use a QK score table for 3 tokens and circle the position with the highest score.</li>
+<li><strong>One-sentence definition</strong>: Query and Key score each position to determine weights, and the weights are then used for a weighted sum of Value.</li>
+<li><strong>Common misconception</strong>: Forgetting to divide by <code>√d_k</code>.</li>
+<li><strong>Check question</strong>: Can you write <code>Attention(Q,K,V)=softmax(QKᵀ/√d_k)V</code> and state the shape and role of Q, K, and V?</li>
+</ul>
+<h3 id="card-ch14-2">Card 2: How are attention weights computed?</h3>
+<ul>
+<li><strong>Question</strong>: How are attention weights computed?</li>
+<li><strong>30-second intuition</strong>: Score each position first, then use softmax to turn the scores into percentages.</li>
+<li><strong>Look at the figure</strong>: Figure 17-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: For the 3 scores (2,1,0), compute the softmax weights and check that they sum to 1.</li>
+<li><strong>One-sentence definition</strong>: Weights equal softmax(QKᵀ/√d), and the output is the weighted sum of V under those weights.</li>
+<li><strong>Common misconception</strong>: Confusing the roles of Q, K, and V.</li>
+<li><strong>Check question</strong>: Can you explain why we divide by <code>√d_k</code> and what happens without it?</li>
+</ul>
+<h3 id="card-ch14-3">Card 3: What do the mask and multi-head each solve?</h3>
+<ul>
+<li><strong>Question</strong>: What do the mask and multi-head each solve?</li>
+<li><strong>30-second intuition</strong>: The mask hides answers that should not be seen; multi-head sends out several detectives with different perspectives at once.</li>
+<li><strong>Look at the figure</strong>: Figure 17-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw a 4×4 lower-triangular mask and point out which cells are blocked.</li>
+<li><strong>One-sentence definition</strong>: A mask forbids seeing the future or padding positions; multiple heads learn different relationships in parallel.</li>
+<li><strong>Common misconception</strong>: Flipping the row and column directions of the attention matrix.</li>
+<li><strong>Check question</strong>: Can you hand-calculate the scores and softmax weights for 3 words and finish the weighted sum over V?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Attention</strong>: Assigns weights to positions by relevance; Solves: directly modeling long-distance dependencies.</li>
+<li><strong>Self-attention</strong>: Each position in a sequence looks at all the others; Solves: the core of the Transformer.</li>
+<li><strong>Multi-head attention</strong>: Several attention heads run in parallel and focus on different subspaces; Solves: capturing multiple kinds of relationships at once.</li>
+<li><strong>Transformer</strong> (extension): A parallelizable architecture built around attention; Solves: the foundation of the large-model era.</li>
+<li><strong>Encoder / decoder</strong> (extension): The encoder reads the input, and the decoder generates token by token; Solves: separating understanding from generation.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Attention turns &quot;every word looks at every other word&quot; from an averaging operation into a learnable dynamic weighted average: Q and K compute matching scores, softmax turns the scores into weights that sum to 1 per row, and the weights take a weighted sum of V. Dividing by √d_k controls the variance of the dot product, the causal mask lets the decoder see only the past, multi-head lets the model divide work across several subspaces in parallel and then fuse it with W_O. It buys short paths and parallel training, at the cost of O(n²) compute and GPU memory; KV cache, FlashAttention, and sparse attention are engineering trade-offs built around that cost.</p>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Forgetting to divide by <code>√d_k</code></strong>. As the dimension grows, the variance of the dot product grows with d_k, softmax approaches one-hot, and gradients nearly vanish.</li>
+<li><strong>Confusing the roles of Q, K, and V</strong>. Q is &quot;what I am looking for,&quot; K is &quot;what clue I provide,&quot; and V is &quot;what content I actually contribute&quot;; scores look only at K, and the final weighted sum is over V.</li>
+<li><strong>Flipping the row and column directions of the attention matrix</strong>. <code>softmax(QKᵀ)</code> normalizes by <strong>row</strong>: each row is a query and the columns are keys; the row sums are what equal 1.</li>
+<li><strong>Writing &quot;blocked&quot; as 0 in the causal mask</strong>. In an additive mask, allowed positions are 0 and blocked positions are <code>-inf</code>; writing 0 still gives them probability in softmax.</li>
+<li><strong>Confusing the training mask with the inference generation order</strong>. Training processes the whole sentence in parallel and must explicitly hide the future; inference generates word by word, and at step t only the first t K/V are available, so causality is guaranteed by the generation order. The padding mask for variable-length batches is a separate matter.</li>
+<li><strong>Treating attention weights directly as explanations</strong>. A high weight only shows that this head in this layer aggregates that position; it does not mean the model causally depends on it, and averaging across heads or stacking across layers makes this even more misleading.</li>
+<li><strong>Assuming multi-head attention always learns nameable human-like relationships</strong>. Heads in real models may be redundant, overlapping, or hard to explain; the &quot;coreference head&quot; and &quot;syntax head&quot; in schematic figures are teaching illustrations, not guarantees.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can write <code>Attention(Q,K,V)=softmax(QKᵀ/√d_k)V</code> and state the shape and role of Q, K, and V;</li>
+<li>[ ] I can explain why we divide by <code>√d_k</code> and what happens without it;</li>
+<li>[ ] I can hand-calculate the scores and softmax weights for 3 words and finish the weighted sum over V;</li>
+<li>[ ] I can explain the role of the causal mask in training and inference and why we use <code>-inf</code> instead of 0;</li>
+<li>[ ] I can explain the <code>d_head</code>, concatenation, and <code>W_O</code> of multi-head attention, and why the parameter count is close to single-head when the total dimension is unchanged;</li>
+<li>[ ] I can explain where O(n²) comes from and which part KV cache optimizes;</li>
+<li>[ ] I can explain what &quot;attention weight visualization&quot; can and cannot show.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch14">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>What are Q, K, and V each responsible for in attention? Why do the scores need to be divided by √d? If the scaling is removed, what does softmax become like?</li>
+            <li>Why must the causal mask set future positions to negative infinity instead of 0? What roles do d_head, concatenation, and W_O each play in multi-head attention?</li>
+            <li>Run <code>labs/13_attention.py</code>, change <code>seq_len</code> from 7 to 8 (the script already provides an 8th word, "oh", while keeping the inputs and projections of the first 7 tokens unchanged), record the shape of the attention matrix and the weights in the "it" row, then change it back to 7 as a control, and explain why the original weights all shrink after the new token is added.</li>
+          </ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>Q represents what the current position is looking for, K represents what clue each position provides, and V is the content that is actually aggregated by the weights; dividing by √d_k controls the variance of the dot product, avoiding softmax saturation and tiny gradients. Without scaling, the scores are larger, softmax is sharper, and the weights are closer to one-hot.</li>
+              <li>In softmax, e^0=1, so filling in 0 still gives future positions probability; only -∞ makes e^{-∞}=0 and truly masks them. Each head computes attention independently in d_head=d_model/h dimensions; concatenation returns to d_model, and W_O then fuses the information from each head.</li>
+              <li>The shape changes from 7×7 to 8×8; the Q/K scores of the first 7 tokens do not change, but the softmax denominator gains an 8th score, so the original weights shrink by the same factor. Measured: "mat" drops from 0.973 to 0.905, and "oh" receives about 0.071; the original 7 weights also shrink proportionally. This is a controlled comparison: the weight change comes from global normalization, not from re-random initialization.</li>
+            </ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch14-1">Card 1 · What are Q, K, and V each like?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch14-2">Card 2 · How are attention weights computed?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch14-3">Card 3 · What do the mask and multi-head each solve?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch14-1">Card 1 · What are Q, K, and V each like?</a></li><li><a href="#card-ch14-2">Card 2 · How are attention weights computed?</a></li><li><a href="#card-ch14-3">Card 3 · What do the mask and multi-head each solve?</a></li></ol><a class="chapter-map-top" href="#ch14">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch13.html">← 16 RNN and LSTM</a>
+<a href="ch15.html">18 The Transformer Architecture →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

@@ -177,7 +177,7 @@ def main():
     print("但原理和 GPT、Claude 等大模型是一样的。")
     print()
     print("下一步：")
-    print("  1. 打开 docs/v2/site/index.html（或先读 docs/v2/content/ch0.md）系统学习")
+    print("  1. 打开 docs/v1/site/index.html（或先读 docs/v1/content/ch0.md）系统学习")
     print("  2. 依次跑 labs/01 ~ labs/04 理解每个组件")
     print("  3. 跑 experiments/ 看性能优化对比")
     print()

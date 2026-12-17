@@ -1,6 +1,6 @@
 """守住「MiniLLM-Lab设计与实现」十章与代码的对应关系。
 
-检查对象：`docs/v2/content/ch34.md`–`ch43.md` 正文里用反引号标出的仓库路径。
+检查对象：`docs/v1/content/ch34.md`–`ch43.md` 正文里用反引号标出的仓库路径。
 
 规则：每个路径都要能在仓库里按「完整路径或路径后缀」找到；示意的反例目录
 （ch35 说明“不要按文件类型分”时的 `models/` / `utils/` / `config/`）、
@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT = ROOT / "docs" / "v1" / "content"
 CHAPTERS = range(34, 44)
 
 ILLUSTRATIVE = {"models/", "utils/", "config/"}

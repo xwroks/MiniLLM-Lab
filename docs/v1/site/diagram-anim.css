@@ -1,0 +1,106 @@
+/* 教程图表呈现层 v1
+   --------------------------------------------------------------------------
+   分工：
+     · 外部 SVG 图表（<img src="../diagrams/*.svg">）—— 外层 CSS 进不去 SVG 文档，
+       这里只做「盒模型 + 交互」，动画由每个 SVG 内部 <style> 自带；
+     · 内联 SVG 图表（<div class="figure"> 里的 <svg>）—— 它们没有内部样式，
+       动画由本文件提供。
+   约定：本文件与 SVG 内部不得定义同名关键帧，避免互相覆盖。
+   -------------------------------------------------------------------------- */
+
+/* ---------- 1. 外部 SVG 图表：呈现层（尺寸 / 边框 / 悬浮抬升） ---------- */
+.chapter figure {
+  margin: 24px 0;
+  text-align: center;
+  overflow-x: auto; /* 窄屏时可横向滚动，避免整图被压成不可读 */
+}
+
+.chapter figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 640px; /* 与正文列宽 1024px 配合：窄屏改为横向滚动而非缩小字号 */
+  margin: 0 auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+/* 悬浮只给一层浅阴影，不做位移也不做过渡——图本身保持完全静止 */
+.chapter figure img:hover {
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+}
+html[data-theme="dark"] .chapter figure img:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- 2. 内联 SVG：只做静态排版，不做位移/缩放动画 ----------
+   读取体验优先：图内元素不滑动、不缩放，文字始终实心且不抖动。 */
+.figure > svg {
+  display: block;
+  margin: 0 auto; /* 限宽后仍居中，不靠左 */
+  shape-rendering: geometricPrecision;
+  max-width: 100%;
+  height: auto;
+}
+
+/* 家族树：桌面用横向树，手机用纵向树，避免整图缩小后文字不可读 */
+.figure > svg.family-tree-narrow { display: none; }
+@media (max-width: 620px) {
+  .figure > svg.family-tree-wide { display: none; }
+  .figure > svg.family-tree-narrow { display: block; }
+}
+
+/* 流水线图：桌面蛇形两行，窄屏纵向八步。
+   980 宽的图缩到 820 以下时正文字号会掉到 10px 以下，所以提前切窄版。
+   编号与阶段配色保持静态，方向只靠连接线虚线流动表达，各段用
+   animation-delay 错开，视线按 1→8 顺序走一遍。 */
+.figure > svg.pipeline-narrow { display: none; }
+@media (max-width: 820px) {
+  .figure > svg.pipeline-wide { display: none; }
+  .figure > svg.pipeline-narrow { display: block; }
+}
+
+.figure > svg line,
+.figure > svg path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 兜底档位：只把「过细」的 1px 抬到 1.5px，不再改写 1.5/1.75 等作者值 */
+.figure > svg [stroke-width="1"] {
+  stroke-width: 1.5;
+}
+
+.figure > svg text {
+  font-family: inherit;
+  paint-order: stroke fill;
+}
+
+/* 内联 SVG 的连接线：虚线缓慢流动，视线顺着线走一遍即可看清方向。
+   只动描边图案，不移动任何元素、不改变文字。 */
+.figure > svg [marker-end]:not([data-fixed="true"]) {
+  stroke-dasharray: 7 5;
+  animation: diagramFlow 2.4s linear infinite;
+}
+
+/* 7 5 的虚线周期是 12px，-24 = 2 个整周期，循环时图案无缝衔接 */
+@keyframes diagramFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+/* ---------- 3. 减少动态效果：全局唯一降级入口 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .figure > svg [marker-end]:not([data-fixed="true"]) {
+    animation: none !important;
+    stroke-dasharray: none !important;
+  }
+  .chapter figure img {
+    transition: none !important;
+  }
+  .chapter figure img:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}

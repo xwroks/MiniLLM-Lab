@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "docs" / "v2" / "site"
+SITE = ROOT / "docs" / "v1" / "site"
 BUILD_SITE = ROOT / "docs" / "build" / "site"
 
 
@@ -26,7 +26,7 @@ def test_sidebar_has_anchor_and_scroll_guards():
     assert "isReload" in page, "只在刷新时恢复位置"
     assert "preventDefault" in page, "同页点击当前章节时必须显式处理"
 
-    css = (ROOT / "docs" / "v2" / "tutorial.css").read_text(encoding="utf-8")
+    css = (ROOT / "docs" / "v1" / "tutorial.css").read_text(encoding="utf-8")
     brand_rule = re.search(r"\.tut-brand\s*\{([^}]*)\}", css)
     assert brand_rule, "缺少 .tut-brand 样式"
     assert "position: sticky" in brand_rule.group(1), "品牌栏必须吸顶"

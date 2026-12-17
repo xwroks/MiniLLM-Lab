@@ -392,8 +392,8 @@ posix_run_gate() {
         if [[ ${node_major:-0} -lt 22 ]]; then
             echo "[SKIP] Node ${node_major} < 22 - install Node 22+ to run chart runtime tests"
         else
-node --test "docs/v2/charts/tests/*.test.mjs"
-node --test "docs/v2/en/charts/tests/*.test.mjs"
+node --test "docs/v1/charts/tests/*.test.mjs"
+node --test "docs/v1/en/charts/tests/*.test.mjs"
         fi
     else
         echo "[SKIP] node not found - chart runtime unit tests not run"
@@ -420,7 +420,7 @@ node --test "docs/v2/en/charts/tests/*.test.mjs"
     "$uv_bin" run python scripts/audit/check_terminology.py
 
     echo "[11/16] verify HISTORY anchors from git tags"
-    "$uv_bin" run python docs/v2/sync_history.py --check
+    "$uv_bin" run python docs/v1/sync_history.py --check
 
     echo "[12/16] regenerate exercise table and module map"
     "$uv_bin" run python scripts/generate_exercises.py
@@ -432,13 +432,13 @@ node --test "docs/v2/en/charts/tests/*.test.mjs"
     fi
 
     echo "[14/16] rebuild tutorial site"
-    "$uv_bin" run python docs/v2/build.py
+    "$uv_bin" run python docs/v1/build.py
 
     echo "[15/16] rebuild build tutorial site"
     "$uv_bin" run python docs/build/build.py
 
     echo "[16/16] verify committed site matches sources and worktree is unchanged"
-    "$uv_bin" run pytest -q tests/test_v2_tutorial.py
+    "$uv_bin" run pytest -q tests/test_v1_tutorial.py
     "$uv_bin" run python scripts/worktree_snapshot.py verify "$snapshot"
 
     echo

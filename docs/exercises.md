@@ -2,12 +2,12 @@
 
 > 主线教程共 49 章（基础卷 + 主教程），每章末尾都内嵌了「练习 + 折叠答案」。
 > 按章跳转到练习与答案的索引见
-> [docs/v2/site/exercises.html](v2/site/exercises.html)；
+> [docs/v1/site/exercises.html](v1/site/exercises.html)；
 > 学习路线见 [docs/guide.md](guide.md)，教程首页见
-> [docs/v2/site/index.html](v2/site/index.html)。
+> [docs/v1/site/index.html](v1/site/index.html)。
 >
 > 本文件只保留两件事：40 个 lab 的「改一改」清单，以及跨章节的综合项目题。
-> 章节练习不再在这里重复维护，避免与 `docs/v2/content/` 的内容源不同步。
+> 章节练习不再在这里重复维护，避免与 `docs/v1/content/` 的内容源不同步。
 
 ## 一、40 个 lab 的「改一改」
 

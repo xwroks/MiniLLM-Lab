@@ -16,9 +16,9 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
-const SITE = path.join(ROOT, "docs", "v2", "site");
-const REPORT = path.join(ROOT, "docs", "v2", "plans", "2026-12-03-v2-viewport-report.json");
-const SHOT_DIR = path.join(ROOT, "docs", "v2", "plans", "screenshots");
+const SITE = path.join(ROOT, "docs", "v1", "site");
+const REPORT = path.join(ROOT, "docs", "v1", "plans", "2026-12-03-v1-viewport-report.json");
+const SHOT_DIR = path.join(ROOT, "docs", "v1", "plans", "screenshots");
 const EDGE_CANDIDATES = [
   process.env.EDGE_PATH,
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",

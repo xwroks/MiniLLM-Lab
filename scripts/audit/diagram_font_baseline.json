@@ -2470,7 +2470,7 @@
       "design-metrics-gate.svg": "2e58145046b02d98",
       "design-ragged-layout.svg": "edc1f920ec0fd237",
       "design-recovery.svg": "a52f45a65aff8d54",
-      "design-release-pipeline.svg": "f40784ba35eec41c",
+      "design-release-pipeline.svg": "a6843e7727537522",
       "design-release.svg": "c00772ac0b1567a0",
       "design-requirements.svg": "160f4649fd94e5c2",
       "design-runnable.svg": "e552a2419f34022e",
@@ -2621,6 +2621,6 @@
       "ch9.md#svg1": "7c1e717395b5934e",
       "ch9.md#svg3": "a07259c356c33090"
     },
-    "runtime_css": "a777fc1e79e6bd18"
+    "runtime_css": "20b5feff751bc052"
   }
 }

@@ -14,9 +14,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v2" / "content"
-GLOSSARY = ROOT / "docs" / "v2" / "GLOSSARY.md"
-EXTRAS = ROOT / "docs" / "v2" / "plans" / "2026-12-03-v2-term-extras.json"
+CONTENT = ROOT / "docs" / "v1" / "content"
+GLOSSARY = ROOT / "docs" / "v1" / "GLOSSARY.md"
+EXTRAS = ROOT / "docs" / "v1" / "plans" / "2026-12-03-v1-term-extras.json"
 
 
 def glossary_terms() -> list[str]:

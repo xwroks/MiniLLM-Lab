@@ -28,16 +28,16 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-V2 = DOCS / "v2"
+V1 = DOCS / "v1"
 BUILD = DOCS / "build"
-V2_SITE = V2 / "site"
-V2_SITE_EN = V2_SITE / "en"
+V1_SITE = V1 / "site"
+V1_SITE_EN = V1_SITE / "en"
 COURSE_SITE = BUILD / "site"
 COURSE_SITE_EN = COURSE_SITE / "en"
 SWITCH_JS = DOCS / "lang-switch.js"
 SWITCH_COPIES = (
-    V2_SITE / "lang-switch.js",
-    V2_SITE_EN / "lang-switch.js",
+    V1_SITE / "lang-switch.js",
+    V1_SITE_EN / "lang-switch.js",
     COURSE_SITE / "lang-switch.js",
     COURSE_SITE_EN / "lang-switch.js",
 )
@@ -112,7 +112,7 @@ def _site_pages() -> list[tuple[str, Path, Path]]:
     """返回 (站点标签, 中文页, 对应英文页) 列表。"""
     pairs: list[tuple[str, Path, Path]] = []
     for label, zh_root, en_root in (
-        ("tutorial", V2_SITE, V2_SITE_EN),
+        ("tutorial", V1_SITE, V1_SITE_EN),
         ("course", COURSE_SITE, COURSE_SITE_EN),
     ):
         zh_names = sorted(path.name for path in zh_root.glob("*.html"))
@@ -171,7 +171,7 @@ def _check_local_links(page: Path, problems: list[str], cache: dict[Path, set[st
                 problems.append(f"{rel}: {attr} missing anchor #{fragment} -> {raw}")
 
     # 图表回退图与图表模块/数据（内联在 HTML 属性里，不进 href/src）。
-    locale_root = V2_SITE_EN if page.is_relative_to(V2_SITE_EN) else V2_SITE
+    locale_root = V1_SITE_EN if page.is_relative_to(V1_SITE_EN) else V1_SITE
     for fallback in parser.fallbacks:
         target = (locale_root / unquote(fallback)).resolve()
         if not target.is_file():
@@ -246,7 +246,7 @@ def test_every_page_has_matching_language_switch():
 
 def test_english_sites_contain_no_unexpected_chinese():
     problems: list[str] = []
-    roots = (V2_SITE_EN, COURSE_SITE_EN)
+    roots = (V1_SITE_EN, COURSE_SITE_EN)
     for root in roots:
         for page in _all_html_pages(root):
             text = page.read_text(encoding="utf-8")
@@ -262,11 +262,11 @@ def test_english_sites_contain_no_unexpected_chinese():
                 problems.append(f"{page.relative_to(ROOT)}: 切换入口缺少「中文」文案")
     # 英文源码目录也不应残留中文（教程章节、课程内容、示例与页面源码）。
     for directory in (
-        V2 / "content-en",
+        V1 / "content-en",
         BUILD / "content-en",
         BUILD / "examples-en",
         DOCS / "diagrams-en",
-        V2 / "en" / "demos",
+        V1 / "en" / "demos",
     ):
         if not directory.is_dir():
             problems.append(f"缺少英文源码目录: {directory.relative_to(ROOT)}")
@@ -289,8 +289,8 @@ def test_english_sites_contain_no_unexpected_chinese():
 
 def test_chinese_sites_still_present_chinese():
     for path in (
-        V2_SITE / "index.html",
-        V2_SITE / "ch3.html",
+        V1_SITE / "index.html",
+        V1_SITE / "ch3.html",
         COURSE_SITE / "index.html",
         COURSE_SITE / "01.html",
     ):
@@ -303,7 +303,7 @@ def test_chinese_sites_still_present_chinese():
 def test_links_anchors_and_assets_resolve_in_both_languages():
     problems: list[str] = []
     cache: dict[Path, set[str]] = {}
-    pages = _all_html_pages(V2_SITE) + _all_html_pages(COURSE_SITE)
+    pages = _all_html_pages(V1_SITE) + _all_html_pages(COURSE_SITE)
     assert len(pages) >= 2 * (56 + 11)
     for page in pages:
         _check_local_links(page, problems, cache)
@@ -325,16 +325,16 @@ def _assert_tree_matches(source: Path, target: Path) -> None:
 
 def test_english_generated_assets_match_sources():
     # 教程：英文图集、演示、图标、CSS 与英文源逐字节一致。
-    _assert_tree_matches(DOCS / "diagrams-en", V2_SITE_EN / "diagrams")
+    _assert_tree_matches(DOCS / "diagrams-en", V1_SITE_EN / "diagrams")
     for subdir in ("demos", "assets"):
-        _assert_tree_matches(V2 / "en" / subdir, V2_SITE_EN / subdir)
+        _assert_tree_matches(V1 / "en" / subdir, V1_SITE_EN / subdir)
     for name in ("theme.css", "tutorial.css", "diagram-anim.css"):
-        assert (V2 / "en" / name).read_bytes() == (V2_SITE_EN / name).read_bytes(), (
+        assert (V1 / "en" / name).read_bytes() == (V1_SITE_EN / name).read_bytes(), (
             f"英文 {name} 过期"
         )
     # 教程：英文图表运行时/模块与数据 JSON 与英文源一致；站点另有生成的 data/*.js。
-    charts_source = V2 / "en" / "charts"
-    charts_target = V2_SITE_EN / "charts"
+    charts_source = V1 / "en" / "charts"
+    charts_target = V1_SITE_EN / "charts"
     for name in ("runtime.css", "runtime.js", "core.js", "backend-2d.js", "backend-3d.js"):
         assert (charts_source / name).read_bytes() == (charts_target / name).read_bytes(), (
             f"英文 {name} 过期"
@@ -372,11 +372,11 @@ def test_english_generated_assets_match_sources():
 
 
 def test_committed_bilingual_sites_match_builders(tmp_path):
-    v2_build = _load_module(V2 / "build.py", "bilingual_v2_build")
-    v2_out = tmp_path / "v2site"
-    v2_build.build_site(out_dir=v2_out)
-    _assert_tree_matches(v2_out / "en", V2_SITE_EN)
-    assert (v2_out / "lang-switch.js").read_bytes() == SWITCH_JS.read_bytes()
+    v1_build = _load_module(V1 / "build.py", "bilingual_v1_build")
+    v1_out = tmp_path / "v1site"
+    v1_build.build_site(out_dir=v1_out)
+    _assert_tree_matches(v1_out / "en", V1_SITE_EN)
+    assert (v1_out / "lang-switch.js").read_bytes() == SWITCH_JS.read_bytes()
 
     course_build = _load_module(BUILD / "build.py", "bilingual_course_build")
     course_out = tmp_path / "coursesite"
@@ -429,8 +429,8 @@ def _run_dump_dom(browser: str, url: str, profile: Path, budget_ms: int = 20000)
 def _browser_switch_probe(
     browser: str, tmp_path: Path, page: str, anchor: str, zh_marker: str, en_marker: str
 ) -> dict:
-    zh_path = f"/docs/v2/site/{page}" if page.startswith("ch") else f"/docs/build/site/{page}"
-    en_path = f"/docs/v2/site/en/{page}" if page.startswith("ch") else f"/docs/build/site/en/{page}"
+    zh_path = f"/docs/v1/site/{page}" if page.startswith("ch") else f"/docs/build/site/{page}"
+    en_path = f"/docs/v1/site/en/{page}" if page.startswith("ch") else f"/docs/build/site/en/{page}"
     probe = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>probe</title></head><body>
 <iframe id="frame" style="width:1280px;height:800px"></iframe>
@@ -561,7 +561,7 @@ def test_language_switch_in_headless_browser(tmp_path):
         pytest.skip("未找到 Chrome / Edge，跳过浏览器语言切换测试")
 
     # 教程：取现有章节锚点。
-    ch3 = (V2_SITE / "ch3.html").read_text(encoding="utf-8")
+    ch3 = (V1_SITE / "ch3.html").read_text(encoding="utf-8")
     anchor = re.search(r'\bid="([^"]+)"', ch3)
     assert anchor, "教程 ch3 页面没有可测试的锚点"
     tut = _browser_switch_probe(
@@ -580,19 +580,19 @@ def test_language_switch_in_headless_browser(tmp_path):
         steps["zh-after-switch-back"],
         steps["en-boot-redirect"],
     )
-    assert zh["path"] == "/docs/v2/site/ch3.html" and zh["hash"] == f"#{anchor.group(1)}"
+    assert zh["path"] == "/docs/v1/site/ch3.html" and zh["hash"] == f"#{anchor.group(1)}"
     assert zh["lang"] == "zh-CN" and zh["zhMarker"] is True and zh["enMarker"] is False
     assert (
         zh["stored"] is None and zh["switchTarget"] == "en" and zh["switchHref"].startswith("en/")
     )
-    assert en["path"] == "/docs/v2/site/en/ch3.html" and en["hash"] == f"#{anchor.group(1)}"
+    assert en["path"] == "/docs/v1/site/en/ch3.html" and en["hash"] == f"#{anchor.group(1)}"
     assert en["lang"] == "en" and en["enMarker"] is True and en["zhMarker"] is False
     assert (
         en["stored"] == "en" and en["switchTarget"] == "zh" and en["switchHref"].startswith("../")
     )
-    assert back["path"] == "/docs/v2/site/ch3.html" and back["hash"] == f"#{anchor.group(1)}"
+    assert back["path"] == "/docs/v1/site/ch3.html" and back["hash"] == f"#{anchor.group(1)}"
     assert back["lang"] == "zh-CN" and back["zhMarker"] is True and back["stored"] == "zh"
-    assert boot["path"] == "/docs/v2/site/en/ch3.html" and boot["hash"] == f"#{anchor.group(1)}"
+    assert boot["path"] == "/docs/v1/site/en/ch3.html" and boot["hash"] == f"#{anchor.group(1)}"
     assert boot["lang"] == "en" and boot["enMarker"] is True and boot["stored"] == "en"
 
     # 工程课：同样验证切换、锚点、持久化与自动跳转。

@@ -6,15 +6,15 @@
 
 ---
 
-> **教程版本说明（2026-11-30）**：V2 是当前教程主线（`docs/v2/`，教程版号见 `docs/v2/VERSION`）；
+> **教程版本说明（2026-11-30）**：V1 是当前教程主线（`docs/v1/`，教程版号见 `docs/v1/VERSION`）；
 > 共享代码版号仍按本文件的 X.Y.Z 规则递增，两者独立演进。
-> 当前只保留 `docs/v2/` 教程主线，旧版教程目录已移除；历史条目中的章节/路径名称已统一为 V2，版本号保留当时的数值。
+> 当前只保留 `docs/v1/` 教程主线，旧版教程目录已移除；历史条目中的章节/路径名称已统一为 V1，版本号保留当时的数值。
 
 ## [1.26.132] - 2026-12-16
 
 ### 变更
 
-- 全部面向读者的仓库文档提供英文版与文首中英切换（README、docs 指南、V2 元文档、工程课与脚本 README、法律声明），并补齐 104 张教程图集、工程课图集、19 张验收截图与 favicon 的中英成对资产
+- 全部面向读者的仓库文档提供英文版与文首中英切换（README、docs 指南、V1 元文档、工程课与脚本 README、法律声明），并补齐 104 张教程图集、工程课图集、19 张验收截图与 favicon 的中英成对资产
 
 ## [1.26.131] - 2026-12-16
 
@@ -56,7 +56,7 @@
 
 ### 变更
 
-- v2：新增数据工程与规模定律章节、目标-练习矩阵、学习关卡与 capstone 评分表
+- v1：新增数据工程与规模定律章节、目标-练习矩阵、学习关卡与 capstone 评分表
 
 ## [1.26.124] - 2026-11-24
 
@@ -68,7 +68,7 @@
 
 ### 变更
 
-- v2 增量：增加路线选择入口与 token 前置桥接，修正预训练先修章节
+- v1 增量：增加路线选择入口与 token 前置桥接，修正预训练先修章节
 
 ## [1.26.122] - 2026-11-24
 
@@ -166,7 +166,7 @@
 - B 组 15 张图表接入 Three.js：n-gram / 注意力 / 掩码 / KV Cache 等
 - A 组 10 张坐标图接入 Three.js：变换/梯度/softmax/激活函数/异或
 - 教程坐标图改为 Three.js 图表：运行时 + 数据快照 + 5 张样板图 + 图表门禁 F16–F21
-- 新增 `docs/v2/charts/`：`core.js`（纯逻辑，Node 可测）、`runtime.js`（按需渲染、
+- 新增 `docs/v1/charts/`：`core.js`（纯逻辑，Node 可测）、`runtime.js`（按需渲染、
   无 WebGL 降级、一次性时间轴 + 重播）、`backend-2d.js` / `backend-3d.js`、`runtime.css`
 - 数据由 lab 真实复算：新增 `scripts/export_chart_data.py`，
   `labs/01_vector.py`、`07_loss_function.py`、`16_encoder_decoder.py`、`22_optimizers.py`
@@ -176,7 +176,7 @@
 - 图表门禁 F16–F21：清单完整、无常驻 rAF、教学点/注解/关联图示齐备、数据快照新鲜、
   图注数值必须能在快照里找到、站点副本一致
 - 构建期硬失败：章节引用的图表缺数据快照直接报错，不再静默退回旧图
-- three.js 提升为共享 `docs/v2/vendor/`；工程课补 4 张缺图并改为复用共享图集
+- three.js 提升为共享 `docs/v1/vendor/`；工程课补 4 张缺图并改为复用共享图集
 - 新增 `scripts/audit/render_charts.py`（无头 Chrome 逐图出 PNG）与 `debug_chart.py`
 - CI 补跑 `check_figures.py` 与图表 Node 单测；`scripts/check.bat` 建站前先导出数据快照
 
@@ -240,7 +240,7 @@
   egg-info 目录名改为 setuptools 实际生成的 `MiniLLM_Lab.egg-info`（原写法
   `minillm_lab.egg-info` 与 wheel 的归一化名混淆，导致构建后残留目录）。
 - **教程首页章节数改为动态生成**：首页「全 N 章」不再写死，随内容源章节数变化，
-  并新增回归测试 `test_v2_index_states_real_chapter_count`。
+  并新增回归测试 `test_v1_index_states_real_chapter_count`。
 - **图示方框间距统一加大**：全仓 SVG 里「成排/成列堆叠的方框」间距小于 45px 的一律翻倍，
   涉及 `design-release`、`design-layers`、`design-requirements`、`design-evaluation`、
   `design-data`、`design-serving`、`generation-loop`、`residual-layernorm`、`learning-map`、
@@ -252,7 +252,7 @@
   不再有沿路径跑的实心圆点（`<animateMotion>` 全仓清零）；`tests/test_design_diagrams.py`
   相应改为断言「不应再有移动圆点」。
 - **移除「整书 Markdown」章节**：教程侧栏与首页不再提供 `book.md` 入口，构建器不再生成
-  `docs/v2/book.md`（已删除该生成物），链接审计同步取消对它的检查；回归测试改为断言
+  `docs/v1/book.md`（已删除该生成物），链接审计同步取消对它的检查；回归测试改为断言
   「页面不得再链接 `../book.md`、构建不得再产出 `book.md`」。以后各版本教程都不保留此产物。
 - **图示文字整体放大**：教程正文的图示由「最多 820px 宽」改为「与正文同宽（1024px）」，
   37 张 SVG 的字号同步上调（标题约 20→25px、框内主文字约 12→17px、辅助文字约 10→15px），
@@ -281,7 +281,7 @@
 ## [1.22.x 系列] - 2026-10-26 起
 
 > 本段汇总 `1.22.5` 起的连续迭代（条目按新→旧排列）。逐版本的一句话摘要见
-> [`docs/v2/HISTORY.md`](docs/v2/HISTORY.md) 的「版本锚点」表——那份表由
+> [`docs/v1/HISTORY.md`](docs/v1/HISTORY.md) 的「版本锚点」表——那份表由
 > `git tag` 自动生成，不会手工漂移；下方条目保留完整细节，按版本倒序阅读即可。
 
 ### 新增
@@ -295,11 +295,11 @@
 - 链接/锚点审计与命令审计进入仓库（`scripts/audit/`），并由 `tests/test_repo_audit.py`
   接入 pytest，不再依赖仓库外的临时脚本。
 - GitHub Actions 工作流 `.github/workflows/ci.yml`：Windows 与 Linux 双平台跑同一套检查。
-- 教程站侧栏与首页的作者行下方显示站点版本（版本值见 `docs/v2/VERSION`）；
+- 教程站侧栏与首页的作者行下方显示站点版本（版本值见 `docs/v1/VERSION`）；
   版本规则沿用本文件的 X.Y.Z 约定。
-  **每次修改后先运行 `uv run python docs/v2/bump_version.py patch|minor|major`
-  计算递增，再运行 `uv run python docs/v2/build.py` 生成站点。**
-- 新增 `docs/v2/HISTORY.md`：按 81 个 Git 提交整理 2026-10-23 至 2026-10-26
+  **每次修改后先运行 `uv run python docs/v1/bump_version.py patch|minor|major`
+  计算递增，再运行 `uv run python docs/v1/build.py` 生成站点。**
+- 新增 `docs/v1/HISTORY.md`：按 81 个 Git 提交整理 2026-10-23 至 2026-10-26
   的版本演进时间线，覆盖 9 个阶段和 `0.1.0`–`1.22.5` 的版本锚点；
   版本先按规则由 `1.0.4` 递增到 `1.0.5`。
 
@@ -359,7 +359,7 @@
   `content` 会把 `{stage}_*.bin`（含 input_ids、labels、lengths、val 索引）一起
   纳入 SHA256，能发现“直接改二进制”；代价是大文件启动更慢。配置校验、示例配置
   与 ch37 文档同步，并新增指纹模式测试。
-- **侧栏细节**：v2 滚动到边界时，被品牌栏截断的分组标题自动隐藏
+- **侧栏细节**：v1 滚动到边界时，被品牌栏截断的分组标题自动隐藏
   （`markClippedGroups` + `.is-clipped`）；工程课侧栏补“课程资料”区块并加大行距，
   减少 700px 窗口下约 174px 的底部留白。
 - **报告 schema**：`perplexity_truncated` 作为增量字段保留，`schema_version` 仍为 1；
@@ -368,7 +368,7 @@
 - **评估健壮性**：`safe_perplexity()` 遇到 NaN/Inf 直接抛 `ValueError`，
   评估器不再生成含非标准 `NaN` 的报告；新增两条测试覆盖非有限 loss。
 - **侧栏导航回归**：新增 `tests/test_sidebar_navigation.py`，锁定
-  v2 与工程课的“侧栏锚点 + `scrollRestoration` + `alignActive` + 品牌吸顶”，
+  v1 与工程课的“侧栏锚点 + `scrollRestoration` + `alignActive` + 品牌吸顶”，
   防止 CSS/JS 改动悄悄破坏定位。
 - **十章守卫扩展**：`test_design_code_correspondence.py` 现在同时检查
   - 正文路径是否存在（原有）；
@@ -410,7 +410,7 @@
     `quickstart.py` 子进程、`TestClient`；Lab 40 的描述从“六段”改为实际的三组；
   - 新增 `tests/test_design_code_correspondence.py`：十章正文里的仓库路径必须能按
     完整路径或后缀找到，防止后续改动再次漂移；
-  - 同步更新 `docs/v2/QUALITY.md` 的净字符区间。
+  - 同步更新 `docs/v1/QUALITY.md` 的净字符区间。
 - **侧栏改为「品牌吸顶 + 不补空白」**：
   - 站名/版本那一栏 `position: sticky`，滚动时始终停在侧栏顶部，
     不再随列表滚走（对应"上边不能空"）；
@@ -425,7 +425,7 @@
   不再停在上一次的滚动位置或列表中部。
   - 选中项下方内容不足一屏时，自动补一段占位空白（迭代补齐，直到能真正顶到最上面），
     因此最后一章、最后一步也能对齐；
-  - v2 与工程课两个构建器共用同一套逻辑（`.tut-sidebar` / `.sidebar`）。
+  - v1 与工程课两个构建器共用同一套逻辑（`.tut-sidebar` / `.sidebar`）。
 - **卷名改为「LLM-Lab设计与实现」**：ch34–ch43 的 `section` 去掉中间空格，
   站点侧栏分组、首页目录与章节徽标同步更新。
 - **修复侧栏点击后不定位到章节标题**：
@@ -457,14 +457,14 @@
 - 工程课站点补 favicon，消除浏览器 404
 - **新增独立的工程课「从零构建 LLM-Lab」**（`docs/build/`，与 AI 教程完全独立）：
   - 自己的内容源 `docs/build/content/`、构建器 `build.py`、样式与站点 `site/`；
-    不 import `docs/v2/build.py`，不读取 v2 的内容或模板，只共用仓库版本号；
+    不 import `docs/v1/build.py`，不读取 v1 的内容或模板，只共用仓库版本号；
   - 项目式主线：需求 → 架构 → 最小可运行 → 数据管线 →（后续）训练/恢复/评估/服务/控制面/发布，
     每步一个可运行示例 + 验收标准 + 练习；
   - 首批四步：`01 需求与边界`、`02 架构与分层`、`03 最小可运行`、`04 数据管线`，
     配套 `step01_spec.py` / `step02_layers.py` / `step03_cli.py` / `step04_data.py`；
   - 示例放在 `docs/build/examples/`，**不进入** `labs/`，因此不影响 AI 教程的练习表与数值契约；
   - 新增 `tests/test_build_tutorial.py`：章节结构、示例可运行、站点与内容源一致、
-    与 v2 无代码依赖；`check.bat` / `check.sh` 增加一步重建工程课站点（10 步）。
+    与 v1 无代码依赖；`check.bat` / `check.sh` 增加一步重建工程课站点（10 步）。
 - P2 收尾：ch22 补梯度累积，专题章标注系统未实现
 - 新增第 39 章 从设计到发布与模块地图，工程系统卷收官（v1.24）
 - 新增第 38 章：硬件自适应与评估框架（另附 lab 35）
@@ -500,7 +500,7 @@
   `tests/test_public_docstrings.py`：公共定义或模块缺 docstring 直接失败；
   `llm_lab/console` 作为 FastAPI/React 应用，只要求模块级说明。
 - **站点改为自包含**：章节里的教学插图原本指向 `docs/diagrams/`（构建时改写成
-  `../../diagrams/` 逃出站点目录），因此 `docs/v2/site/` 只能连同整个仓库一起看，
+  `../../diagrams/` 逃出站点目录），因此 `docs/v1/site/` 只能连同整个仓库一起看，
   单独拷走或部署到静态服务器时图片全部 404。现在构建会把 `docs/diagrams/` 复制到
   `site/diagrams/` 并把引用改成站内相对路径，与 `site/assets`、`site/demos` 的做法一致。
 - **配置校验收敛为单一来源**：`core.config.validate_config()` 此前是一份独立的
@@ -516,14 +516,14 @@
   收敛到 `pipeline/train/_entry.py`；`dpo.py` 不再反向再导出 `llm_lab` 的训练实现
   （脚本层只该暴露 `main`）。新增 `tests/test_pipeline_entrypoints.py`，
   三个入口此前是仅有的「测试从未导入」的模块。
-- **孤儿素材归位**：`docs/diagrams/` 里有 13 张、`docs/v2/assets/` 里有 2 张教学 SVG
+- **孤儿素材归位**：`docs/diagrams/` 里有 13 张、`docs/v1/assets/` 里有 2 张教学 SVG
   从未被任何章节引用（`learning-map`、`training-loop`、`backprop-flow`、
   `transformer-overview`、`dpo-flow`、`sliding-window`、`agent-loop`、
   `quantization-flow` 等）。已按主题挂到 ch0/ch1/ch3/ch6/ch9/ch10/ch15/ch18/ch20/
-  ch21/ch24/ch29/ch31/ch32 的对应位置；新增 `tests/test_v2_assets.py` 防止再出现孤儿。
+  ch21/ch24/ch29/ch31/ch32 的对应位置；新增 `tests/test_v1_assets.py` 防止再出现孤儿。
 - **修复章节 HTML 伪标签**：ch16 把特殊 token 直接写成 `<bos>` /`<eos>` /`<pad>` /
   `<unk>`，浏览器会把它们当成未闭合标签，吞掉后面的文字。已转义为实体；
-  新增 `tests/test_v2_html_wellformed.py`，逐个页面用解析器校验标签闭合与重复 id。
+  新增 `tests/test_v1_html_wellformed.py`，逐个页面用解析器校验标签闭合与重复 id。
 - **修复正文乱码**：`basics.md` 里「梯度方向」的中间两个字被替换成了 U+FFFD（编码事故残留），
   页面直接显示乱码。已修正，并把中文正文里的 16 处半角双引号统一为“”；
   新增「全仓不得含 U+FFFD」与「中文正文统一用中文引号」两条测试。
@@ -563,8 +563,8 @@
   两个文件单独跑时分别只需 30 / 60 次。本机实测这两个文件从 129s 降到 93s。
   新增 `tests/test_lab_runner.py` 锁住缓存行为，避免以后新测试文件再次直接起子进程。
 - `HISTORY.md` 的机械部分改为生成：顶部锚点链、版本锚点表（含真实提交号与日期）、
-  覆盖范围统计、当前状态区块，全部由 `docs/v2/sync_history.py` 从 `git tag` +
-  `docs/v2/history_notes.yaml` 生成，不再每版手改四处。
+  覆盖范围统计、当前状态区块，全部由 `docs/v1/sync_history.py` 从 `git tag` +
+  `docs/v1/history_notes.yaml` 生成，不再每版手改四处。
   之前版本表里的「本次调整」占位符已全部换成真实锚点提交（`--check` 可校验漂移）。
 - `bump_version.py` 新增 `--note "一句话说明"`：自动把说明写进 `CHANGELOG.md`
   当前小节第一条、登记到 `history_notes.yaml`，并立即重算 `HISTORY.md`，
@@ -578,7 +578,7 @@
   类型只在 `core/config_schema.py` 定义一次，其余位置只做再导出；
   两个入口解析同一份 `user_config.yaml` 必须得到相同结果
   （`tests/test_core_llm_lab_boundary.py`）。
-- 站点补 favicon（`docs/v2/assets/favicon.svg`，随构建复制到 `site/assets/`），
+- 站点补 favicon（`docs/v1/assets/favicon.svg`，随构建复制到 `site/assets/`），
   所有页面声明 `<link rel="icon">`，消除浏览器控制台的 404；
   新增测试检查每个页面都有可用图标。
 - README 数量口径与仓库现状对齐：SVG 21 → 76（内联 48 + 资源 7 + 图集 21）、
@@ -599,13 +599,13 @@
   激活、损失、训练、注意力、softmax、LoRA）接入实验自校验，
   条件不成立直接以非零码退出，读者与 CI 都能立刻发现结论失效；
   新增测试防止它退化成死代码。
-- 移除无消费者的 `docs/v2/site/search.json`（267KB 重复数据）：搜索索引内联在
+- 移除无消费者的 `docs/v1/site/search.json`（267KB 重复数据）：搜索索引内联在
   `search.html` 里，`file://` 直接打开也能用（单独 fetch 会被跨源策略拦截）；
   构建脚本会清理该遗留产物。
 - 基础卷纳入质量门槛：补上 `objectives`（本章目标）、`commands`、
   `## 总结` / `## 常见错误` / `## 自检` 与 3 题练习（含折叠答案）；
   站点基础卷页面开始渲染「本章目标」；
-  `tests/test_v2_quality.py` 不再排除 `basics`，基础卷与主线用同一套合同。
+  `tests/test_v1_quality.py` 不再排除 `basics`，基础卷与主线用同一套合同。
 - `docs/dev/` 下 22 个历史文档统一加上「历史文档」横幅，明确"路径/命令可能过时、
   不要照本文执行"，并由 `tests/test_repo_audit.py` 检查横幅齐全。
 - 新增 `scripts/check.sh`（Linux/macOS），与 `scripts/check.bat` 等价的八步门禁；
@@ -622,9 +622,9 @@
   `onboarding` / `survey`），质量门槛按类型校验教学骨架：
   概念章必须有「开场问题 + 最小方案」，实战章必须有「开场问题 + 跑起来」，
   capstone 额外要求「验收标准」，入门与综述章不强行套同一套结构。
-  35 章全部标注，`tests/test_v2_quality.py` 新增两项校验。
-- `docs/index.html`（跳转页）改由 `docs/v2/build.py` 生成，不再手写维护；
-  新增 `.gitattributes` 把 `docs/v2/site/`、`book.md`、`llm_lab/console/static/`
+  35 章全部标注，`tests/test_v1_quality.py` 新增两项校验。
+- `docs/index.html`（跳转页）改由 `docs/v1/build.py` 生成，不再手写维护；
+  新增 `.gitattributes` 把 `docs/v1/site/`、`book.md`、`llm_lab/console/static/`
   标记为生成物，GitHub diff 会自动折叠。
 - 新增 `tests/test_exercises_index.py`：校验 `docs/exercises.md` 的 30 行
   「改一改」表与 `labs/` 目录一一对应，防止新增/改名 lab 后表格漂移。
@@ -648,7 +648,7 @@
   - 新增 `tests/test_package_layers.py` 锁死依赖方向与「配置类型只定义一次」。
 - 版本号按指定值由 `1.0.5` 调整为 `1.22.5`；`VERSION`、站点、
   `CHANGELOG.md` 与 `HISTORY.md` 同步更新。
-- `docs/v2/bump_version.py` 成为版本号的唯一写入入口：一次同步 `docs/v2/VERSION`、
+- `docs/v1/bump_version.py` 成为版本号的唯一写入入口：一次同步 `docs/v1/VERSION`、
   `pyproject.toml`、`llm_lab.__version__`、`console/package.json`、
   `console/package-lock.json` 与 `uv.lock`，并新增 `--set X.Y.Z` 直接指定版本号；
   避免版本号在多个文件之间漂移。
@@ -676,7 +676,7 @@
 - 统一每章末尾小节结构：20 章的「总结」由 `###` 提升为 `##`，
   ch26–ch33 的「总结」从「自检」之后移到「常见错误」之前；
   35 章现在统一为「总结 → 常见错误 → 自检」，并由
-  `tests/test_v2_quality.py::test_v2_chapter_tail_sections_are_uniform` 守护。
+  `tests/test_v1_quality.py::test_v1_chapter_tail_sections_are_uniform` 守护。
 - `tests/test_api.py` 的 `__main__` 引用了已重命名的测试函数，单独运行该文件会直接
   `NameError` 崩溃；改为正确函数名。
 - `llm_lab/training/reference_cache.py` 构建失败时依赖 `UnboundLocalError` 清理 memmap，
@@ -875,13 +875,13 @@
 - 复评报告加 2026-10-23 基线注记（234 passed, 1 skipped）；
   历史规划文档在 `docs/dev/README.md` 增加「.ps1 已替换为 .bat」现状注记
 
-**v2 教程基线（本批）**
+**v1 教程基线（本批）**
 
-- 教程版本历史重置：移除旧 v2 双轨记录与归档入口，`docs/v2/` 成为唯一维护主线
-- 36 个章节源（00–33、12B、基础卷）由 `docs/v2/build.py` 生成
-  `docs/v2/site/` 分章 HTML、练习索引、搜索和 `docs/v2/book.md` 整书
+- 教程版本历史重置：移除旧 v1 双轨记录与归档入口，`docs/v1/` 成为唯一维护主线
+- 36 个章节源（00–33、12B、基础卷）由 `docs/v1/build.py` 生成
+  `docs/v1/site/` 分章 HTML、练习索引、搜索和 `docs/v1/book.md` 整书
 - 6 个交互演示、21 张动画 SVG、30 个 lab 与 8 个实战 lab 保留并统一引用新路径
-- 文档、测试与生成物同步改为 `docs/v2`；后续版本从该基线分支扩展
+- 文档、测试与生成物同步改为 `docs/v1`；后续版本从该基线分支扩展
 - 全量测试通过，教程命令/链接/生成物一致性由自动化测试守护
 
 ---

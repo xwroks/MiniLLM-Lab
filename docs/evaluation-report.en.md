@@ -8,7 +8,7 @@ Date: 2026-09-23
 > Since then, a round of P0–P2 fixes, tutorial restructuring, and version alignment has been completed (see [CHANGELOG](../CHANGELOG.md));
 > the Windows startup scripts have switched from PowerShell to native `.bat`.
 > **Numbers that change over time, such as the current version and total test count, are no longer copied here**;
-> rely on [`docs/v2/VERSION`](v2/VERSION) (tutorial version), `pyproject.toml` (code version), `CHANGELOG.md`, and the output of local `scripts\check.bat`
+> rely on [`docs/v1/VERSION`](v1/VERSION) (tutorial version), `pyproject.toml` (code version), `CHANGELOG.md`, and the output of local `scripts\check.bat`
 > as the source of truth — hard-coded numbers inevitably go stale.
 
 > **Evaluation-scope boundary (added 2026-12-15)**: the built-in `MiniLLM-Lab evaluate` computes only

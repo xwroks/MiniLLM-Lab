@@ -1,4 +1,4 @@
-"""Readability audit for V2 chapters.
+"""Readability audit for V1 chapters.
 
 Report average sentence length and long-sentence ratio. Default is report-only;
 `--check` enforces the LEARNING.md thresholds.
@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT = ROOT / "docs" / "v1" / "content"
 
 FENCED = re.compile(r"```.*?```", re.S)
 SVG = re.compile(r"<svg.*?</svg>", re.S)

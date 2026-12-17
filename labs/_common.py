@@ -98,7 +98,7 @@ def key_points(items: list[str]) -> None:
 @lru_cache(maxsize=1)
 def _route_data() -> dict:
     """读取章节-lab 路由；文件缺失时退回通用提示，不影响实验运行。"""
-    route = _PROJECT_ROOT / "docs" / "v2" / "lab_route.yaml"
+    route = _PROJECT_ROOT / "docs" / "v1" / "lab_route.yaml"
     try:
         import yaml
 
@@ -174,7 +174,7 @@ def _route_hint() -> str:
 def next_step(hint: str | None = None) -> None:
     """打印"下一步"指引。
 
-    默认按 `docs/v2/lab_route.yaml` 的章节顺序生成；`hint` 仅保留给
+    默认按 `docs/v1/lab_route.yaml` 的章节顺序生成；`hint` 仅保留给
     确实无法从路由推导的终章提示，避免再把 lab 编号写死成错误的下一步。
     """
     message = hint.strip() if hint else _route_hint()

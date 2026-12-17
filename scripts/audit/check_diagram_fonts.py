@@ -2,9 +2,9 @@
 
 基线见 `diagram_font_baseline.json`：2026-12-15 字号统一 +2px 前的字号清单。
 检查范围：
-- 104 张外链 SVG 图集（docs/v2/diagrams）；
-- 68 张章节内联 SVG（docs/v2/content/*.md）；
-- Three.js 图表运行时的 14 条 font-size（docs/v2/charts/runtime.css）。
+- 104 张外链 SVG 图集（docs/v1/diagrams）；
+- 68 张章节内联 SVG（docs/v1/content/*.md）；
+- Three.js 图表运行时的 14 条 font-size（docs/v1/charts/runtime.css）。
 
 判定：
 1. 每个基线字号 `v` 在现图中都必须出现对应 `v + 2`，缺失即失败；
@@ -27,9 +27,9 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v2" / "content"
-DIAGRAMS = ROOT / "docs" / "v2" / "diagrams"
-RUNTIME_CSS = ROOT / "docs" / "v2" / "charts" / "runtime.css"
+CONTENT = ROOT / "docs" / "v1" / "content"
+DIAGRAMS = ROOT / "docs" / "v1" / "diagrams"
+RUNTIME_CSS = ROOT / "docs" / "v1" / "charts" / "runtime.css"
 BASELINE = Path(__file__).resolve().parent / "diagram_font_baseline.json"
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -55,7 +55,7 @@ def svg_blocks(text: str) -> list[str]:
 
 def source_for(key: str) -> tuple[str, str] | None:
     """返回 (kind, svg_text_or_css)；key 来自基线清单。"""
-    if key.startswith("docs/v2/diagrams/"):
+    if key.startswith("docs/v1/diagrams/"):
         path = ROOT / key
         return ("svg", path.read_text(encoding="utf-8")) if path.is_file() else None
     if key.startswith("runtime_css"):
@@ -141,7 +141,7 @@ def check_baseline(manifest: dict) -> list[str]:
         if section == "runtime_css":
             pairs = [("runtime_css", items)]
         else:
-            pairs = [(f"docs/v2/diagrams/{name}", values) for name, values in items.items()]
+            pairs = [(f"docs/v1/diagrams/{name}", values) for name, values in items.items()]
             if section == "inline":
                 pairs = [(name, values) for name, values in items.items()]
         for key, base_values in pairs:
@@ -215,7 +215,7 @@ def check_formulas() -> tuple[list[str], dict[str, object]]:
         for content, size in resolved_texts(path.read_text(encoding="utf-8")):
             texts += 1
             if FORMULA_RE.search(content):
-                formulas.append((f"docs/v2/diagrams/{path.name}", content, size))
+                formulas.append((f"docs/v1/diagrams/{path.name}", content, size))
     for page in sorted(CONTENT.glob("*.md")):
         for index, block in enumerate(svg_blocks(page.read_text(encoding="utf-8")), 1):
             if "<text" not in block:

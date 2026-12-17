@@ -1,10 +1,10 @@
 """「从零构建 MiniLLM-Lab」课程的独立站点生成器（中文 + English）。
 
-这门课程与 `docs/v2`（AI 教程）**完全独立**：
+这门课程与 `docs/v1`（AI 教程）**完全独立**：
 
 - 自己的内容目录 `docs/build/content/`（英文：`docs/build/content-en/`）
 - 自己的构建脚本与输出 `docs/build/site/`（中文）与 `docs/build/site/en/`（英文）
-- 不 import `docs/v2/build.py`，不读取教程的内容或模板
+- 不 import `docs/v1/build.py`，不读取教程的内容或模板
 - 只共用仓库根目录的共享代码版号（`pyproject.toml`），保证版本一致
 
 用法::
@@ -33,9 +33,9 @@ CONTENT_EN = HERE / "content-en"
 OUT = HERE / "site"
 STYLE = HERE / "style.css"
 FAVICON = HERE / "favicon.svg"
-# 教学插图与 V2 教程共用同一份图集（docs/diagrams/），构建时复制进站点。
+# 教学插图与 V1 教程共用同一份图集（docs/diagrams/），构建时复制进站点。
 DIAGRAMS = ROOT / "docs" / "diagrams"
-# 英文课程与 V2 教程共用英文图集（docs/diagrams-en/，104 张），构建时复制进
+# 英文课程与 V1 教程共用英文图集（docs/diagrams-en/，104 张），构建时复制进
 # site/en/diagrams/；与中文课程复制 docs/diagrams/ 的做法对称。
 DIAGRAMS_EN = ROOT / "docs" / "diagrams-en"
 # 英文课程的 favicon（英文 aria-label 与注释），中文课程仍用 favicon.svg。
@@ -323,7 +323,7 @@ LOCALES: dict[str, "Locale"] = {
         nav_start="从第 1 步开始",
         steps_summary="共 {count} 步 · 每步 {span} 分钟",
         footer_html=(
-            '从零构建 MiniLLM-Lab · 与 <a href="../../v2/site/index.html">AI 教程</a> 相互独立'
+            '从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立'
         ),
         objectives_label="本章目标",
         kicker_format="第 {id} 步 · {duration} 分钟",
@@ -335,7 +335,7 @@ LOCALES: dict[str, "Locale"] = {
             "  每一步都有可运行的增量与验收标准。"
         ),
         index_note_html=(
-            '这门课与 <a href="../../v2/site/index.html">AI 教程</a> 相互独立：\n'
+            '这门课与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立：\n'
             "  AI 教程讲「大模型怎么训练出来」，这门课讲「训练平台怎么造出来」。"
         ),
         switch_target="en",
@@ -358,7 +358,7 @@ LOCALES: dict[str, "Locale"] = {
         steps_summary="{count} steps · {span} min each",
         footer_html=(
             "Building MiniLLM-Lab from Scratch · independent from the "
-            '<a href="../../../v2/site/en/index.html">AI tutorial</a>'
+            '<a href="../../../v1/site/en/index.html">AI tutorial</a>'
         ),
         objectives_label="Chapter objectives",
         kicker_format="Step {id} · {duration} min",
@@ -370,7 +370,7 @@ LOCALES: dict[str, "Locale"] = {
             "  Every step has a runnable increment and acceptance criteria."
         ),
         index_note_html=(
-            'This course is independent from the <a href="../../../v2/site/en/index.html">AI tutorial</a>:\n'
+            'This course is independent from the <a href="../../../v1/site/en/index.html">AI tutorial</a>:\n'
             "  the AI tutorial covers how large language models are trained, while this course covers how a training platform is built."
         ),
         switch_target="zh",

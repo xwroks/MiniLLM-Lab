@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTENT = ROOT / "docs" / "v2" / "content"
+CONTENT = ROOT / "docs" / "v1" / "content"
 CARD_LABELS = ("问题", "30 秒直觉", "看图", "手算/演示", "一句话定义", "常见误会", "检查题")
 
 

@@ -8,12 +8,12 @@
 ---
 
 > **🌐 Switch freely between Chinese and English**: the tutorial site, engineering-course site, and training console all switch between 中文 / English with one click; reader-facing repository docs also have English `.en.md` siblings.
-> - Tutorial: Chinese `docs/v2/site/index.html`, English `docs/v2/site/en/index.html`
+> - Tutorial: Chinese `docs/v1/site/index.html`, English `docs/v1/site/en/index.html`
 > - Engineering course: Chinese `docs/build/site/index.html`, English `docs/build/site/en/index.html`
 > - Training console: the `English` / `中文` button in the top bar
-> - Repository docs: each Chinese original and its English `<name>.en.md` version live side by side in the same directory, with a `简体中文 / English` switch link under the title (for example `docs/architecture.md` ↔ `docs/architecture.en.md`); figures use the English assets (`docs/diagrams-en/`, `docs/build/favicon-en.svg`, `docs/v2/plans/screenshots-en/`)
+> - Repository docs: each Chinese original and its English `<name>.en.md` version live side by side in the same directory, with a `简体中文 / English` switch link under the title (for example `docs/architecture.md` ↔ `docs/architecture.en.md`); figures use the English assets (`docs/diagrams-en/`, `docs/build/favicon-en.svg`, `docs/v1/plans/screenshots-en/`)
 > - Chinese is the default; after switching, the preference is saved in browser `localStorage` (`llm-lab.lang`), survives refreshes and page navigation, and visiting a Chinese page follows the saved English preference to the corresponding English page
-> - Still Chinese-only: CLI, lab, and experiment output; generated tables (`docs/exercises.md`, `docs/v2/CHAPTER_LAB_MAP.md`, `docs/v2/MODULE_MAP.md`); release history (`CHANGELOG.md`, `docs/v2/HISTORY.md`); historical archives (`docs/dev/`, `docs/v2/plans/`). `LICENSE` is the official English legal text.
+> - Still Chinese-only: CLI, lab, and experiment output; generated tables (`docs/exercises.md`, `docs/v1/CHAPTER_LAB_MAP.md`, `docs/v1/MODULE_MAP.md`); release history (`CHANGELOG.md`, `docs/v1/HISTORY.md`); historical archives (`docs/dev/`, `docs/v1/plans/`). `LICENSE` is the official English legal text.
 
 ## ✨ Features
 
@@ -27,17 +27,17 @@
 - 💾 **No OOM**: theoretical estimation + real GPU forward/backward calibration of the batch; if an OOM still happens, the forward chunk shrinks automatically and training rolls back to retry
 - 📊 **Recorded experiments**: every training run automatically saves the config, data manifest, run plan, metrics, and summary (`runs/<run-id>/`)
 - 🛠️ **Complete training engineering**: warmup + cosine learning rate, gradient clipping, and end-of-stage checkpoints (`*_best.pth`)
-- ✅ **Verifiable**: V2's 49-chapter zero-background tutorial + 40 runnable labs (22 basic labs + 18 hands-on labs),
+- ✅ **Verifiable**: V1's 49-chapter zero-background tutorial + 40 runnable labs (22 basic labs + 18 hands-on labs),
   with "exercises + collapsible answers" at the end of every chapter
-  ([exercise index](docs/v2/site/en/exercises.html)), and "change one thing" tasks for the 40 labs
+  ([exercise index](docs/v1/site/en/exercises.html)), and "change one thing" tasks for the 40 labs
   ([docs/exercises.md](docs/exercises.md)); tutorial commands and links have automated consistency tests
 - 🎬 **Visualizations**: 197 SVGs (tutorial inline 93 + resources 0 + diagram library 104; mostly animated with static fallback figures, and unified line-width/font-size/
   arrow/corner-radius rules; all chart text and math formulas are enlarged by 2 sizes while figure frames stay the same) + 11 interactive demos (light/dark themes consistent with the main text: Softmax temperature,
   gradient descent, tokenization, attention heatmap, multi-head switching, residual toggle, quantization grid, context memory,
-  recall reranking, 3D word vectors, XOR line), self-contained with pure SVG/CSS/JS and no external dependencies ([tutorial home](docs/v2/site/en/index.html))
-- 🧭 **Quick reference**: a glossary, formula reference, command reference, and troubleshooting index condense the high-frequency conclusions of V2's 49 chapters into four searchable tables ([Quick Reference](docs/v2/site/en/reference.html)); there is also an [objective–exercise matrix](docs/v2/site/en/matrix.html)
-- 🧪 **Six learning checkpoints**: each checkpoint has self-test questions + runnable tasks + pass criteria, turning "having read" into "can restate and can run" ([Learning Checkpoints](docs/v2/site/en/checkpoints.html); [Elective Topics](docs/v2/site/en/advanced.html))
-- 🧪 **Elective simulation labs**: 3 CPU toys (gradient averaging, synthetic multimodal alignment, verifier/pass@k), explicitly marked synthetic and not production features ([Elective Topics](docs/v2/site/en/advanced.html))
+  recall reranking, 3D word vectors, XOR line), self-contained with pure SVG/CSS/JS and no external dependencies ([tutorial home](docs/v1/site/en/index.html))
+- 🧭 **Quick reference**: a glossary, formula reference, command reference, and troubleshooting index condense the high-frequency conclusions of V1's 49 chapters into four searchable tables ([Quick Reference](docs/v1/site/en/reference.html)); there is also an [objective–exercise matrix](docs/v1/site/en/matrix.html)
+- 🧪 **Six learning checkpoints**: each checkpoint has self-test questions + runnable tasks + pass criteria, turning "having read" into "can restate and can run" ([Learning Checkpoints](docs/v1/site/en/checkpoints.html); [Elective Topics](docs/v1/site/en/advanced.html))
+- 🧪 **Elective simulation labs**: 3 CPU toys (gradient averaging, synthetic multimodal alignment, verifier/pass@k), explicitly marked synthetic and not production features ([Elective Topics](docs/v1/site/en/advanced.html))
 - 🎚️ **Three-stage real training**: pretraining → SFT (learns only assistant replies) → DPO (true preference alignment)
 - 🖥️ **Local training console**: tasks, training, checkpoints, evaluation, generation, serving, full-featured monitoring, and alerts managed in one web UI; the model is not loaded while idle
 
@@ -119,7 +119,7 @@ command audit, read-only HISTORY anchor verification, exercise table generation,
 a workspace check that the tests did not dirty the repository. Chart-runtime unit tests and the frontend build need Node 22+
 (development/gates only; running the project and training do not need Node). To run only the checks affected by your
 change, use `uv run python scripts\check_changed.py` (only documentation changes take the partial test path);
-see [docs/v2/README.en.md](docs/v2/README.en.md) for details.
+see [docs/v1/README.en.md](docs/v1/README.en.md) for details.
 
 ### 2. Quick start (5 minutes)
 
@@ -151,10 +151,10 @@ uv run MiniLLM-Lab train dpo
 - The corpus is written to `data/raw/synthetic/` and never overwrites your real data;
 - To see training results on real data, switch to `uv run MiniLLM-Lab prepare`.
 
-> **Tutorial version**: [V2's 49 chapters (Tutorial v2.0.29 · Code v1.26.132)](docs/v2/site/en/index.html).
+> **Tutorial version**: [V1's 49 chapters (Tutorial v1.0.29 · Code v1.26.132)](docs/v1/site/en/index.html).
 >
-> The default entry `docs/index.html` points to V2; see [docs/v2/COMPATIBILITY.en.md](docs/v2/COMPATIBILITY.en.md) for compatibility.
-> The tutorial version (`docs/v2/VERSION`) and the shared code version (`pyproject.toml`) evolve independently.
+> The default entry `docs/index.html` points to V1; see [docs/v1/COMPATIBILITY.en.md](docs/v1/COMPATIBILITY.en.md) for compatibility.
+> The tutorial version (`docs/v1/VERSION`) and the shared code version (`pyproject.toml`) evolve independently.
 
 > **Engineering course (independent)**: [docs/build/site/en/index.html](docs/build/site/en/index.html).
 > A project-based course that builds the same system from scratch (requirements → architecture → development → testing → release),
@@ -218,7 +218,7 @@ Stage 3: Run your own experiments (ongoing)
 ```
 
 For the detailed path, see [docs/guide.en.md](docs/guide.en.md). For how source-file numbering, displayed chapter numbers, and lab teaching order map to each other, see
-[docs/v2/CHAPTER_LAB_MAP.md](docs/v2/CHAPTER_LAB_MAP.md).
+[docs/v1/CHAPTER_LAB_MAP.md](docs/v1/CHAPTER_LAB_MAP.md).
 
 ---
 
@@ -303,7 +303,7 @@ MiniLLM-Lab/
 ├── checkpoints/           # model weights
 │
 └── docs/
-    ├── index.html          # tutorial entry (redirects to the v2 tutorial)
+    ├── index.html          # tutorial entry (redirects to the v1 tutorial)
     ├── exercises.md        # consolidated chapter-exercise review
     ├── guide.md            # study guide
     ├── faq.md              # FAQ
@@ -316,7 +316,7 @@ MiniLLM-Lab/
     ├── ACKNOWLEDGEMENTS.md # open-source projects used directly in the code and acknowledgements
     ├── THIRD_PARTY_NOTICES.md # full license texts of third-party front-end components distributed with the wheel
     ├── diagrams/           # shared animated SVG diagram library
-    ├── v2/                 # V2 main tutorial (content sources + generated site + Three.js chart runtime)
+    ├── v1/                 # V1 main tutorial (content sources + generated site + Three.js chart runtime)
     ├── build/              # independent engineering course "Building MiniLLM-Lab from Scratch" (content sources + generated site)
     └── dev/                # development-process docs (historical plans and progress records)
 ```

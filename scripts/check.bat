@@ -84,9 +84,9 @@ echo [SKIP] node not found - chart runtime unit tests not run
 goto :node_done
 
 :run_node_tests
-node --test "docs\v2\charts\tests\*.test.mjs"
+node --test "docs\v1\charts\tests\*.test.mjs"
 if errorlevel 1 exit /b 1
-node --test "docs\v2\en\charts\tests\*.test.mjs"
+node --test "docs\v1\en\charts\tests\*.test.mjs"
 if errorlevel 1 exit /b 1
 
 :node_done
@@ -128,7 +128,7 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify HISTORY anchors from git tags
-%UV_CALL% "%UV%" run python docs\v2\sync_history.py --check
+%UV_CALL% "%UV%" run python docs\v1\sync_history.py --check
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
@@ -145,7 +145,7 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] rebuild tutorial site
-%UV_CALL% "%UV%" run python docs\v2\build.py
+%UV_CALL% "%UV%" run python docs\v1\build.py
 if errorlevel 1 exit /b 1
 set /a STEP+=1
 
@@ -155,7 +155,7 @@ if errorlevel 1 exit /b 1
 set /a STEP+=1
 
 echo [STEP %STEP%/%TOTAL%] verify committed site matches sources and worktree is unchanged
-%UV_CALL% "%UV%" run pytest -q tests\test_v2_tutorial.py
+%UV_CALL% "%UV%" run pytest -q tests\test_v1_tutorial.py
 if errorlevel 1 exit /b 1
 %UV_CALL% "%UV%" run python scripts\worktree_snapshot.py verify "%SNAPSHOT%"
 if errorlevel 1 exit /b 1

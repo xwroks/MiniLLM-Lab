@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Single Neuron · MiniLLM-Lab</title>
+<link rel="alternate" hreflang="zh-CN" href="../ch6.html">
+<link rel="alternate" hreflang="en" href="ch6.html">
+<link rel="alternate" hreflang="x-default" href="../ch6.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // Set the theme before the stylesheets load so the first paint does not flash
+  // light before switching to dark.
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch6">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.29 · Code v1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch6.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<nav class="tut-nav">
+<div class="tut-group">Getting Started</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>Your First End-to-End Run</a>
+</div>
+<div class="tut-group">Math Foundations</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>Vectors and Similarity</a>
+<a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>Matrices and Linear Transformations</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradients and Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Probability and Cross-Entropy</a>
+</div>
+<div class="tut-group">Neural Networks</div><div>
+<a class="active" data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>A Single Neuron</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation Functions</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss Functions</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>A Complete Neural Network</a>
+</div>
+<div class="tut-group">Language Model Evolution</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Tokens and Tokenization</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram Language Models</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Word Vectors (Embedding)</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>Feed-Forward Language Models</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN and LSTM</a>
+</div>
+<div class="tut-group">Transformers and Tokenization</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention Mechanism</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>The Transformer Architecture</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizers and Vocabularies</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoders and Decoders</a>
+</div>
+<div class="tut-group">Training and Inference</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>Data Engineering</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Laws</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>Supervised Fine-Tuning (SFT)</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>Preference Alignment with DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>Inference and Deployment</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>Memory Optimization</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>Mixture of Experts (MoE) and Distillation</a>
+</div>
+<div class="tut-group">Landscape and Frontiers</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>Four Generations of Language Models</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>Frontiers and the Future</a>
+</div>
+<div class="tut-group">Evaluation and Extension</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>Evaluation and Benchmarks</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA and Efficient Fine-Tuning</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG and Vector Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agents and Tool Calling</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>Safety and Alignment</a>
+</div>
+<div class="tut-group">Engineering and Projects</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization and Low-Bit Inference</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Long Context and Position Extrapolation</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>Domain Assistant Capstone</a>
+</div>
+<div class="tut-group">MiniLLM-Lab Design and Implementation</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirements and Boundaries</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture and Layering</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>Training Core</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoints and Recovery</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>Evaluation and Metrics</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference Service</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>Testing and Release</a>
+</div>
+<div class="tut-group">Foundations Supplement</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>Basics volume</a>
+</div>
+<div class="tut-group">Practice &amp; tools</div><div>
+<a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
+<a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
+<a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ Checkpoints</a>
+<a data-page="advanced.html" href="advanced.html">◇ Elective topics</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ Contents</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="../ch6.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← Tutorial home</a></div><section class="chapter" id="ch6"><div class="chapter-header"><span class="chapter-num">07 · Neural Networks</span><h1>A Single Neuron</h1><p class="chapter-subtitle">How weighted voting becomes a starting point for intelligence</p></div><div class="chapter-meta"><span class="tut-badge">Core</span><span class="tut-path">Main track</span><span class="tut-level" title="Math: Coordinates, vectors, matrices">Math L2</span><span class="tut-level" title="Code: Read/edit Python">Code L2</span><span>⏱ 25 min</span><span>Prerequisites: <a href="ch2.html">Vectors and Similarity</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="Before you start"><strong>Before you start</strong><span>Can you pass the end-of-chapter self-check for <a href="ch2.html">03 · Vectors and Similarity</a> and answer 2 questions correctly?</span><span>Not sure? Go back to the <a href="ch2.html">prerequisite chapter</a>, or see the <a href="basics.html#basic7">matching lesson in the Basics volume</a>.</span></section><div class="chapter-objectives"><strong>Chapter objectives</strong><ul><li>Write y = activation(w·x + b) and state the shape of each symbol</li><li>Explain how the bias shifts the activation threshold</li><li>Draw a line to show why a single-layer perceptron cannot separate XOR</li></ul></div><section class="math-translator" aria-label="Concept explained"><div class="math-translator-head"><strong>Concept explained</strong><span>No memorizing formulas — first see what it does</span></div><p class="math-translator-question"><span>It asks</span>What are the weighted sum and bias inside a neuron?</p><details open><summary><span class="mt-step">1</span>In plain English</summary><p>It is like a panel of judges scoring: each input contributes a weighted component, and then a base score is added.</p></details><details open><summary><span class="mt-step">2</span>A concrete example</summary><p>Given x=(1,2), w=(0.5,0.3), and b=−0.2, compute 0.5+0.6−0.2=0.9.</p></details><details open><summary><span class="mt-step">3</span>The precise version</summary><p>A neuron first computes w·x+b, then applies an activation function to get its output.</p></details><a class="math-translator-card" href="#card-ch6-1">Corresponding card: Card 1 · What are the weighted sum and bias inside a neuron?</a></section><div class="callout callout-tip">
+<div class="callout-title">Stuck?</div>
+          <p style="margin:0">First read <a href="basics.html#basic7">Basics 7: Neurons and Activation Functions</a>, work through a weighted sum + activation by hand, then come back.</p>
+        </div>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 400" role="img" aria-label="A neuron: inputs x1, x2, and x3 are multiplied by weights w1, w2, and w3, summed with bias b to give z, and passed through activation function f to produce output y" xmlns="http://www.w3.org/2000/svg">
+  <title>A neuron: weighted sum + bias → activation → output</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <defs>
+    <marker id="arrow6" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#3B82F6"/></marker>
+  </defs>
+  <text x="500" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1F2E">A neuron: weighted sum → add bias → activation → output</text>
+  <rect x="50" y="90" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="110" y="113" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">x₁</text>
+  <text x="110" y="133" text-anchor="middle" font-size="14" fill="#5A6172">Input feature</text>
+  <rect x="50" y="170" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="110" y="193" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">x₂</text>
+  <text x="110" y="213" text-anchor="middle" font-size="14" fill="#5A6172">Input feature</text>
+  <rect x="50" y="250" width="120" height="52" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="110" y="273" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">x₃</text>
+  <text x="110" y="293" text-anchor="middle" font-size="14" fill="#5A6172">Input feature</text>
+  <line x1="170" y1="116" x2="300" y2="170" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <line x1="170" y1="196" x2="300" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <line x1="170" y1="276" x2="300" y2="230" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <text x="235" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#4F46E5">w₁</text>
+  <text x="235" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="#4F46E5">w₂</text>
+  <text x="235" y="242" text-anchor="middle" font-size="14" font-weight="700" fill="#4F46E5">w₃</text>
+  <rect x="300" y="145" width="220" height="110" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="410" y="182" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">z = Σ wᵢxᵢ + b</text>
+  <text x="410" y="207" text-anchor="middle" font-size="14" fill="#5A6172">Weighted sum + bias</text>
+  <text x="410" y="231" text-anchor="middle" font-size="14" fill="#5A6172">(linear part)</text>
+  <line x1="520" y1="200" x2="600" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <text x="560" y="187" text-anchor="middle" font-size="14" fill="#5A6172">z</text>
+  <rect x="600" y="155" width="150" height="90" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="675" y="190" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">f(·)</text>
+  <text x="675" y="215" text-anchor="middle" font-size="14" fill="#5A6172">Activation function</text>
+  <line x1="750" y1="200" x2="830" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
+  <text x="790" y="187" text-anchor="middle" font-size="14" fill="#5A6172">y = f(z)</text>
+  <rect x="830" y="170" width="110" height="60" rx="10" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
+  <text x="885" y="197" text-anchor="middle" font-size="18" font-weight="700" fill="#15803D">y</text>
+  <text x="885" y="217" text-anchor="middle" font-size="14" fill="#5A6172">Output</text>
+  <text x="500" y="348" text-anchor="middle" font-size="15" fill="#1A1F2E">z = Σᵢ wᵢxᵢ + b, y = f(z)</text>
+  <text x="500" y="374" text-anchor="middle" font-size="14" fill="#5A6172">w and b are the learnable parameters of this neuron</text>
+</svg>
+          <p class="figure-caption"><strong>Figure 7-1</strong> A neuron: inputs × weights, summed → add bias → activation function → output. This is the basic unit of a neural network.</p>
+        </div>
+<h3>Opening question</h3>
+<p>The human brain has about 86 billion neurons, and each one is simple: it receives signals from other neurons, sums them up, and decides whether to &quot;fire&quot; and pass the signal along. How can something so simple produce intelligence when combined? And how does a &quot;neuron&quot; in an artificial neural network work?</p>
+<h3>Minimal approach: weighted sum + threshold</h3>
+<p>The simplest artificial neuron (a perceptron): it receives several inputs, multiplies each input by a weight (representing how important that input is), and sums them into a total score. If the total score exceeds a threshold, it outputs 1 (active); otherwise it outputs 0 (inactive).</p>
+<div class="callout callout-tip">
+<div class="callout-title">An example: deciding whether to go out</div>
+          <p style="margin:0 0 8px">Inputs: good weather (1), a friend invited you (1), a day off (0)</p>
+          <p style="margin:0 0 8px">Weights: weather (0.5), friend (0.4), day off (0.3)</p>
+          <p style="margin:0 0 8px">Total score = 1×0.5 + 1×0.4 + 0×0.3 = 0.9</p>
+          <p style="margin:0">Threshold = 0.8; 0.9 > 0.8 → go out!</p>
+        </div>
+<h3>Finding the gap: only on or off, so complex things cannot be learned</h3>
+<p>A perceptron has only two outputs, 0 and 1, because of its hard threshold. This causes two problems. First, it is not differentiable: a jump at the threshold cannot be optimized with gradient descent. Second, its expressive power is limited: a single perceptron can only solve linearly separable problems (such as AND and OR) and cannot even solve XOR.</p>
+<h3>Iteration: replace the hard threshold with a smooth activation function</h3>
+<p>Replace &quot;output 1 when above the threshold&quot; with a smooth function so the output is no longer a hard 0 or 1. This function is called an <strong>activation function</strong>: for example, sigmoid, which squashes values to 0–1, or ReLU, which keeps only positive values. The neuron's output is then continuous and differentiable, so gradient descent can learn the weights.</p>
+<p>Add a <strong>bias</strong>, a learnable version of the threshold that lets the neuron adjust for itself when to activate.</p>
+<p>So the computation of a modern neuron becomes: <code>output = activation(weighted sum + bias)</code>.</p>
+<h3>The three components of a neuron</h3>
+<ul>
+<li><strong>Weights</strong>: How important each input is; these are parameters learned during training.</li>
+<li><strong>Bias</strong>: Adjusts the activation threshold; it is also a learnable parameter.</li>
+<li><strong>Activation function</strong>: Introduces nonlinearity so the network can learn complex patterns. The next chapter covers it in detail.</li>
+</ul>
+<h3>Why is it called a &quot;neural network&quot;?</h3>
+<p>Arrange many neurons into a layer, and stack many layers together, and you get a neural network. Each layer's neurons receive the previous layer's outputs, compute, and pass the results to the next layer. Information flows from the input layer to the output layer, and the layers in between are called &quot;hidden layers&quot;. As long as the network is large enough (even with a single hidden layer), it can theoretically approximate any continuous function on a compact interval to arbitrary accuracy: this is the &quot;universal approximation theorem&quot;. Note that it only guarantees that such a network &quot;exists&quot;; it guarantees neither that training will find it nor that it will generalize beyond the training data.</p>
+<h3>How many parameters does a neuron have</h3>
+<p>With input dimension d, a neuron has d weights plus 1 bias, for d+1 parameters in total; its computation is &quot;dot product + bias + activation&quot;. A layer with m such neurons has m×(d+1) parameters. As you stack layers, the parameter count grows with &quot;input dimension × output dimension&quot;, which is why later models can have billions of parameters: individual neurons did not get smarter; both their number and the dimensions grew.</p>
+<h2 id="knowledge-cards">Knowledge Cards</h2>
+<h3 id="card-ch6-1">Card 1: What are the weighted sum and bias inside a neuron?</h3>
+<ul>
+<li><strong>Question</strong>: What are the weighted sum and bias inside a neuron?</li>
+<li><strong>30-second intuition</strong>: It is like a panel of judges scoring: each input contributes a weighted component, and then a base score is added.</li>
+<li><strong>Look at the figure</strong>: Figure 7-1. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Given x=(1,2), w=(0.5,0.3), and b=−0.2, compute 0.5+0.6−0.2=0.9.</li>
+<li><strong>One-sentence definition</strong>: A neuron first computes w·x+b, then applies an activation function to get its output.</li>
+<li><strong>Common misconception</strong>: Treating the bias as an optional decoration.</li>
+<li><strong>Check question</strong>: Can you write <code>y = activation(w·x + b)</code> and state the shape of each symbol?</li>
+</ul>
+<h3 id="card-ch6-2">Card 2: What is the relationship between the threshold and the decision boundary?</h3>
+<ul>
+<li><strong>Question</strong>: What is the relationship between the threshold and the decision boundary?</li>
+<li><strong>30-second intuition</strong>: The threshold is a pass/fail line; the decision boundary is the line formed by all the points that sit exactly on it.</li>
+<li><strong>Look at the figure</strong>: Figure 7-2. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Set 0.5x+0.3y−0.2=0, draw the line, and mark the positive and negative sides.</li>
+<li><strong>One-sentence definition</strong>: The threshold decides whether the output is positive or negative; the decision boundary is the set of points where the weighted sum equals the threshold.</li>
+<li><strong>Common misconception</strong>: Training directly with a step function.</li>
+<li><strong>Check question</strong>: Can you explain how the bias shifts the activation threshold?</li>
+</ul>
+<h3 id="card-ch6-3">Card 3: Why do multiple neurons form a layer?</h3>
+<ul>
+<li><strong>Question</strong>: Why are multiple neurons connected into a layer?</li>
+<li><strong>30-second intuition</strong>: One judge can draw only one line; several judges together can enclose a region.</li>
+<li><strong>Look at the figure</strong>: Figure 7-3. First find the input, output, and conclusion, then read the caption.</li>
+<li><strong>By hand / demo</strong>: Draw two boundaries with different slopes, then combine them with a third small network.</li>
+<li><strong>One-sentence definition</strong>: Multiple neurons extract evidence from different directions in parallel, then hand it to the next layer to combine.</li>
+<li><strong>Common misconception</strong>: Assuming a single layer can solve XOR.</li>
+<li><strong>Check question</strong>: Can you draw a line to show why it cannot separate XOR?</li>
+</ul>
+<h2 id="term-cards">Terminology Cards</h2>
+<ul>
+<li><strong>Neuron</strong>: A computational unit that performs a weighted sum, adds a bias, and applies an activation; Solves: fitting nonlinear relationships.</li>
+<li><strong>Activation function</strong> (extension): An artificial gate that adds nonlinearity to a linear output; Solves: makes a multilayer network more than just one big linear transformation.</li>
+<li><strong>ReLU</strong> (extension): <code>max(0, x)</code>, zeroing out negative values; Solves: simple, cheap, and mitigates vanishing gradients.</li>
+<li><strong>Loss function</strong> (extension): A scalar that measures the gap between predictions and targets; Solves: gives training an objective it can optimize.</li>
+<li><strong>MSE</strong> (extension): Mean squared error, the average squared difference between predictions and targets; Solves: a common loss for regression tasks.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>Starting from &quot;how do brain neurons work?&quot;, we built the simplest perceptron (weighted sum + hard threshold), found that it is not differentiable and has weak expressive power, and replaced the hard threshold with smooth activation functions and a learnable bias. A neuron is a weighted sum plus an activation, and stacking many neurons gives a neural network.</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+             Run it: build a neuron by hand
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/05_neuron.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">Build a neuron by hand and see what the weights, bias, and activation function each do.</p>
+        </div>
+<h3>Code walkthrough: the core of 05_neuron.py</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-python"><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">])</span>  <span class="c1"># 2 inputs</span>
+<span class="n">w</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.8</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">])</span>  <span class="c1"># 2 weights (parameters the model learns)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>  <span class="c1"># bias</span>
+<span class="n">z</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span> <span class="o">+</span> <span class="n">b</span>  <span class="c1"># weighted sum = x·w + b</span>
+<span class="n">output</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>  <span class="c1"># activation: negative values clipped to 0, positive values kept</span></code></pre>
+</div><p>A neuron = <code>weighted sum + activation function</code>. <code>torch.dot(x, w)</code> computes the weighted sum, and <code>relu</code> clips negative values to 0 while keeping positive values. Large language models are millions of such neurons stacked together.</p>
+<div class="code-ref">Corresponding code: labs/05_neuron.py</div>
+<figure style="margin:24px 0;text-align:center">
+<img src="diagrams/neuron-flow.svg" alt="The computation of a single neuron" style="width:100%;max-width:900px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>Figure 7-2</strong> Weighted sum z = w·x + b, then pass through the activation function y = activation(z)</figcaption>
+</figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Run it (corresponding lab)</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">Copy</button></div>
+<pre><code class="language-text">uv run python labs/05_neuron.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Hand-calculate a neuron's weighted sum and activation value.</p>
+        </div>
+<figure style="margin:24px 0;text-align:center">
+  <img src="diagrams/neuron-layer.svg" alt="Parameter count of a linear layer: m neurons × (d-dimensional input + 1 bias)" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>Figure 7-3</strong> Parameter count = m × (d + 1): the bias is a learnable constant carried by each neuron, not an extra neuron; it lets the decision boundary shift.</figcaption>
+</figure>
+<p>A single-layer perceptron can only produce one straight line. The next two figures look at the same set of XOR corner points: in the 2D plot, no matter which line you choose, at least one point is misclassified; in the 3D plot, a hidden layer uses two ReLUs to compute x−y and y−x, adds their outputs to get |x−y|, and folds along the diagonal x=y, so all four corner points match at once.</p>
+<figure class="chart-figure" data-chart="xor-boundary" data-fallback="diagrams/xor-boundary.svg">
+  <div class="chart-stage" role="img" aria-label="The four corner points of XOR: the line x+y=0.5 puts (0,0) on the 0 side and the other three on the 1 side, getting at most 3 right"></div>
+  <noscript><img src="diagrams/xor-boundary.svg" alt="The four corner points of XOR: the line x+y=0.5 gets 3 right and misclassifies (1,1)"></noscript>
+  <figcaption>Figure 7-4 The four XOR corner points are arranged in diagonal pairs (points above the line are classified as class 1): this line puts (0,0) on the 0 side and the other three on the 1 side, so (1,1), whose true label is 0, is still misclassified; one straight line can get at most 3 right.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><tbody><tr><th scope="row">misclassified</th><td>1</td></tr></tbody></table><table><caption>boundary</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>-0.08</td><td>0.58</td></tr><tr><td>0.58</td><td>-0.08</td></tr></tbody></table><table><caption>corners</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody></table></details></figure>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">Drag it (interactive)</div>
+<p style="margin:0 0 6px">Drag either endpoint or the midpoint of the line and watch how many of the four corner points are classified correctly. No matter how you drag it, at most 3 can be right.</p>
+<p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)"><a href="demos/xor-boundary.html" target="_blank">Open the XOR line demo →</a></p>
+</div>
+<figure class="chart-figure" data-chart="xor-hidden-layer" data-fallback="diagrams/xor-hidden-layer.svg">
+  <div class="chart-stage" role="img" aria-label="The XOR problem: a single linear layer cannot separate the classes; after adding a hidden layer, several half-planes combine into a separable region"></div>
+  <noscript><img src="diagrams/xor-hidden-layer.svg" alt="The XOR problem: a single linear layer cannot separate the classes; after adding a hidden layer, several half-planes combine into a separable region"></noscript>
+  <figcaption>Figure 7-5 The XOR truth table gives equal values on the diagonals: a single plane cannot match all four corner points at once; a hidden layer uses two ReLUs to fold a crease along the diagonal, so all four corner points match simultaneously.</figcaption>
+<details class="chart-data"><summary>View data table</summary><table><caption>corners</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody></table><table><caption>zs</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td><td>0.75</td><td>0.8</td><td>0.85</td><td>0.9</td><td>0.95</td><td>1</td></tr><tr><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td><td>0.75</td><td>0.8</td><td>0.85</td><td>0.9</td><td>0.95</td></tr><tr><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td><td>0.75</td><td>0.8</td><td>0.85</td><td>0.9</td></tr><tr><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td><td>0.75</td><td>0.8</td><td>0.85</td></tr><tr><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td><td>0.75</td><td>0.8</td></tr><tr><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td><td>0.75</td></tr><tr><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td></tr><tr><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td><td>0.65</td></tr><tr><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td><td>0.6</td></tr><tr><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.55</td></tr><tr><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td></tr><tr><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td></tr><tr><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td><td>0.4</td></tr><tr><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td><td>0.35</td></tr><tr><td>0.7</td><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td><td>0.3</td></tr><tr><td>0.75</td><td>0.7</td><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td><td>0.25</td></tr><tr><td>0.8</td><td>0.75</td><td>0.7</td><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td><td>0.2</td></tr><tr><td>0.85</td><td>0.8</td><td>0.75</td><td>0.7</td><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td><td>0.15</td></tr><tr><td>0.9</td><td>0.85</td><td>0.8</td><td>0.75</td><td>0.7</td><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td><td>0.1</td></tr><tr><td>0.95</td><td>0.9</td><td>0.85</td><td>0.8</td><td>0.75</td><td>0.7</td><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td><td>0.05</td></tr><tr><td>1</td><td>0.95</td><td>0.9</td><td>0.85</td><td>0.8</td><td>0.75</td><td>0.7</td><td>0.65</td><td>0.6</td><td>0.55</td><td>0.5</td><td>0.45</td><td>0.4</td><td>0.35</td><td>0.3</td><td>0.25</td><td>0.2</td><td>0.15</td><td>0.1</td><td>0.05</td><td>0</td></tr></tbody></table></details></figure>
+<h2 id="common-errors">Common Mistakes</h2>
+<ul>
+<li><strong>Treating the bias as an optional decoration.</strong> Without <code>b</code>, the decision boundary is forced through the origin, and many datasets cannot be separated at all.</li>
+<li><strong>Training directly with a step function.</strong> A step function has a gradient of 0 almost everywhere, so parameters receive no update signal.</li>
+<li><strong>Assuming a single layer can solve XOR.</strong> One straight line cannot separate the two XOR classes; a hidden layer is required.</li>
+<li><strong>Treating a &quot;neuron&quot; as a biological neuron.</strong> It is only a weighted sum plus a nonlinearity; do not use biological intuition to infer its capabilities.</li>
+</ul>
+<h2 id="self-check">Self-Check</h2>
+<blockquote>
+<p>If you get an item wrong, go back to this chapter's &quot;Common Mistakes&quot; and &quot;Knowledge Cards&quot;; for formula questions, go back to the &quot;By hand / demo&quot; items.</p>
+</blockquote>
+<ul>
+<li>[ ] I can write <code>y = activation(w·x + b)</code> and state the shape of each symbol;</li>
+<li>[ ] I can explain how the bias shifts the activation threshold;</li>
+<li>[ ] I can draw a line to show why one straight line cannot separate XOR;</li>
+<li>[ ] I can explain why the hard threshold should be replaced with a smooth activation;</li>
+<li>[ ] I can run <code>labs/05_neuron.py</code> successfully and change <code>b</code> to observe whether the neuron is activated.</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch6">
+<div class="think-box-title">Exercises</div>
+          <ol>
+            <li>Write the forward formula of a neuron and explain the role of the bias b.</li>
+            <li>Why can't a single perceptron solve the XOR problem?</li>
+          <li>Run <code>labs/05_neuron.py</code>, change the bias <code>b</code> from 0.1 to -3, record how the output and activation state change, and explain the bias's role in the decision boundary.</li></ol>
+          <details>
+            <summary>Reference answer</summary>
+            <ol>
+              <li>y = activation(w·x + b); the bias shifts the activation threshold, so the neuron does not have to be activated only near the origin.</li>
+              <li>XOR is not linearly separable: no single straight line can separate the two classes; at least one hidden layer is needed to form a nonlinear boundary.</li>
+              <li>Making the bias smaller effectively shifts the activation threshold to the right, so the same input is less likely to activate the neuron and the output flips (with b=0.1 the output is 0.35; with b=-3, ReLU outputs 0). Geometrically, the bias determines how far the decision boundary is from the origin. Without a bias, the boundary is forced through the origin, and many datasets cannot be separated at all.</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>Wrong? Review by question</strong><ol><li>Question 1 wrong: revisit <a href="#card-ch6-1">Card 1 · What are the weighted sum and bias inside a neuron?</a>, then reread item 1 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 2 wrong: revisit <a href="#card-ch6-2">Card 2 · What is the relationship between the threshold and the decision boundary?</a>, then reread item 2 under <a href="#common-errors">Common Mistakes</a>.</li><li>Question 3 wrong: revisit <a href="#card-ch6-3">Card 3 · Why do multiple neurons form a layer?</a>, then reread item 3 under <a href="#common-errors">Common Mistakes</a>.</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="Chapter map"><div class="chapter-map-title">Chapter map</div><div class="chapter-map-body"><span>3 knowledge cards, read in order</span><ol class="chapter-map-list"><li><a href="#card-ch6-1">Card 1 · What are the weighted sum and bias inside a neuron?</a></li><li><a href="#card-ch6-2">Card 2 · What is the relationship between the threshold and the decision boundary?</a></li><li><a href="#card-ch6-3">Card 3 · Why do multiple neurons form a layer?</a></li></ol><a class="chapter-map-top" href="#ch6">Back to chapter start</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch5.html">← 06 Probability and Cross-Entropy</a>
+<a href="ch7.html">08 Activation Functions →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// Disable the browser's scroll restoration; explicit jumps handle loading and
+// same-page clicks.
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // disable smooth scrolling briefly so the jump lands immediately
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // Align the active chapter with the bottom of the sticky brand bar; stop at
+  // the list bounds without adding blank space.
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // Group headings clipped by the sticky brand bar show only half a line; hide
+  // them to avoid partial text.
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // Clicking the current chapter in the sidebar does not navigate; explicitly
+  // return to the chapter start.
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      button.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

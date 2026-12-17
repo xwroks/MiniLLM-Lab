@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>矩阵与线性变换 · MiniLLM-Lab 教程</title>
+<link rel="alternate" hreflang="zh-CN" href="ch3.html">
+<link rel="alternate" hreflang="en" href="en/ch3.html">
+<link rel="alternate" hreflang="x-default" href="ch3.html">
+<script src="lang-switch.js"></script>
+<script>
+(function () {
+  // 在样式表之前定主题，避免首屏先闪一下浅色再切到深色。
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  var requested = new URLSearchParams(location.search).get('theme');
+  if (requested === 'dark' || requested === 'light') theme = requested;
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="charts/runtime.css">
+</head>
+<body data-chapter="ch3">
+<div class="tut-layout">
+<aside class="tut-sidebar" id="tut-sidebar">
+<button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.29 · 代码版：1.26.132</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch3.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<nav class="tut-nav">
+<div class="tut-group">入门</div><div>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+</div>
+<div class="tut-group">数学基础</div><div>
+<a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
+<a class="active" data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+</div>
+<div class="tut-group">神经网络</div><div>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+</div>
+<div class="tut-group">语言模型演进</div><div>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+</div>
+<div class="tut-group">Transformer 与分词</div><div>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+</div>
+<div class="tut-group">训练与推理</div><div>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+</div>
+<div class="tut-group">全景与前沿</div><div>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
+</div>
+<div class="tut-group">评估与扩展</div><div>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+</div>
+<div class="tut-group">工程与项目</div><div>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
+</div>
+<div class="tut-group">MiniLLM-Lab设计与实现</div><div>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
+</div>
+<div class="tut-group">基础补强</div><div>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+</div>
+<div class="tut-group">练习与工具</div><div>
+<a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
+<a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
+<a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
+<a data-page="checkpoints.html" href="checkpoints.html">◇ 学习关卡</a>
+<a data-page="advanced.html" href="advanced.html">◇ 选修专题</a>
+</div>
+</nav>
+</aside>
+<button class="tut-menu-btn" type="button" aria-controls="tut-sidebar" aria-expanded="false">☰ 目录</button>
+<button class="tut-theme-toggle tut-theme-toggle-mobile" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button>
+<a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch3.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
+<main class="tut-main">
+<div class="tut-content">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch3"><div class="chapter-header"><span class="chapter-num">04 · 数学基础</span><h1>矩阵与线性变换</h1><p class="chapter-subtitle">一层网络怎样变换一组数字</p></div><div class="chapter-meta"><span class="tut-badge">入门</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch2.html">向量与相似度</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch2.html">03 · 向量与相似度</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch2.html">前置章节</a>，或看 <a href="basics.html#basic3">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出矩阵相乘后结果形状怎么变</li><li>会算全连接层（如 768 → 3072）的参数量（含偏置）</li><li>能用一行公式说明两层线性不加激活为什么等价于一层</li><li>能从行列式读出线性变换对面积做了什么（放大、缩小、翻转、压扁）</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>矩阵为什么是“变换说明书”？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>把矩阵当成一台机器：丢进一个点，吐出一个新位置。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>用 [[2,1],[0,1]] 乘 (1,0)，看 (1,0) 被搬到 (2,0)。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>矩阵按固定规则把输入向量线性地搬到输出空间。</p></details><a class="math-translator-card" href="#card-ch3-1">对应知识卡：卡 1 · 矩阵为什么是“变换说明书”</a></section><div class="callout callout-tip">
+<div class="callout-title">卡住了？</div>
+          <p style="margin:0">先看 <a href="basics.html#basic3">基础卷 3：矩阵与线性变换</a>，把矩阵乘向量手算一遍再回来。</p>
+        </div>
+<div class="figure">
+<svg style="max-width:1000px" viewBox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="矩阵乘法：2×3 权重矩阵 W 乘 3 维列向量 x，得到 2 维输出 y">
+  <title>矩阵乘法：W(2×3) × x(3) = y(2)</title>
+  <style>@media (prefers-reduced-motion: reduce) { }</style>
+  <text x="240" y="48" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">权重矩阵 W（2×3）</text>
+  <rect x="80" y="70" width="320" height="150" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="175" y="110" text-anchor="middle" font-size="16" fill="#1A1F2E">1</text>
+  <text x="245" y="110" text-anchor="middle" font-size="16" fill="#1A1F2E">0</text>
+  <text x="315" y="110" text-anchor="middle" font-size="16" fill="#1A1F2E">1</text>
+  <text x="175" y="175" text-anchor="middle" font-size="16" fill="#1A1F2E">0</text>
+  <text x="245" y="175" text-anchor="middle" font-size="16" fill="#1A1F2E">1</text>
+  <text x="315" y="175" text-anchor="middle" font-size="16" fill="#1A1F2E">1</text>
+  <text x="145" y="245" text-anchor="middle" font-size="14" fill="#5A6172">行对应输出，列对应输入</text>
+  <text x="515" y="48" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">输入 x（3）</text>
+  <rect x="470" y="85" width="90" height="120" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="515" y="125" text-anchor="middle" font-size="16" fill="#1A1F2E">1</text>
+  <text x="515" y="160" text-anchor="middle" font-size="16" fill="#1A1F2E">2</text>
+  <text x="515" y="195" text-anchor="middle" font-size="16" fill="#1A1F2E">3</text>
+  <text x="515" y="245" text-anchor="middle" font-size="14" fill="#5A6172">列向量</text>
+  <text x="435" y="160" text-anchor="middle" font-size="24" fill="#5A6172">×</text>
+  <text x="600" y="160" text-anchor="middle" font-size="24" fill="#5A6172">=</text>
+  <text x="720" y="48" text-anchor="middle" font-size="16" font-weight="700" fill="#0E7490">输出 y（2）</text>
+  <rect x="660" y="105" width="120" height="80" rx="8" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2"/>
+  <text x="720" y="140" text-anchor="middle" font-size="17" fill="#1A1F2E">4</text>
+  <text x="720" y="175" text-anchor="middle" font-size="17" fill="#1A1F2E">5</text>
+  <text x="720" y="245" text-anchor="middle" font-size="14" fill="#5A6172">2 维输出</text>
+  <text x="500" y="292" text-anchor="middle" font-size="16" fill="#1A1F2E">y₁ = 1·1 + 0·2 + 1·3 = 4　　y₂ = 0·1 + 1·2 + 1·3 = 5</text>
+  <text x="500" y="318" text-anchor="middle" font-size="14" fill="#5A6172">每个输出 = 权重矩阵的一行 × 输入列向量（加权和）</text>
+</svg>
+<p class="figure-caption"><strong>图 4-1</strong> 矩阵乘法：权重矩阵 W（2×3）乘输入列向量 x（3 维），得到 2 维输出 y；W 的 2 行对应 2 个输出、3 列对应 3 个输入，每个输出都是输入分量的加权和。</p>
+</div>
+<h3>开场问题</h3>
+<p>上一章我们知道了词可以用向量表示。但神经网络要做的事，是把一个向量变成另一个向量——比如把「输入词的向量」变成「下一个词的概率分布」。这个变换用什么来表示？</p>
+<h3>最小方案：每个输出 = 输入的加权和</h3>
+<p>假设输入是一个 3 维向量 [x1, x2, x3]，要变成一个 2 维输出 [y1, y2]。最朴素的想法：每个输出都是所有输入的加权和。</p>
+<div class="callout callout-tip">
+<div class="callout-title">加权和</div>
+          <p style="margin:0 0 8px">y1 = w11·x1 + w12·x2 + w13·x3</p>
+          <p style="margin:0">y2 = w21·x1 + w22·x2 + w23·x3</p>
+        </div>
+<p>这里有 6 个权重（w11, w12, w13, w21, w22, w23）。如果把它们排成一张 2 行 3 列的表格，就得到了一个<strong>矩阵（Matrix）</strong>。</p>
+<h3>发现不足：手写公式太麻烦</h3>
+<p>如果输入是 512 维，输出也是 512 维，那就要写 512 个公式，每个公式有 512 项——总共 26 万个权重。手写根本不可能。我们需要一种简洁的方式来表示这种「加权和」操作。</p>
+<h3>迭代：矩阵乘法</h3>
+<p>矩阵乘法就是「加权和」的简洁写法：形状为 (m×n) 的矩阵乘以 (n×k) 的矩阵，得到 (m×k) 的矩阵，每个元素都是「行乘列再相加」。这句话第一次读通常没感觉，因为它把三件事压进了一行——下面拆开，用一组小数字手算一遍。</p>
+<p>先说清它解决了什么麻烦。如果输入 512 维、输出也是 512 维，就要写 512 条公式，每条 512 项，光权重就有 26 万个。矩阵做的事很朴素：把这些权重排成一张表，再规定一条统一的算法，让「算完所有加权和」变成一次表格运算。</p>
+<p><strong>一句话记住它</strong>：矩阵乘法 = 对每一行重复一次「行乘列，再相加」。</p>
+<h4>手算一遍：W 的一行算出一个输出</h4>
+<p>设权重矩阵 W 是 2 行 3 列，输入 x 是 3 个数：</p>
+<ul>
+<li>W 的第 1 行：0.5、−1、2</li>
+<li>W 的第 2 行：1、1、−0.5</li>
+<li>x：2、1、4</li>
+</ul>
+<div class="figure">
+<svg style="max-width:820px" viewBox="0 0 820 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="手算矩阵乘向量：W 的两行分别与 x 逐项相乘再相加，得到 y 的两个分量 8 和 1">
+  <title>行乘列：W(2×3) 的每一行与 x(3) 逐项相乘再相加</title>
+  <style>
+    @keyframes mv-lit-w { 0% { fill: #EEF2FF; } 14% { fill: #C7D2FE; } 72% { fill: #C7D2FE; } 100% { fill: #EEF2FF; } }
+    @keyframes mv-lit-x { 0% { fill: #DBEAFE; } 14% { fill: #93C5FD; } 72% { fill: #93C5FD; } 100% { fill: #DBEAFE; } }
+    @keyframes mv-keep { 0% { fill: #ECFEFF; } 100% { fill: #A5F3FC; } }
+    .hl-a { animation: mv-lit-w 2.4s ease-in-out 0.2s 1 both; }
+    .hl-b { animation: mv-lit-w 2.4s ease-in-out 0.55s 1 both; }
+    .hl-c { animation: mv-lit-w 2.4s ease-in-out 0.9s 1 both; }
+    .hl-d { animation: mv-lit-w 2.4s ease-in-out 3.4s 1 both; }
+    .hl-e { animation: mv-lit-w 2.4s ease-in-out 3.75s 1 both; }
+    .hl-f { animation: mv-lit-w 2.4s ease-in-out 4.1s 1 both; }
+    .xl-a { animation: mv-lit-x 2.4s ease-in-out 0.2s 1 both, mv-lit-x 2.4s ease-in-out 3.4s 1 forwards; }
+    .xl-b { animation: mv-lit-x 2.4s ease-in-out 0.55s 1 both, mv-lit-x 2.4s ease-in-out 3.75s 1 forwards; }
+    .xl-c { animation: mv-lit-x 2.4s ease-in-out 0.9s 1 both, mv-lit-x 2.4s ease-in-out 4.1s 1 forwards; }
+    .keep-1 { animation: mv-keep 0.6s ease-out 2.6s 1 both; }
+    .keep-2 { animation: mv-keep 0.6s ease-out 5.6s 1 both; }
+    @media (prefers-reduced-motion: reduce) {
+      .hl-a, .hl-b, .hl-c, .hl-d, .hl-e, .hl-f, .xl-a, .xl-b, .xl-c, .keep-1, .keep-2 { animation: none; }
+    }
+  </style>
+  <text x="216" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#4338CA">权重矩阵 W（2×3）</text>
+  <text x="466" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">输入 x（3）</text>
+  <text x="680" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#0E7490">输出 y（2）</text>
+  <rect class="hl-a" x="70" y="64" width="92" height="64" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <rect class="hl-b" x="170" y="64" width="92" height="64" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <rect class="hl-c" x="270" y="64" width="92" height="64" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <rect class="hl-d" x="70" y="136" width="92" height="64" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <rect class="hl-e" x="170" y="136" width="92" height="64" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <rect class="hl-f" x="270" y="136" width="92" height="64" rx="6" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="116" y="101" text-anchor="middle" font-size="17" fill="#1A1F2E">0.5</text>
+  <text x="216" y="101" text-anchor="middle" font-size="17" fill="#1A1F2E">−1</text>
+  <text x="316" y="101" text-anchor="middle" font-size="17" fill="#1A1F2E">2</text>
+  <text x="116" y="173" text-anchor="middle" font-size="17" fill="#1A1F2E">1</text>
+  <text x="216" y="173" text-anchor="middle" font-size="17" fill="#1A1F2E">1</text>
+  <text x="316" y="173" text-anchor="middle" font-size="17" fill="#1A1F2E">−0.5</text>
+  <rect class="xl-a" x="430" y="64" width="72" height="48" rx="6" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <rect class="xl-b" x="430" y="120" width="72" height="48" rx="6" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <rect class="xl-c" x="430" y="176" width="72" height="48" rx="6" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
+  <text x="466" y="94" text-anchor="middle" font-size="17" fill="#1A1F2E">2</text>
+  <text x="466" y="150" text-anchor="middle" font-size="17" fill="#1A1F2E">1</text>
+  <text x="466" y="206" text-anchor="middle" font-size="17" fill="#1A1F2E">4</text>
+  <text x="398" y="148" text-anchor="middle" font-size="24" fill="#5A6172">×</text>
+  <text x="568" y="148" text-anchor="middle" font-size="24" fill="#5A6172">=</text>
+  <rect class="keep-1" x="634" y="64" width="92" height="64" rx="6" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2"/>
+  <rect class="keep-2" x="634" y="136" width="92" height="64" rx="6" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2"/>
+  <text x="680" y="102" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">8</text>
+  <text x="680" y="174" text-anchor="middle" font-size="20" font-weight="700" fill="#1A1F2E">1</text>
+  <text x="62" y="101" text-anchor="end" font-size="14" fill="#5A6172">第 1 行</text>
+  <text x="62" y="173" text-anchor="end" font-size="14" fill="#5A6172">第 2 行</text>
+  <text x="736" y="101" font-size="15" fill="#0E7490">→ y₁</text>
+  <text x="736" y="173" font-size="15" fill="#0E7490">→ y₂</text>
+  <text x="70" y="266" font-size="16" fill="#1A1F2E">y₁ = 0.5×2 + (−1)×1 + 2×4 = 1 − 1 + 8 = 8</text>
+  <text x="70" y="302" font-size="16" fill="#1A1F2E">y₂ = 1×2 + 1×1 + (−0.5)×4 = 2 + 1 − 2 = 1</text>
+  <text x="70" y="344" font-size="14" fill="#5A6172">高亮依次扫过「W 的一行」与「x 的一列」：配对相乘，再把三个乘积加起来，就得到一个输出分量。</text>
+</svg>
+<p class="figure-caption"><strong>图 4-2</strong> 行乘列的一次完整演示：W 的 2 行分别与 x 逐项相乘再求和，得到 y 的 2 个分量；行数决定输出维度，列数必须等于输入长度，否则乘不了。</p>
+</div>
+<p>算 y 的第 1 个分量，只做三件事：取 W 的第 1 行、与 x 逐个相乘、把三个乘积加起来。</p>
+<ol>
+<li>对齐相乘：0.5×2 = 1，(−1)×1 = −1，2×4 = 8</li>
+<li>三项相加：1 + (−1) + 8 = 8，这就是 y₁</li>
+<li>换第 2 行重复一遍：1×2 + 1×1 + (−0.5)×4 = 2 + 1 − 2 = 1，这就是 y₂</li>
+</ol>
+<p>所以 y = [8, 1]。这三步里有三个容易忽略的细节：</p>
+<ul>
+<li><strong>W 有几行，就重复几次</strong>：2 行算 2 次，输出自然是 2 维。</li>
+<li><strong>每次都要用完整的 x</strong>：只换 W 的行，x 不动。</li>
+<li><strong>负权重是减法</strong>：−1 与 2 的乘积就是 −2，别把符号丢掉。</li>
+</ul>
+<h4>形状为什么必须对得上</h4>
+<p>矩阵乘法只有一条硬规则：<strong>左边矩阵的列数必须等于右边矩阵的行数</strong>。满足时，结果形状取两边的「外数」：</p>
+<table>
+<thead>
+<tr>
+<th>量</th>
+<th>形状</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W</td>
+<td>2×3</td>
+<td>2 个输出，每个输出由 3 个权重决定</td>
+</tr>
+<tr>
+<td>x</td>
+<td>3（列向量记作 3×1）</td>
+<td>3 个输入分量</td>
+</tr>
+<tr>
+<td>W @ x</td>
+<td>2（即 2×1）</td>
+<td>2 个输出分量</td>
+</tr>
+</tbody>
+</table>
+<p>可以记成「消掉中间那个数」：(m×n) 乘 (n×k) 得 (m×k)。中间的 n 被消掉，前提是两边的 n 一样大。上面是 (2×3) 乘 (3×1)，中间的 3 相同，所以结果是 (2×1)。</p>
+<p>放到真实规模：768 维输入接到 3072 维隐藏层，就是 (3072×768) 乘 (768)，中间的 768 对上了，输出 3072 维。这一层的权重参数是 3072×768 ≈ 236 万个。</p>
+<div class="callout callout-warning">
+<div class="callout-title">三种最常见的「乘不了」</div>
+          <p style="margin:0 0 8px">① (2×3) 乘 (2×3)：左边列数 3、右边行数 2，对不上，乘不了。</p>
+          <p style="margin:0 0 8px">② 把 x 记成行向量 (1×3) 再写 W @ x：左边 3 列、右边 1 行，仍然对不上；要么把 x 摆成列向量，要么改写成 x @ W.T。</p>
+          <p style="margin:0">③ 结果写成 (3×2)：形状是算出来的，不是写出来的——(2×3) 乘 (3×1) 只能得 (2×1)，写成 (3×2) 说明式子已经变成了 W.T @ x。</p>
+        </div>
+<h4>两种读法，同一个结果</h4>
+<p>同一个乘法，有两种看它的角度，都能对上上面的数字：</p>
+<ul>
+<li><strong>行读法</strong>（手算用）：第 i 个输出 = W 第 i 行与 x 的点积。一个输出只由一行决定，所以「行数 = 输出维度」。</li>
+<li><strong>列读法</strong>（理解影响用）：y = x₁·(W 第 1 列) + x₂·(W 第 2 列) + x₃·(W 第 3 列)。输出的每一维，都是 W 各列按输入大小混合出来的。</li>
+</ul>
+<p>用上面的数字验证列读法：2×(0.5, 1) + 1×(−1, 1) + 4×(2, −0.5) = (1, 2) + (−1, 1) + (8, −2) = (8, 1)，与行读法算出的一样。行读法适合手算一个分量，列读法适合回答「某个输入变大，整个输出会往哪走」。</p>
+<h4>回到神经网络：y = W @ x + b</h4>
+<p>一层全连接就是把上面这套动作固定下来：x 是输入向量，W 是权重矩阵，b 是偏置向量，@ 表示矩阵乘法。以 3 维输入、2 维输出为例，形状一路追踪下来：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>形状</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x</td>
+<td>(3,)</td>
+<td>输入向量，长度必须等于 W 的列数</td>
+</tr>
+<tr>
+<td>W @ x</td>
+<td>(2,)</td>
+<td>每个分量由 W 的一行算出</td>
+</tr>
+<tr>
+<td>+ b</td>
+<td>(2,)</td>
+<td>b 与结果同形状，逐元素相加</td>
+</tr>
+</tbody>
+</table>
+<p>PyTorch 的 <code>nn.Linear(in, out)</code> 把权重存成 <code>(out, in)</code>——行对应输出、列对应输入，与手算时「一行算一个输出」完全一致。所以 <code>nn.Linear(3, 2).weight.shape</code> 是 <code>(2, 3)</code>，<code>bias</code> 的形状是 <code>(2,)</code>。</p>
+<p>批量输入时 x 的形状是 <code>(batch, in)</code>，同一个计算写成 <code>y = x @ W.T + b</code>：矩阵乘法要求「左边的列数 = 右边的行数」，x 是 (batch, in)，只有把 W 转成 (in, out) 才对得上，结果是 (batch, out)。转置不改变算的东西，只是把「行 = 输出」的存法翻成「列 = 输出」的排法，这样每一条样本都能一次算完。</p>
+<p>偏置要说清：只有 <code>bias=False</code> 时 <code>W @ x</code> 才是严格线性变换（输入全 0，输出也全 0，原点不动）；默认带 b 是仿射变换，只是习惯上仍叫线性层。参数量也因此是 in×out（权重）加上 out（偏置）。</p>
+<h4>三秒检查法</h4>
+<p>拿到任何一次矩阵乘法，按顺序问三句就不会错：</p>
+<ol>
+<li>中间对得上吗：左边列数 = 右边行数？</li>
+<li>外面是几：结果是 (左行数 × 右列数)？</li>
+<li>谁决定谁：W @ x 时，W 的第 i 行只决定 y 的第 i 个分量。</li>
+</ol>
+<h3>矩阵乘法到底在做什么：线性变换</h3>
+<p>到这里，矩阵乘法还只是「怎么算」。这一节回答「它到底在做什么」：把矩阵看成一个动作，它同时作用在整个平面上——不是搬走一个点，而是把整张网格连同上面的图形一起搬走。</p>
+<h4>一个数字记住它：行列式 = 面积倍数</h4>
+<p>先把输入也设成 2 维，矩阵就是 2×2，平面上的变化才画得出来。[[2,0],[0,3]] 的含义很直白：横向拉 2 倍、纵向拉 3 倍。单位方格（边长 1、面积 1）被拉成 2×3 的矩形，面积变成 6。下面的图会先画出单位方格，再把变换后的矩形叠上去；形状是分步画出来的，点「重播」可以再看一遍，点空心圆点能看注解。</p>
+<figure class="chart-figure" data-chart="matrix-transform" data-fallback="diagrams/matrix-transform.svg">
+  <div class="chart-stage" role="img" aria-label="矩阵作为线性变换"></div>
+  <noscript><img src="diagrams/matrix-transform.svg" alt="矩阵作为线性变换"></noscript>
+  <figcaption>图 4-3　矩阵乘法就是线性变换：单位方格被缩放矩阵拉成 2×3 的矩形，行列式 6 就是面积放大倍数。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
+<p>行列式 det = 2×3 = 6，正好等于面积放大倍数。三个推论要记住：面积看 |det|——大于 1 放大，小于 1 缩小；方向看符号——det 小于 0 表示翻转（像照镜子，方向反了）；det 等于 0 表示平面被压成一条线甚至一个点——信息丢了，变换不可逆。</p>
+<h4>三种基本动作，拼出所有线性变换</h4>
+<p>2×2 矩阵看起来花样很多，但基本动作只有三种：</p>
+<ul>
+<li><strong>缩放</strong> [[2,0],[0,3]]：两个方向各按倍数拉；倍数取负就是翻转。面积变，两个方向倍数不同时长宽比也变。</li>
+<li><strong>剪切</strong> [[1,k],[0,1]]：把上面推斜。面积不变，长度和角度变。</li>
+<li><strong>旋转</strong> [[cosθ,−sinθ],[sinθ,cosθ]]：只转方向。长度、面积、夹角都不变。</li>
+</ul>
+<figure class="chart-figure" data-chart="linear-transform-zoo" data-fallback="diagrams/linear-transform-zoo.svg">
+  <div class="chart-stage" role="img" aria-label="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></div>
+  <noscript><img src="diagrams/linear-transform-zoo.svg" alt="线性变换的三种基本形状：缩放（面积变）、剪切（面积不变）、旋转（保长度）"></noscript>
+  <figcaption>图 4-4　三种线性变换：缩放把面积放大 6 倍，剪切面积仍是 1，旋转只改方向不改形状。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
+<p>图里的圆点标出每个形状的顶点；几个形状共用同一个顶点（例如原点）时，圆点按形状颜色分成几瓣，表示它们都经过该点，不会被最后画的形状盖住。</p>
+<p>三者的共同点是：直线变换后还是直线，平行的仍然平行、等距的仍然等距。任何 2×2 矩阵都能拆成「旋转—缩放—旋转」三步（奇异值分解，带翻转时把其中一步换成翻转），剪切本身也能由旋转和缩放拼出来；所以「矩阵能干什么」的答案，就是「缩放、剪切、旋转，以及它们的叠加」。</p>
+<p>上一张图里三个动作的行列式都是正的。把缩放的一个倍数取负，例如 M = [[−1,0],[0,1]]，方格就会沿 y 轴镜像：面积仍是 1，四个顶点的绕行方向却从逆时针变成顺时针。这就是 det 小于 0 的「翻转」。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="翻转：矩阵 M 等于 [[-1,0],[0,1]] 把单位方格沿 y 轴镜像，面积仍是 1，但绕行方向从逆时针变成顺时针">
+  <title>翻转：面积不变，方向反了（det = −1）</title>
+  <style>
+    @keyframes flip-g { from { fill: #A7F3D0; } to { fill: #059669; } }
+    @keyframes flip-r { from { fill: #FECACA; } to { fill: #DC2626; } }
+    .fg1 { fill: #059669; animation: flip-g 0.45s ease-out 0.2s 1 both; }
+    .fg2 { fill: #059669; animation: flip-g 0.45s ease-out 0.7s 1 both; }
+    .fg3 { fill: #059669; animation: flip-g 0.45s ease-out 1.2s 1 both; }
+    .fg4 { fill: #059669; animation: flip-g 0.45s ease-out 1.7s 1 both; }
+    .fr1 { fill: #DC2626; animation: flip-r 0.45s ease-out 2.6s 1 both; }
+    .fr2 { fill: #DC2626; animation: flip-r 0.45s ease-out 3.1s 1 both; }
+    .fr3 { fill: #DC2626; animation: flip-r 0.45s ease-out 3.6s 1 both; }
+    .fr4 { fill: #DC2626; animation: flip-r 0.45s ease-out 4.1s 1 both; }
+    @media (prefers-reduced-motion: reduce) {
+      .fg1, .fg2, .fg3, .fg4, .fr1, .fr2, .fr3, .fr4 { animation: none; }
+    }
+  </style>
+  <text x="450" y="34" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">翻转：面积一样，绕行方向反了</text>
+  <text x="450" y="60" text-anchor="middle" font-size="14" fill="#5A6172">M = [[−1,0],[0,1]]：每个点的 x 变成相反数，图形沿 y 轴镜像</text>
+  <text x="300" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#059669">变换前：逆时针（det = +1）</text>
+  <text x="570" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#DC2626">M 作用后：顺时针（det = −1）</text>
+  <line x1="190" y1="340" x2="392" y2="340" stroke="#94A3B8" stroke-width="1.2"/>
+  <polygon points="392,335 402,340 392,345" fill="#94A3B8"/>
+  <line x1="250" y1="390" x2="250" y2="206" stroke="#94A3B8" stroke-width="1.2"/>
+  <polygon points="245,206 250,196 255,206" fill="#94A3B8"/>
+  <line x1="490" y1="340" x2="700" y2="340" stroke="#94A3B8" stroke-width="1.2"/>
+  <polygon points="700,335 710,340 700,345" fill="#94A3B8"/>
+  <line x1="620" y1="390" x2="620" y2="206" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="5 5"/>
+  <polygon points="615,206 620,196 625,206" fill="#94A3B8"/>
+  <text x="408" y="344" font-size="14" fill="#5A6172">x</text>
+  <text x="258" y="202" font-size="14" fill="#5A6172">y</text>
+  <text x="716" y="344" font-size="14" fill="#5A6172">x</text>
+  <text x="606" y="202" font-size="14" fill="#5A6172">y</text>
+  <text x="630" y="222" font-size="13" fill="#64748B">镜像轴</text>
+  <polygon points="250,340 350,340 350,240 250,240" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <polygon points="620,340 520,340 520,240 620,240" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+  <text x="300" y="298" text-anchor="middle" font-size="15" fill="#065F46">面积 1</text>
+  <text x="570" y="298" text-anchor="middle" font-size="15" fill="#991B1B">面积 1</text>
+  <polygon class="fg1" points="294,334 306,340 294,346"/>
+  <polygon class="fg2" points="344,296 350,284 356,296"/>
+  <polygon class="fg3" points="306,234 294,240 306,246"/>
+  <polygon class="fg4" points="244,284 250,296 256,284"/>
+  <polygon class="fr1" points="576,334 564,340 576,346"/>
+  <polygon class="fr2" points="514,296 520,284 526,296"/>
+  <polygon class="fr3" points="564,234 576,240 564,246"/>
+  <polygon class="fr4" points="614,284 620,296 626,284"/>
+  <text x="300" y="392" text-anchor="middle" font-size="13" fill="#5A6172">按「底 → 右 → 上 → 左」绕一圈</text>
+  <text x="570" y="392" text-anchor="middle" font-size="13" fill="#5A6172">按「底 → 左 → 上 → 右」绕一圈</text>
+  <text x="450" y="424" text-anchor="middle" font-size="15" fill="#1A1F2E">det = (−1)×1 − 0×0 = −1：|det| 决定面积，符号决定方向</text>
+</svg>
+<p class="figure-caption"><strong>图 4-5</strong> 翻转：M = [[−1,0],[0,1]] 把方格沿 y 轴镜像。面积仍是 1（|det| = 1），但绕行方向从逆时针变成顺时针——det 的符号记的就是这个方向。</p>
+</div>
+<p>翻转同样是线性变换：原点不动、直线还是直线、等距仍然等距，只是整个平面被翻了个面。所以「缩放（含负倍数）、剪切、旋转」已经覆盖所有 2×2 矩阵。</p>
+<h4>为什么叫「线性」：加法顺序可以换</h4>
+<p>定义只有两条：可加性 f(x+y)=f(x)+f(y)，齐次性 f(ax)=a·f(x)。说白了：先把两个向量加起来再变换，和先分别变换再相加，结果必须一样；把向量拉长 3 倍再变换，和变换后再拉长 3 倍，也必须一样。</p>
+<div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="可加性示意：剪切矩阵 M 把 a 与 b 分别变换后再相加，正好落在 a+b 变换后的位置">
+  <title>可加性：M(a+b) = Ma + Mb</title>
+  <style>
+    @keyframes lx-green { from { stroke: #6EE7B7; } to { stroke: #059669; } }
+    @keyframes lx-blue { from { stroke: #93C5FD; } to { stroke: #2563EB; } }
+    @keyframes lx-purple { from { stroke: #C4B5FD; } to { stroke: #7C3AED; } }
+    @keyframes lxf-green { from { fill: #6EE7B7; } to { fill: #059669; } }
+    @keyframes lxf-blue { from { fill: #93C5FD; } to { fill: #2563EB; } }
+    @keyframes lxf-purple { from { fill: #C4B5FD; } to { fill: #7C3AED; } }
+    .lx-a { animation: lx-green 0.5s ease-out 0.3s 1 both; }
+    .lx-ah { animation: lxf-green 0.5s ease-out 0.3s 1 both; }
+    .lx-b { animation: lx-blue 0.5s ease-out 1.1s 1 both; }
+    .lx-bh { animation: lxf-blue 0.5s ease-out 1.1s 1 both; }
+    .lx-c { animation: lx-purple 0.5s ease-out 1.9s 1 both; }
+    .lx-ch { animation: lxf-purple 0.5s ease-out 1.9s 1 both; }
+    @media (prefers-reduced-motion: reduce) {
+      .lx-a, .lx-ah, .lx-b, .lx-bh, .lx-c, .lx-ch { animation: none; }
+    }
+  </style>
+  <defs>
+    <marker id="lx-axis" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#94A3B8"/></marker>
+  </defs>
+  <text x="450" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">为什么叫线性：先加再变换 = 先变换再加</text>
+  <text x="450" y="62" text-anchor="middle" font-size="14" fill="#5A6172">取剪切矩阵 M = [[1,1],[0,1]]，a = (1,0)，b = (0,1)，则 a+b = (1,1)</text>
+  <text x="290" y="152" text-anchor="middle" font-size="15" font-weight="700" fill="#4338CA">变换前</text>
+  <text x="690" y="152" text-anchor="middle" font-size="15" font-weight="700" fill="#0E7490">变换后：M 作用在同一个平面上</text>
+  <g stroke="#E5E7EB" stroke-width="1">
+    <line x1="130" y1="210" x2="130" y2="440"/>
+    <line x1="200" y1="210" x2="200" y2="440"/>
+    <line x1="270" y1="210" x2="270" y2="440"/>
+    <line x1="340" y1="210" x2="340" y2="440"/>
+    <line x1="410" y1="210" x2="410" y2="440"/>
+    <line x1="130" y1="230" x2="410" y2="230"/>
+    <line x1="130" y1="300" x2="410" y2="300"/>
+    <line x1="130" y1="370" x2="410" y2="370"/>
+    <line x1="130" y1="440" x2="410" y2="440"/>
+    <line x1="530" y1="210" x2="530" y2="440"/>
+    <line x1="600" y1="210" x2="600" y2="440"/>
+    <line x1="670" y1="210" x2="670" y2="440"/>
+    <line x1="740" y1="210" x2="740" y2="440"/>
+    <line x1="810" y1="210" x2="810" y2="440"/>
+    <line x1="530" y1="230" x2="810" y2="230"/>
+    <line x1="530" y1="300" x2="810" y2="300"/>
+    <line x1="530" y1="370" x2="810" y2="370"/>
+    <line x1="530" y1="440" x2="810" y2="440"/>
+  </g>
+  <line x1="130" y1="370" x2="430" y2="370" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="200" y1="440" x2="200" y2="200" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="530" y1="370" x2="830" y2="370" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="600" y1="440" x2="600" y2="200" stroke="#94A3B8" stroke-width="1.2" marker-end="url(#lx-axis)" data-fixed="true"/>
+  <line x1="270" y1="370" x2="270" y2="300" stroke="#93C5FD" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="200" y1="300" x2="270" y2="300" stroke="#6EE7B7" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="670" y1="370" x2="740" y2="300" stroke="#93C5FD" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="670" y1="300" x2="740" y2="300" stroke="#6EE7B7" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="200" y1="370" x2="268" y2="370" stroke="#059669" stroke-width="2.5"/>
+  <polygon points="270,370 260,365.5 260,374.5" fill="#059669"/>
+  <line x1="200" y1="370" x2="200" y2="302" stroke="#2563EB" stroke-width="2.5"/>
+  <polygon points="200,300 195.5,310 204.5,310" fill="#2563EB"/>
+  <line x1="200" y1="370" x2="268" y2="302" stroke="#7C3AED" stroke-width="3"/>
+  <polygon points="270,300 266.2,310.2 259.8,303.8" fill="#7C3AED"/>
+  <line class="lx-a" x1="600" y1="370" x2="668" y2="370" stroke="#059669" stroke-width="2.5"/>
+  <polygon class="lx-ah" points="670,370 660,365.5 660,374.5" fill="#059669"/>
+  <line class="lx-b" x1="600" y1="370" x2="668" y2="302" stroke="#2563EB" stroke-width="2.5"/>
+  <polygon class="lx-bh" points="670,300 666.2,310.2 659.8,303.8" fill="#2563EB"/>
+  <line class="lx-c" x1="600" y1="370" x2="737" y2="301.5" stroke="#7C3AED" stroke-width="3"/>
+  <polygon class="lx-ch" points="740,300 733.1,308.5 729.1,300.5" fill="#7C3AED"/>
+  <text x="276" y="362" font-size="14" fill="#059669">a</text>
+  <text x="192" y="306" text-anchor="end" font-size="14" fill="#2563EB">b</text>
+  <text x="278" y="292" font-size="14" fill="#7C3AED">a+b</text>
+  <text x="676" y="362" font-size="14" fill="#059669">Ma</text>
+  <text x="676" y="292" font-size="14" fill="#2563EB">Mb</text>
+  <text x="748" y="292" font-size="14" fill="#7C3AED">M(a+b)</text>
+  <text x="450" y="458" text-anchor="middle" font-size="15" fill="#1A1F2E">两条边的和落在同一个点上：Ma + Mb = (1,0) + (1,1) = (2,1) = M(a+b)</text>
+</svg>
+<p class="figure-caption"><strong>图 4-6</strong> 可加性演示：右侧依次点亮 Ma、Mb 与 M(a+b)，蓝色与绿色的终点相加，正好落在紫色箭头的终点——先加后变换与先变换后相加是同一个点。</p>
+</div>
+<p>用图里的数字验证。取 M = [[1,1],[0,1]]（剪切），a = (1,0)，b = (0,1)：a+b = (1,1)；Ma = (1,0)，Mb = (1,1)，M(a+b) = (2,1)，而 Ma+Mb = (1,0)+(1,1) = (2,1)，两边相等。</p>
+<p>图里只演示了可加性；齐次性同理——把 a 拉长 3 倍，Ma 也正好长 3 倍、方向不变，不需要另画一张。</p>
+<p>几何上有三个直观表现：原点不动（f(0)=0）；直线变换后还是直线（不会弯）；等距的点变换后仍然等距（中点还是中点）。后两条对带偏置的仿射变换同样成立，所以它们只是「看起来像线性」；真正的分界是原点动没动，判据仍是可加性与齐次性。</p>
+<p>偏置一加，原点就被挪走了：f(0)=b≠0，可加性立刻失效。所以 <code>W @ x + b</code> 是仿射变换，严格线性只属于 <code>W @ x</code>。</p>
+<h4>叠两层，还是一个矩阵</h4>
+<p>一层是 W₁x，两层就是 W₂(W₁x) = (W₂W₁)x（偏置先放一边，它只额外贡献一个平移）。括号可以挪，因为矩阵乘法满足结合律：两个线性变换的复合，仍然是一个矩阵。下面的图里先剪切再缩放，效果与复合矩阵 [[2,2],[0,3]] 一步到位完全一致。</p>
+<figure class="chart-figure" data-chart="two-linear-layers" data-fallback="diagrams/two-linear-layers.svg">
+  <div class="chart-stage" role="img" aria-label="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></div>
+  <noscript><img src="diagrams/two-linear-layers.svg" alt="两个连续线性层复合后仍等价于单个线性层，除非中间加非线性"></noscript>
+  <figcaption>图 4-7　先剪切再缩放，结果与复合矩阵 [[2,2],[0,3]] 一步得到的一致——不加非线性，叠多少层都只是一个矩阵。</figcaption>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">rotate_deg</th><td>45</td></tr></tbody></table><table><caption>original</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td></tr><tr><td>0</td><td>0</td></tr></tbody></table></details></figure>
+<p>这正是深度必须靠非线性撑起来的原因：只堆线性层，参数量涨了、表达能力没涨，整个网络仍然等价于一个矩阵。中间插入激活函数（<a href="ch7.html">第 8 章 激活函数</a>），才能把一条直线折成任意曲线。</p>
+<h2 id="knowledge-cards">本章知识卡</h2>
+<h3 id="card-ch3-1">卡 1：矩阵为什么是“变换说明书”</h3>
+<ul>
+<li><strong>问题</strong>：矩阵为什么是“变换说明书”？</li>
+<li><strong>30 秒直觉</strong>：把矩阵当成一台机器：丢进一个点，吐出一个新位置。</li>
+<li><strong>看图</strong>：图 4-1。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：用 [[2,1],[0,1]] 乘 (1,0)，看 (1,0) 被搬到 (2,0)。</li>
+<li><strong>一句话定义</strong>：矩阵按固定规则把输入向量线性地搬到输出空间。</li>
+<li><strong>常见误会</strong>：批量计算时把 <code>x @ W.T + b</code> 写成 <code>x @ W + b</code>。</li>
+<li><strong>检查题</strong>：能给 <code>(2×3)</code> 和 <code>(3×4)</code> 的矩阵相乘，并说出结果形状。</li>
+</ul>
+<h3 id="card-ch3-2">卡 2：行列式为什么等于面积缩放</h3>
+<ul>
+<li><strong>问题</strong>：行列式为什么等于面积缩放？</li>
+<li><strong>30 秒直觉</strong>：单位正方形被拉成平行四边形，面积变几倍，行列式就是几。</li>
+<li><strong>看图</strong>：图 4-2。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：算 [[2,1],[0,1]] 的行列式 2×1−1×0=2，面积从 1 变 2。</li>
+<li><strong>一句话定义</strong>：二阶行列式是变换对面积的缩放因子，为 0 表示平面被压扁。</li>
+<li><strong>常见误会</strong>：忘记偏置。</li>
+<li><strong>检查题</strong>：能算出 <code>nn.Linear(768, 3072)</code> 的参数量（含偏置）。</li>
+</ul>
+<h3 id="card-ch3-3">卡 3：复合变换为什么不能换顺序</h3>
+<ul>
+<li><strong>问题</strong>：复合变换为什么不能换顺序？</li>
+<li><strong>30 秒直觉</strong>：先穿袜子再穿鞋，和先穿鞋再穿袜子，结果完全不同。</li>
+<li><strong>看图</strong>：图 4-3。先找输入、输出和结论，再读图注。</li>
+<li><strong>手算/演示</strong>：先旋转 90° 再横向拉伸，和反过来做，各画一个点对比。</li>
+<li><strong>一句话定义</strong>：矩阵乘法对应变换依次作用，一般 AB≠BA，顺序改变结果。</li>
+<li><strong>常见误会</strong>：以为多叠几层线性层会更强。</li>
+<li><strong>检查题</strong>：能写出 <code>nn.Linear(in, out)</code> 的 <code>weight</code> 形状，并说清单样本 <code>W @ x + b</code> 与批量 <code>x @ W.T + b</code> 的对应关系。</li>
+</ul>
+<h2 id="term-cards">本章术语卡</h2>
+<ul>
+<li><strong>矩阵</strong>：按行列排布的数字表，可看作线性变换；解决：批量做坐标变换与投影。</li>
+<li><strong>线性变换</strong>：保持加法与数乘的坐标变换；解决：旋转、缩放、投影的统一语言。</li>
+<li><strong>特征值/特征向量</strong>：变换后方向不变、只被伸缩的向量；解决：找出变换的“主轴”。</li>
+<li><strong>梯度</strong>（延伸）：函数上升最快的方向，指向最陡上坡；解决：告诉参数往哪边调。</li>
+<li><strong>学习率</strong>（延伸）：每次沿梯度走多远；解决：控制步子大小，防止震荡或太慢。</li>
+</ul>
+<h2 id="summary">总结</h2>
+<p>从「怎么把一个向量变成另一个向量」出发，我们发现加权和是最自然的方案，但权重太多写不下，于是发明了矩阵——把权重排成表格，用矩阵乘法一次性完成所有加权和。矩阵乘法就是线性变换：行列式告诉你它把面积放大了几倍，可加性与齐次性说明「先加后变换」与「先变换后加」等价。加上偏置后成为仿射变换，这是神经网络每一层的基本操作。</p>
+<div class="hands-on">
+<div class="hands-on-title">
+<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            跑起来：手算矩阵乘法
+          </div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/02_matrix.py</code></pre>
+</div>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">手算矩阵乘法，理解缩放和旋转变换，看到神经网络中的矩阵乘法。</p>
+        </div>
+<h3>代码精读：02_matrix.py 核心</h3>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-python"><span class="c1"># 1) 线性变换：缩放矩阵作用在平面上的点</span>
+<span class="n">point</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>
+<span class="n">scale</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">]])</span>  <span class="c1"># x 放大 2 倍，y 放大 3 倍</span>
+<span class="n">scaled</span> <span class="o">=</span> <span class="n">scale</span> <span class="o">@</span> <span class="n">point</span>  <span class="c1"># → tensor([2., 3.])</span>
+
+<span class="c1"># 2) 神经网络的一层：1×4 输入 → 1×3 输出（nn.Linear(4, 3)）</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>  <span class="c1"># 1 个样本，4 个特征（in=4）</span>
+<span class="n">linear</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>  <span class="c1"># out=3：weight 形状 (3, 4)，bias 形状 (3,)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">linear</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>  <span class="c1"># → 1×3</span>
+<span class="n">y_manual</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">linear</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">linear</span><span class="o">.</span><span class="n">bias</span>  <span class="c1"># 批量写法，等价于 linear(x)</span></code></pre>
+</div><p><code>@</code> 是矩阵乘法的简写。缩放矩阵 <code>[[2,0],[0,3]]</code> 把点 <code>[1,1]</code> 变成 <code>[2,3]</code>；神经网络每一层是 <code>激活(x @ W.T + b)</code>，其中 <code>W</code> 按 <code>(out, in)</code> 存储。单个样本用列向量写就是 <code>W @ x + b</code>，两种写法描述的是同一组加权和。</p>
+<div class="code-ref">对应代码：labs/02_matrix.py</div>
+<div class="callout callout-tip" style="margin-top:18px">
+<div class="callout-title">跑起来（对应实验）</div>
+<div class="code-block">
+<div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
+<pre><code class="language-text">uv run python labs/02_matrix.py</code></pre>
+</div>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">观察缩放矩阵和旋转矩阵如何作用于同一个点，以及 1×4 输入怎样经过 4×3 权重变成 1×3 输出。</p>
+        </div>
+<h2 id="common-errors">常见错误</h2>
+<ul>
+<li><strong>批量计算时把 <code>x @ W.T + b</code> 写成 <code>x @ W + b</code></strong>。<code>nn.Linear</code> 的 <code>weight</code> 形状是 <code>(out, in)</code>，批量输入是 <code>(batch, in)</code>，必须转置后再乘；只有 <code>in == out</code> 时错误写法才会碰巧不报错。</li>
+<li><strong>忘记偏置</strong>。<code>nn.Linear(in, out)</code> 的 <code>weight</code> 是 <code>(out, in)</code>，参数总量 = <code>in×out + out</code>（含 bias）；少算 bias 会让显存估算和参数量对比都偏小。</li>
+<li><strong>以为多叠几层线性层会更强</strong>。没有非线性时，<code>W₂(W₁x+b₁)+b₂</code> 仍是一个仿射变换，深度完全被浪费。</li>
+<li><strong>把带偏置的仿射变换说成严格线性变换</strong>。<code>W @ x</code> 保持原点不动，<code>W @ x + b</code> 会平移原点；讨论「多层叠加等价于一层」时结论不变，但术语要分清。</li>
+<li><strong>把矩阵乘法当成可交换</strong>。<code>AB</code> 和 <code>BA</code> 通常不相等，甚至只有一边能相乘。</li>
+<li><strong>用元素个数代替形状检查</strong>。两个矩阵元素总数相同也可能无法相乘，先看 <code>(m×n)×(n×k)</code> 的中间维度是否相等。</li>
+</ul>
+<h2 id="self-check">自检</h2>
+<blockquote>
+<p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
+</blockquote>
+<ul>
+<li>[ ] 能给 <code>(2×3)</code> 和 <code>(3×4)</code> 的矩阵相乘，并说出结果形状；</li>
+<li>[ ] 能算出 <code>nn.Linear(768, 3072)</code> 的参数量（含偏置）；</li>
+<li>[ ] 能写出 <code>nn.Linear(in, out)</code> 的 <code>weight</code> 形状，并说清单样本 <code>W @ x + b</code> 与批量 <code>x @ W.T + b</code> 的对应关系；</li>
+<li>[ ] 能用 |det| 说出面积倍数、用 det 的符号判断是否翻转；</li>
+<li>[ ] 能说出线性变换的两条性质（可加、齐次），并解释 <code>W @ x + b</code> 为什么不是严格线性；</li>
+<li>[ ] 能用一行公式说明「两层线性 + 无激活」为什么等价于一层；</li>
+<li>[ ] 能跑通 <code>labs/02_matrix.py</code>，并把输出和手算的加权和对上。</li>
+</ul>
+<div class="think-box exercise-box" id="exercises-ch3">
+<div class="think-box-title">练习</div>
+          <ol>
+            <li>矩阵 [[2,0],[0,0.5]] 对单位正方形做了什么？它的行列式是多少？（提示：与正文的缩放矩阵 [[2,0],[0,3]] 对比，面积倍数怎么变）</li>
+            <li>nn.Linear(768, 3072) 有多少参数？</li>
+            <li><code>nn.Linear(4, 3)</code> 接收形状 <code>[B, 4]</code> 的输入，输出什么形状？把不带激活的 <code>nn.Linear(4, 3)</code> 与 <code>nn.Linear(3, 2)</code> 串起来，为什么等价于一个 <code>nn.Linear(4, 2)</code>？复合权重的形状是什么？</li>
+          <li>取 M = [[1,1],[0,1]]，a = (1,0)，b = (0,1)。先算 M(a+b)，再算 Ma + Mb，验证可加性；然后把 M 换成带偏置的 f(x) = Mx + (1,1)，说明可加性为什么失效。</li>
+          <li>运行 <code>labs/02_matrix.py</code>，把缩放矩阵从「x 放大 2 倍、y 放大 3 倍」改成两个方向都放大 3 倍，记录变换结果和面积倍数，并解释行列式为什么能表示面积缩放。</li></ol>
+          <details>
+            <summary>参考答案</summary>
+            <ol>
+              <li>把横向拉长 2 倍、纵向压扁一半；行列式 = 2×0.5 = 1，所以面积不变。</li>
+              <li>参数量 = 768×3072 + 3072 = 2,362,368（权重加偏置）。</li>
+              <li>输出形状 <code>[B, 3]</code>。第一层 <code>y = W₁x + b₁</code>，第二层 <code>z = W₂y + b₂ = (W₂W₁)x + (W₂b₁ + b₂)</code>，仍是仿射变换，等价于一个 4→2 的线性层；复合权重 <code>W₂W₁</code> 的形状是 <code>(2, 4)</code>。</li>
+              <li>a+b = (1,1)，M(a+b) = (2,1)；Ma = (1,0)，Mb = (1,1)，Ma+Mb = (2,1)，两者相等。带偏置时 f(a) = (2,1)、f(b) = (2,2)，相加得 (4,3)；而 f(a+b) = (3,2)，正好差一个 (1,1)——偏置被加了两次，可加性失效。</li>
+              <li>行列式从 2×3=6 变成 3×3=9，面积放大倍数同步变化；行列式等于各方向缩放因子的乘积，所以能表示线性变换对面积的整体缩放。行列式为 0 时空间被压扁，变换不可逆。</li></ol>
+          </details>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch3-1">卡 1 · 矩阵为什么是“变换说明书”</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch3-2">卡 2 · 行列式为什么等于面积缩放</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch3-3">卡 3 · 复合变换为什么不能换顺序</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch3-3">卡 3 · 复合变换为什么不能换顺序</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li><li>第 5 题做错：回看 <a href="#card-ch3-3">卡 3 · 复合变换为什么不能换顺序</a>，再把 <a href="#common-errors">常见错误</a> 第 5 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch3-1">卡 1 · 矩阵为什么是“变换说明书”</a></li><li><a href="#card-ch3-2">卡 2 · 行列式为什么等于面积缩放</a></li><li><a href="#card-ch3-3">卡 3 · 复合变换为什么不能换顺序</a></li></ol><a class="chapter-map-top" href="#ch3">回本章开头</a></div></aside></div></section>
+<nav class="tut-pager">
+<a href="ch2.html">← 03 向量与相似度</a>
+<a href="ch4.html">05 梯度与梯度下降 →</a>
+</nav>
+</div>
+</main>
+</div>
+<script>
+// 关闭浏览器的滚动位置恢复；加载与同页点击都显式跳到章节锚点。
+(function () {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function jump(hash) {
+    var node = hash ? document.getElementById(hash.slice(1)) : null;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';  // 临时关掉 smooth，保证跳转立即到位
+    if (node) node.scrollIntoView(); else window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+  window.__llmLabJump = jump;
+  // 当前章节对齐到吸顶品牌栏的下沿；滚到列表边界就停，不补空白。
+  function alignActive() {
+    var box = document.querySelector('.tut-sidebar');
+    var brand = box && box.querySelector('.tut-brand');
+    var active = box && box.querySelector('a.active');
+    if (!box || !brand || !active) return;
+    var delta = active.getBoundingClientRect().top - brand.getBoundingClientRect().bottom;
+    box.scrollTop = Math.max(0, box.scrollTop + delta);
+  }
+  window.__llmLabAlignActive = alignActive;
+  // 被吸顶品牌栏截断的分组标题只露出一半，直接隐藏，避免半截字。
+  function markClippedGroups() {
+    var sidebarBox = document.querySelector('.tut-sidebar');
+    var brand = sidebarBox && sidebarBox.querySelector('.tut-brand');
+    if (!sidebarBox || !brand) return;
+    var limit = brand.getBoundingClientRect().bottom;
+    sidebarBox.querySelectorAll('.tut-group').forEach(function (group) {
+      var rect = group.getBoundingClientRect();
+      group.classList.toggle('is-clipped', rect.top < limit && rect.bottom > limit);
+    });
+  }
+  var scrollTicking = false;
+  var sidebarBox = document.querySelector('.tut-sidebar');
+  if (sidebarBox) {
+    sidebarBox.addEventListener('scroll', function () {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      window.requestAnimationFrame(function () {
+        markClippedGroups();
+        scrollTicking = false;
+      });
+    });
+  }
+  var scrollKey = 'llm-lab-scroll:' + location.pathname;
+  var menuBtn = document.querySelector('.tut-menu-btn');
+  var closeBtn = document.querySelector('.tut-sidebar-close');
+  function setMenu(open) {
+    if (!sidebarBox || !menuBtn) return;
+    sidebarBox.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      setMenu(!sidebarBox.classList.contains('is-open'));
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', function () { setMenu(false); });
+  document.querySelectorAll('.tut-nav a').forEach(function (link) {
+    link.addEventListener('click', function () { setMenu(false); });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setMenu(false);
+  });
+  var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
+  function readScroll() {
+    try { return sessionStorage.getItem(scrollKey); } catch (e) { return null; }
+  }
+  function writeScroll() {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var saved = readScroll();
+    if (saved === null) return false;
+    var y = parseInt(saved, 10);
+    if (!isFinite(y)) return false;
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, Math.max(0, y));
+    root.style.scrollBehavior = previous;
+    return true;
+  }
+  var saveTicking = false;
+  window.addEventListener('scroll', function () {
+    if (saveTicking) return;
+    saveTicking = true;
+    window.requestAnimationFrame(function () {
+      writeScroll();
+      saveTicking = false;
+    });
+  }, { passive: true });
+  window.addEventListener('pagehide', writeScroll);
+  if (isReload && readScroll() !== null) {
+    restoreScroll();
+  } else {
+    jump(window.location.hash);
+  }
+  alignActive();
+  markClippedGroups();
+  window.addEventListener('load', function () {
+    alignActive();
+    markClippedGroups();
+    if (isReload) restoreScroll();
+  });
+  // 点击当前章节的侧栏项不会触发导航，这里显式回到章节开头。
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var target = new URL(link.href, location.href);
+      if (target.pathname === location.pathname) {
+        event.preventDefault();
+        jump(target.hash);
+        alignActive();
+        history.replaceState(null, '', target.hash);
+      }
+    });
+  });
+})();
+document.querySelectorAll('.copy-btn').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var pre = button.closest('.code-block')?.querySelector('pre');
+    if (!pre) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = button.textContent;
+      button.textContent = '已复制';
+      setTimeout(function () { button.textContent = old; }, 1200);
+    });
+  });
+});
+(function () {
+  var key = 'llm-lab-v1-progress';
+  var visited = [];
+  try { visited = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { visited = []; }
+  var current = document.body.dataset.chapter;
+  if (current && visited.indexOf(current) < 0) {
+    visited.push(current);
+    try { localStorage.setItem(key, JSON.stringify(visited)); } catch (e) {}
+  }
+  document.querySelectorAll('.tut-nav a[data-chapter]').forEach(function (link) {
+    if (visited.indexOf(link.dataset.chapter) >= 0) link.classList.add('visited');
+  });
+})();
+(function () {
+  var root = document.documentElement;
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tut-theme-toggle'));
+  if (!buttons.length) return;
+  function syncThemeButtons() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    buttons.forEach(function (button) {
+      var icon = button.querySelector('.tut-theme-toggle-icon');
+      var label = button.querySelector('.tut-theme-toggle-label');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+      if (label) label.textContent = dark ? '浅色' : '深色';
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      button.title = dark ? '切换到白天主题' : '切换到夜晚主题';
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('minillm-theme', next); } catch (e) {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    });
+  });
+  syncThemeButtons();
+})();
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="charts/runtime.js"></script>
+</body>
+</html>

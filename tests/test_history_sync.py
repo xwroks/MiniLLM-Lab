@@ -2,7 +2,7 @@
 
 以前每发一版要手改 HISTORY.md 的四处（锚点链、表格行、当前状态、顶部说明），
 漏一处或写错一个提交号都不会有人发现。现在这些机械部分由
-`docs/v2/sync_history.py` 从 `git tag` + `history_notes.yaml` 生成，
+`docs/v1/sync_history.py` 从 `git tag` + `history_notes.yaml` 生成，
 这里负责校验生成结果确实和仓库现状一致。
 """
 
@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-TUTORIAL = ROOT / "docs" / "v2"
+TUTORIAL = ROOT / "docs" / "v1"
 
 sys.path.insert(0, str(TUTORIAL))
 import sync_history  # noqa: E402
