@@ -381,3 +381,18 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* 统一滚动条：8px 深色轨道 + 主题色渐变圆角滑块，隐藏原生按钮 */
+* { scrollbar-width: thin; scrollbar-color: var(--accent) var(--bg-code); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-code); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--accent), var(--accent-hover));
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+  filter: brightness(1.12);
+}
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: transparent; }

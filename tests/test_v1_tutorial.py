@@ -194,6 +194,14 @@ def test_v1_theme_switch_covers_site_demos_and_charts():
     demo_css = (ROOT / "docs" / "v1" / "demos" / "demo.css").read_text(encoding="utf-8")
     assert 'html[data-theme="dark"]' in demo_css
     assert "color-scheme: dark" in demo_css
+    for name in ("theme.css", "demos/demo.css"):
+        text = (ROOT / "docs" / "v1" / name).read_text(encoding="utf-8")
+        assert "::-webkit-scrollbar" in text, f"{name} 缺少统一滚动条样式"
+        assert "scrollbar-width: thin" in text, f"{name} 缺少 Firefox 滚动条降级"
+    for name in ("tutorial.css", "en/tutorial.css"):
+        text = (ROOT / "docs" / "v1" / name).read_text(encoding="utf-8")
+        sizes = [float(value) for value in re.findall(r"font-size:\s*([0-9.]+)px", text)]
+        assert sizes and min(sizes) >= 11, f"{name} 存在小于 11px 的字号: {min(sizes)}"
     assert (ROOT / "docs" / "v1" / "demos" / "theme.js").is_file()
     for path in sorted((ROOT / "docs" / "v1" / "demos").glob("*.html")):
         text = path.read_text(encoding="utf-8")

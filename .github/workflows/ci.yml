@@ -69,6 +69,7 @@ jobs:
         run: |
           uv run --no-sync python scripts\generate_exercises.py
           uv run --no-sync python scripts\generate_module_map.py
+          uv run --no-sync python scripts\generate_lab_route.py --check
 
       - name: Export chart data snapshots
         run: uv run --no-sync python scripts\export_chart_data.py
@@ -125,12 +126,18 @@ jobs:
           node --test "docs/v1/charts/tests/*.test.mjs"
           node --test "docs/v1/en/charts/tests/*.test.mjs"
 
-      - name: Audit docs links and commands
+      - name: Audit docs links, commands and quality gates
         run: |
           uv run --no-sync python scripts/audit/check_links.py
           uv run --no-sync python scripts/audit/check_commands.py
           uv run --no-sync python scripts/audit/check_names.py
           uv run --no-sync python scripts/audit/check_figures.py
+          uv run --no-sync python scripts/audit/check_readability.py --check
+          uv run --no-sync python scripts/audit/check_visual_coverage.py --check
+          uv run --no-sync python scripts/audit/check_diagram_fonts.py --check
+          uv run --no-sync python scripts/audit/check_formula_scaffolding.py
+          uv run --no-sync python scripts/audit/check_learning_cards.py
+          uv run --no-sync python scripts/audit/check_terminology.py
 
       - name: Verify HISTORY anchors match git tags
         run: uv run --no-sync python docs/v1/sync_history.py --check
@@ -139,6 +146,7 @@ jobs:
         run: |
           uv run --no-sync python scripts/generate_exercises.py
           uv run --no-sync python scripts/generate_module_map.py
+          uv run --no-sync python scripts/generate_lab_route.py --check
 
       - name: Export chart data snapshots
         run: uv run --no-sync python scripts/export_chart_data.py
@@ -207,12 +215,18 @@ jobs:
           npm run test:run
           npm run build
 
-      - name: Audit docs links and commands
+      - name: Audit docs links, commands and quality gates
         run: |
           uv run --no-sync python scripts/audit/check_links.py
           uv run --no-sync python scripts/audit/check_commands.py
           uv run --no-sync python scripts/audit/check_names.py
           uv run --no-sync python scripts/audit/check_figures.py
+          uv run --no-sync python scripts/audit/check_readability.py --check
+          uv run --no-sync python scripts/audit/check_visual_coverage.py --check
+          uv run --no-sync python scripts/audit/check_diagram_fonts.py --check
+          uv run --no-sync python scripts/audit/check_formula_scaffolding.py
+          uv run --no-sync python scripts/audit/check_learning_cards.py
+          uv run --no-sync python scripts/audit/check_terminology.py
 
       - name: Verify HISTORY anchors match git tags
         run: uv run --no-sync python docs/v1/sync_history.py --check
@@ -221,6 +235,7 @@ jobs:
         run: |
           uv run --no-sync python scripts/generate_exercises.py
           uv run --no-sync python scripts/generate_module_map.py
+          uv run --no-sync python scripts/generate_lab_route.py --check
 
       - name: Build tutorial sites
         run: |

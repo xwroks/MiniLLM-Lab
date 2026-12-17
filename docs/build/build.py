@@ -301,6 +301,48 @@ document.querySelectorAll('.content pre').forEach(function (block) {
   block.parentNode.insertBefore(button, block);
 });"""
 
+# 白天 / 夜晚主题：与 V1 教程站共用 localStorage["minillm-theme"] 与 ?theme= 参数。
+THEME_INIT_SCRIPT = """(function () {
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  try {
+    var requested = new URLSearchParams(location.search).get('theme');
+    if (requested === 'dark' || requested === 'light') theme = requested;
+  } catch (e) {}
+  document.documentElement.setAttribute('data-theme', theme);
+})();"""
+
+THEME_TOGGLE_SCRIPT = """(function () {
+  var root = document.documentElement;
+  var button = document.querySelector('.theme-toggle');
+  if (!button) return;
+  function apply(theme, persist) {
+    root.setAttribute('data-theme', theme);
+    if (persist) {
+      try { localStorage.setItem('minillm-theme', theme); } catch (e) {}
+    }
+    var dark = theme === 'dark';
+    var icon = button.querySelector('.theme-toggle-icon');
+    var label = button.querySelector('.theme-toggle-label');
+    if (icon) icon.textContent = dark ? '☀' : '☾';
+    if (label) label.textContent = dark ? button.dataset.labelDark : button.dataset.labelLight;
+    button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    button.setAttribute('aria-label', dark ? button.dataset.ariaDark : button.dataset.ariaLight);
+    button.title = dark ? button.dataset.titleDark : button.dataset.titleLight;
+  }
+  apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+  button.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    apply(next, true);
+    try {
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    } catch (e) {}
+  });
+})();"""
+
 
 class Locale:
     """一个语言版本的输出配置；两个版本共享模板与构建流程。"""
@@ -343,6 +385,12 @@ LOCALES: dict[str, "Locale"] = {
         switch_lang="en",
         switch_label="English",
         switch_aria="切换到英文版",
+        theme_label_light="深色",
+        theme_label_dark="浅色",
+        theme_aria_light="切换到深色主题",
+        theme_aria_dark="切换到浅色主题",
+        theme_title_light="切换到夜晚主题",
+        theme_title_dark="切换到白天主题",
         script=PAGE_SCRIPT_ZH,
     ),
     "en": Locale(
@@ -378,9 +426,30 @@ LOCALES: dict[str, "Locale"] = {
         switch_lang="zh-CN",
         switch_label="中文",
         switch_aria="Switch to Chinese",
+        theme_label_light="Dark",
+        theme_label_dark="Light",
+        theme_aria_light="Switch to dark theme",
+        theme_aria_dark="Switch to light theme",
+        theme_title_light="Switch to dark theme",
+        theme_title_dark="Switch to light theme",
         script=PAGE_SCRIPT_EN,
     ),
 }
+
+
+def theme_toggle_html(cfg: "Locale") -> str:
+    return (
+        f'<button class="theme-toggle" type="button" aria-label="{html.escape(cfg.theme_aria_light)}" '
+        f'aria-pressed="false" title="{html.escape(cfg.theme_title_light)}" '
+        f'data-label-light="{html.escape(cfg.theme_label_light)}" '
+        f'data-label-dark="{html.escape(cfg.theme_label_dark)}" '
+        f'data-aria-light="{html.escape(cfg.theme_aria_light)}" '
+        f'data-aria-dark="{html.escape(cfg.theme_aria_dark)}" '
+        f'data-title-light="{html.escape(cfg.theme_title_light)}" '
+        f'data-title-dark="{html.escape(cfg.theme_title_dark)}">'
+        f'<span class="theme-toggle-icon" aria-hidden="true">☾</span>'
+        f'<span class="theme-toggle-label">{html.escape(cfg.theme_label_light)}</span></button>'
+    )
 
 
 def shell(
@@ -413,6 +482,9 @@ def shell(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="lang-switch.js"></script>
+<script>
+{THEME_INIT_SCRIPT}
+</script>
 <title>{html.escape(title)} · {html.escape(cfg.course_title)}</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -427,6 +499,7 @@ def shell(
       <em>v{html.escape(version())}</em>
     </a>
     <div class="lang-switch">
+      {theme_toggle_html(cfg)}
       <a href="{switch_href}" data-lang-switch="{cfg.switch_target}" lang="{cfg.switch_lang}" hreflang="{cfg.switch_lang}" aria-label="{switch_aria}" title="{switch_aria}">{cfg.switch_label}</a>
     </div>
   </div>
@@ -448,6 +521,9 @@ def shell(
 </div>
 <script>
 {cfg.script}
+</script>
+<script>
+{THEME_TOGGLE_SCRIPT}
 </script>
 </body>
 </html>

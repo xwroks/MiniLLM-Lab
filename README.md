@@ -8,6 +8,8 @@
 ---
 
 > **🌐 中英双语随时切换**：教程网站、工程课程网站和训练控制台均支持一键切换 中文 / English；面向读者的仓库文档也提供英文 `.en.md` 姊妹篇。
+>
+> **🌗 白天 / 夜晚主题**：教程网站与工程课程网站均支持一键切换白天 / 夜晚主题（偏好保存在浏览器本地、跨站共享，滚动条统一为 8px 深色轨道 + 主题色渐变滑块）；训练控制台同样支持浅色 / 深色主题。
 > - 教程：中文 `docs/v1/site/index.html`，英文 `docs/v1/site/en/index.html`
 > - 工程课程：中文 `docs/build/site/index.html`，英文 `docs/build/site/en/index.html`
 > - 训练控制台：顶部栏的 `English` / `中文` 按钮
@@ -151,7 +153,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V1 49 章（教程版 1.0.30 / 代码版 1.26.132）](docs/v1/site/index.html)。
+> **教程版本**：[V1 49 章（教程版 1.0.30 / 代码版 1.26.133）](docs/v1/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V1；兼容性见 [docs/v1/COMPATIBILITY.md](docs/v1/COMPATIBILITY.md)。
 > 教程版号（`docs/v1/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。

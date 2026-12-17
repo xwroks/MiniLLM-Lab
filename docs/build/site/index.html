@@ -4,6 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="lang-switch.js"></script>
+<script>
+(function () {
+  var theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    var saved = localStorage.getItem('minillm-theme');
+    if (saved === 'dark' || saved === 'light') theme = saved;
+  } catch (e) {}
+  try {
+    var requested = new URLSearchParams(location.search).get('theme');
+    if (requested === 'dark' || requested === 'light') theme = requested;
+  } catch (e) {}
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
 <title>课程首页 · 从零构建 MiniLLM-Lab</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -15,9 +29,10 @@
     <a class="brand" href="index.html">
       <strong>从零构建 MiniLLM-Lab</strong>
       <span>需求 · 设计 · 开发 · 测试 · 运行</span>
-      <em>v1.26.132</em>
+      <em>v1.26.133</em>
     </a>
     <div class="lang-switch">
+      <button class="theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换到夜晚主题" data-label-light="深色" data-label-dark="浅色" data-aria-light="切换到深色主题" data-aria-dark="切换到浅色主题" data-title-light="切换到夜晚主题" data-title-dark="切换到白天主题"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">深色</span></button>
       <a href="en/index.html" data-lang-switch="en" lang="en" hreflang="en" aria-label="切换到英文版" title="切换到英文版">English</a>
     </div>
   </div>
@@ -139,6 +154,35 @@ document.querySelectorAll('.content pre').forEach(function (block) {
   };
   block.parentNode.insertBefore(button, block);
 });
+</script>
+<script>
+(function () {
+  var root = document.documentElement;
+  var button = document.querySelector('.theme-toggle');
+  if (!button) return;
+  function apply(theme, persist) {
+    root.setAttribute('data-theme', theme);
+    if (persist) {
+      try { localStorage.setItem('minillm-theme', theme); } catch (e) {}
+    }
+    var dark = theme === 'dark';
+    var icon = button.querySelector('.theme-toggle-icon');
+    var label = button.querySelector('.theme-toggle-label');
+    if (icon) icon.textContent = dark ? '☀' : '☾';
+    if (label) label.textContent = dark ? button.dataset.labelDark : button.dataset.labelLight;
+    button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    button.setAttribute('aria-label', dark ? button.dataset.ariaDark : button.dataset.ariaLight);
+    button.title = dark ? button.dataset.titleDark : button.dataset.titleLight;
+  }
+  apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+  button.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    apply(next, true);
+    try {
+      window.dispatchEvent(new CustomEvent('llmlab:themechange', { detail: { theme: next } }));
+    } catch (e) {}
+  });
+})();
 </script>
 </body>
 </html>

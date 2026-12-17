@@ -19,6 +19,7 @@
   --chart-2: #00a37a;
   --chart-3: #bf6b00;
   --chart-4: #8b5cf6;
+  --scrollbar-track: #0f172a;
   background: var(--bg);
   color: var(--text);
 }
@@ -41,6 +42,7 @@
   --chart-2: #47d7b0;
   --chart-3: #f4bd58;
   --chart-4: #c4a7ff;
+  --scrollbar-track: #070a0f;
 }
 
 * { box-sizing: border-box; }
@@ -91,3 +93,18 @@ th, td { padding: 0.65rem; border-bottom: 1px solid var(--border); text-align: l
 .confirm-dialog { width: min(520px, calc(100vw - 2rem)); }
 .monitor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+/* 统一滚动条：8px 深色轨道 + 主题色渐变圆角滑块，隐藏原生按钮 */
+* { scrollbar-width: thin; scrollbar-color: var(--accent) var(--scrollbar-track); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--accent), var(--focus));
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--focus), var(--accent));
+  filter: brightness(1.12);
+}
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: transparent; }

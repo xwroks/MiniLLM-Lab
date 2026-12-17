@@ -92,6 +92,9 @@ def test_docs_entry_redirects_to_v1():
     redirect = read(DOCS / "index.html")
     assert "url=v1/site/index.html" in redirect
     assert "v1/site/index.html" in redirect
+    assert "minillm-theme" in redirect
+    assert 'html[data-theme="dark"]' in redirect
+    assert "::-webkit-scrollbar" in redirect
 
 
 def test_animated_svgs_are_well_formed_and_animated():
@@ -357,6 +360,12 @@ def test_bump_version_syncs_every_version_location(tmp_path, monkeypatch):
         "CONSOLE_PACKAGE",
         "CONSOLE_LOCK",
         "UV_LOCK",
+        "README",
+        "README_EN",
+        "TUTORIAL_README",
+        "TUTORIAL_README_EN",
+        "COMPATIBILITY",
+        "COMPATIBILITY_EN",
     )
     copies: list[Path] = []
     for attribute in attributes:

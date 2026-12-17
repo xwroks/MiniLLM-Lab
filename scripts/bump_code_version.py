@@ -20,6 +20,9 @@
 - ``llm_lab/__init__.py``：``__version__``
 - ``console/package.json`` / ``console/package-lock.json``：前端包版本
 - ``uv.lock``：锁定文件里的项目版本
+- ``README.md`` / ``README.en.md``、``docs/v1/README.md`` / ``README.en.md``、
+  ``docs/v1/COMPATIBILITY.md`` / ``COMPATIBILITY.en.md``：读者文档里的代码版徽标
+  （"代码版 / 教程版" 双徽标测试会校验这些位置，统一由本脚本同步避免漂移）
 
 传 ``--note "一句话说明"`` 时会额外登记两处：
 
@@ -46,6 +49,12 @@ PACKAGE_INIT = PROJECT_ROOT / "llm_lab" / "__init__.py"
 CONSOLE_PACKAGE = PROJECT_ROOT / "console" / "package.json"
 CONSOLE_LOCK = PROJECT_ROOT / "console" / "package-lock.json"
 UV_LOCK = PROJECT_ROOT / "uv.lock"
+README = PROJECT_ROOT / "README.md"
+README_EN = PROJECT_ROOT / "README.en.md"
+TUTORIAL_README = PROJECT_ROOT / "docs" / "v1" / "README.md"
+TUTORIAL_README_EN = PROJECT_ROOT / "docs" / "v1" / "README.en.md"
+COMPATIBILITY = PROJECT_ROOT / "docs" / "v1" / "COMPATIBILITY.md"
+COMPATIBILITY_EN = PROJECT_ROOT / "docs" / "v1" / "COMPATIBILITY.en.md"
 CHANGELOG = PROJECT_ROOT / "CHANGELOG.md"
 HISTORY_NOTES = PROJECT_ROOT / "docs" / "v1" / "history_notes.yaml"
 HISTORY_DIR = PROJECT_ROOT / "docs" / "v1"
@@ -138,6 +147,42 @@ def sync_version_files(version: str) -> list[Path]:
     if updated != text:
         UV_LOCK.write_text(updated, encoding="utf-8")
         changed.append(UV_LOCK)
+
+    # 读者文档里的代码版徽标（中英四份文档）也必须同步，避免与 pyproject 漂移。
+    badge_updates = (
+        (README, r"(代码版 )\d+\.\d+\.\d+", rf"\g<1>{version}", "README.md 代码版徽标"),
+        (README_EN, r"(Code v)\d+\.\d+\.\d+", rf"\g<1>{version}", "README.en.md 代码版徽标"),
+        (
+            TUTORIAL_README,
+            r"(\*\*代码版\*\*[^\n]*?当前 `)\d+\.\d+\.\d+(`)",
+            rf"\g<1>{version}\g<2>",
+            "docs/v1/README.md 代码版徽标",
+        ),
+        (
+            TUTORIAL_README_EN,
+            r"(\*\*Code version\*\*[^\n]*?currently `)\d+\.\d+\.\d+(`)",
+            rf"\g<1>{version}\g<2>",
+            "docs/v1/README.en.md 代码版徽标",
+        ),
+        (
+            COMPATIBILITY,
+            r"(\*\*共享代码版\*\*：`)\d+\.\d+\.\d+(`)",
+            rf"\g<1>{version}\g<2>",
+            "docs/v1/COMPATIBILITY.md 代码版徽标",
+        ),
+        (
+            COMPATIBILITY_EN,
+            r"(\*\*Shared code version\*\*: `)\d+\.\d+\.\d+(`)",
+            rf"\g<1>{version}\g<2>",
+            "docs/v1/COMPATIBILITY.en.md 代码版徽标",
+        ),
+    )
+    for path, pattern, replacement, label in badge_updates:
+        text = path.read_text(encoding="utf-8")
+        updated = _replace_once(text, pattern, replacement, label)
+        if updated != text:
+            path.write_text(updated, encoding="utf-8", newline="")
+            changed.append(path)
 
     return changed
 

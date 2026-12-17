@@ -27,12 +27,15 @@ DOC_TEST_PATHS = (
     "tests/test_readme_claims.py",
     "tests/test_v1_quality.py",
     "tests/test_repo_conventions.py",
+    "tests/test_build_tutorial.py",
 )
 
-# 文档改动也可能影响站点生成物，因此文档组之外还要重建并校验站点。
+# 文档改动也可能影响站点生成物，因此文档组之外还要校验生成物新鲜度并重建站点。
 DOC_EXTRA_COMMANDS = (
     ["uv", "run", "python", "scripts/audit/check_links.py"],
     ["uv", "run", "python", "scripts/audit/check_commands.py"],
+    ["uv", "run", "python", "docs/v1/sync_history.py", "--check"],
+    ["uv", "run", "python", "scripts/generate_lab_route.py", "--check"],
     ["uv", "run", "python", "docs/v1/build.py"],
     ["uv", "run", "python", "docs/build/build.py"],
     ["uv", "run", "pytest", "-q", "tests/test_v1_tutorial.py"],

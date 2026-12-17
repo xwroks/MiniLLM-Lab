@@ -51,6 +51,7 @@ uv run python docs\build\build.py
 The same build script generates both the Chinese site `docs/build/site/` and the English site `docs/build/site/en/`; you can open `site/index.html` or `site/en/index.html` directly.
 The English course content source is `docs/build/content-en/`, the English examples are in `docs/build/examples-en/`, and the English diagram set is `docs/diagrams-en/` (paired with the Chinese shared diagram set `docs/diagrams/`, 104 each); Chinese course pages, README, and examples remain in Chinese.
 This course's site is generated independently by `docs/build/build.py` and does not read `docs/v1` content or templates.
+Both the Chinese and English engineering-course sites support switching between light and dark themes (sharing the V1 tutorial site's `localStorage["minillm-theme"]` preference and `?theme=dark|light` parameter); under the dark theme external SVG diagrams are inverted automatically, and scrollbars use a unified 8px dark track with a theme-gradient rounded thumb.
 
 ## Relationship to the rest of the repository
 

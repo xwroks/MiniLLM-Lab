@@ -50,6 +50,7 @@ uv run python docs\build\build.py
 同一个构建脚本同时生成中文站点 `docs/build/site/` 与英文站点 `docs/build/site/en/`，可直接打开 `site/index.html` 或 `site/en/index.html`。
 英文课程内容源为 `docs/build/content-en/`，英文示例在 `docs/build/examples-en/`，英文图集为 `docs/diagrams-en/`（与中文共享图集 `docs/diagrams/` 成对，各 104 张）；中文课程页面、README 与示例保持中文。
 这门课的站点由 `docs/build/build.py` 独立生成，不读取 `docs/v1` 的内容或模板。
+中文与英文工程课站点均支持白天 / 夜晚主题切换（与 V1 教程站共用 `localStorage["minillm-theme"]` 偏好与 `?theme=dark|light` 参数），深色主题下外部 SVG 图表自动反色适配，滚动条统一为 8px 深色轨道 + 主题色渐变圆角滑块。
 
 ## 与仓库其它部分的关系
 

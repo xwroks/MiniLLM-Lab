@@ -7,10 +7,23 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT_DIR = ROOT / "scripts" / "audit"
+
+EXTRA_AUDITS = (
+    ("check_readability.py", ["--check"]),
+    ("check_visual_coverage.py", ["--check"]),
+    ("check_diagram_fonts.py", ["--check"]),
+    ("check_formula_scaffolding.py", []),
+    ("check_learning_cards.py", []),
+    ("check_terminology.py", []),
+)
 
 
 def load_audit(name: str):
@@ -46,6 +59,23 @@ def test_figures_and_demos_meet_quality_rules():
     assert problems == [], "图表与演示未达标:\n" + "\n".join(problems)
 
 
+@pytest.mark.parametrize(("name", "args"), EXTRA_AUDITS, ids=[name for name, _ in EXTRA_AUDITS])
+def test_quality_audit_scripts_pass(name: str, args: list[str]):
+    """可读性、视觉覆盖、图表字体、公式脚手架、学习卡与术语审计同样必须通过。"""
+    completed = subprocess.run(
+        [sys.executable, str(AUDIT_DIR / name), *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+    )
+    assert completed.returncode == 0, (
+        f"{name} 未通过:\n{completed.stdout[-2000:]}\n{completed.stderr[-2000:]}"
+    )
+
+
 def test_historical_archives_are_removed():
     """历史规划/进度归档与验收计划不再随仓库分发，避免读者误读旧口径。"""
     for name in ("dev", "v1/plans"):
@@ -67,7 +97,17 @@ def test_ci_workflow_is_valid_and_references_existing_scripts():
     for script in (
         "scripts/audit/check_links.py",
         "scripts/audit/check_commands.py",
+        "scripts/audit/check_names.py",
+        "scripts/audit/check_figures.py",
+        "scripts/audit/check_readability.py",
+        "scripts/audit/check_visual_coverage.py",
+        "scripts/audit/check_diagram_fonts.py",
+        "scripts/audit/check_formula_scaffolding.py",
+        "scripts/audit/check_learning_cards.py",
+        "scripts/audit/check_terminology.py",
         "scripts/generate_exercises.py",
+        "scripts/generate_module_map.py",
+        "scripts/generate_lab_route.py",
         "docs/v1/build.py",
         "docs/v1/sync_history.py",
     ):

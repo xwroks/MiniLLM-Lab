@@ -175,3 +175,56 @@ def test_code_blocks_are_syntax_highlighted():
     css = (BUILD_DIR / "style.css").read_text(encoding="utf-8")
     for token in (".c1", ".k", ".s", ".nf", ".mi", ".o", ".nb"):
         assert f"article pre {token}" in css, f"缺少 token 配色: {token}"
+
+
+def test_site_supports_day_night_theme():
+    """工程课程站点的每一页都要有白天 / 夜晚主题初始化与切换按钮。"""
+    css = (BUILD_DIR / "style.css").read_text(encoding="utf-8")
+    for token in (
+        'html[data-theme="dark"]',
+        "--figure-bg:",
+        "--diagram-filter:",
+        "color-scheme: dark",
+        ".theme-toggle",
+        'article img[src$=".svg"]',
+        "::-webkit-scrollbar",
+        "scrollbar-width: thin",
+    ):
+        assert token in css, f"style.css 缺少主题契约: {token}"
+
+    build_py = (BUILD_DIR / "build.py").read_text(encoding="utf-8")
+    for token in ("minillm-theme", "theme-toggle", "llmlab:themechange"):
+        assert token in build_py, f"build.py 缺少主题逻辑: {token}"
+
+    pages = sorted(SITE.glob("*.html")) + sorted((SITE / "en").glob("*.html"))
+    assert pages, "工程课程站点尚未生成"
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        assert "minillm-theme" in text, f"{page.name} 缺少主题初始化"
+        assert 'class="theme-toggle"' in text, f"{page.name} 缺少主题切换按钮"
+        assert "data-label-dark=" in text, f"{page.name} 缺少主题按钮文案"
+
+
+def test_english_course_mirrors_chapter_structure():
+    """英文课程与中文课程章节一一对应，且每章的必备小节齐全。"""
+    zh_chapters = {path.name: meta for path, meta, _ in load_chapters()}
+    en_dir = BUILD_DIR / "content-en"
+    en_files = sorted(en_dir.glob("*.md"))
+    assert [path.name for path in en_files] == sorted(zh_chapters)
+    for path in en_files:
+        text = path.read_text(encoding="utf-8")
+        assert text.startswith("---\n"), f"{path.name} 缺少 front matter"
+        _, front, body = text.split("---", 2)
+        meta = yaml.safe_load(front) or {}
+        zh_meta = zh_chapters[path.name]
+        for field in ("id", "order", "duration"):
+            assert str(meta.get(field)) == str(zh_meta.get(field)), (
+                f"{path.name} 的 {field} 与中文版不一致"
+            )
+        for field in ("title", "subtitle"):
+            assert meta.get(field), f"{path.name} 缺少 {field}"
+        assert len(meta.get("objectives") or []) >= 3, f"{path.name} 学习目标不足 3 条"
+        assert meta.get("commands"), f"{path.name} 缺少可运行命令"
+        assert len(net_prose(body)) >= MIN_PROSE, f"{path.name} 正文过薄"
+        for heading in ("Acceptance criteria", "Common mistakes", "Self-check", "Exercises"):
+            assert section(body, heading), f"{path.name} 缺少「{heading}」小节"

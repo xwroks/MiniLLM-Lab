@@ -149,7 +149,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: 指定 8 个 worker
 站点版本保存在 `docs/v1/VERSION`，格式 `X.Y.Z`；V1 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
 - **教程版**：V1 文档/站点版本，当前 `1.0.30`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
-- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.132`；由 `scripts/bump_code_version.py` 统一管理。
+- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.133`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v1/VERSION`；两者独立演进。
 
 `HISTORY.md` 里的机械部分由 `docs/v1/sync_history.py` 从 git tag 与 `history_notes.yaml` 生成，记录的是共享代码版历史。

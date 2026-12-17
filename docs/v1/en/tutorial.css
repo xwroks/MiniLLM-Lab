@@ -62,7 +62,7 @@ body {
 }
 .tut-brand .tut-version-line { font-size: 11px; }
 .tut-nav { display: flex; flex-direction: column; gap: 2px; }
-.tut-group { margin: 14px 10px 4px; color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.tut-group { margin: 14px 10px 4px; color: var(--text-muted); font-size: 11px; font-weight: 700; letter-spacing: .12em; }
 .tut-group.is-clipped { visibility: hidden; }
 .tut-nav a {
   display: block;
