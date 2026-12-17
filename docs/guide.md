@@ -145,7 +145,7 @@ uv run MiniLLM-Lab console
 - 能解释三者的区别
 - 能把训练好的模型启动成一个 API 服务
 
-#### 训练过程中你会观察到的工程细节：
+#### 训练过程中你会观察到的工程细节
 
 这些是工业界训练大模型的标准做法，代码里都实现了：
 
@@ -174,7 +174,7 @@ uv run MiniLLM-Lab console
 
 这一阶段你可以改配置、做实验，加深理解。
 
-#### 常见实验：
+#### 常见实验
 
 1. **改学习率**：把 lr 从 5e-4 改成 1e-3，看 loss 曲线怎么变
 2. **改模型大小**：把 `size_preset` 从 `small` 改成 `tiny`，看训练快了多少
@@ -304,8 +304,7 @@ MiniLLM-Lab/
     ├── first-run-guide.md  # 首次运行与完整训练顺序
     ├── index.html          # 教程入口（跳转到 v1 教程）
     ├── v1/                 # V1 主线教程（单一内容源 + 生成站点）
-    ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
-    └── dev/                # 开发过程文档（贡献者参考）
+    └── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
 ```
 
 > **分层说明**：依赖方向固定为 `core ← llm_lab ← pipeline`（`tests/test_package_layers.py` 守护）。
@@ -322,7 +321,7 @@ MiniLLM-Lab/
 
 查看 [faq.md](faq.md)，里面有最常见问题的解决方案。
 
-## 统一评估与推理
+## 🧪 统一评估与推理
 
 `MiniLLM-Lab evaluate` 会按有效 token（DPO 按有效样本）聚合指标，同时写出
 `metrics.json` 与 `metrics.txt`。默认加载该阶段自己的 `checkpoints/<stage>_best.pth`

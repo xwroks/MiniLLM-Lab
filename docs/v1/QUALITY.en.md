@@ -1,8 +1,8 @@
-# v1 Content Quality Standards
+# V1 Content Quality Standards
 
 > 🌐 Language / 语言: [简体中文](QUALITY.md) · **English**
 
-The goal of v1 is not "more chapters"; it is that every chapter independently completes a learning loop:
+The goal of V1 is not "more chapters"; it is that every chapter independently completes a learning loop:
 
 ```text
 learning objective → minimal approach → runnable example → finding the gap → iteration → common mistakes → exercises → self-check → summary
@@ -19,7 +19,7 @@ Every main-track chapter must have:
 | Chapter type | `archetype` field, see the table below |
 | Main title | ≤ 16 characters, a complete name, without an em dash or a question mark |
 | Subtitle | ≤ 28 characters, one sentence |
-| Learning objectives | ≥ 3, verifiable (currently 3 per chapter site-wide) |
+| Learning objectives | ≥ 3, verifiable (3 per chapter site-wide) |
 | Prerequisite | an explicit chapter id |
 | Estimated time | 10–60 minutes (the Basics volume `basics` is a cumulative estimate for the whole volume, up to 120 minutes) |
 | Runnable entry point | at least 1 lab / CLI / experiment |
@@ -36,13 +36,12 @@ Every main-track chapter must have:
 
 Every chapter page provides fixed three-layer scaffolds before the body, and they can be read without JavaScript:
 
-- **Prerequisite prompt**: one line, shown only in chapters with prerequisites; if unsure, links back to the prerequisite chapter or the matching lesson in the Basics volume.
-- **Concept explained**: first poses the question it asks ("It asks"), then expands three `<details>` layers in the order "In plain English" / "A concrete example" / "The precise version"; all three are expanded by default and can each be collapsed manually. Every chapter displays it as "Concept explained"; math chapters do not force formulas into it either.
+- **Prerequisite prompt**: one line, shown only in chapters with prerequisites; if unsure, it links back to the prerequisite chapter or the matching lesson in the Basics volume.
+- **Concept Explanation**: first poses the question it asks ("It asks"), then expands three `<details>` layers in the order "In plain English" / "A concrete example" / "The precise version"; all three are expanded by default and can each be collapsed manually. Every chapter displays it as "Concept Explanation"; math chapters do not force formulas into it either.
 - **Chapter map**: 3–6 knowledge card anchors; a floating panel at the bottom right, always expanded, takes no body width, and has no collapse state.
 - **Wrong-answer diagnosis**: each exercise links back to its knowledge card and the relevant "Common Mistakes" item.
 
-Before release, also run `scripts/audit/check_viewports.mjs`, covering the 360/768/1280 viewports and reduced motion;
-for the acceptance record see `plans/2026-12-03-v1-viewport-acceptance.md`.
+Before release, also run `scripts/audit/check_viewports.mjs`, covering the 360/768/1280 viewports and reduced motion.
 
 ### Chapter Numbering Conventions
 
@@ -104,7 +103,7 @@ Common requirements (objectives, body, common mistakes, self-check, exercises, s
 - The last question must actually run: point to the chapter's lab / CLI / experiment, name the parameter to change and the metric to record;
 - Answers explain "why," not just the conclusion;
 - Exercises must map to the chapter's objectives;
-- The same question must not repeat within or across chapters.
+- The same question must not repeat within or across chapters;
 - Use backticks for inline code; the generator renders backticks inside HTML containers as `<code>` and does not show literal backticks.
 
 ### Accessibility
@@ -137,7 +136,7 @@ Common requirements (objectives, body, common mistakes, self-check, exercises, s
   `tests/test_lab_outputs.py`);
 - That way the numbers in "what you should see" match what readers get when they run the lab themselves.
 
-## 3. Current Status (2026-12-03)
+## 3. Current Status
 
 | Scope | Body format | Net characters | Learning objectives | Exercises | Common Mistakes / Self-Check / Summary |
 |---|---|---|---|---|---|
@@ -146,20 +145,13 @@ Common requirements (objectives, body, common mistakes, self-check, exercises, s
 | Engineering systems (chapters 39–48, 10 chapters) | Markdown | 2,817–3,401 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 | Basics volume | HTML fragments + Markdown | 7,189 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 
-- Readability (re-measured 2026-12-03): all 49 chapters are ≤ 35 characters/sentence; site-wide average **31.8 characters/sentence**; long sentences (> 60 characters) **6.9%**.
+- Readability: all 49 chapters are ≤ 35 characters/sentence; site-wide average **31.8 characters/sentence**; long sentences (> 60 characters) **6.9%**.
 
-All 48 non-Basics chapters exceed the 1,200 net-character gate (minimum 2,414); the 30 main-track chapters and 8 practice chapters are still above the recommended 1,800 lower bound, while the engineering-system chapters are driven by code and tables and have more compact prose. The templated sentences "just memorize conclusions / get the experiment running / ignore the validation set" are gone, there are no cross-chapter repeated exercises,
-and the last exercise of every chapter is a runnable, observable task.
+All 48 non-Basics chapters exceed the 1,200 net-character gate (minimum 2,414); the 30 main-track chapters and 8 practice chapters are above the recommended 1,800 lower bound, while the engineering-system chapters are driven by code and tables and have more compact prose. The templated sentences "just memorize conclusions / get the experiment running / ignore the validation set" are gone, there are no cross-chapter repeated exercises, and the last exercise of every chapter is a runnable, observable task.
+
 The ranges above are checked by `test_quality_doc_reports_current_prose_ranges` in `tests/test_v1_quality.py`; changing a chapter makes the test remind you to update them.
 
-## 4. Next Batch of Quality Tasks
-
-1. Add a "failure → which layer to inspect first" diagnostic table to every chapter (chapters 31–38 already have one; add to the rest as needed);
-2. Unify terminology between the Basics volume and main-track chapters so one concept does not have two names;
-3. Gradually upgrade the 40 labs' `TASK`/`EXPECT` outputs into machine-verifiable assertions
-   (25 labs currently call `check()`; all 10 engineering-volume labs are covered).
-
-## 5. Acceptance Gates
+## 4. Acceptance Gates
 
 Automated gates are enforced by `tests/test_v1_quality.py`; failing any one of them fails CI:
 
@@ -210,41 +202,8 @@ In addition:
 | G8 | Text must not sit against a box edge (anchor ≤ 6px from the box edge and vertically inside the box) |
 | G9 | Text must not overflow its box (width estimated from the actual font size) |
 
-There are also F14 (internal SVG references must not be broken, or arrows silently disappear) and F15 (do not use the old palette).
+There are also F14 (internal SVG references must not be broken, or arrows silently disappear) and F15 (do not use the old palette). The font gate `scripts/audit/check_diagram_fonts.py --check` reads `scripts/audit/diagram_font_baseline.json` and checks figure by figure the baseline font sizes after +2, the formula minimums, and the figure-frame fingerprints.
 
-### Chart Text and Formulas Enlarged Uniformly by 2 Sizes (2026-12-15)
-
-**Audit findings**: the site has 172 SVG charts in total (104 in the external diagram library + 68 inline in chapters) and
-52 Three.js interactive charts. Old font sizes were: external diagrams 12–15px, inline figures 9–12px,
-runtime overlays 11–13px; text and math formulas inside figures were generally too small.
-
-**Changes made**:
-
-1. **+2px item by item**: every `font-size` in the 172 SVGs (2,094 declarations in the baseline manifest)
-   was increased by 2px; the minimum is now 14px for external diagrams and 11px for inline figures; all 172 source figures and
-   the 14 runtime `font-size` declarations pass. Overlay font sizes (`runtime.css`) in the 52 Three.js interactive charts
-   moved from 11–13px to 13–15px, titles from 17→19px, and the 2D axis text-width estimate from 13px to 15px.
-2. **Math formulas**: all 363 formula-like texts (containing `=`, `⊙`, `≈`, `Σ`, `π`, etc.)
-   were increased by 2px along with their figure's declarations; the minimum font size went from 11px to 13px, and the minimum for formulas in the diagram library is 14px.
-   Formulas in `gru-vs-lstm.svg` now use standard subscript notation (for example, `hₜ = (1−z) ⊙ hₜ₋₁ + z ⊙ h̃ₜ`).
-3. **Figure frames do not grow**: `diagram_font_baseline.json` records the baseline
-   viewBox and fingerprints of non-text graphic elements; before and after the change there are **0** changes to viewBox / rect / connectors /
-   canvas. `gru-vs-lstm.svg` keeps its original `1000×410` canvas and 420×130 / 480×130 cards,
-   with font sizes raised from 20 / 13 / 12 / 14px to 22 / 15 / 14 / 16px.
-4. **Overflow fixes**: in 20 figures, copy that became too wide after +2px was fixed by shortening the wording, splitting into two lines, or
-   aligning to both sides (for example, `checkpoint-resume`, `learning-map`, `xor-boundary`,
-   `ch15`, `ch36`); no box was enlarged, and the layout audit found 0 problems.
-5. **Gate**: `scripts/audit/check_diagram_fonts.py --check` reads
-   `scripts/audit/diagram_font_baseline.json` and checks figure by figure:
-   every baseline font size must have a matching +2px size, no new size outside the +2 rule may appear,
-   and the font-size floors, formula counts, and figure-frame fingerprints must hold. It is wired into step 9 of the gate.
-
-**Coverage boundary**: text overlay font sizes in Three.js interactive charts are declared in `runtime.css` and were also increased by 2;
-dynamic graphics drawn inside their canvas are outside this SVG font-size audit.
-
-Coordinate/data charts use the Three.js chart runtime and have separate gates: charts referenced by chapters must have a module and
-a data snapshot and be registered; modules must declare `teaching` and `annotations`, and at least one of `linked` and
-`timeline` must be non-empty; modules must not bring their own persistent render loop; numbers in captions must be findable in the data snapshot; site copies must match the source. Rules and algorithms are in
-`scripts/audit/check_figures.py` and the `docs/v1/charts/` source.
+Coordinate/data charts use the Three.js chart runtime and have separate gates: charts referenced by chapters must have a module and a data snapshot and be registered; modules must declare `teaching` and `annotations`, and at least one of `linked` and `timeline` must be non-empty; modules must not bring their own persistent render loop; numbers in captions must be findable in the data snapshot; site copies must match the source. Rules and algorithms are in `scripts/audit/check_figures.py` and the `docs/v1/charts/` source.
 
 > Animation principle: animation may only provide guiding assistance for reading; it must not become superfluous effects that distract from reading.

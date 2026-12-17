@@ -11,9 +11,9 @@
 > - Tutorial: Chinese `docs/v1/site/index.html`, English `docs/v1/site/en/index.html`
 > - Engineering course: Chinese `docs/build/site/index.html`, English `docs/build/site/en/index.html`
 > - Training console: the `English` / `中文` button in the top bar
-> - Repository docs: each Chinese original and its English `<name>.en.md` version live side by side in the same directory, with a `简体中文 / English` switch link under the title (for example `docs/architecture.md` ↔ `docs/architecture.en.md`); figures use the English assets (`docs/diagrams-en/`, `docs/build/favicon-en.svg`, `docs/v1/plans/screenshots-en/`)
+> - Repository docs: each Chinese original and its English `<name>.en.md` version live side by side in the same directory, with a `简体中文 / English` switch link under the title (for example `docs/architecture.md` ↔ `docs/architecture.en.md`); figures use the English assets (`docs/diagrams-en/`, `docs/build/favicon-en.svg`)
 > - Chinese is the default; after switching, the preference is saved in browser `localStorage` (`llm-lab.lang`), survives refreshes and page navigation, and visiting a Chinese page follows the saved English preference to the corresponding English page
-> - Still Chinese-only: CLI, lab, and experiment output; generated tables (`docs/exercises.md`, `docs/v1/CHAPTER_LAB_MAP.md`, `docs/v1/MODULE_MAP.md`); release history (`CHANGELOG.md`, `docs/v1/HISTORY.md`); historical archives (`docs/dev/`, `docs/v1/plans/`). `LICENSE` is the official English legal text.
+> - Still Chinese-only: CLI, lab, and experiment output; generated tables (`docs/exercises.md`, `docs/v1/CHAPTER_LAB_MAP.md`, `docs/v1/MODULE_MAP.md`); release history (`CHANGELOG.md`, `docs/v1/HISTORY.md`). `LICENSE` is the official English legal text.
 
 ## ✨ Features
 
@@ -43,7 +43,7 @@
 
 > **Evaluation scope**: the built-in `MiniLLM-Lab evaluate` produces training-process metrics (loss, perplexity,
 > DPO preference accuracy, and reward margin); it does not include task-level capability evaluations such as math or code.
-> Three-stage quality acceptance on the full real dataset remains an open item; see [docs/evaluation-report.en.md](docs/evaluation-report.en.md).
+> Three-stage quality acceptance on the full real dataset remains an open item.
 
 ---
 
@@ -92,7 +92,7 @@ The scripts **detect what is missing and configure it automatically**; the whole
 > For new scripts, use the platform-specific files directly.
 > Byte-for-byte consistency of chart data snapshots is enforced by the Windows/Linux gates; macOS only verifies the build and structure.
 > BAT is a Windows-only format, and PowerShell is not a runtime dependency.
-> Historical development docs (`docs/dev/`) and old CHANGELOG entries may still mention `.ps1` names; those are historical records, not current run steps.
+> Old CHANGELOG entries may still mention `.ps1` names; those are historical records, not current run steps.
 
 ### Local quality gates
 
@@ -189,7 +189,7 @@ Training resumes from the full-state checkpoint automatically by default; pass `
 
 Resource profiles: `minimal` prioritizes the lowest peak, `balanced` balances speed and capacity, and `throughput` prioritizes throughput when VRAM is plentiful.
 Explicit settings always override the profile; `auto` means letting the profile or hardware decide. For architecture and measured results, see
-[docs/architecture.en.md](docs/architecture.en.md) and [docs/evaluation-report.en.md](docs/evaluation-report.en.md).
+[docs/architecture.en.md](docs/architecture.en.md).
 For the training console's security boundary, pause/resume behavior, monitoring, and build steps, see [docs/training-console.en.md](docs/training-console.en.md).
 For cross-platform deployment, offline mode, and formal training preparation, see [docs/deployment.en.md](docs/deployment.en.md).
 
@@ -312,13 +312,11 @@ MiniLLM-Lab/
     ├── training-console.md # using the training console
     ├── first-run-guide.md  # first run and full training order
     ├── data-guide.md       # data acquisition, conversion, and preprocessing
-    ├── evaluation-report.md # re-evaluation report (2026-09-23 snapshot; current versions take precedence)
     ├── ACKNOWLEDGEMENTS.md # open-source projects used directly in the code and acknowledgements
     ├── THIRD_PARTY_NOTICES.md # full license texts of third-party front-end components distributed with the wheel
     ├── diagrams/           # shared animated SVG diagram library
     ├── v1/                 # V1 main tutorial (content sources + generated site + Three.js chart runtime)
-    ├── build/              # independent engineering course "Building MiniLLM-Lab from Scratch" (content sources + generated site)
-    └── dev/                # development-process docs (historical plans and progress records)
+    └── build/              # independent engineering course "Building MiniLLM-Lab from Scratch" (content sources + generated site)
 ```
 
 ---

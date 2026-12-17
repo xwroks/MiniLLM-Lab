@@ -73,8 +73,8 @@ SKIP_DIRS = frozenset(
         "test-results",
     }
 )
-# 历史档案：记录的是「当时叫什么」，改写会篡改历史。
-SKIP_PREFIXES = ("docs/dev/",)
+# 预留：历史档案目录如果重新出现，可在此登记。当前仓库不再保留历史归档。
+SKIP_PREFIXES: tuple[str, ...] = ()
 # CHANGELOG 的历史条目允许保留旧名称，与 tests/test_docs_consistency.py 保持一致。
 # 本脚本自身列出白名单与禁用正则，必然包含旧名，故跳过自己。
 SKIP_FILES = frozenset({"CHANGELOG.md", "scripts/audit/check_names.py"})

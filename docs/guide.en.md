@@ -145,7 +145,7 @@ In this stage you will train a small model on real data and understand the compl
 - Explain the differences among the three
 - Start the trained model as an API service
 
-#### Engineering details you will observe during training:
+#### Engineering details you will observe during training
 
 These are standard industry practices for training large models, and all are implemented in the code:
 
@@ -174,7 +174,7 @@ These are standard industry practices for training large models, and all are imp
 
 In this stage you can change the config and run experiments to deepen your understanding.
 
-#### Common experiments:
+#### Common experiments
 
 1. **Change the learning rate**: change lr from 5e-4 to 1e-3 and watch how the loss curve changes
 2. **Change the model size**: switch `size_preset` from `small` to `tiny` and see how much faster training gets
@@ -304,8 +304,7 @@ MiniLLM-Lab/
     ├── first-run-guide.md  # first run and full training order
     ├── index.html          # tutorial entry (redirects to the v1 tutorial)
     ├── v1/                 # V1 main tutorial (single content source + generated site)
-    ├── build/              # independent engineering course "Building MiniLLM-Lab from Scratch" (content sources + generated site)
-    └── dev/                # development-process docs (contributor reference)
+    └── build/              # independent engineering course "Building MiniLLM-Lab from Scratch" (content sources + generated site)
 ```
 
 > **Layering note**: the dependency direction is fixed as `core ← llm_lab ← pipeline` (guarded by `tests/test_package_layers.py`).
@@ -322,7 +321,7 @@ MiniLLM-Lab/
 
 See [faq.en.md](faq.en.md) for solutions to the most common problems.
 
-## Unified Evaluation and Inference
+## 🧪 Unified Evaluation and Inference
 
 `MiniLLM-Lab evaluate` aggregates metrics by effective token (by effective sample for DPO) and writes both
 `metrics.json` and `metrics.txt`. By default it loads the stage's own `checkpoints/<stage>_best.pth`

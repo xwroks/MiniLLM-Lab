@@ -6,8 +6,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTENT = ROOT / "docs" / "v1" / "content"
-SOURCE = ROOT / "docs" / "v1" / "plans" / "2026-12-03-v1-knowledge-card-source.json"
-CARDS = ROOT / "docs" / "v1" / "plans" / "2026-12-03-v1-knowledge-cards.json"
+DATA = ROOT / "docs" / "v1" / "data"
+SOURCE = DATA / "knowledge-card-source.json"
+CARDS = DATA / "knowledge-cards.json"
 START = "## 本章知识卡"
 
 

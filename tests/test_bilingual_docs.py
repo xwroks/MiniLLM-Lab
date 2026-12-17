@@ -2,11 +2,11 @@
 
 覆盖：
 
-- 26 份读者文档在同目录拥有 `<name>.en.md` 英文版，文首为双向语言切换链接；
+- 读者文档在同目录拥有 `<name>.en.md` 英文版，文首为双向语言切换链接；
 - 英文文档正文不含未翻译的中文（代码块、命令、实际输出与切换标签除外）；
-- 英文文档的站内链接指向对应英文文档（无英文版的生成物/归档除外）；
-- 图集（docs/diagrams ↔ docs/diagrams-en）、验收截图（screenshots ↔ screenshots-en）
-  与 favicon 均有中英成对版本，英文图片与页面实际使用的资源一致。
+- 英文文档的站内链接指向对应英文文档（无英文版的生成物除外）；
+- 图集（docs/diagrams ↔ docs/diagrams-en）与 favicon 均有中英成对版本，
+  英文图片与页面实际使用的资源一致。
 """
 
 from __future__ import annotations
@@ -30,7 +30,6 @@ DOC_PAIRS = [
     "docs/architecture",
     "docs/data-guide",
     "docs/deployment",
-    "docs/evaluation-report",
     "docs/faq",
     "docs/first-run-guide",
     "docs/guide",
@@ -42,7 +41,6 @@ DOC_PAIRS = [
     "docs/v1/LEARNING",
     "docs/v1/PATHWAYS",
     "docs/v1/QUALITY",
-    "docs/v1/THEME_REPORT",
     "docs/v1/reference",
     "docs/v1/checkpoints",
     "docs/v1/advanced",
@@ -232,17 +230,6 @@ def test_all_image_sets_have_english_counterparts():
         "旧的 docs/build/diagrams-en 应已合并到 docs/diagrams-en"
     )
 
-    zh_shots = sorted((V1 / "plans" / "screenshots").glob("*.png"), key=lambda p: p.name)
-    en_shots = sorted((V1 / "plans" / "screenshots-en").glob("*.png"), key=lambda p: p.name)
-    assert len(zh_shots) == 19
-    assert [p.name for p in en_shots] == [p.name for p in zh_shots], (
-        "screenshots 与 screenshots-en 文件名不成对"
-    )
-    for zh_shot, en_shot in zip(zh_shots, en_shots, strict=True):
-        assert en_shot.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
-        assert en_shot.stat().st_size > 10_000
-        assert en_shot.read_bytes() != zh_shot.read_bytes(), f"{en_shot.name} 与中文截图相同"
-
 
 def test_favicons_and_english_site_assets_are_paired():
     zh_favicon = (BUILD / "favicon.svg").read_text(encoding="utf-8")
@@ -284,8 +271,7 @@ def test_english_docs_carry_current_versions():
 @pytest.mark.parametrize("name", ["README.md", "README.en.md"])
 def test_readmes_document_bilingual_docs_and_images(name: str):
     text = (ROOT / name).read_text(encoding="utf-8")
-    # 中英文 README 都需交代：文档切换方式、图片/截图英文版与仍未翻译的生成物/日志。
+    # 中英文 README 都需交代：文档切换方式、图片英文版与仍未翻译的生成物/日志。
     assert ".en.md" in text
     assert "diagrams-en" in text
-    assert "screenshots-en" in text
     assert "llm-lab.lang" in text

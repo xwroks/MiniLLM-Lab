@@ -46,16 +46,10 @@ def test_figures_and_demos_meet_quality_rules():
     assert problems == [], "图表与演示未达标:\n" + "\n".join(problems)
 
 
-def test_dev_docs_are_marked_historical():
-    """docs/dev 下的历史文档必须带「历史文档」横幅，避免被当成现行说明。"""
-    dev = ROOT / "docs" / "dev"
-    missing = [
-        path.relative_to(ROOT).as_posix()
-        for path in sorted(dev.rglob("*.md"))
-        if path.name != "README.md"
-        and "<!-- HISTORICAL-DOC-BANNER -->" not in path.read_text(encoding="utf-8")
-    ]
-    assert missing == [], f"以下历史文档缺少横幅: {missing}"
+def test_historical_archives_are_removed():
+    """历史规划/进度归档与验收计划不再随仓库分发，避免读者误读旧口径。"""
+    for name in ("dev", "v1/plans"):
+        assert not (ROOT / "docs" / name).exists(), f"docs/{name} 应已清理"
 
 
 def test_ci_workflow_is_valid_and_references_existing_scripts():

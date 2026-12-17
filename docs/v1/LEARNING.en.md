@@ -103,7 +103,7 @@ Five storylines: `animals`, `tiny-corpus`, `tiny-net`, `three-class`, `four-toke
 
 Definition of Done for a single chapter:
 
-- [ ] The chapter opening card has all 4 lines; chapters with prerequisites show one prerequisite prompt line; the three translator layers ("In plain English" / "A concrete example" / "The precise version"); the chapter map has 3–6 card anchors.
+- [ ] The chapter opening card has all 4 lines; chapters with prerequisites show one prerequisite prompt line; the three Concept Explanation layers ("In plain English" / "A concrete example" / "The precise version"); the chapter map has 3–6 card anchors.
 - [ ] 3–6 knowledge cards; 7 lines per card; wrong-answer diagnosis links each exercise back.
 - [ ] ≥ 3 visuals; P0/P1 body chapters have ≥ 1 mechanism animation or step-by-step figure.
 - [ ] Every formula has a Chinese reading, a symbol table, and a worked numeric example.
@@ -111,7 +111,7 @@ Definition of Done for a single chapter:
 - [ ] 4-level exercises; the last one is runnable and contains inline code.
 - [ ] 0 unexplained terms; 5 terminology cards at the end of the chapter.
 - [ ] Caption numbers match the JSON; figure numbers are consecutive.
-- [ ] No horizontal scrolling at the 360/768/1280 viewports; readable under reduced motion; see `plans/2026-12-03-v1-viewport-acceptance.md` for the record.
+- [ ] No horizontal scrolling at the 360/768/1280 viewports; readable under reduced motion.
 - [ ] All 16 steps of `check.bat` pass; reader testing is deferred and not part of current acceptance.
 
 ## 8. Metrics
@@ -130,4 +130,4 @@ Definition of Done for a single chapter:
 | Reader completion rate | Deferred; not part of current acceptance |
 | Reader transfer test | Deferred; not part of current acceptance |
 
-Metrics are release gates, not writing suggestions; items marked "deferred" do not take part in this round's version-bump decision.
+Metrics are release gates, not writing suggestions; items marked "deferred" do not take part in the version-bump decision.

@@ -114,12 +114,7 @@ def find_problems() -> tuple[list[str], dict[str, int]]:
         problems.extend(check_file(path, SITE, _links_of(text)))
 
     other = sorted(
-        p
-        for p in ROOT.glob("docs/**/*.md")
-        if "v1/content" not in p.as_posix().replace("\\", "/")
-        # docs/dev 是带「历史文档」横幅的归档，链接指向当时的目录结构；
-        # 不参与现行链接审计，避免历史记录被迫改写。
-        and "/dev/" not in p.as_posix().replace("\\", "/")
+        p for p in ROOT.glob("docs/**/*.md") if "v1/content" not in p.as_posix().replace("\\", "/")
     ) + [ROOT / "README.md", ROOT / "README.en.md"]
     stats["other"] = len(other)
     for path in other:

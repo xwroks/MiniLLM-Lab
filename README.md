@@ -11,9 +11,9 @@
 > - 教程：中文 `docs/v1/site/index.html`，英文 `docs/v1/site/en/index.html`
 > - 工程课程：中文 `docs/build/site/index.html`，英文 `docs/build/site/en/index.html`
 > - 训练控制台：顶部栏的 `English` / `中文` 按钮
-> - 仓库文档：中文原文与 `<name>.en.md` 英文版同目录成对存放，标题下方有 `简体中文 / English` 切换链接（如 `docs/architecture.md` ↔ `docs/architecture.en.md`）；配图使用英文资源（`docs/diagrams-en/`、`docs/build/favicon-en.svg`、`docs/v1/plans/screenshots-en/`）
+> - 仓库文档：中文原文与 `<name>.en.md` 英文版同目录成对存放，标题下方有 `简体中文 / English` 切换链接（如 `docs/architecture.md` ↔ `docs/architecture.en.md`）；配图使用英文资源（`docs/diagrams-en/`、`docs/build/favicon-en.svg`）
 > - 默认中文；切换后偏好保存在浏览器 `localStorage`（`llm-lab.lang`），刷新与页面跳转保持不变，访问中文页面时会按已保存的英文偏好跳到对应英文页
-> - 仍仅提供中文的部分：CLI、lab 与实验的输出；生成表格（`docs/exercises.md`、`docs/v1/CHAPTER_LAB_MAP.md`、`docs/v1/MODULE_MAP.md`）；发布历史（`CHANGELOG.md`、`docs/v1/HISTORY.md`）；历史归档（`docs/dev/`、`docs/v1/plans/`）。`LICENSE` 为官方英文法律文本。
+> - 仍仅提供中文的部分：CLI、lab 与实验的输出；生成表格（`docs/exercises.md`、`docs/v1/CHAPTER_LAB_MAP.md`、`docs/v1/MODULE_MAP.md`）；发布历史（`CHANGELOG.md`、`docs/v1/HISTORY.md`）。`LICENSE` 为官方英文法律文本。
 
 ## ✨ 特性
 
@@ -43,7 +43,7 @@
 
 > **评估口径**：内置 `MiniLLM-Lab evaluate` 产出的是训练过程指标（loss、perplexity、
 > DPO 偏好准确率与奖励边际），不包含数学、代码等任务级能力评测；真实全量数据上的
-> 三阶段质量验收仍属待完成项，详见 [docs/evaluation-report.md](docs/evaluation-report.md)。
+> 三阶段质量验收仍属待完成项。
 
 ---
 
@@ -92,7 +92,7 @@
 > 新脚本请直接使用对应平台的独立文件。
 > 图表数据快照的逐字节一致性由 Windows/Linux 门禁保证；macOS 只验证构建与结构。
 > BAT 是 Windows 专用格式，PowerShell 不在运行依赖中。
-> 历史开发文档（`docs/dev/`）和旧版 CHANGELOG 里仍可能出现 `.ps1` 名称，那只是历史记录，不是当前运行步骤。
+> 旧版 CHANGELOG 里仍可能出现 `.ps1` 名称，那只是历史记录，不是当前运行步骤。
 
 ### 本地质量门禁
 
@@ -189,7 +189,7 @@ Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.
 
 资源档位：`minimal` 优先最低峰值，`balanced` 兼顾速度与容量，`throughput` 在显存充足时优先吞吐。
 显式配置始终覆盖档位；`auto` 表示继续交给档位或硬件决策。架构与实测见
-[docs/architecture.md](docs/architecture.md) 和 [docs/evaluation-report.md](docs/evaluation-report.md)。
+[docs/architecture.md](docs/architecture.md)。
 训练控制台的安全边界、暂停恢复、监控和构建方法见 [docs/training-console.md](docs/training-console.md)。
 跨平台部署、离线模式和正式训练准备见 [docs/deployment.md](docs/deployment.md)。
 
@@ -312,13 +312,11 @@ MiniLLM-Lab/
     ├── training-console.md # 训练控制台使用
     ├── first-run-guide.md  # 首次运行与完整训练顺序
     ├── data-guide.md       # 数据获取、转换与预处理
-    ├── evaluation-report.md # 复评报告（2026-09-23 快照，数字以当前版本为准）
     ├── ACKNOWLEDGEMENTS.md # 代码中直接使用的开源项目与鸣谢
     ├── THIRD_PARTY_NOTICES.md # 随 wheel 分发的前端组件许可证全文
     ├── diagrams/           # 共享动画 SVG 图集
     ├── v1/                 # V1 主线教程（内容源 + 生成站点 + Three.js 图表运行时）
-    ├── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
-    └── dev/                # 开发过程文档（历史规划与进度记录）
+    └── build/              # 独立工程课「从零构建 MiniLLM-Lab」（内容源 + 生成站点）
 ```
 
 ---

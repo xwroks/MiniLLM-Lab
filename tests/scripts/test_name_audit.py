@@ -47,11 +47,11 @@ def test_keeps_legacy_identifier_keys(tmp_path):
     assert problems == [], "刻意保留的存储键被误报"
 
 
-def test_skips_build_output_history_and_changelog(tmp_path):
+def test_skips_build_output_and_changelog(tmp_path):
     audit = _load_audit()
-    for relative in ("build/notes.md", "docs/dev/progress/notes.md", "CHANGELOG.md"):
+    for relative in ("build/notes.md", "node_modules/pkg/README.md", "CHANGELOG.md"):
         target = tmp_path / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("LLM-Lab\n", encoding="utf-8")
     problems, _ = audit.find_problems(tmp_path)
-    assert problems == [], "构建产物或历史档案被误扫"
+    assert problems == [], "构建产物或历史变更日志被误扫"
