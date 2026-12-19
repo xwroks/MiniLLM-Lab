@@ -43,10 +43,11 @@ func (u *UserStore) ExecQuality(start, end string) model.ExecQualitySummary {
 	if u == nil || u.db == nil || u.db.db == nil {
 		return out
 	}
+	endNext := nextDayKey(end)
 	rows, err := u.db.db.Query(orderSelect+`
 		WHERE user_id=? AND COALESCE(actor,'')='ai_auto'
-		  AND substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?
-		ORDER BY created_at DESC, id DESC`, u.uid, start, end)
+		  AND created_at>=? AND created_at<?
+		ORDER BY created_at DESC, id DESC`, u.uid, start, endNext)
 	if err != nil {
 		log.Printf("exec quality orders query: %v", err)
 		return out
@@ -64,18 +65,18 @@ func (u *UserStore) ExecQuality(start, end string) model.ExecQualitySummary {
 
 	// 成交按订单聚合（费用、成交额、已实现盈亏、最后成交时间）。
 	type fillAgg struct {
-		shares    int
-		amount    float64
-		fees      float64
-		realized  float64
-		lastTime  string
+		shares   int
+		amount   float64
+		fees     float64
+		realized float64
+		lastTime string
 	}
 	fills := map[int64]*fillAgg{}
 	trows, err := u.db.db.Query(`
 		SELECT COALESCE(order_id,0), shares, amount, commission, stamp_tax,
 		       COALESCE(transfer_fee,0), COALESCE(realized_pnl,0), time
-		FROM trades WHERE user_id=? AND substr(time,1,10)>=? AND substr(time,1,10)<=? AND COALESCE(order_id,0)>0`,
-		u.uid, start, end)
+		FROM trades WHERE user_id=? AND time>=? AND time<? AND COALESCE(order_id,0)>0`,
+		u.uid, start, endNext)
 	if err == nil {
 		for trows.Next() {
 			var oid int64
@@ -104,8 +105,8 @@ func (u *UserStore) ExecQuality(start, end string) model.ExecQualitySummary {
 	// 决策记录价格兜底：历史订单无 risk_json 快照时用同链路同标的的决策价作为信号价。
 	decisionPrice := map[string]float64{}
 	drows, derr := u.db.db.Query(`
-		SELECT COALESCE(trace_id,''), code, price FROM decision_records
-		WHERE user_id=? AND substr(ts,1,10)>=? AND substr(ts,1,10)<=? ORDER BY ts ASC`, u.uid, start, end)
+		SELECT COALESCE(trace_id,''), code, price FROM decisions
+		WHERE kind='record' AND user_id=? AND ts>=? AND ts<? ORDER BY ts ASC`, u.uid, start, endNext)
 	if derr == nil {
 		for drows.Next() {
 			var trace, code string
@@ -119,18 +120,18 @@ func (u *UserStore) ExecQuality(start, end string) model.ExecQualitySummary {
 
 	type acc struct {
 		orders, filled, limitOrders, limitFilled int
-		buyFilled, sellFilled                int
-		buyImpN, sellImpN                    int
-		buyImpSum, sellImpSum                float64
-		frictionSum                          float64
-		frictionN                            int
-		rSum                                 float64
-		rN                                   int
-		targetRSum                           float64
-		targetRN                             int
-		waitSum                              float64
-		waitN                                int
-		realized                             float64
+		buyFilled, sellFilled                    int
+		buyImpN, sellImpN                        int
+		buyImpSum, sellImpSum                    float64
+		frictionSum                              float64
+		frictionN                                int
+		rSum                                     float64
+		rN                                       int
+		targetRSum                               float64
+		targetRN                                 int
+		waitSum                                  float64
+		waitN                                    int
+		realized                                 float64
 	}
 	all := &acc{}
 	byVariant := map[string]*acc{}

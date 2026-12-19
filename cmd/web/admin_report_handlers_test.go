@@ -60,7 +60,7 @@ func seedAdminReportFixture(t *testing.T) (*store.DB, int64, int64, int64) {
 	trade(uB.ID, "sz000858", "buy", 100, 100, 10000, 5, 0, 0, 10000, 0, "2026-12-02T10:00:00+08:00", "swing_v2")
 	// 管理员数据：不得进入全站报表
 	ledger(admin.ID, "2026-12-02", 999999, 999999, 0)
-	if _, err := raw.Exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at) VALUES(?,?,?,?,?,?)`,
+	if _, err := raw.Exec(`INSERT INTO cash_ledger(user_id,type,amount,balance_after,ref_type,reason,created_at) VALUES(?,?,?,?, 'fund',?,?)`,
 		uA.ID, "deposit", 1000, 100500, "测试注资", "2026-12-03T09:00:00+08:00"); err != nil {
 		t.Fatal(err)
 	}

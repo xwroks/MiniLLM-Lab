@@ -5,15 +5,13 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
-	"sync"
 	"time"
 )
 
-// SQLite 共享预算账本：在 llm_daily_spend 之外记录未完成的预留，
-// 通过 BEGIN IMMEDIATE 事务串行化同一数据库上的预留/结算，跨 Budget 实例生效。
 const (
 	llmBudgetOpTimeout       = 10 * time.Second
 	llmBudgetTxAttempts      = 5
@@ -21,45 +19,22 @@ const (
 	llmDefaultReservationTTL = 15 * time.Minute
 )
 
-const llmBudgetReservationsSchema = `
-CREATE TABLE IF NOT EXISTS llm_daily_spend (
-	scope TEXT NOT NULL,
-	day TEXT NOT NULL,
-	spent_usd REAL NOT NULL DEFAULT 0,
-	updated_at TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY (scope, day)
-);
-CREATE TABLE IF NOT EXISTS llm_budget_reservations (
-	id TEXT PRIMARY KEY,
-	scope TEXT NOT NULL,
-	day TEXT NOT NULL,
-	amount_usd REAL NOT NULL,
-	created_at INTEGER NOT NULL,
-	expires_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_llm_budget_reservations_scope_expires
-	ON llm_budget_reservations(scope, expires_at);
-`
-
-var (
-	llmBudgetSchemaMu    sync.Mutex
-	llmBudgetSchemaReady = map[*DB]bool{}
-)
-
-func (d *DB) ensureLLMBudgetSchema() error {
-	llmBudgetSchemaMu.Lock()
-	defer llmBudgetSchemaMu.Unlock()
-	if llmBudgetSchemaReady[d] {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), llmBudgetOpTimeout)
-	defer cancel()
-	if _, err := d.db.ExecContext(ctx, llmBudgetReservationsSchema); err != nil {
-		return fmt.Errorf("初始化 LLM 预算预留表: %w", err)
-	}
-	llmBudgetSchemaReady[d] = true
-	return nil
+type llmReservation struct {
+	ID        string  `json:"id"`
+	AmountUSD float64 `json:"amount_usd"`
+	CreatedAt int64   `json:"created_at"`
+	ExpiresAt int64   `json:"expires_at"`
 }
+
+type llmBudgetRow struct {
+	Scope        string
+	Day          string
+	SpentUSD     float64
+	Reservations []llmReservation
+	UpdatedAt    string
+}
+
+func (d *DB) ensureLLMBudgetSchema() error { return nil }
 
 func llmBudgetCtx() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), llmBudgetOpTimeout)
@@ -99,8 +74,7 @@ func newLLMReservationID() (string, error) {
 	return hex.EncodeToString(b[:]), nil
 }
 
-// withLLMBudgetTx 在独立连接上执行 BEGIN IMMEDIATE 事务，并在锁冲突时有限重试。
-// 先获取写锁再读取预算状态，避免 DEFERRED 事务升级写锁时出现快照冲突。
+// withLLMBudgetTx 在独立连接上执行写事务，并在锁冲突时有限重试。
 func (d *DB) withLLMBudgetTx(ctx context.Context, fn func(conn *sql.Conn) error) error {
 	var lastErr error
 	for attempt := 0; attempt < llmBudgetTxAttempts; attempt++ {
@@ -130,8 +104,26 @@ func (d *DB) runLLMBudgetTx(ctx context.Context, fn func(conn *sql.Conn) error) 
 		return err
 	}
 	defer conn.Close()
-	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
-		return err
+	if d.isMySQL {
+		var got sql.NullInt64
+		if err := conn.QueryRowContext(ctx, "SELECT GET_LOCK('aiguling_llm_budget', 5)").Scan(&got); err != nil {
+			return err
+		}
+		if !got.Valid || got.Int64 != 1 {
+			return fmt.Errorf("database is locked: llm budget lock timeout")
+		}
+		defer func() {
+			rctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			_, _ = conn.ExecContext(rctx, "SELECT RELEASE_LOCK('aiguling_llm_budget')")
+			cancel()
+		}()
+		if _, err := conn.ExecContext(ctx, "START TRANSACTION"); err != nil {
+			return err
+		}
+	} else {
+		if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+			return err
+		}
 	}
 	committed := false
 	defer func() {
@@ -151,32 +143,105 @@ func (d *DB) runLLMBudgetTx(ctx context.Context, fn func(conn *sql.Conn) error) 
 	return nil
 }
 
-func queryLLMBudgetState(ctx context.Context, q interface {
+func loadLLMBudgetRow(ctx context.Context, q interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
-}, scope, day string, nowNS int64) (spent, reserved float64, err error) {
-	err = q.QueryRowContext(ctx, `
-		SELECT
-			COALESCE((SELECT spent_usd FROM llm_daily_spend WHERE scope=? AND day=?), 0),
-			COALESCE((SELECT SUM(amount_usd) FROM llm_budget_reservations
-				WHERE scope=? AND expires_at > ?), 0)`,
-		scope, day, scope, nowNS).Scan(&spent, &reserved)
-	return spent, reserved, err
+}, scope, day string) (llmBudgetRow, bool, error) {
+	row := llmBudgetRow{Scope: scope, Day: day, Reservations: []llmReservation{}}
+	var raw sql.NullString
+	var spent sql.NullFloat64
+	err := q.QueryRowContext(ctx, `SELECT spent_usd,reservations_json,updated_at FROM llm_budgets WHERE scope=? AND day=?`, scope, day).Scan(&spent, &raw, &row.UpdatedAt)
+	if err == sql.ErrNoRows {
+		return row, false, nil
+	}
+	if err != nil {
+		return row, false, err
+	}
+	if spent.Valid {
+		row.SpentUSD = spent.Float64
+	}
+	if raw.Valid && strings.TrimSpace(raw.String) != "" {
+		_ = json.Unmarshal([]byte(raw.String), &row.Reservations)
+	}
+	if row.Reservations == nil {
+		row.Reservations = []llmReservation{}
+	}
+	return row, true, nil
+}
+
+func saveLLMBudgetRow(ctx context.Context, conn *sql.Conn, row llmBudgetRow, now time.Time) error {
+	if row.Reservations == nil {
+		row.Reservations = []llmReservation{}
+	}
+	b, _ := json.Marshal(row.Reservations)
+	_, err := conn.ExecContext(ctx, `INSERT INTO llm_budgets(scope,day,spent_usd,reservations_json,updated_at) VALUES(?,?,?,?,?)
+		ON CONFLICT(scope,day) DO UPDATE SET spent_usd=excluded.spent_usd,reservations_json=excluded.reservations_json,updated_at=excluded.updated_at`,
+		row.Scope, row.Day, row.SpentUSD, string(b), now.Format(time.RFC3339))
+	return err
+}
+
+func loadLLMBudgetRows(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, scope string) ([]llmBudgetRow, error) {
+	rows, err := q.QueryContext(ctx, `SELECT scope,day,spent_usd,reservations_json,updated_at FROM llm_budgets WHERE scope=? ORDER BY day`, scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []llmBudgetRow{}
+	for rows.Next() {
+		var r llmBudgetRow
+		var raw sql.NullString
+		var spent sql.NullFloat64
+		if err := rows.Scan(&r.Scope, &r.Day, &spent, &raw, &r.UpdatedAt); err != nil {
+			return nil, err
+		}
+		if spent.Valid {
+			r.SpentUSD = spent.Float64
+		}
+		if raw.Valid && strings.TrimSpace(raw.String) != "" {
+			_ = json.Unmarshal([]byte(raw.String), &r.Reservations)
+		}
+		if r.Reservations == nil {
+			r.Reservations = []llmReservation{}
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+func reservedFromBudgetRows(rows []llmBudgetRow, nowNS int64) float64 {
+	reserved := 0.0
+	for _, row := range rows {
+		for _, r := range row.Reservations {
+			if r.ExpiresAt > nowNS {
+				reserved += r.AmountUSD
+			}
+		}
+	}
+	return reserved
 }
 
 // BudgetState 返回共享账本中某 scope/day 的已结算消费与全部未过期预留。
-// 已过期但仍未清理的预留不计入占用；它保留至结算或清理，避免误伤正常回写。
+// 预留按 scope 跨日共用容量：前一日未过期/跨日的在途预留继续占用次日额度。
 func (d *DB) BudgetState(scope, day string, now time.Time) (float64, float64, error) {
-	if err := d.ensureLLMBudgetSchema(); err != nil {
-		return 0, 0, err
-	}
 	now = normalizeBudgetDayTime(now)
 	ctx, cancel := llmBudgetCtx()
 	defer cancel()
-	return queryLLMBudgetState(ctx, d.db, scope, day, now.UnixNano())
+	rows, err := loadLLMBudgetRows(ctx, d.db, scope)
+	if err != nil {
+		return 0, 0, err
+	}
+	spent := 0.0
+	for _, r := range rows {
+		if r.Day == day {
+			spent = r.SpentUSD
+			break
+		}
+	}
+	return spent, reservedFromBudgetRows(rows, now.UnixNano()), nil
 }
 
-// ReserveLLM 尝试为一次调用原子预留额度。
-// 返回空 id 且 err=nil 表示额度不足（spent/reserved 为当时观测值）；err 非空表示存储错误。
+// ReserveLLM 尝试为一次调用原子预留额度（额度按 scope 跨日统一计算）。
 func (d *DB) ReserveLLM(scope, day string, limitUSD, amountUSD float64, now, expiresAt time.Time) (string, float64, float64, error) {
 	if strings.TrimSpace(scope) == "" {
 		return "", 0, 0, fmt.Errorf("LLM 预算 scope 不能为空")
@@ -189,32 +254,42 @@ func (d *DB) ReserveLLM(scope, day string, limitUSD, amountUSD float64, now, exp
 	if expiresAt.IsZero() {
 		expiresAt = now.Add(llmDefaultReservationTTL)
 	}
-	if err := d.ensureLLMBudgetSchema(); err != nil {
-		return "", 0, 0, err
-	}
 	ctx, cancel := llmBudgetCtx()
 	defer cancel()
-
 	var id string
 	var spent, reserved float64
 	err := d.withLLMBudgetTx(ctx, func(conn *sql.Conn) error {
 		nowNS := now.UnixNano()
-		// 清理远早于当前时间、且已不太可能在回写的过期预留，避免表无限增长。
-		_, _ = conn.ExecContext(ctx,
-			`DELETE FROM llm_budget_reservations WHERE scope=? AND expires_at <= ?`,
-			scope, now.Add(-llmBudgetCleanupAfter).UnixNano())
-
-		var qerr error
-		spent, reserved, qerr = queryLLMBudgetState(ctx, conn, scope, day, nowNS)
-		if qerr != nil {
-			return qerr
+		rows, err := loadLLMBudgetRows(ctx, conn, scope)
+		if err != nil {
+			return err
 		}
-		if limitUSD > 0 && !math.IsInf(limitUSD, 1) {
-			if spent >= limitUSD {
-				id = ""
-				return nil
+		cleanCut := now.Add(-llmBudgetCleanupAfter).UnixNano()
+		dirty := make([]bool, len(rows))
+		target := -1
+		for i := range rows {
+			if rows[i].Day == day {
+				target = i
 			}
-			if spent+reserved+amountUSD > limitUSD+1e-9 {
+			kept := make([]llmReservation, 0, len(rows[i].Reservations)+1)
+			for _, r := range rows[i].Reservations {
+				if r.ExpiresAt <= cleanCut {
+					dirty[i] = true
+					continue
+				}
+				kept = append(kept, r)
+			}
+			rows[i].Reservations = kept
+		}
+		if target < 0 {
+			rows = append(rows, llmBudgetRow{Scope: scope, Day: day, Reservations: []llmReservation{}})
+			dirty = append(dirty, false)
+			target = len(rows) - 1
+		}
+		spent = rows[target].SpentUSD
+		reserved = reservedFromBudgetRows(rows, nowNS)
+		if limitUSD > 0 && !math.IsInf(limitUSD, 1) {
+			if spent >= limitUSD || spent+reserved+amountUSD > limitUSD+1e-9 {
 				id = ""
 				return nil
 			}
@@ -225,73 +300,139 @@ func (d *DB) ReserveLLM(scope, day string, limitUSD, amountUSD float64, now, exp
 			if ierr != nil {
 				return ierr
 			}
-			_, ierr = conn.ExecContext(ctx,
-				`INSERT INTO llm_budget_reservations(id, scope, day, amount_usd, created_at, expires_at)
-				 VALUES(?,?,?,?,?,?)`,
-				id, scope, day, amountUSD, now.UnixNano(), expiresAt.UnixNano())
-			if ierr == nil {
-				return nil
+			dup := false
+			for _, row := range rows {
+				for _, r := range row.Reservations {
+					if r.ID == id {
+						dup = true
+						break
+					}
+				}
 			}
-			low := strings.ToLower(ierr.Error())
-			if !strings.Contains(low, "unique") && !strings.Contains(low, "primary key") {
-				return ierr
+			if !dup {
+				break
 			}
 		}
-		return ierr
+		if ierr != nil {
+			return ierr
+		}
+		rows[target].Reservations = append(rows[target].Reservations, llmReservation{ID: id, AmountUSD: amountUSD, CreatedAt: nowNS, ExpiresAt: expiresAt.UnixNano()})
+		dirty[target] = true
+		for i := range rows {
+			if !dirty[i] {
+				continue
+			}
+			if err := saveLLMBudgetRow(ctx, conn, rows[i], now); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return "", spent, reserved, err
 	}
-	if id == "" {
-		return "", spent, reserved, nil
-	}
 	return id, spent, reserved, nil
 }
 
-// SettleLLM 原子地消费一条预留并按真实费用累加到指定 day 的已结算消费。
-// 预留不存在（已结算/已释放/已清理）时幂等返回 nil，不重复记账。
+// SettleLLM 原子地消费一条预留：预留可来自同一 scope 的任意日期行，
+// 真实费用累加到结算当日（day），实现“结算记入结算当日”的跨日口径。
 func (d *DB) SettleLLM(scope, day, id string, actualUSD float64, now time.Time) error {
 	actualUSD = sanitizeBudgetAmount(actualUSD)
 	now = normalizeBudgetDayTime(now)
-	if err := d.ensureLLMBudgetSchema(); err != nil {
-		return err
-	}
 	ctx, cancel := llmBudgetCtx()
 	defer cancel()
 	return d.withLLMBudgetTx(ctx, func(conn *sql.Conn) error {
-		res, err := conn.ExecContext(ctx,
-			`DELETE FROM llm_budget_reservations WHERE id=? AND scope=?`, id, scope)
+		rows, err := loadLLMBudgetRows(ctx, conn, scope)
 		if err != nil {
 			return err
 		}
-		n, err := res.RowsAffected()
-		if err != nil {
-			return err
+		dirty := make([]bool, len(rows))
+		found := false
+		for i := range rows {
+			kept := make([]llmReservation, 0, len(rows[i].Reservations))
+			for _, r := range rows[i].Reservations {
+				if r.ID == id {
+					found = true
+					dirty[i] = true
+					continue
+				}
+				kept = append(kept, r)
+			}
+			rows[i].Reservations = kept
 		}
-		if n == 0 || actualUSD <= 0 {
+		if !found {
 			return nil
 		}
-		_, err = conn.ExecContext(ctx, `
-			INSERT INTO llm_daily_spend(scope, day, spent_usd, updated_at)
-			VALUES(?,?,?,?)
-			ON CONFLICT(scope, day) DO UPDATE SET
-				spent_usd=spent_usd+excluded.spent_usd,
-				updated_at=excluded.updated_at`,
-			scope, day, actualUSD, now.Format(time.RFC3339))
-		return err
+		target := -1
+		for i := range rows {
+			if rows[i].Day == day {
+				target = i
+				break
+			}
+		}
+		if target < 0 {
+			rows = append(rows, llmBudgetRow{Scope: scope, Day: day, Reservations: []llmReservation{}})
+			dirty = append(dirty, false)
+			target = len(rows) - 1
+		}
+		if actualUSD > 0 {
+			rows[target].SpentUSD += actualUSD
+			dirty[target] = true
+		}
+		for i := range rows {
+			if !dirty[i] {
+				continue
+			}
+			if err := saveLLMBudgetRow(ctx, conn, rows[i], now); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 
 // ReleaseLLM 释放一条预留；不存在时幂等返回 nil。
 func (d *DB) ReleaseLLM(scope, id string) error {
-	if err := d.ensureLLMBudgetSchema(); err != nil {
-		return err
-	}
 	ctx, cancel := llmBudgetCtx()
 	defer cancel()
-	_, err := d.db.ExecContext(ctx,
-		`DELETE FROM llm_budget_reservations WHERE id=? AND scope=?`, id, scope)
-	return err
+	return d.withLLMBudgetTx(ctx, func(conn *sql.Conn) error {
+		rows, err := conn.QueryContext(ctx, `SELECT scope,day FROM llm_budgets WHERE scope=?`, scope)
+		if err != nil {
+			return err
+		}
+		var days []string
+		for rows.Next() {
+			var s, day string
+			if rows.Scan(&s, &day) == nil {
+				days = append(days, day)
+			}
+		}
+		_ = rows.Close()
+		now := time.Now()
+		for _, day := range days {
+			row, ok, err := loadLLMBudgetRow(ctx, conn, scope, day)
+			if err != nil || !ok {
+				continue
+			}
+			changed := false
+			kept := make([]llmReservation, 0, len(row.Reservations))
+			for _, r := range row.Reservations {
+				if r.ID == id {
+					changed = true
+					continue
+				}
+				kept = append(kept, r)
+			}
+			if !changed {
+				continue
+			}
+			row.Reservations = kept
+			if err := saveLLMBudgetRow(ctx, conn, row, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // AddLLMSpend 原子累加已结算消费（供直接 Spend 路径与兼容调用）。
@@ -301,17 +442,8 @@ func (d *DB) AddLLMSpend(scope, day string, usd float64, now time.Time) error {
 		return nil
 	}
 	now = normalizeBudgetDayTime(now)
-	if err := d.ensureLLMBudgetSchema(); err != nil {
-		return err
-	}
-	ctx, cancel := llmBudgetCtx()
-	defer cancel()
-	_, err := d.db.ExecContext(ctx, `
-		INSERT INTO llm_daily_spend(scope, day, spent_usd, updated_at)
-		VALUES(?,?,?,?)
-		ON CONFLICT(scope, day) DO UPDATE SET
-			spent_usd=spent_usd+excluded.spent_usd,
-			updated_at=excluded.updated_at`,
+	_, err := d.db.Exec(`INSERT INTO llm_budgets(scope,day,spent_usd,reservations_json,updated_at) VALUES(?,?,?,'[]',?)
+		ON CONFLICT(scope,day) DO UPDATE SET spent_usd=spent_usd+excluded.spent_usd,updated_at=excluded.updated_at`,
 		scope, day, usd, now.Format(time.RFC3339))
 	return err
 }

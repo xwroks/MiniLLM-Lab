@@ -44,9 +44,9 @@ func New(l *loop.Loop, st store.Store, ds *Dataset, cfgPath string, cfg config.C
 	}
 }
 
-// LoadBars 从 SQLite 日线表加载真实K线；没有数据时返回错误，不再静默返回空集。
-func LoadBars(ctx context.Context, pool []string, bench string, count int, dataDir string) (*Dataset, error) {
-	db, err := store.OpenSQLite(filepath.Join(dataDir, "aiguling.db"))
+// LoadBars 从主数据库日线表加载真实K线；没有数据时返回错误，不再静默返回空集。
+func LoadBars(ctx context.Context, cfg config.Config, pool []string, bench string, count int, dataDir string) (*Dataset, error) {
+	db, err := store.OpenFromConfig(cfg, filepath.Join(dataDir, "aiguling.db"))
 	if err != nil {
 		return nil, fmt.Errorf("打开行情库失败: %w", err)
 	}

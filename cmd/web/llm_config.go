@@ -237,7 +237,7 @@ func (a *app) userLLMPayload(ul model.UserLLM) map[string]any {
 			"base_url": m.BaseURL, "model_deep": m.ModelDeep, "has_key": m.HasKey,
 			"daily_budget": m.DailyBudget, "web_search": m.WebSearch, "enabled": m.Enabled,
 			"reasoning_effort": m.ReasoningEffort,
-			"active": false,
+			"active":           false,
 		})
 		if personalReady(m) {
 			readyPersonal = append(readyPersonal, m)
@@ -327,8 +327,8 @@ func (a *app) userLLMPayload(ul model.UserLLM) map[string]any {
 		"enabled": ul.Enabled, "provider": ul.Provider, "base_url": ul.BaseURL,
 		"model_deep": ul.ModelDeep, "has_key": ul.HasKey,
 		"daily_budget": ul.DailyBudget, "web_search": ul.WebSearch,
-		"reasoning_effort": ul.ReasoningEffort,
-		"allow_override":   cfg.LLM.AllowUserOverride,
+		"reasoning_effort":  ul.ReasoningEffort,
+		"allow_override":    cfg.LLM.AllowUserOverride,
 		"selected_model_id": selected,
 		"platform_enabled":  cfg.LLM.Enabled,
 		"default_model_id":  defaultID, "default_model_name": defaultName,

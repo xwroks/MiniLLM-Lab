@@ -42,7 +42,7 @@ import (
 )
 
 const (
-	appVersion            = "7.24.1"
+	appVersion            = "7.26.0"
 	newUserInitialCapital = 100000
 )
 
@@ -138,9 +138,9 @@ func main() {
 	cache := gateway.New()
 	// 密钥与初始口令统一放 secrets/，data/ 只保留数据库文件。
 	store.SetSecretDir("secrets")
-	db, err := store.OpenSQLite("data/aiguling.db")
+	db, err := store.OpenFromConfig(cfg, "data/aiguling.db")
 	if err != nil {
-		log.Fatalf("SQLite 存储初始化失败: %v", err)
+		log.Fatalf("数据库存储初始化失败: %v", err)
 	}
 	defer db.Close()
 	// 旧 JSON 数据自动迁移到 SQLite（仅首次）
@@ -244,7 +244,7 @@ func main() {
 		userLocks:   &sync.Map{},
 		mgr:         mgr, db: db, cfg: &cfg, tokens: tokens,
 		adminTokens: adminTokens, adminLogin: newAdminLoginLimiter(), adminIPLogin: newAdminLoginIPLimiter(), login: newAdminLoginLimiter(),
-		startedAt: time.Now(), dbPath: "data/aiguling.db",
+		startedAt: time.Now(), dbPath: db.Path(),
 		arena: arena.New(db, cache, cfg), lastAuto: map[int64]time.Time{},
 		lastPreopen: map[int64]time.Time{}, fastExit: map[int64]bool{},
 		autopilot: autopilot.New(db), adviceSvc: advice.New(db),
@@ -415,6 +415,8 @@ func main() {
 	go a.newsRefreshLoop(ctx)
 	// 每日自动备份与保留策略（AIGULING_AUTO_BACKUP=0 可关闭）
 	go a.backupLoop(ctx)
+	// 运维日志保留策略（登录事件/系统日志/任务/来源事件）
+	go a.retentionLoop(ctx)
 	// 阈值自动告警巡检（行情源失败/任务失败/备份超期/接口 5xx），新告警自动外呼
 	go a.alertWatchLoop(ctx)
 	// 启动时立即补一次行情同步，不等待 20 秒。
@@ -472,7 +474,7 @@ func main() {
 		"/api/risk/portfolio", "/api/instrument/spec",
 		"/api/attribution", "/api/shadow", "/api/strategies", "/api/proof",
 		"/api/daily-review",
-		"/api/interact", "/api/interact/ask",
+		"/api/interact", "/api/interact/ask", "/api/interact/forecast",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -1336,6 +1338,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleInteract
 	case "/api/interact/ask":
 		return a.handleInteractAsk
+	case "/api/interact/forecast":
+		return a.handleInteractForecastAI
 	case "/api/strategies":
 		return a.handleStrategies
 	case "/api/orders":
@@ -1702,9 +1706,19 @@ func (a *app) handleKline(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	name := config.DefaultNames[code]
+	tradeDate := ""
+	if period == "minute" {
+		for _, b := range bars {
+			if b.TradeDate != "" {
+				tradeDate = b.TradeDate
+				break
+			}
+		}
+	}
 	writeJSON(w, map[string]any{
 		"code": code, "name": name, "period": period, "bars": bars, "trades": trades,
-		"source": src, "latency_ms": float64(latency.Microseconds()) / 1000,
+		"trade_date": tradeDate,
+		"source":     src, "latency_ms": float64(latency.Microseconds()) / 1000,
 		"updated_at": time.Now().Format(time.RFC3339),
 	})
 }
@@ -2278,8 +2292,12 @@ func (a *app) handleBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	dest := filepath.Join("backups", name)
 	a.recordAudit(currentUser(r), "backup", "生成备份 "+name+"（仅含数据库与配置，不含密钥/口令/日志）")
+	backupDB := "aiguling.db"
+	if a.db != nil && a.db.IsMySQL() {
+		backupDB = "aiguling.sql（MySQL 一致快照）"
+	}
 	writeJSON(w, map[string]any{"ok": true, "file": name, "path": dest,
-		"notice": "备份仅包含 aiguling.db 与脱敏 config.json（不含 API Key、口令、密钥、日志）；恢复加密 API Key 需单独保留 secrets/secret.key 与 secrets/token.key"})
+		"notice": "备份仅包含 " + backupDB + " 与脱敏 config.json（不含 API Key、口令、密钥、日志）；恢复加密 API Key 需单独保留 secrets/secret.key 与 secrets/token.key"})
 }
 
 // handleBackupDownload 下载备份文件

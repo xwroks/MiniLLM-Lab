@@ -17,7 +17,7 @@ func (d *DB) LoadMandate(uid int64) (*model.Mandate, error) {
 	err := d.db.QueryRow(`SELECT user_id,max_total_weight,max_single_weight,max_positions,max_order_amount,
 		max_daily_amount,max_daily_trades,min_cash,daily_loss_limit_pct,stop_loss_pct,take_profit_pct,
 		cooldown_minutes,interval_minutes,universe_json,exclude_st,llm_fallback,resume_on_restart,version,updated_at
-		FROM auto_mandates WHERE user_id=?`, uid).Scan(
+		FROM auto_state WHERE user_id=?`, uid).Scan(
 		&m.UserID, &m.MaxTotalWeight, &m.MaxSingleWeight, &m.MaxPositions, &m.MaxOrderAmount,
 		&m.MaxDailyAmount, &m.MaxDailyTrades, &m.MinCash, &m.DailyLossLimitPct, &m.StopLossPct, &m.TakeProfitPct,
 		&m.CooldownMinutes, &m.IntervalMinutes, &universe, &m.ExcludeST, &m.LLMFallback, &m.ResumeOnRestart,
@@ -42,7 +42,7 @@ func (d *DB) SaveMandate(uid int64, m *model.Mandate) error {
 	if m.UpdatedAt.IsZero() {
 		m.UpdatedAt = time.Now()
 	}
-	_, err := d.db.Exec(`INSERT INTO auto_mandates(
+	_, err := d.db.Exec(`INSERT INTO auto_state(
 		user_id,max_total_weight,max_single_weight,max_positions,max_order_amount,max_daily_amount,
 		max_daily_trades,min_cash,daily_loss_limit_pct,stop_loss_pct,take_profit_pct,cooldown_minutes,
 		interval_minutes,universe_json,exclude_st,llm_fallback,resume_on_restart,version,updated_at)
@@ -69,7 +69,7 @@ func (d *DB) LoadAutoRuntime(uid int64) (*model.AutoRuntime, error) {
 	var paused, last, next, updated sql.NullString
 	err := d.db.QueryRow(`SELECT user_id,status,paused_reason,paused_until,last_run_at,next_run_at,
 		day,day_start_equity,day_trades,day_amount,day_pnl,consecutive_losses,updated_at
-		FROM auto_runtime WHERE user_id=?`, uid).Scan(
+		FROM auto_state WHERE user_id=?`, uid).Scan(
 		&r.UserID, &r.Status, &r.PausedReason, &paused, &last, &next,
 		&r.Day, &r.DayStartEquity, &r.DayTrades, &r.DayAmount, &r.DayPnl, &r.ConsecutiveLosses, &updated)
 	if err == sql.ErrNoRows {
@@ -93,7 +93,7 @@ func (d *DB) SaveAutoRuntime(uid int64, r *model.AutoRuntime) error {
 	if r.UpdatedAt.IsZero() {
 		r.UpdatedAt = time.Now()
 	}
-	_, err := d.db.Exec(`INSERT INTO auto_runtime(user_id,status,paused_reason,paused_until,last_run_at,next_run_at,
+	_, err := d.db.Exec(`INSERT INTO auto_state(user_id,status,paused_reason,paused_until,last_run_at,next_run_at,
 		day,day_start_equity,day_trades,day_amount,day_pnl,consecutive_losses,updated_at)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
 		ON CONFLICT(user_id) DO UPDATE SET status=excluded.status,paused_reason=excluded.paused_reason,
@@ -112,8 +112,8 @@ func (d *DB) AppendAutoRun(r *model.AutoRun) (int64, error) {
 	if r.StartedAt.IsZero() {
 		r.StartedAt = time.Now()
 	}
-	res, err := d.db.Exec(`INSERT INTO auto_runs(user_id,plan_id,trigger,status,market_state,decisions_json,
-		trades_json,rejects_json,error,summary,started_at,heartbeat_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+	res, err := d.db.Exec(`INSERT INTO auto_runs(record_kind,user_id,plan_id,trigger,status,market_state,decisions_json,
+		trades_json,rejects_json,error,summary,started_at,heartbeat_at) VALUES('run',?,?,?,?,?,?,?,?,?,?,?,?)`,
 		r.UserID, r.PlanID, r.Trigger, r.Status, r.MarketState, defJSON(r.DecisionsJSON),
 		defJSON(r.TradesJSON), defJSON(r.RejectsJSON), r.Error, r.Summary,
 		r.StartedAt.Format(time.RFC3339), r.StartedAt.Format(time.RFC3339))
@@ -137,19 +137,19 @@ func (d *DB) AcquireAutoRunLease(r *model.AutoRun, owner string, staleAfter time
 	}
 	defer tx.Rollback()
 	if _, err := tx.Exec(`UPDATE auto_runs SET status='stale', finished_at=?, error='心跳超时，租约自动释放'
-		WHERE user_id=? AND status='running' AND (heartbeat_at='' OR heartbeat_at < ?)`,
+		WHERE record_kind='run' AND user_id=? AND status='running' AND (heartbeat_at='' OR heartbeat_at < ?)`,
 		now.Format(time.RFC3339), r.UserID, cutoff); err != nil {
 		return 0, err
 	}
 	var active int
-	if err := tx.QueryRow(`SELECT COUNT(1) FROM auto_runs WHERE user_id=? AND status='running'`, r.UserID).Scan(&active); err != nil {
+	if err := tx.QueryRow(`SELECT COUNT(1) FROM auto_runs WHERE record_kind='run' AND user_id=? AND status='running'`, r.UserID).Scan(&active); err != nil {
 		return 0, err
 	}
 	if active > 0 {
 		return 0, fmt.Errorf("AI 自动任务正在运行（跨进程租约占用）")
 	}
-	res, err := tx.Exec(`INSERT INTO auto_runs(user_id,plan_id,trigger,status,market_state,decisions_json,
-		trades_json,rejects_json,error,summary,started_at,heartbeat_at,lease_owner) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	res, err := tx.Exec(`INSERT INTO auto_runs(record_kind,user_id,plan_id,trigger,status,market_state,decisions_json,
+		trades_json,rejects_json,error,summary,started_at,heartbeat_at,lease_owner) VALUES('run',?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		r.UserID, r.PlanID, r.Trigger, r.Status, r.MarketState, defJSON(r.DecisionsJSON),
 		defJSON(r.TradesJSON), defJSON(r.RejectsJSON), r.Error, r.Summary,
 		r.StartedAt.Format(time.RFC3339), now.Format(time.RFC3339), owner)
@@ -165,7 +165,7 @@ func (d *DB) AcquireAutoRunLease(r *model.AutoRun, owner string, staleAfter time
 
 // TouchAutoRun 刷新运行心跳；租约被回收后不再续期。
 func (d *DB) TouchAutoRun(id int64) error {
-	_, err := d.db.Exec(`UPDATE auto_runs SET heartbeat_at=? WHERE id=? AND status='running'`, time.Now().Format(time.RFC3339), id)
+	_, err := d.db.Exec(`UPDATE auto_runs SET heartbeat_at=? WHERE id=? AND record_kind='run' AND status='running'`, time.Now().Format(time.RFC3339), id)
 	return err
 }
 
@@ -176,7 +176,7 @@ func (d *DB) FinishAutoRun(uid, id int64, status, summary, decisions, trades, re
 	now := time.Now().Format(time.RFC3339)
 	_, err := d.db.Exec(`UPDATE auto_runs SET status=?,summary=?,decisions_json=?,trades_json=?,
 		rejects_json=?,error=?,market_state=CASE WHEN ?<>'' THEN ? ELSE market_state END,
-		finished_at=? WHERE id=? AND user_id=?`,
+		finished_at=? WHERE id=? AND user_id=? AND record_kind='run'`,
 		status, summary, defJSON(decisions), defJSON(trades), defJSON(rejects), errMsg,
 		marketState, marketState, now, id, uid)
 	return err
@@ -188,7 +188,7 @@ func (d *DB) LoadAutoRuns(uid int64, limit int) []model.AutoRun {
 		limit = 30
 	}
 	rows, err := d.db.Query(`SELECT id,user_id,plan_id,trigger,status,market_state,decisions_json,trades_json,
-		rejects_json,error,summary,started_at,finished_at FROM auto_runs WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
+		rejects_json,error,summary,started_at,finished_at FROM auto_runs WHERE record_kind='run' AND user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
 	if err != nil {
 		return nil
 	}
@@ -214,8 +214,11 @@ func (d *DB) AppendModeEvent(e *model.ModeEvent) error {
 	if e.CreatedAt.IsZero() {
 		e.CreatedAt = time.Now()
 	}
-	_, err := d.db.Exec(`INSERT INTO mode_events(user_id,from_mode,to_mode,reason,created_at) VALUES(?,?,?,?,?)`,
-		e.UserID, e.FromMode, e.ToMode, e.Reason, e.CreatedAt.Format(time.RFC3339))
+	ts := e.CreatedAt.Format(time.RFC3339)
+	data, _ := json.Marshal(map[string]string{"from_mode": e.FromMode, "to_mode": e.ToMode, "reason": e.Reason})
+	_, err := d.db.Exec(`INSERT INTO system_events(kind,user_id,source,status,message,data_json,created_at,updated_at)
+		VALUES('mode',?,?,?,?,?,?,?)`,
+		e.UserID, e.FromMode, e.ToMode, e.Reason, string(data), ts, ts)
 	return err
 }
 
@@ -224,8 +227,8 @@ func (d *DB) LoadModeEvents(uid int64, limit int) []model.ModeEvent {
 	if limit <= 0 {
 		limit = 20
 	}
-	rows, err := d.db.Query(`SELECT id,user_id,from_mode,to_mode,reason,created_at FROM mode_events
-		WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
+	rows, err := d.db.Query(`SELECT id,user_id,source,status,message,data_json,created_at FROM system_events
+		WHERE kind='mode' AND user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
 	if err != nil {
 		return nil
 	}
@@ -233,9 +236,21 @@ func (d *DB) LoadModeEvents(uid int64, limit int) []model.ModeEvent {
 	var out []model.ModeEvent
 	for rows.Next() {
 		var e model.ModeEvent
-		var created string
-		if err := rows.Scan(&e.ID, &e.UserID, &e.FromMode, &e.ToMode, &e.Reason, &created); err != nil {
+		var created, raw string
+		if err := rows.Scan(&e.ID, &e.UserID, &e.FromMode, &e.ToMode, &e.Reason, &raw, &created); err != nil {
 			continue
+		}
+		var v map[string]string
+		if json.Unmarshal([]byte(raw), &v) == nil {
+			if v["from_mode"] != "" {
+				e.FromMode = v["from_mode"]
+			}
+			if v["to_mode"] != "" {
+				e.ToMode = v["to_mode"]
+			}
+			if v["reason"] != "" {
+				e.Reason = v["reason"]
+			}
 		}
 		e.CreatedAt = mustParseTime(created)
 		out = append(out, e)

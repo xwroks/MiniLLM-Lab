@@ -55,7 +55,8 @@ func TestPlayerAPIGetDedupeTimeoutAndClone(t *testing.T) {
 
 func TestPlayerLongRunningRequestsKeepExplicitTimeout(t *testing.T) {
 	for _, want := range []string{
-		"api('/api/interact/ask', {method:'POST', body:{question:q, code:code}, timeoutMs:120000})",
+		"api('/api/interact/ask', {method:'POST', body:{question:q, code:code, history:history}, timeoutMs:120000})",
+		"api('/api/interact/forecast', {method:'POST', body:{code:code}, timeoutMs:120000})",
 		"api('/api/ai/opportunities' + (force ? '?refresh=1' : ''), {background:true, timeoutMs:120000})",
 		"api('/api/preview', {method:'POST', body:{}, timeoutMs:240000})",
 		"api('/api/me/run-auto', {method:'POST', body:{}, timeoutMs:240000})",

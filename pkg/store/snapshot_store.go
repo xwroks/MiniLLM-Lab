@@ -1,7 +1,7 @@
 package store
 
 import (
-	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -123,20 +123,16 @@ func (d *DB) SaveSourceAudit(rows []SourceAuditRow) (int, error) {
 		return 0, err
 	}
 	defer tx.Rollback()
-
-	stmt, err := tx.Prepare(`INSERT INTO source_audit(date,code,field,ours,theirs,diff,created_at)
-		VALUES(?,?,?,?,?,?,?)
-		ON CONFLICT(date,code,field) DO UPDATE SET
-		ours=excluded.ours, theirs=excluded.theirs, diff=excluded.diff, created_at=excluded.created_at`)
-	if err != nil {
-		return 0, err
-	}
-	defer stmt.Close()
-
 	now := time.Now().Format("2006-01-02 15:04:05")
 	n := 0
 	for _, r := range rows {
-		if _, err := stmt.Exec(r.Date, r.Code, r.Field, r.Ours, r.Theirs, r.Diff, now); err != nil {
+		key := r.Code + "|" + r.Field
+		if _, err := tx.Exec(`DELETE FROM source_events WHERE kind='audit' AND observed_date=? AND biz_key=?`, r.Date, key); err != nil {
+			return n, err
+		}
+		data, _ := json.Marshal(map[string]any{"code": r.Code, "field": r.Field, "ours": r.Ours, "theirs": r.Theirs, "diff": r.Diff})
+		if _, err := tx.Exec(`INSERT INTO source_events(kind,observed_date,biz_key,data_json,created_at) VALUES('audit',?,?,?,?)`,
+			r.Date, key, string(data), now); err != nil {
 			return n, err
 		}
 		n++
@@ -149,10 +145,28 @@ func (d *DB) SaveSourceAudit(rows []SourceAuditRow) (int, error) {
 
 // SourceAuditSummary 返回某日对账概况：差异条数与涉及标的数。
 func (d *DB) SourceAuditSummary(date string) (rows int, codes int, err error) {
-	q := `SELECT COUNT(1), COUNT(DISTINCT code) FROM source_audit WHERE date=?`
-	err = d.db.QueryRow(q, date).Scan(&rows, &codes)
-	if err == sql.ErrNoRows {
-		return 0, 0, nil
+	qrows, err := d.db.Query(`SELECT COALESCE(data_json,'{}') FROM source_events WHERE kind='audit' AND observed_date=?`, date)
+	if err != nil {
+		return 0, 0, err
 	}
-	return rows, codes, err
+	defer qrows.Close()
+	seen := map[string]bool{}
+	for qrows.Next() {
+		var raw string
+		if qrows.Scan(&raw) != nil {
+			continue
+		}
+		rows++
+		var v struct {
+			Code string `json:"code"`
+		}
+		_ = json.Unmarshal([]byte(raw), &v)
+		if v.Code != "" {
+			seen[v.Code] = true
+		}
+	}
+	if err := qrows.Err(); err != nil {
+		return rows, len(seen), err
+	}
+	return rows, len(seen), nil
 }

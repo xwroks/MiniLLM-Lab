@@ -197,7 +197,7 @@ func TestLLMBudgetStoreIdempotentAndExpiredCleanup(t *testing.T) {
 		t.Fatalf("reserve after expired cleanup: id=%q err=%v", id, err)
 	}
 	var count int
-	if err := db.db.QueryRow(`SELECT COUNT(*) FROM llm_budget_reservations WHERE scope=?`, scope).Scan(&count); err != nil {
+	if err := db.db.QueryRow(`SELECT COALESCE(SUM(json_array_length(reservations_json)),0) FROM llm_budgets WHERE scope=?`, scope).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 1 {

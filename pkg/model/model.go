@@ -32,13 +32,14 @@ type RiskInfo struct {
 
 // Bar 日K线
 type Bar struct {
-	Date   string  `json:"date"`
-	Open   float64 `json:"open"`
-	High   float64 `json:"high"`
-	Low    float64 `json:"low"`
-	Close  float64 `json:"close"`
-	Volume int64   `json:"volume"`
-	Avg    float64 `json:"avg,omitempty"` // 分时均价
+	Date      string  `json:"date"`
+	TradeDate string  `json:"trade_date,omitempty"` // 分时柱所属交易日（YYYY-MM-DD），用于按日期精确匹配当日成交
+	Open      float64 `json:"open"`
+	High      float64 `json:"high"`
+	Low       float64 `json:"low"`
+	Close     float64 `json:"close"`
+	Volume    int64   `json:"volume"`
+	Avg       float64 `json:"avg,omitempty"` // 分时均价
 }
 
 // Position 持仓

@@ -23,9 +23,9 @@ func main() {
 
 	ctx := context.Background()
 	cache := gateway.New()
-	st, err := store.OpenSQLite("data/aiguling.db")
+	st, err := store.OpenFromConfig(cfg, "data/aiguling.db")
 	if err != nil {
-		log.Fatal("SQLite 存储初始化失败:", err)
+		log.Fatal("数据库存储初始化失败:", err)
 	}
 	defer st.Close()
 	store.MigrateJSONToSQLite(st, "data")
@@ -36,7 +36,7 @@ func main() {
 	l := loop.New(cfg, cache, acct, st.User(1))
 	loop.SetupLLM(l, cfg.LLM, "data")
 
-	ds, err := evolve.LoadBars(ctx, cfg.EffectivePool(), cfg.Market.IndexCode, 400, "data")
+	ds, err := evolve.LoadBars(ctx, cfg, cfg.EffectivePool(), cfg.Market.IndexCode, 400, "data")
 	if err != nil {
 		log.Printf("K线数据加载失败: %v", err)
 	}

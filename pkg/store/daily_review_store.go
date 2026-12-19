@@ -20,11 +20,12 @@ func (u *UserStore) scanDailyReview(row interface{ Scan(...any) error }) (*model
 	if err != nil {
 		return nil, err
 	}
-	_ = json.Unmarshal([]byte(trading), &r.Trading)
-	_ = json.Unmarshal([]byte(decisions), &r.Decisions)
-	_ = json.Unmarshal([]byte(data), &r.Data)
-	_ = json.Unmarshal([]byte(logs), &r.Logs)
-	_ = json.Unmarshal([]byte(assessment), &r.Assessment)
+	_ = json.Unmarshal([]byte(decodeLargeText(trading)), &r.Trading)
+	_ = json.Unmarshal([]byte(decodeLargeText(decisions)), &r.Decisions)
+	_ = json.Unmarshal([]byte(decodeLargeText(data)), &r.Data)
+	_ = json.Unmarshal([]byte(decodeLargeText(logs)), &r.Logs)
+	_ = json.Unmarshal([]byte(decodeLargeText(assessment)), &r.Assessment)
+	r.PriorContext = decodeLargeText(r.PriorContext)
 	return &r, nil
 }
 
@@ -37,6 +38,12 @@ func (u *UserStore) SaveDailyReview(r *model.DailyReview) error {
 	if r.GeneratedAt == "" {
 		r.GeneratedAt = now
 	}
+	trading := encodeLargeText(mustJSON(r.Trading))
+	decisions := encodeLargeText(mustJSON(r.Decisions))
+	data := encodeLargeText(mustJSON(r.Data))
+	logs := encodeLargeText(mustJSON(r.Logs))
+	assessment := encodeLargeText(mustJSON(r.Assessment))
+	priorContext := encodeLargeText(r.PriorContext)
 	_, err := u.db.db.Exec(`INSERT INTO daily_reviews
 		(user_id,date,next_trading_date,status,summary,trading_json,decisions_json,data_json,logs_json,assessment_json,prior_context,trigger,generated_at,created_at,updated_at)
 		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -46,8 +53,8 @@ func (u *UserStore) SaveDailyReview(r *model.DailyReview) error {
 		  logs_json=excluded.logs_json,assessment_json=excluded.assessment_json,prior_context=excluded.prior_context,
 		  trigger=excluded.trigger,generated_at=excluded.generated_at,updated_at=excluded.updated_at`,
 		u.uid, r.Date, r.NextTradingDate, r.Status, r.Summary,
-		mustJSON(r.Trading), mustJSON(r.Decisions), mustJSON(r.Data), mustJSON(r.Logs), mustJSON(r.Assessment),
-		r.PriorContext, r.Trigger, r.GeneratedAt, now, now)
+		trading, decisions, data, logs, assessment, priorContext,
+		r.Trigger, r.GeneratedAt, now, now)
 	return err
 }
 
@@ -111,7 +118,7 @@ func (u *UserStore) LedgerByDate(date string) (model.LedgerDay, bool) {
 func (u *UserStore) DecisionsOn(date string) []model.DecisionLog {
 	rows, err := u.db.db.Query(`SELECT id,date,code,name,action,shares,price,score,signals_json,reason,llm_comment,
 		player_override,executed,mode,advice_id,run_id,status,risk_json,trace_id,created_at
-		FROM decision_logs WHERE user_id=? AND date=? ORDER BY id ASC`, u.uid, date)
+		FROM decisions WHERE kind='log' AND user_id=? AND date=? ORDER BY id ASC`, u.uid, date)
 	if err != nil {
 		log.Printf("daily review decisions query: %v", err)
 		return []model.DecisionLog{}
@@ -139,7 +146,7 @@ func (u *UserStore) DecisionsOn(date string) []model.DecisionLog {
 func (u *UserStore) TracesOn(date string) []model.AITrace {
 	rows, err := u.db.db.Query(`SELECT id,user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,
 		latency_ms,fallback,summary,raw_json,COALESCE(prompt_version,''),COALESCE(prompt_hash,''),COALESCE(review_rejects_json,''),created_at
-		FROM ai_traces WHERE user_id=? AND date=? ORDER BY id ASC`, u.uid, date)
+		FROM ai_runs WHERE record_type='trace' AND user_id=? AND date=? ORDER BY id ASC`, u.uid, date)
 	if err != nil {
 		log.Printf("daily review traces query: %v", err)
 		return []model.AITrace{}
@@ -153,6 +160,7 @@ func (u *UserStore) TracesOn(date string) []model.AITrace {
 			&t.OutTokens, &t.CostUSD, &t.LatencyMS, &t.Fallback, &t.Summary, &t.RawJSON, &t.PromptVersion, &t.PromptHash, &rejects, &created); err != nil {
 			continue
 		}
+		t.RawJSON = decodeLargeText(t.RawJSON)
 		_ = json.Unmarshal([]byte(tools), &t.ToolCalls)
 		if rejects != "" {
 			_ = json.Unmarshal([]byte(rejects), &t.ReviewRejects)
@@ -169,7 +177,7 @@ func (u *UserStore) SystemLogsOn(date string, limit int) []model.SystemLog {
 		limit = 500
 	}
 	rows, err := u.db.db.Query(`SELECT id,user_id,category,level,source,message,detail,created_at
-		FROM system_logs WHERE user_id=? AND substr(created_at,1,10)=? ORDER BY id DESC LIMIT ?`, u.uid, date, limit)
+		FROM system_events WHERE kind='system' AND user_id=? AND created_at>=? AND created_at<? ORDER BY id DESC LIMIT ?`, u.uid, date, nextDayKey(date), limit)
 	if err != nil {
 		return []model.SystemLog{}
 	}
@@ -192,7 +200,7 @@ func (u *UserStore) AutoRunsOn(date string, limit int) []model.AutoRun {
 	}
 	rows, err := u.db.db.Query(`SELECT id,user_id,plan_id,trigger,status,market_state,decisions_json,trades_json,
 		rejects_json,error,summary,started_at,finished_at FROM auto_runs
-		WHERE user_id=? AND substr(started_at,1,10)=? ORDER BY id DESC LIMIT ?`, u.uid, date, limit)
+		WHERE record_kind='run' AND user_id=? AND started_at>=? AND started_at<? ORDER BY id DESC LIMIT ?`, u.uid, date, nextDayKey(date), limit)
 	if err != nil {
 		return []model.AutoRun{}
 	}
@@ -219,7 +227,7 @@ func (u *UserStore) AutoRunsOn(date string, limit int) []model.AutoRun {
 // PreopenCountOn 返回指定日期的盘前分析计划轮数。
 func (u *UserStore) PreopenCountOn(date string) int {
 	var n int
-	_ = u.db.db.QueryRow(`SELECT COUNT(1) FROM preopen_plans WHERE user_id=? AND date=?`, u.uid, date).Scan(&n)
+	_ = u.db.db.QueryRow(`SELECT COUNT(1) FROM auto_runs WHERE record_kind='preopen' AND user_id=? AND plan_date=?`, u.uid, date).Scan(&n)
 	return n
 }
 
@@ -229,7 +237,7 @@ func (u *UserStore) DecisionRecordStatsOn(date string) (total int, gate map[stri
 	source = map[string]int{}
 	action = map[string]int{}
 	rows, err := u.db.db.Query(`SELECT code,name,action,source,gate_status,gate_reason
-		FROM decision_records WHERE user_id=? AND trade_date=? ORDER BY id ASC`, u.uid, date)
+		FROM decisions WHERE kind='record' AND user_id=? AND date=? ORDER BY id ASC`, u.uid, date)
 	if err != nil {
 		return 0, gate, source, action, nil
 	}
@@ -272,26 +280,16 @@ func (u *UserStore) DecisionRecordStatsOn(date string) (total int, gate map[stri
 
 // MarketDailyByDate 读取指定交易日的市场宽度统计。
 func (d *DB) MarketDailyByDate(date string) (MarketDailyStat, bool) {
-	var s MarketDailyStat
-	err := d.db.QueryRow(`SELECT date,up,down,flat,limit_up,limit_down,broken,amount,temperature
-		FROM market_daily_stats WHERE date=?`, date).
-		Scan(&s.Date, &s.Up, &s.Down, &s.Flat, &s.LimitUp, &s.LimitDown, &s.Broken, &s.Amount, &s.Temperature)
-	if err != nil {
-		return s, false
-	}
-	return s, true
+	return d.loadMarketDaily(date)
 }
 
 // MarketDailyBefore 读取指定日期之前最近一个交易日的市场宽度统计。
 func (d *DB) MarketDailyBefore(date string) (MarketDailyStat, bool) {
-	var s MarketDailyStat
-	err := d.db.QueryRow(`SELECT date,up,down,flat,limit_up,limit_down,broken,amount,temperature
-		FROM market_daily_stats WHERE date<? ORDER BY date DESC LIMIT 1`, date).
-		Scan(&s.Date, &s.Up, &s.Down, &s.Flat, &s.LimitUp, &s.LimitDown, &s.Broken, &s.Amount, &s.Temperature)
-	if err != nil {
-		return s, false
+	var latest string
+	if err := d.db.QueryRow(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='market_daily' AND date<?`, date).Scan(&latest); err != nil || latest == "" {
+		return MarketDailyStat{}, false
 	}
-	return s, true
+	return d.loadMarketDaily(latest)
 }
 
 // MarketSnapshotEqualWeight 返回指定交易日全市场等权平均涨跌幅（%）；指数日线缺失时作为市场收益代理。
@@ -340,7 +338,13 @@ func (d *DB) AdminDailyReviews(uid int64, date string, limit int) []map[string]a
 	q := `SELECT r.user_id,COALESCE(u.username,'') AS username,r.date,r.next_trading_date,r.status,r.summary,
 		r.assessment_json,r.generated_at FROM daily_reviews r LEFT JOIN users u ON u.id=r.user_id
 		WHERE ` + joinAnd(where) + ` ORDER BY r.date DESC, r.updated_at DESC LIMIT ?`
-	return d.adminRows(q, args...)
+	out := d.adminRows(q, args...)
+	for _, row := range out {
+		if raw, ok := row["assessment_json"].(string); ok {
+			row["assessment_json"] = decodeLargeText(raw)
+		}
+	}
+	return out
 }
 
 func joinAnd(parts []string) string {

@@ -2,6 +2,7 @@ package store
 
 import (
 	"crypto/rand"
+	"encoding/json"
 	"crypto/sha256"
 	"encoding/hex"
 	"strings"
@@ -30,8 +31,9 @@ type AdminApproval struct {
 
 // CreateAdminApproval 新建待审批单。
 func (d *DB) CreateAdminApproval(a *AdminApproval) (int64, error) {
-	res, err := d.db.Exec(`INSERT INTO admin_approvals(endpoint,body_json,summary,reason,requester_id,requester,status,created_at)
-		VALUES(?,?,?,?,?,?,'pending',?)`, a.Endpoint, a.BodyJSON, a.Summary, a.Reason, a.RequesterID, a.Requester, time.Now().Format(time.RFC3339))
+	now := time.Now().Format(time.RFC3339)
+	res, err := d.db.Exec(`INSERT INTO admin_ops(kind,endpoint,body_json,summary,reason,requester_id,requester,status,created_at,updated_at)
+		VALUES('admin_approval',?,?,?,?,?,?,'pending',?,?)`, a.Endpoint, a.BodyJSON, a.Summary, a.Reason, a.RequesterID, a.Requester, now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -40,7 +42,7 @@ func (d *DB) CreateAdminApproval(a *AdminApproval) (int64, error) {
 
 const approvalSelect = `SELECT id,COALESCE(endpoint,''),COALESCE(body_json,'{}'),COALESCE(summary,''),COALESCE(reason,''),
 	COALESCE(requester_id,0),COALESCE(requester,''),COALESCE(status,''),COALESCE(approver_id,0),COALESCE(approver,''),
-	COALESCE(result,''),COALESCE(note,''),COALESCE(created_at,''),COALESCE(decided_at,'') FROM admin_approvals`
+	COALESCE(result,''),COALESCE(note,''),COALESCE(created_at,''),COALESCE(decided_at,'') FROM admin_ops WHERE kind='admin_approval'`
 
 func scanApproval(sc interface{ Scan(...any) error }) (AdminApproval, error) {
 	var a AdminApproval
@@ -76,8 +78,8 @@ func (d *DB) GetAdminApproval(id int64) *AdminApproval {
 
 // DecideAdminApproval 仅允许将 pending 单据更新为终态，返回是否成功抢占。
 func (d *DB) DecideAdminApproval(id int64, status string, approverID int64, approver, result, note string) bool {
-	res, err := d.db.Exec(`UPDATE admin_approvals SET status=?, approver_id=?, approver=?, result=?, note=?, decided_at=?
-		WHERE id=? AND status='pending'`, status, approverID, approver, result, note, time.Now().Format(time.RFC3339), id)
+	res, err := d.db.Exec(`UPDATE admin_ops SET status=?, approver_id=?, approver=?, result=?, note=?, decided_at=?, updated_at=?
+		WHERE id=? AND kind='admin_approval' AND status='pending'`, status, approverID, approver, result, note, time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339), id)
 	if err != nil {
 		return false
 	}
@@ -161,17 +163,44 @@ func GenerateRecoveryCodes(n int) []string {
 	return out
 }
 
+type storedRecoveryCode struct {
+	Hash  string `json:"hash"`
+	UsedAt string `json:"used_at"`
+}
+
+func (d *DB) loadRecoveryCodes(uid int64) []storedRecoveryCode {
+	var raw string
+	if err := d.db.QueryRow(`SELECT COALESCE(recovery_codes_json,'[]') FROM admin_2fa WHERE user_id=?`, uid).Scan(&raw); err != nil {
+		return []storedRecoveryCode{}
+	}
+	list := []storedRecoveryCode{}
+	if strings.TrimSpace(raw) != "" {
+		_ = json.Unmarshal([]byte(raw), &list)
+	}
+	if list == nil {
+		list = []storedRecoveryCode{}
+	}
+	return list
+}
+
+func (d *DB) saveRecoveryCodes(uid int64, list []storedRecoveryCode) error {
+	if list == nil {
+		list = []storedRecoveryCode{}
+	}
+	b, _ := json.Marshal(list)
+	_, err := d.db.Exec(`INSERT INTO admin_2fa(user_id,recovery_codes_json,updated_at) VALUES(?,?,?)
+		ON CONFLICT(user_id) DO UPDATE SET recovery_codes_json=excluded.recovery_codes_json,updated_at=excluded.updated_at`,
+		uid, string(b), time.Now().Format(time.RFC3339))
+	return err
+}
+
 // SaveAdminRecoveryCodes 保存恢复码哈希（覆盖旧码）。
 func (d *DB) SaveAdminRecoveryCodes(uid int64, codes []string) error {
-	if _, err := d.db.Exec(`DELETE FROM admin_2fa_recovery WHERE user_id=?`, uid); err != nil {
-		return err
-	}
+	list := make([]storedRecoveryCode, 0, len(codes))
 	for _, c := range codes {
-		if _, err := d.db.Exec(`INSERT INTO admin_2fa_recovery(user_id,code_hash,used_at) VALUES(?,?,'')`, uid, hashRecoveryCode(c)); err != nil {
-			return err
-		}
+		list = append(list, storedRecoveryCode{Hash: hashRecoveryCode(c)})
 	}
-	return nil
+	return d.saveRecoveryCodes(uid, list)
 }
 
 // ConsumeAdminRecoveryCode 校验并消费一次性恢复码。
@@ -179,28 +208,36 @@ func (d *DB) ConsumeAdminRecoveryCode(uid int64, code string) bool {
 	if strings.TrimSpace(code) == "" {
 		return false
 	}
-	res, err := d.db.Exec(`UPDATE admin_2fa_recovery SET used_at=? WHERE user_id=? AND code_hash=? AND used_at=''`,
-		time.Now().Format(time.RFC3339), uid, hashRecoveryCode(code))
-	if err != nil {
+	want := hashRecoveryCode(code)
+	list := d.loadRecoveryCodes(uid)
+	matched := false
+	for i := range list {
+		if list[i].UsedAt == "" && list[i].Hash == want {
+			list[i].UsedAt = time.Now().Format(time.RFC3339)
+			matched = true
+			break
+		}
+	}
+	if !matched {
 		return false
 	}
-	n, _ := res.RowsAffected()
-	return n > 0
+	return d.saveRecoveryCodes(uid, list) == nil
 }
 
 // AdminRecoveryRemaining 剩余可用恢复码数量。
 func (d *DB) AdminRecoveryRemaining(uid int64) int {
-	var n int
-	_ = d.db.QueryRow(`SELECT COUNT(1) FROM admin_2fa_recovery WHERE user_id=? AND used_at=''`, uid).Scan(&n)
+	n := 0
+	for _, c := range d.loadRecoveryCodes(uid) {
+		if c.UsedAt == "" {
+			n++
+		}
+	}
 	return n
 }
 
 // ResetAdmin2FA 重置/关闭指定管理员的 2FA（清空密钥、恢复码）。
 func (d *DB) ResetAdmin2FA(uid int64) error {
-	if _, err := d.db.Exec(`UPDATE admin_2fa SET enabled=0, secret='', updated_at=? WHERE user_id=?`, time.Now().Format(time.RFC3339), uid); err != nil {
-		return err
-	}
-	_, err := d.db.Exec(`DELETE FROM admin_2fa_recovery WHERE user_id=?`, uid)
+	_, err := d.db.Exec(`UPDATE admin_2fa SET enabled=0, secret='', recovery_codes_json='[]', updated_at=? WHERE user_id=?`, time.Now().Format(time.RFC3339), uid)
 	return err
 }
 

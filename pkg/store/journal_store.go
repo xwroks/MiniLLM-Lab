@@ -1,13 +1,16 @@
 package store
 
 import (
+	"encoding/json"
+	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"aiguling/pkg/model"
 )
 
-// AppendJournal 批量写入交易日志。
+// AppendJournal 批量写入交易日志（存放在 read_models 的 trade_journal 作用域，按用户前缀隔离）。
 func (u *UserStore) AppendJournal(entries []model.JournalEntry) error {
 	if len(entries) == 0 {
 		return nil
@@ -17,22 +20,21 @@ func (u *UserStore) AppendJournal(entries []model.JournalEntry) error {
 		return err
 	}
 	defer tx.Rollback()
+	prefix := fmt.Sprintf("%d|", u.uid)
 	for i := range entries {
 		e := &entries[i]
 		if e.CreatedAt.IsZero() {
 			e.CreatedAt = time.Now()
 		}
-		res, err := tx.Exec(`INSERT INTO trade_journal
-			(user_id, trace_id, date, code, name, side, strategy_id, thesis, shares, entry_price,
-			 exit_price, mfe, mae, pnl, hold_days, exit_reason, outcome, created_at)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-			u.uid, e.TraceID, e.Date, e.Code, e.Name, e.Side, e.StrategyID, e.Thesis, e.Shares,
-			e.EntryPrice, e.ExitPrice, e.MFE, e.MAE, e.PnL, e.HoldDays, e.ExitReason, e.Outcome,
-			e.CreatedAt.Format(time.RFC3339))
-		if err != nil {
+		e.UserID = u.uid
+		raw, _ := json.Marshal(e)
+		refKey := fmt.Sprintf("%s%d-%d", prefix, time.Now().UnixNano(), i)
+		if _, err := tx.Exec(`INSERT INTO read_models(scope,date,ref_key,data_json,created_at,updated_at)
+			VALUES('trade_journal',?,?,?,?,?)
+			ON CONFLICT(scope,date,ref_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+			e.Date, refKey, string(raw), e.CreatedAt.Format(time.RFC3339), e.CreatedAt.Format(time.RFC3339)); err != nil {
 			return err
 		}
-		e.ID, _ = res.LastInsertId()
 	}
 	return tx.Commit()
 }
@@ -42,24 +44,26 @@ func (u *UserStore) ListJournal(limit int) ([]model.JournalEntry, error) {
 	if limit <= 0 || limit > 300 {
 		limit = 100
 	}
-	rows, err := u.db.db.Query(`SELECT id, trace_id, date, code, name, side, strategy_id, thesis, shares,
-		entry_price, exit_price, mfe, mae, pnl, hold_days, exit_reason, outcome, created_at
-		FROM trade_journal WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, limit)
+	prefix := fmt.Sprintf("%d|", u.uid)
+	rows, err := u.db.db.Query(`SELECT ref_key,data_json FROM read_models WHERE scope='trade_journal' AND ref_key LIKE ? ORDER BY updated_at DESC LIMIT ?`, prefix+"%", limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := make([]model.JournalEntry, 0, limit)
 	for rows.Next() {
+		var refKey, raw string
+		if rows.Scan(&refKey, &raw) != nil {
+			continue
+		}
 		var e model.JournalEntry
-		var ts string
-		if err := rows.Scan(&e.ID, &e.TraceID, &e.Date, &e.Code, &e.Name, &e.Side, &e.StrategyID,
-			&e.Thesis, &e.Shares, &e.EntryPrice, &e.ExitPrice, &e.MFE, &e.MAE, &e.PnL,
-			&e.HoldDays, &e.ExitReason, &e.Outcome, &ts); err != nil {
+		if json.Unmarshal([]byte(raw), &e) != nil {
 			continue
 		}
 		e.UserID = u.uid
-		e.CreatedAt = mustParseTime(ts)
+		if e.CreatedAt.IsZero() && strings.Contains(refKey, "|") {
+			e.CreatedAt = time.Now()
+		}
 		out = append(out, e)
 	}
 	return out, rows.Err()

@@ -112,6 +112,18 @@ func aggregateBars(bars []model.Bar, period string, count int) ([]model.Bar, err
 	return tailBars(out, count), nil
 }
 
+// minuteTradeDate 把行情源返回的各种日期写法统一为 YYYY-MM-DD。
+func minuteTradeDate(raw string) string {
+	s := strings.TrimSpace(strings.ReplaceAll(raw, "/", "-"))
+	if len(s) >= 10 && s[4] == '-' && s[7] == '-' {
+		return s[:10]
+	}
+	if len(s) == 8 {
+		return s[:4] + "-" + s[4:6] + "-" + s[6:8]
+	}
+	return ""
+}
+
 func tailBars(bars []model.Bar, count int) []model.Bar {
 	if count > 0 && len(bars) > count {
 		return bars[len(bars)-count:]

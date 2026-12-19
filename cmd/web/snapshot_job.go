@@ -2,9 +2,13 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"os"
+	"strings"
 	"time"
 
+	"aiguling/pkg/marketboard"
 	"aiguling/pkg/source"
 	"aiguling/pkg/store"
 	"aiguling/pkg/verify"
@@ -60,13 +64,36 @@ func (a *app) captureMarketSnapshot(ctx context.Context) {
 		return
 	}
 	log.Printf("[快照] %s 已落库 %d 条（来源 %s）", date, n, snap.Source)
+	if err := a.db.SaveMarketDailyFromSnapshot(date, rows); err != nil {
+		log.Printf("[快照] %s 写入市场日统计失败: %v", date, err)
+	}
+	for _, kind := range []string{"industry", "concept"} {
+		sectors := marketboard.BuildSectors(snap.Stocks, kind)
+		sectorRows := make([]store.MarketSectorRow, 0, len(sectors))
+		for _, s := range sectors {
+			sectorRows = append(sectorRows, store.MarketSectorRow{
+				Kind: s.Kind, Name: s.Name, Pct: s.Pct, Amount: s.Amount, MainInflow: s.MainInflow,
+				Up: s.Up, Down: s.Down, Count: s.Count,
+				Leader: s.Leader, LeaderCode: s.LeaderCode, LeaderPct: s.LeaderPct,
+				SecondLeader: s.SecondLeader, SecondCode: s.SecondCode,
+			})
+		}
+		if err := a.db.SaveMarketSectorDaily(date, kind, sectorRows); err != nil {
+			log.Printf("[快照] %s 写入%s板块读模型失败: %v", date, kind, err)
+		}
+	}
 
-	// 只保留最近两年，避免单表无限增长（约 5900 行/日）。
+	// 只保留最近两年热数据：先压缩归档到 data/archive，校验落盘后才从热表删除。
 	cutoff := time.Now().AddDate(-2, 0, 0).Format("2006-01-02")
-	if pruned, err := a.db.PruneMarketSnapshots(cutoff); err != nil {
-		log.Printf("[快照] 清理历史失败: %v", err)
-	} else if pruned > 0 {
-		log.Printf("[快照] 已清理 %s 之前的 %d 条历史", cutoff, pruned)
+	archiveDir := strings.TrimSpace(os.Getenv("AIGULING_ARCHIVE_DIR"))
+	if archived, err := a.db.ArchiveMarketSnapshotsBefore(cutoff, archiveDir); err != nil {
+		log.Printf("[快照] 归档历史失败（热数据未删除）: %v", err)
+		if a.db != nil {
+			a.db.AddAlertReport("warn", "storage", "市场快照冷归档失败", fmt.Sprintf("cutoff=%s：%v；热数据已保留等待下次重试", cutoff, err))
+		}
+	} else if archived.Rows > 0 {
+		log.Printf("[快照] 已归档 %s 之前的 %d 条历史到 %s（%.1f KB，sha256=%s）",
+			cutoff, archived.Rows, archived.FilePath, float64(archived.Bytes)/1024, archived.SHA256[:12])
 	}
 }
 

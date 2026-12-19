@@ -51,12 +51,12 @@ func (d *DB) AdminReportTrades(filters map[string]string, page, size int) map[st
 		args = append(args, likeArg(q), likeArg(q), likeArg(q), likeArg(q), likeArg(q), likeArg(q))
 	}
 	if v := strings.TrimSpace(filters["from"]); v != "" {
-		where = append(where, "substr(t.time,1,10)>=?")
+		where = append(where, "t.time>=?")
 		args = append(args, v)
 	}
 	if v := strings.TrimSpace(filters["to"]); v != "" {
-		where = append(where, "substr(t.time,1,10)<=?")
-		args = append(args, v)
+		where = append(where, "t.time<?")
+		args = append(args, nextDayKey(v))
 	}
 	base := ` FROM trades t JOIN users u ON u.id=t.user_id WHERE ` + strings.Join(where, " AND ")
 	total := d.adminCount(`SELECT COUNT(1)`+base, args...)

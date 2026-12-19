@@ -249,12 +249,13 @@ func (s *EastmoneySource) fetchTrends(secid string) ([]model.Bar, error) {
 			continue
 		}
 		// 时间, 开, 收, 高, 低, 成交量(手), 成交额, 均价
-		ts := strings.TrimSpace(f[0])
+		full := strings.TrimSpace(f[0])
+		ts := full
 		if len(ts) >= 16 {
 			ts = ts[len(ts)-5:]
 		}
 		b := model.Bar{
-			Date: ts, Open: atof(f[1]), Close: atof(f[2]), High: atof(f[3]),
+			Date: ts, TradeDate: minuteTradeDate(full), Open: atof(f[1]), Close: atof(f[2]), High: atof(f[3]),
 			Low: atof(f[4]), Volume: int64(atof(f[5]) * 100),
 		}
 		if len(f) > 7 {

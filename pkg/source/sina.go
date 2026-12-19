@@ -217,27 +217,49 @@ func (s *SinaSource) fetchMinute(code string) ([]model.Bar, error) {
 	if err := json.Unmarshal(body, &rows); err != nil {
 		return nil, fmt.Errorf("sina minute decode: %w", err)
 	}
-	bars := make([]model.Bar, 0, len(rows))
-	var cumVol, cumAmount float64
+	type minuteRow struct {
+		tradeDate, hm               string
+		open, high, low, close, vol float64
+	}
+	parsed := make([]minuteRow, 0, len(rows))
+	latest := ""
 	for _, r := range rows {
 		closePx, _ := strconv.ParseFloat(r.Close, 64)
-		if closePx <= 0 || r.Day == "" {
+		if closePx <= 0 || strings.TrimSpace(r.Day) == "" {
 			continue
 		}
+		raw := strings.TrimSpace(r.Day)
+		td := minuteTradeDate(raw)
+		if td == "" {
+			continue
+		}
+		hm := raw
+		if idx := strings.LastIndex(raw, " "); idx >= 0 && len(raw) >= idx+6 {
+			hm = raw[idx+1 : idx+6] // 2026-12-04 09:30:00 -> 09:30
+		}
 		vol, _ := strconv.ParseFloat(r.Volume, 64)
-		cumVol += vol
-		cumAmount += closePx * vol
+		parsed = append(parsed, minuteRow{tradeDate: td, hm: hm, open: atof(r.Open), high: atof(r.High),
+			low: atof(r.Low), close: closePx, vol: vol})
+		if td > latest {
+			latest = td
+		}
+	}
+	// 新浪 5 分钟线一次返回跨日数据；分时图只展示最新交易日，且均价仅按该日累计成交计算。
+	bars := make([]model.Bar, 0, len(parsed))
+	var cumVol, cumAmount float64
+	for _, p := range parsed {
+		if p.tradeDate != latest {
+			continue
+		}
+		cumVol += p.vol
+		cumAmount += p.close * p.vol
 		avg := 0.0
 		if cumVol > 0 {
 			avg = cumAmount / cumVol
 		}
-		day := r.Day
-		if idx := strings.LastIndex(day, " "); idx >= 0 && len(day) >= idx+6 {
-			day = day[idx+1 : idx+6] // 2026-12-04 09:30:00 -> 09:30
-		}
 		bars = append(bars, model.Bar{
-			Date: day, Open: atof(r.Open), High: atof(r.High), Low: atof(r.Low),
-			Close: closePx, Volume: int64(vol), Avg: roundTo(avg, 2),
+			Date: p.hm, TradeDate: p.tradeDate, Open: p.open, High: p.high, Low: p.low,
+			Close: p.close, Volume: int64(p.vol), Avg: roundTo(avg, 2),
 		})
 	}
 	if len(bars) == 0 {

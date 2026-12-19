@@ -38,16 +38,16 @@ func TestAdminOpsOverviewAggregatesRangeAndCoverage(t *testing.T) {
 			t.Fatalf("exec %s: %v", q, err)
 		}
 	}
-	exec(`INSERT INTO decision_logs(user_id,date,code,name,action,shares,price,score,mode,executed,status,reason,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	exec(`INSERT INTO decisions(kind,user_id,date,code,name,action,shares,price,score,mode,executed,status,reason,created_at) VALUES('log',?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.ID, today, "sh600000", "浦发银行", "buy", 1000, 10, 0.8, "advise", 1, "ok", "测试决策", now.Format("2006-01-02 15:04:05"))
-	exec(`INSERT INTO user_login_events(user_id,username,success,ip,user_agent,reason,created_at) VALUES(?,?,?,?,?,?,?)`,
-		u.ID, u.Username, 1, "127.0.0.1", "test", "", now.Format("2006-01-02 15:04:05"))
+	exec(`INSERT INTO system_events(kind,user_id,title,status,source,detail,message,created_at) VALUES('login',?,?,'success',?,'','',?)`,
+		u.ID, u.Username, "127.0.0.1", now.Format("2006-01-02 15:04:05"))
 	exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json) VALUES(?,?,?,?,?,?,?,?)`,
 		u.ID, today, 102000, 90000, 1, 2000, 2, "[]")
 	exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)`, "sh600000", "浦发银行", "main", 0.1, 0, "normal")
 	exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,adj_factor,source) VALUES(?,?,?,?,?,?,?,?,?,?)`,
 		"sh600000", today, 10, 12, 9.8, 12, 1000, 12000, 1, "test")
-	exec(`INSERT INTO trading_calendar(date,is_open,note) VALUES(?,?,?)`, today, 1, "测试交易日")
+	exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,?,?,?)`, today, `{"note":"测试交易日"}`, now.Format(time.RFC3339), now.Format(time.RFC3339))
 
 	overview := db.AdminOpsOverview("7d", 7, today, now)
 	kpis, ok := overview["kpis"].(map[string]any)
@@ -156,23 +156,23 @@ func TestAdminOpsQueriesReturnGameData(t *testing.T) {
 	}
 	exec(`INSERT INTO orders(user_id,actor,code,name,side,action,order_type,shares,limit_price,status,reason,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.ID, "human", "sh600000", "浦发银行", "buy", "open", "limit", 100, 11.5, "submitted", "挂单测试", now.Format(time.RFC3339), now.Format(time.RFC3339))
-	exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at) VALUES(?,?,?,?,?,?)`,
+	exec(`INSERT INTO cash_ledger(user_id,type,amount,balance_after,ref_type,reason,created_at) VALUES(?,?,?,?, 'fund',?,?)`,
 		u.ID, "deposit", 100000, 100000, "初始入金", now.Format("2006-01-02 15:04:05"))
-	exec(`INSERT INTO decision_logs(user_id,date,code,name,action,shares,price,score,mode,executed,status,reason,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	exec(`INSERT INTO decisions(kind,user_id,date,code,name,action,shares,price,score,mode,executed,status,reason,created_at) VALUES('log',?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.ID, today, "sh600000", "浦发银行", "buy", 1000, 10, 0.8, "advise", 1, "ok", "测试决策", now.Format("2006-01-02 15:04:05"))
-	exec(`INSERT INTO ai_traces(user_id,date,model,mode,rounds,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+	exec(`INSERT INTO ai_runs(record_type,user_id,date,model,mode,rounds,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,created_at) VALUES('trace',?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.ID, today, "test-model", "advise", 2, 1200, 300, 0.01, 800, "", "测试调用", now.Format("2006-01-02 15:04:05"))
-	exec(`INSERT INTO auto_runtime(user_id,status,updated_at) VALUES(?,?,?)`, u.ID, "armed", now.Format("2006-01-02 15:04:05"))
+	exec(`INSERT INTO auto_state(user_id,status,updated_at) VALUES(?,?,?)`, u.ID, "armed", now.Format("2006-01-02 15:04:05"))
 	exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)`, "sh600000", "浦发银行", "main", 0.1, 0, "normal")
 	exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,adj_factor,source) VALUES(?,?,?,?,?,?,?,?,?,?)`,
 		"sh600000", today, 10, 12, 9.8, 12, 1000, 12000, 1, "test")
-	exec(`INSERT INTO trading_calendar(date,is_open,note) VALUES(?,?,?)`, today, 1, "测试交易日")
+	exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,?,?,?)`, today, `{"note":"测试交易日"}`, now.Format(time.RFC3339), now.Format(time.RFC3339))
 	exec(`INSERT INTO corporate_actions(code,ex_date,type,cash_per_share,share_ratio) VALUES(?,?,?,?,?)`, "sh600000", today, "cash", 0.1, 0)
 	exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal) VALUES(?,?,?,?,?,?,?,?,?,?)`,
 		today, u.ID, 102000, 100000, 0, 2000, 2, 1, 1, 0)
 	exec(`INSERT INTO audit_logs(user_id,"user",action,detail,created_at) VALUES(?,?,?,?,?)`,
 		u.ID, "admin", "test_action", "测试审计", now.Format("2006-01-02 15:04:05"))
-	exec(`INSERT INTO system_logs(user_id,category,level,source,message,created_at) VALUES(?,?,?,?,?,?)`,
+	exec(`INSERT INTO system_events(kind,user_id,category,level,source,message,created_at) VALUES('system',?,?,?,?,?,?)`,
 		0, "system", "error", "test", "测试错误", now.Format("2006-01-02 15:04:05"))
 
 	dash := db.AdminOpsDashboard(today, now)

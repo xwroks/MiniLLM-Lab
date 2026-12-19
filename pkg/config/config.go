@@ -208,6 +208,18 @@ type ExecutionConfig struct {
 	MaxParticipationPct float64 `json:"max_participation_pct"` // 单笔不超过当日成交量的比例
 }
 
+// StorageConfig 主数据库存储配置。type 为空/sqlite 时回退 SQLite；mysql 时优先用 dsn，
+// 否则由 host/port/user/password/database 组装连接串。
+type StorageConfig struct {
+	Type     string `json:"type"`
+	Host     string `json:"host,omitempty"`
+	Port     int    `json:"port,omitempty"`
+	User     string `json:"user,omitempty"`
+	Password string `json:"password,omitempty"`
+	Database string `json:"database,omitempty"`
+	DSN      string `json:"dsn,omitempty"`
+}
+
 // GameConfig 游戏规则
 type GameConfig struct {
 	MaxCapital          float64 `json:"max_capital"`           // 单账户充值上限（默认 100 万）
@@ -275,6 +287,7 @@ type Config struct {
 	Execution    ExecutionConfig     `json:"execution"`
 	WebSearch    WebSearchConfig     `json:"web_search"`
 	Rank         RankConfig          `json:"rank"`
+	Storage      StorageConfig       `json:"storage"`
 }
 
 // Clone 返回深拷贝，避免配置快照中的 slice/map 被调用方修改。
@@ -352,7 +365,8 @@ func DefaultConfig() Config {
 			Provider: "builtin", MaxResults: 10, RecencyHours: 72, TimeoutSec: 20,
 			TrustedDomains: []string{"csrc.gov.cn", "sse.com.cn", "szse.cn", "eastmoney.com", "cnstock.com", "cs.com.cn", "stcn.com", "sina.com.cn"},
 		},
-		Rank: RankConfig{SettleTime: "15:05", TopN: 100, MarkAbnormalPct: 0.20, MinEquityForRank: 10000},
+		Rank:    RankConfig{SettleTime: "15:05", TopN: 100, MarkAbnormalPct: 0.20, MinEquityForRank: 10000},
+		Storage: StorageConfig{Type: "mysql", Host: "127.0.0.1", Port: 3306, User: "root", Database: "aiguling"},
 	}
 }
 

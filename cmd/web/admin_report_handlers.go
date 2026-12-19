@@ -159,7 +159,7 @@ func (a *app) buildAdminReportOverview(start, end, preset, today string) *adminR
 	resp := &adminReportOverviewResponse{
 		OK: true, Start: start, End: end, Today: today, Preset: preset,
 		GeneratedAt: time.Now().In(chinaTZ).Format("2006-01-02 15:04:05"),
-		Daily: []reportDaily{}, Monthly: []reportMonthly{}, Users: []adminReportUserRow{},
+		Daily:       []reportDaily{}, Monthly: []reportMonthly{}, Users: []adminReportUserRow{},
 	}
 	resp.Notes = []string{
 		"全站汇总 = 全部未注销会员的个人报表聚合，管理员账号不计入。",

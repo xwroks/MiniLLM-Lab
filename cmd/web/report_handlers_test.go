@@ -89,7 +89,7 @@ func TestReportHandlerAggregatesLedgerFlowsTrades(t *testing.T) {
 	trade(u.ID, "sz000002", "sell", 100, 10, 1000, 5, 0.5, 0.01, 0, 0, "2026-12-03T11:00:00+08:00", "")
 	trade(other.ID, "sz000858", "buy", 100, 100, 10000, 5, 0, 0, 10000, 0, "2026-12-02T10:00:00+08:00", "swing_v2")
 
-	if _, err := raw.Exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at) VALUES(?,?,?,?,?,?)`,
+	if _, err := raw.Exec(`INSERT INTO cash_ledger(user_id,type,amount,balance_after,ref_type,reason,created_at) VALUES(?,?,?,?, 'fund',?,?)`,
 		u.ID, "deposit", 1000, 100500, "测试注资", "2026-12-03T09:00:00+08:00"); err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestReportHandlerAggregatesLedgerFlowsTrades(t *testing.T) {
 	if sum.StartAssets != 100000 || sum.EndAssets != 100500 || sum.BaseAssets != 100000 {
 		t.Fatalf("summary assets wrong: %+v", sum)
 	}
-	wantCum := (1.01 * (1 + wantRet3/100) - 1) * 100
+	wantCum := (1.01*(1+wantRet3/100) - 1) * 100
 	if math.Abs(sum.ReturnPct-wantCum) > 1e-6 {
 		t.Fatalf("summary return_pct=%v want %v", sum.ReturnPct, wantCum)
 	}

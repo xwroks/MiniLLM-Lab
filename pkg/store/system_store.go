@@ -3,6 +3,7 @@ package store
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 // AdminPing 检查数据库连接是否仍可用。
@@ -29,15 +30,17 @@ func (d *DB) AdminUserIDs() []int64 {
 
 // AdminSystemStats 汇总系统与配置页需要的业务规模、数据新鲜度和后台任务时间。
 func (d *DB) AdminSystemStats() map[string]any {
+	today := time.Now().Format("2006-01-02")
+	todayEnd := nextDayKey(today)
 	codes, bars := d.CountDailyBars()
 	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<=date('now','localtime')`)
-	latestCalendar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar`)
-	lastSync := d.adminString(`SELECT COALESCE(MAX(finished_at),'') FROM admin_jobs WHERE type='market_sync' AND status='success'`)
-	lastJob := d.adminString(`SELECT COALESCE(MAX(COALESCE(finished_at,started_at,created_at)),'') FROM admin_jobs`)
-	configVersions := d.adminCount(`SELECT COUNT(1) FROM admin_config_versions`)
-	configVersion := d.adminCount(`SELECT COALESCE(MAX(version),0) FROM admin_config_versions`)
-	configVersionAt := d.adminString(`SELECT COALESCE(MAX(created_at),'') FROM admin_config_versions`)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
+	latestCalendar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar'`)
+	lastSync := d.adminString(`SELECT COALESCE(MAX(COALESCE(completed_at,updated_at,created_at)),'') FROM admin_ops WHERE kind='admin_job' AND category='market_sync' AND status='success'`)
+	lastJob := d.adminString(`SELECT COALESCE(MAX(COALESCE(completed_at,updated_at,created_at)),'') FROM admin_ops WHERE kind='admin_job'`)
+	configVersions := d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='config_version'`)
+	configVersion := d.adminCount(`SELECT COALESCE(MAX(ref_id),0) FROM system_events WHERE kind='config_version'`)
+	configVersionAt := d.adminString(`SELECT COALESCE(MAX(created_at),'') FROM system_events WHERE kind='config_version'`)
 
 	return map[string]any{
 		"schema_version":       d.adminString(`SELECT value FROM meta WHERE key='schema_version'`),
@@ -52,20 +55,20 @@ func (d *DB) AdminSystemStats() map[string]any {
 		"latest_calendar_date": latestCalendar,
 		"latest_rank_date":     d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`),
 		"missing_bars":         d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`),
-		"pending_orders":       d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending'`),
+		"pending_orders":       d.adminCount(`SELECT COUNT(1) FROM orders WHERE status IN ('submitted','partial','trigger_wait')`),
 		"negative_cash":        d.adminCount(`SELECT COUNT(1) FROM accounts WHERE cash < 0`),
-		"today_trades":         d.adminCount(`SELECT COUNT(1) FROM trades WHERE substr(time,1,10)=date('now','localtime')`),
-		"today_decisions":      d.adminCount(`SELECT COUNT(1) FROM decision_logs WHERE date=date('now','localtime')`),
-		"open_alerts":          d.adminCount(`SELECT COUNT(1) FROM admin_alerts WHERE status='open'`),
+		"today_trades":         d.adminCount(`SELECT COUNT(1) FROM trades WHERE time>=? AND time<?`, today, todayEnd),
+		"today_decisions":      d.adminCount(`SELECT COUNT(1) FROM decisions WHERE kind='log' AND date=?`, today),
+		"open_alerts":          d.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='admin_alert' AND status='open'`),
 		"last_sync_at":         lastSync,
 		"last_job_at":          lastJob,
 		"config_versions":      configVersions,
 		"config_version":       configVersion,
 		"config_version_at":    configVersionAt,
 		"audit_logs":           d.adminCount(`SELECT COUNT(1) FROM audit_logs`),
-		"system_logs":          d.adminCount(`SELECT COUNT(1) FROM system_logs`),
+		"system_logs":          d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='system'`),
 		"trades":               d.adminCount(`SELECT COUNT(1) FROM trades`),
-		"decisions":            d.adminCount(`SELECT COUNT(1) FROM decision_logs`),
+		"decisions":            d.adminCount(`SELECT COUNT(1) FROM decisions WHERE kind='log'`),
 	}
 }
 
@@ -73,31 +76,62 @@ func (d *DB) AdminSystemStats() map[string]any {
 // 不在请求路径执行 VACUUM，避免长时间写锁。
 func (d *DB) AdminDBDiagnostics() map[string]any {
 	out := map[string]any{}
+	capacity := d.DBCapacitySnapshot()
+	out["capacity"] = capacity
+	out["storage_driver"] = capacity.Driver
 	quick := ""
-	if err := d.db.QueryRow(`PRAGMA quick_check`).Scan(&quick); err != nil {
-		quick = "error: " + err.Error()
-	}
-	out["quick_check"] = quick
-	out["integrity_ok"] = strings.EqualFold(strings.TrimSpace(quick), "ok")
-
-	fkViolations := 0
-	if rows, err := d.db.Query(`PRAGMA foreign_key_check`); err == nil {
-		for rows.Next() {
-			fkViolations++
+	if d.IsMySQL() {
+		var one int
+		if err := d.db.QueryRow(`SELECT 1`).Scan(&one); err != nil {
+			quick = "error: " + err.Error()
+		} else {
+			quick = "ok"
 		}
-		_ = rows.Close()
+		out["quick_check"] = quick + " (MySQL 在线连接检查)"
+		out["integrity_ok"] = quick == "ok"
+		out["foreign_key_violations"] = 0
+		out["page_count"] = capacity.TableCount
+		out["page_size"] = 0
+		out["freelist_count"] = capacity.FreeBytes
+		out["fragmentation_pct"] = capacity.FreePct
+	} else {
+		if err := d.db.QueryRow(`PRAGMA quick_check`).Scan(&quick); err != nil {
+			quick = "error: " + err.Error()
+		}
+		out["quick_check"] = quick
+		out["integrity_ok"] = strings.EqualFold(strings.TrimSpace(quick), "ok")
+
+		fkViolations := 0
+		if rows, err := d.db.Query(`PRAGMA foreign_key_check`); err == nil {
+			for rows.Next() {
+				fkViolations++
+			}
+			_ = rows.Close()
+		}
+		out["foreign_key_violations"] = fkViolations
+
+		pageCount := d.adminCount(`PRAGMA page_count`)
+		pageSize := d.adminCount(`PRAGMA page_size`)
+		freelist := d.adminCount(`PRAGMA freelist_count`)
+		out["page_count"] = pageCount
+		out["page_size"] = pageSize
+		out["freelist_count"] = freelist
+		fragmentation := 0.0
+		if pageCount > 0 {
+			fragmentation = float64(freelist) / float64(pageCount) * 100
+		}
+		out["fragmentation_pct"] = fragmentation
 	}
-	out["foreign_key_violations"] = fkViolations
 
 	orphans := map[string]int{
 		"accounts_without_user":       d.adminCount(`SELECT COUNT(1) FROM accounts a LEFT JOIN users u ON u.id=a.user_id WHERE u.id IS NULL`),
 		"positions_without_user":      d.adminCount(`SELECT COUNT(1) FROM positions p LEFT JOIN users u ON u.id=p.user_id WHERE u.id IS NULL`),
-		"pending_orders_without_user": d.adminCount(`SELECT COUNT(1) FROM pending_orders o LEFT JOIN users u ON u.id=o.user_id WHERE u.id IS NULL`),
+		"pending_orders_without_user": d.adminCount(`SELECT COUNT(1) FROM orders o LEFT JOIN users u ON u.id=o.user_id WHERE u.id IS NULL`),
 		"trades_without_user":         d.adminCount(`SELECT COUNT(1) FROM trades t LEFT JOIN users u ON u.id=t.user_id WHERE u.id IS NULL`),
-		"decisions_without_user":      d.adminCount(`SELECT COUNT(1) FROM decision_logs x LEFT JOIN users u ON u.id=x.user_id WHERE u.id IS NULL`),
+		"decisions_without_user":      d.adminCount(`SELECT COUNT(1) FROM decisions x LEFT JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.id IS NULL`),
 		"bars_without_stock_meta":     d.adminCount(`SELECT COUNT(1) FROM daily_bars b LEFT JOIN stock_meta m ON m.code=b.code WHERE m.code IS NULL`),
-		"watchlist_without_user":      d.adminCount(`SELECT COUNT(1) FROM user_watchlist w LEFT JOIN users u ON u.id=w.user_id WHERE u.id IS NULL`),
-		"fund_flows_without_account":  d.adminCount(`SELECT COUNT(1) FROM fund_flows f LEFT JOIN accounts a ON a.user_id=f.user_id WHERE a.user_id IS NULL`),
+		"watchlist_without_user":      d.adminCount(`SELECT COUNT(1) FROM user_states w LEFT JOIN users u ON u.id=w.user_id WHERE w.domain='watchlist' AND u.id IS NULL`),
+		"fund_flows_without_account":  d.adminCount(`SELECT COUNT(1) FROM cash_ledger f LEFT JOIN accounts a ON a.user_id=f.user_id WHERE f.ref_type='fund' AND a.user_id IS NULL`),
 	}
 	orphanTotal := 0
 	for _, n := range orphans {
@@ -109,22 +143,10 @@ func (d *DB) AdminDBDiagnostics() map[string]any {
 		FROM accounts a LEFT JOIN users u ON u.id=a.user_id
 		WHERE u.id IS NULL ORDER BY a.user_id LIMIT 20`)
 
-	pageCount := d.adminCount(`PRAGMA page_count`)
-	pageSize := d.adminCount(`PRAGMA page_size`)
-	freelist := d.adminCount(`PRAGMA freelist_count`)
-	out["page_count"] = pageCount
-	out["page_size"] = pageSize
-	out["freelist_count"] = freelist
-	fragmentation := 0.0
-	if pageCount > 0 {
-		fragmentation = float64(freelist) / float64(pageCount) * 100
-	}
-	out["fragmentation_pct"] = fragmentation
-
 	tables := []string{
-		"users", "accounts", "positions", "trades", "pending_orders", "decision_logs",
-		"daily_bars", "stock_meta", "ai_advice", "audit_logs", "system_logs",
-		"admin_alerts", "admin_jobs", "admin_config_versions", "notify_logs",
+		"users", "accounts", "positions", "trades", "orders", "decisions",
+		"daily_bars", "stock_meta", "daily_rankings", "audit_logs", "system_events",
+		"admin_ops", "user_states", "read_models", "source_events",
 	}
 	counts := make(map[string]int, len(tables))
 	for _, t := range tables {

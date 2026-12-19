@@ -1,18 +1,54 @@
 package store
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
-// MarketDailyStat 是市场每日宽度与情绪统计。
+// MarketDailyStat 是市场每日宽度与情绪统计，存放在 read_models(scope=market_daily)。
 type MarketDailyStat struct {
-	Date        string
-	Up          int
-	Down        int
-	Flat        int
-	LimitUp     int
-	LimitDown   int
-	Broken      int
-	Amount      float64
-	Temperature int
+	Date        string  `json:"date"`
+	Up          int     `json:"up"`
+	Down        int     `json:"down"`
+	Flat        int     `json:"flat"`
+	LimitUp     int     `json:"limit_up"`
+	LimitDown   int     `json:"limit_down"`
+	Broken      int     `json:"broken"`
+	Amount      float64 `json:"amount"`
+	Temperature int     `json:"temperature"`
+}
+
+func (d *DB) loadMarketDaily(date string) (MarketDailyStat, bool) {
+	var raw string
+	err := d.db.QueryRow(`SELECT data_json FROM read_models WHERE scope='market_daily' AND date=? AND ref_key=''`, date).Scan(&raw)
+	if err != nil {
+		return MarketDailyStat{}, false
+	}
+	var s MarketDailyStat
+	if json.Unmarshal([]byte(raw), &s) != nil {
+		return MarketDailyStat{}, false
+	}
+	if s.Date == "" {
+		s.Date = date
+	}
+	return s, true
+}
+
+func (d *DB) saveMarketDailyJSON(s MarketDailyStat, now string) error {
+	s.Date = stringsTrim(s.Date)
+	raw, _ := json.Marshal(s)
+	_, err := d.db.Exec(`INSERT INTO read_models(scope,date,ref_key,data_json,created_at,updated_at)
+		VALUES('market_daily',?,'',?,?,?)
+		ON CONFLICT(scope,date,ref_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+		s.Date, string(raw), now, now)
+	return err
+}
+
+func stringsTrim(s string) string {
+	for len(s) > 0 && (s[0] == ' ' || s[0] == '\t' || s[0] == '\n' || s[0] == '\r') {
+		s = s[1:]
+	}
+	return s
 }
 
 // SaveMarketDaily 幂等写入当日统计；同日多次刷新会覆盖为最新值。
@@ -20,27 +56,45 @@ func (d *DB) SaveMarketDaily(s MarketDailyStat) error {
 	if s.Date == "" {
 		s.Date = time.Now().Format("2006-01-02")
 	}
-	_, err := d.db.Exec(`INSERT INTO market_daily_stats
-		(date,up,down,flat,limit_up,limit_down,broken,amount,temperature,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?)
-		ON CONFLICT(date) DO UPDATE SET
-		up=excluded.up,down=excluded.down,flat=excluded.flat,
-		limit_up=excluded.limit_up,limit_down=excluded.limit_down,broken=excluded.broken,
-		amount=excluded.amount,temperature=excluded.temperature,created_at=excluded.created_at`,
-		s.Date, s.Up, s.Down, s.Flat, s.LimitUp, s.LimitDown, s.Broken, s.Amount, s.Temperature,
-		time.Now().Format("2006-01-02 15:04:05"))
-	return err
+	return d.saveMarketDailyJSON(s, time.Now().Format("2006-01-02 15:04:05"))
 }
 
 // PreviousMarketDaily 返回今天之前最近一个交易日的统计。
 func (d *DB) PreviousMarketDaily() (MarketDailyStat, bool) {
 	today := time.Now().Format("2006-01-02")
-	var s MarketDailyStat
-	err := d.db.QueryRow(`SELECT date,up,down,flat,limit_up,limit_down,broken,amount,temperature
-		FROM market_daily_stats WHERE date < ? ORDER BY date DESC LIMIT 1`, today).
-		Scan(&s.Date, &s.Up, &s.Down, &s.Flat, &s.LimitUp, &s.LimitDown, &s.Broken, &s.Amount, &s.Temperature)
-	if err != nil {
+	var date string
+	if err := d.db.QueryRow(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='market_daily' AND date<?`, today).Scan(&date); err != nil || date == "" {
 		return MarketDailyStat{}, false
 	}
-	return s, true
+	return d.loadMarketDaily(date)
+}
+
+// SaveMarketDailyFromSnapshot 根据收盘快照生成当日市场统计，供市场情绪读取。
+func (d *DB) SaveMarketDailyFromSnapshot(date string, rows []MarketSnapshotRow) error {
+	if date == "" || len(rows) == 0 {
+		return nil
+	}
+	old, _ := d.loadMarketDaily(date)
+	var up, down, flat, limitUp, limitDown int
+	var amount float64
+	for _, r := range rows {
+		switch {
+		case r.Pct > 0:
+			up++
+		case r.Pct < 0:
+			down++
+		default:
+			flat++
+		}
+		if r.Pct >= 9.8 {
+			limitUp++
+		}
+		if r.Pct <= -9.8 {
+			limitDown++
+		}
+		amount += r.Amount
+	}
+	s := MarketDailyStat{Date: date, Up: up, Down: down, Flat: flat, LimitUp: limitUp, LimitDown: limitDown,
+		Broken: old.Broken, Amount: amount, Temperature: old.Temperature}
+	return d.saveMarketDailyJSON(s, time.Now().Format("2006-01-02 15:04:05"))
 }

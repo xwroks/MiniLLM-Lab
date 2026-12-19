@@ -207,6 +207,7 @@ func parseTencentMinute(body []byte, code string) ([]model.Bar, error) {
 	}
 
 	bars := make([]model.Bar, 0, len(entry.Data.Data))
+	tradeDate := minuteTradeDate(entry.Data.Date)
 	var prevClose float64
 	var prevCumVol float64
 	for _, row := range entry.Data.Data {
@@ -244,7 +245,7 @@ func parseTencentMinute(body []byte, code string) ([]model.Bar, error) {
 			continue
 		}
 		bars = append(bars, model.Bar{
-			Date: hhmm, Open: roundTo(open, 2), High: roundTo(high, 2),
+			Date: hhmm, TradeDate: tradeDate, Open: roundTo(open, 2), High: roundTo(high, 2),
 			Low: roundTo(low, 2), Close: roundTo(price, 2), Volume: int64(vol),
 			Avg: roundTo(avg, 2),
 		})

@@ -531,6 +531,9 @@ func (l *Loop) LastHoldings() []strategy.Holding {
 // Bars 返回标的日线，供只读分析使用。
 func (l *Loop) Bars(code string, n int) []model.Bar { return l.prov.Bars(code, n) }
 
+// SectorOf 返回股票所属行业，供交互页只读工具查询。
+func (l *Loop) SectorOf(code string) string { return l.prov.SectorOf(code) }
+
 // LastTrades 返回最近成交
 func (l *Loop) LastTrades() []model.Trade { return l.lastTrades }
 

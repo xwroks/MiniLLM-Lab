@@ -85,11 +85,11 @@ func TestPartialMarketSellResumesInWorker(t *testing.T) {
 		t.Fatalf("两笔成交合计应=200 股: len=%d total=%d %+v", len(trades), total, trades)
 	}
 	var fillCount, fillShares int
-	if err := db.DB().QueryRow(`SELECT COUNT(1), COALESCE(SUM(shares),0) FROM fills WHERE order_id=?`, first.ID).Scan(&fillCount, &fillShares); err != nil {
+	if err := db.DB().QueryRow(`SELECT COUNT(1), COALESCE(SUM(shares),0) FROM trades WHERE order_id=?`, first.ID).Scan(&fillCount, &fillShares); err != nil {
 		t.Fatal(err)
 	}
 	if fillCount != 2 || fillShares != 200 {
-		t.Fatalf("fills 应 2 笔合计 200 股: count=%d shares=%d", fillCount, fillShares)
+		t.Fatalf("trades 应 2 笔成交合计 200 股: count=%d shares=%d", fillCount, fillShares)
 	}
 	// 当日账本 trades_json：种子买入 1 笔 + 续撮卖出 2 笔，合计卖出 200 股（Worker 后续成交计入账本）。
 	ledgerTrades := latestLedgerTrades(t, db, uid)
@@ -111,7 +111,7 @@ func TestPartialMarketSellResumesInWorker(t *testing.T) {
 		t.Fatalf("清仓后批次剩余应为 0: %d", remainLots)
 	}
 	// 订单事件：创建→首次成交(partial)→续撮成交(filled)。
-	rows, err := db.DB().Query(`SELECT from_status, to_status FROM order_events WHERE order_id=? ORDER BY id ASC`, first.ID)
+	rows, err := db.DB().Query(`SELECT COALESCE(json_extract(data_json,'$.from'),''), COALESCE(json_extract(data_json,'$.to'),status) FROM system_events WHERE kind='order_event' AND ref_id=? ORDER BY id ASC`, first.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -3,6 +3,7 @@ package order
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 
@@ -12,6 +13,18 @@ import (
 
 func countOrderRows(t *testing.T, db *store.DB, table, where string, args ...any) int {
 	t.Helper()
+	if table == "fills" {
+		table = "trades"
+	}
+	if table == "order_events" {
+		table = "system_events"
+		where = strings.ReplaceAll(where, "order_id=", "ref_id=")
+		if where == "" {
+			where = "kind='order_event'"
+		} else {
+			where = "kind='order_event' AND " + where
+		}
+	}
 	q := "SELECT COUNT(1) FROM " + table
 	if where != "" {
 		q += " WHERE " + where
@@ -102,7 +115,7 @@ func TestImmediateFillCommitsOrderAndAccountingAtomically(t *testing.T) {
 			t.Fatalf("%s 行数=%d, want %d", tc.table, got, tc.want)
 		}
 	}
-	rows, err := db.DB().Query(`SELECT from_status, to_status, detail FROM order_events WHERE order_id=? ORDER BY id ASC`, order.ID)
+	rows, err := db.DB().Query(`SELECT COALESCE(json_extract(data_json,'$.from'),''), COALESCE(json_extract(data_json,'$.to'),status), COALESCE(json_extract(data_json,'$.detail'),detail) FROM system_events WHERE kind='order_event' AND ref_id=? ORDER BY id ASC`, order.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -424,7 +437,7 @@ func TestPlaceFillRecordsConditionalTriggerEvent(t *testing.T) {
 	if got.Status != "filled" || got.FilledShares != 100 {
 		t.Fatalf("条件单立即成交状态异常: %+v", got)
 	}
-	rows, err := db.DB().Query(`SELECT from_status, to_status, detail FROM order_events WHERE order_id=? ORDER BY id ASC`, got.ID)
+	rows, err := db.DB().Query(`SELECT COALESCE(json_extract(data_json,'$.from'),''), COALESCE(json_extract(data_json,'$.to'),status), COALESCE(json_extract(data_json,'$.detail'),detail) FROM system_events WHERE kind='order_event' AND ref_id=? ORDER BY id ASC`, got.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

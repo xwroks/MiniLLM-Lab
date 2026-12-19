@@ -25,12 +25,11 @@ func (d *DB) AdminLevel(uid int64) string {
 	if uid <= 0 {
 		return ""
 	}
-	var role string
-	if err := d.db.QueryRow(`SELECT COALESCE(role,'') FROM users WHERE id=?`, uid).Scan(&role); err != nil || role != "admin" {
+	var role, level string
+	if err := d.db.QueryRow(`SELECT COALESCE(role,''),COALESCE(admin_level,'') FROM users WHERE id=?`, uid).Scan(&role, &level); err != nil || role != "admin" {
 		return ""
 	}
-	var level string
-	if err := d.db.QueryRow(`SELECT level FROM admin_roles WHERE user_id=?`, uid).Scan(&level); err != nil || level == "" {
+	if level == "" {
 		return AdminLevelSuper
 	}
 	return NormalizeAdminLevel(level)
@@ -39,9 +38,8 @@ func (d *DB) AdminLevel(uid int64) string {
 // SetAdminLevel 设置管理员等级；仅对 role='admin' 的账号生效。
 func (d *DB) SetAdminLevel(uid int64, level, by string) error {
 	level = NormalizeAdminLevel(level)
-	_, err := d.db.Exec(`INSERT INTO admin_roles(user_id,level,updated_at,updated_by) VALUES(?,?,?,?)
-		ON CONFLICT(user_id) DO UPDATE SET level=excluded.level,updated_at=excluded.updated_at,updated_by=excluded.updated_by`,
-		uid, level, time.Now().Format(time.RFC3339), by)
+	_, err := d.db.Exec(`UPDATE users SET admin_level=?,admin_role_updated_at=?,admin_role_updated_by=? WHERE id=?`,
+		level, time.Now().Format(time.RFC3339), by, uid)
 	return err
 }
 
@@ -57,9 +55,8 @@ type AdminAccount struct {
 
 // ListAdminAccounts 列出全部管理员及其等级。
 func (d *DB) ListAdminAccounts() []AdminAccount {
-	rows, err := d.db.Query(`SELECT u.id,u.username,COALESCE(u.nickname,''),COALESCE(u.status,''),COALESCE(r.level,''),COALESCE(u.last_login_at,'')
-		FROM users u LEFT JOIN admin_roles r ON r.user_id=u.id
-		WHERE u.role='admin' AND u.status<>'deleted' ORDER BY u.id`)
+	rows, err := d.db.Query(`SELECT u.id,u.username,COALESCE(u.nickname,''),COALESCE(u.status,''),COALESCE(u.admin_level,''),COALESCE(u.last_login_at,'')
+		FROM users u WHERE u.role='admin' AND u.status<>'deleted' ORDER BY u.id`)
 	if err != nil {
 		return []AdminAccount{}
 	}
@@ -78,8 +75,8 @@ func (d *DB) ListAdminAccounts() []AdminAccount {
 
 // AutoActiveUserIDs 返回自动交易处于 armed/running/paused 状态的会员 ID。
 func (d *DB) AutoActiveUserIDs() []int64 {
-	rows, err := d.db.Query(`SELECT r.user_id FROM auto_runtime r JOIN users u ON u.id=r.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running','paused') ORDER BY r.user_id`)
+	rows, err := d.db.Query(`SELECT s.user_id FROM auto_state s JOIN users u ON u.id=s.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND s.status IN ('armed','running','paused') ORDER BY s.user_id`)
 	if err != nil {
 		return nil
 	}

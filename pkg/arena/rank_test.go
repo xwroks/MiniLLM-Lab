@@ -48,8 +48,8 @@ func TestSettleThreeAccountsReconcile(t *testing.T) {
 	setCash(ids[0], 110000)
 	setCash(ids[1], 156250)
 	setCash(ids[2], 105000)
-	if _, err := db.DB().Exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at)
-		VALUES(?, 'deposit', 50000, 156250, 'qa', '2026-12-03T09:00:00+08:00')`, ids[1]); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO cash_ledger(user_id,type,amount,balance_after,ref_type,reason,created_at)
+		VALUES(?, 'deposit', 50000, 156250, 'fund', 'qa', '2026-12-03T09:00:00+08:00')`, ids[1]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.DB().Exec(`INSERT INTO trades(user_id,code,name,side,shares,price,amount,commission,stamp_tax,reason,time)

@@ -107,7 +107,7 @@ func TestPurgeAdminGameDataKeepsMemberData(t *testing.T) {
 		}
 	}
 	var watch int
-	if err := db.DB().QueryRow(`SELECT COUNT(1) FROM user_watchlist WHERE user_id=?`, admin.ID).Scan(&watch); err != nil {
+	if err := db.DB().QueryRow(`SELECT COUNT(1) FROM user_states WHERE domain='watchlist' AND user_id=?`, admin.ID).Scan(&watch); err != nil {
 		t.Fatal(err)
 	}
 	if watch != 0 {

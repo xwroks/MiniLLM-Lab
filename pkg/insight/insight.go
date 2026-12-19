@@ -67,21 +67,21 @@ type Input struct {
 
 // Pulse 是市场脉搏。
 type Pulse struct {
-	Up         int     `json:"up"`
-	Down       int     `json:"down"`
-	Flat       int     `json:"flat"`
-	LimitUp    int     `json:"limit_up"`
-	LimitDown  int     `json:"limit_down"`
-	UpRatio    float64 `json:"up_ratio"`
-	Amount     float64 `json:"amount"`
-	AmountRate float64 `json:"amount_rate"`
-	MainNet    float64 `json:"main_net"`
-	MainRatio  float64 `json:"main_ratio"`
-	RetailNet  float64 `json:"retail_net"`
-	Mood       int     `json:"mood"`
-	MoodLabel  string  `json:"mood_label"`
-	Regime     string  `json:"regime"`
-	Verdict    string  `json:"verdict"`
+	Up         int      `json:"up"`
+	Down       int      `json:"down"`
+	Flat       int      `json:"flat"`
+	LimitUp    int      `json:"limit_up"`
+	LimitDown  int      `json:"limit_down"`
+	UpRatio    float64  `json:"up_ratio"`
+	Amount     float64  `json:"amount"`
+	AmountRate float64  `json:"amount_rate"`
+	MainNet    float64  `json:"main_net"`
+	MainRatio  float64  `json:"main_ratio"`
+	RetailNet  float64  `json:"retail_net"`
+	Mood       int      `json:"mood"`
+	MoodLabel  string   `json:"mood_label"`
+	Regime     string   `json:"regime"`
+	Verdict    string   `json:"verdict"`
 	Facts      []string `json:"facts"`
 }
 
@@ -110,51 +110,63 @@ type OpExplain struct {
 type Factor struct {
 	Name   string  `json:"name"`
 	Score  float64 `json:"score"`
+	Weight float64 `json:"weight,omitempty"`
 	Detail string  `json:"detail"`
+}
+
+// DataQuality 描述条件预测所用样本与数据完整度。
+type DataQuality struct {
+	Level   string   `json:"level"`
+	Bars    int      `json:"bars"`
+	HasFlow bool     `json:"has_flow"`
+	Notes   []string `json:"notes,omitempty"`
 }
 
 // Forecast 是个股条件预测。
 type Forecast struct {
-	Code       string    `json:"code"`
-	Name       string    `json:"name"`
-	Price      float64   `json:"price"`
-	ChangePct  float64   `json:"change_pct"`
-	Up         int       `json:"up"`
-	Flat       int       `json:"flat"`
-	Down       int       `json:"down"`
-	Score      float64   `json:"score"`
-	Support    float64   `json:"support"`
-	Resistance float64   `json:"resistance"`
-	Stop       float64   `json:"stop"`
-	RR         float64   `json:"rr"`
-	Confidence string    `json:"confidence"`
-	Factors    []Factor  `json:"factors"`
-	Invalidate []string  `json:"invalidate"`
-	Basis      []string  `json:"basis"`
-	Flow       *FlowView `json:"flow"`
-	Note       string    `json:"note"`
+	Version     string      `json:"version"`
+	AsOf        string      `json:"as_of"`
+	Code        string      `json:"code"`
+	Name        string      `json:"name"`
+	Price       float64     `json:"price"`
+	ChangePct   float64     `json:"change_pct"`
+	Up          int         `json:"up"`
+	Flat        int         `json:"flat"`
+	Down        int         `json:"down"`
+	Score       float64     `json:"score"`
+	Support     float64     `json:"support"`
+	Resistance  float64     `json:"resistance"`
+	Stop        float64     `json:"stop"`
+	RR          float64     `json:"rr"`
+	Confidence  string      `json:"confidence"`
+	DataQuality DataQuality `json:"data_quality"`
+	Factors     []Factor    `json:"factors"`
+	Invalidate  []string    `json:"invalidate"`
+	Basis       []string    `json:"basis"`
+	Flow        *FlowView   `json:"flow"`
+	Note        string      `json:"note"`
 }
 
 // Report 是交互页的整体负载。
 type Report struct {
-	GeneratedAt string       `json:"generated_at"`
-	Regime      string       `json:"regime"`
-	Strategy    string       `json:"strategy"`
-	Mode        string       `json:"mode"`
-	Autopilot   string       `json:"autopilot"`
-	Equity      float64      `json:"equity"`
-	Cash        float64      `json:"cash"`
-	PositionPct float64      `json:"position_pct"`
-	AsOf        string       `json:"as_of"`
-	Stale       bool         `json:"stale"`
-	Trading     bool         `json:"trading"`
-	Freshness   string       `json:"freshness"`
-	Pulse       Pulse        `json:"pulse"`
-	Ops         []OpExplain  `json:"ops"`
-	Watch       []OpExplain  `json:"watch"`
-	Rejects     []string     `json:"rejects"`
-	Idle        string       `json:"idle,omitempty"`
-	Forecast    *Forecast    `json:"forecast,omitempty"`
+	GeneratedAt string      `json:"generated_at"`
+	Regime      string      `json:"regime"`
+	Strategy    string      `json:"strategy"`
+	Mode        string      `json:"mode"`
+	Autopilot   string      `json:"autopilot"`
+	Equity      float64     `json:"equity"`
+	Cash        float64     `json:"cash"`
+	PositionPct float64     `json:"position_pct"`
+	AsOf        string      `json:"as_of"`
+	Stale       bool        `json:"stale"`
+	Trading     bool        `json:"trading"`
+	Freshness   string      `json:"freshness"`
+	Pulse       Pulse       `json:"pulse"`
+	Ops         []OpExplain `json:"ops"`
+	Watch       []OpExplain `json:"watch"`
+	Rejects     []string    `json:"rejects"`
+	Idle        string      `json:"idle,omitempty"`
+	Forecast    *Forecast   `json:"forecast,omitempty"`
 }
 
 // Build 生成交互页负载；code 非空时附带该股的条件预测。
@@ -532,11 +544,17 @@ func isSell(a string) bool { return a == "sell" || a == "reduce" || a == "close"
 func ForecastFor(in Input, code string) *Forecast {
 	bars := in.Bars[code]
 	q, ok := in.Quotes[code]
-	f := &Forecast{Code: code, Price: q.Price, ChangePct: q.ChangePct, Flow: in.Flows[code]}
+	f := &Forecast{Version: "quant-v1", Code: code, Price: q.Price, ChangePct: q.ChangePct, Flow: in.Flows[code]}
 	if ok {
 		f.Name = q.Name
 	}
+	if len(bars) > 0 {
+		f.AsOf = bars[len(bars)-1].Date
+	}
+	f.DataQuality = DataQuality{Bars: len(bars), HasFlow: f.Flow != nil}
 	if len(bars) < 21 {
+		f.DataQuality.Level = "不足"
+		f.DataQuality.Notes = []string{"日线不足 21 根"}
 		f.Note = "日线不足 21 根，无法给出可靠的条件概率；请先补充历史行情。"
 		f.Up, f.Flat, f.Down = 0, 100, 0
 		return f
@@ -610,10 +628,10 @@ func ForecastFor(in Input, code string) *Forecast {
 	}
 	score += regimeScore
 	f.Factors = []Factor{
-		{Name: "均线结构", Score: round1(trend), Detail: "价格与 MA5/MA20/MA60 的相对位置"},
-		{Name: "超买超卖", Score: round1(rsiScore), Detail: fmt.Sprintf("RSI14 = %.1f", rsi)},
-		{Name: "主力资金", Score: round1(flowScore), Detail: flowDetail(f.Flow)},
-		{Name: "行情状态", Score: round1(regimeScore), Detail: cnRegime(in.Regime)},
+		{Name: "均线结构", Score: round1(trend), Weight: 1, Detail: "价格与 MA5/MA20/MA60 的相对位置"},
+		{Name: "超买超卖", Score: round1(rsiScore), Weight: 1, Detail: fmt.Sprintf("RSI14 = %.1f", rsi)},
+		{Name: "主力资金", Score: round1(flowScore), Weight: 1, Detail: flowDetail(f.Flow)},
+		{Name: "行情状态", Score: round1(regimeScore), Weight: 1, Detail: cnRegime(in.Regime)},
 	}
 	f.Score = round1(score)
 	up := 40 + score*6
@@ -683,7 +701,24 @@ func ForecastFor(in Input, code string) *Forecast {
 		f.Invalidate = append(f.Invalidate, "资金面数据缺失，本预测只依赖价格结构，权重应下调")
 	}
 	if vol > 0 {
-		f.Factors = append(f.Factors, Factor{Name: "波动率", Score: 0, Detail: fmt.Sprintf("ATR/价格 = %.1f%%%s", vol*100, map[bool]string{true: "，已下调方向概率", false: ""}[vol > 0.07])})
+		f.Factors = append(f.Factors, Factor{Name: "波动率", Score: 0, Weight: 0, Detail: fmt.Sprintf("ATR/价格 = %.1f%%%s", vol*100, map[bool]string{true: "，已下调方向概率", false: ""}[vol > 0.07])})
+	}
+	switch {
+	case len(bars) >= 120 && f.Flow != nil:
+		f.DataQuality.Level = "高"
+	case len(bars) >= 60:
+		f.DataQuality.Level = "中"
+	default:
+		f.DataQuality.Level = "低"
+	}
+	if f.Flow == nil {
+		f.DataQuality.Notes = append(f.DataQuality.Notes, "缺少主力资金分档数据")
+	}
+	if len(bars) < 60 {
+		f.DataQuality.Notes = append(f.DataQuality.Notes, "日线少于 60 根")
+	}
+	if vol > 0.07 {
+		f.DataQuality.Notes = append(f.DataQuality.Notes, "波动率偏高，方向概率已收缩")
 	}
 	f.Basis = basis
 	f.Note = "概率由均线结构、RSI、ATR 与主力资金按固定权重折算，属于条件概率而非预测保证；触发条件失效时应立即放弃该判断。"

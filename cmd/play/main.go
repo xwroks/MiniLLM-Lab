@@ -22,9 +22,9 @@ func main() {
 		config.Save("config.json", cfg)
 	}
 	cache := gateway.New()
-	st, err := store.OpenSQLite("data/aiguling.db")
+	st, err := store.OpenFromConfig(cfg, "data/aiguling.db")
 	if err != nil {
-		fmt.Println("SQLite 存储初始化失败:", err)
+		fmt.Println("数据库存储初始化失败:", err)
 		os.Exit(1)
 	}
 	defer st.Close()

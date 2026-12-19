@@ -4,6 +4,7 @@ import (
 	"crypto/sha1"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -93,20 +94,30 @@ func (d *DB) EarliestTradeTime(userID int64) (time.Time, error) {
 	return time.Time{}, nil
 }
 
+type entitlementData struct {
+	Status    string `json:"status"`
+	Source    string `json:"source"`
+	ValidFrom string `json:"valid_from"`
+	ValidUntil string `json:"valid_until"`
+	Reason    string `json:"reason"`
+	Evidence  string `json:"evidence"`
+	GrantedBy int64  `json:"granted_by"`
+}
+
 func (d *DB) loadEntitlement(userID int64, capability string) (*model.Entitlement, error) {
-	var e model.Entitlement
-	err := d.db.QueryRow(`SELECT user_id,capability,status,source,COALESCE(valid_from,''),COALESCE(valid_until,''),
-		COALESCE(reason,''),COALESCE(evidence,''),granted_by,created_at,updated_at
-		FROM user_entitlements WHERE user_id=? AND capability=?`, userID, capability).Scan(
-		&e.UserID, &e.Capability, &e.Status, &e.Source, &e.ValidFrom, &e.ValidUntil,
-		&e.Reason, &e.Evidence, &e.GrantedBy, &e.CreatedAt, &e.UpdatedAt)
+	var raw, created, updated string
+	err := d.db.QueryRow(`SELECT data_json,created_at,updated_at FROM user_states WHERE user_id=? AND domain='entitlement' AND group_key=? AND item_key=''`, userID, capability).Scan(&raw, &created, &updated)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &e, nil
+	var v entitlementData
+	_ = json.Unmarshal([]byte(raw), &v)
+	return &model.Entitlement{UserID: userID, Capability: capability, Status: v.Status, Source: v.Source,
+		ValidFrom: v.ValidFrom, ValidUntil: v.ValidUntil, Reason: v.Reason, Evidence: v.Evidence,
+		GrantedBy: v.GrantedBy, CreatedAt: created, UpdatedAt: updated}, nil
 }
 
 // Entitlement 读取单项资格。
@@ -132,15 +143,21 @@ func (d *DB) UpsertEntitlement(e model.Entitlement) (before string, err error) {
 		}
 	}
 	e.UpdatedAt = now
-	_, err = d.db.Exec(`INSERT INTO user_entitlements
-		(user_id,capability,status,source,valid_from,valid_until,reason,evidence,granted_by,created_at,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?)
-		ON CONFLICT(user_id,capability) DO UPDATE SET status=excluded.status,source=excluded.source,
-		valid_from=excluded.valid_from,valid_until=excluded.valid_until,reason=excluded.reason,
-		evidence=excluded.evidence,granted_by=excluded.granted_by,updated_at=excluded.updated_at`,
-		e.UserID, e.Capability, e.Status, e.Source, e.ValidFrom, e.ValidUntil, e.Reason, e.Evidence,
-		e.GrantedBy, e.CreatedAt, e.UpdatedAt)
+	raw, _ := json.Marshal(entitlementData{Status: e.Status, Source: e.Source, ValidFrom: e.ValidFrom,
+		ValidUntil: e.ValidUntil, Reason: e.Reason, Evidence: e.Evidence, GrantedBy: e.GrantedBy})
+	_, err = d.db.Exec(`INSERT INTO user_states(user_id,domain,group_key,item_key,data_json,created_at,updated_at) VALUES(?,'entitlement',?,'',?,?,?)
+		ON CONFLICT(user_id,domain,group_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+		e.UserID, e.Capability, string(raw), e.CreatedAt, e.UpdatedAt)
 	return before, err
+}
+
+type eligibilityEventData struct {
+	Capability   string `json:"capability"`
+	BeforeStatus string `json:"before_status"`
+	AfterStatus  string `json:"after_status"`
+	Reason       string `json:"reason"`
+	Operator     string `json:"operator"`
+	SnapshotJSON string `json:"snapshot_json"`
 }
 
 // AppendEligibilityEvent 写资格审计流水。
@@ -148,12 +165,34 @@ func (d *DB) AppendEligibilityEvent(ev model.EligibilityEvent) error {
 	if strings.TrimSpace(ev.CreatedAt) == "" {
 		ev.CreatedAt = nowText()
 	}
-	_, err := d.db.Exec(`INSERT INTO eligibility_events
-		(user_id,capability,action,before_status,after_status,reason,operator,snapshot_json,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?)`,
-		ev.UserID, ev.Capability, ev.Action, ev.BeforeStatus, ev.AfterStatus, ev.Reason,
-		ev.Operator, ev.SnapshotJSON, ev.CreatedAt)
+	raw, _ := json.Marshal(eligibilityEventData{Capability: ev.Capability, BeforeStatus: ev.BeforeStatus,
+		AfterStatus: ev.AfterStatus, Reason: ev.Reason, Operator: ev.Operator, SnapshotJSON: ev.SnapshotJSON})
+	_, err := d.db.Exec(`INSERT INTO system_events(kind,user_id,category,action,status,detail,data_json,created_at)
+		VALUES('eligibility',?,?,?,?,?,?,?)`,
+		ev.UserID, ev.Capability, ev.Action, ev.AfterStatus, ev.Reason, string(raw), ev.CreatedAt)
 	return err
+}
+
+func (d *DB) queryEligibilityEvents(query string, args ...any) ([]model.EligibilityEvent, error) {
+	rows, err := d.db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.EligibilityEvent
+	for rows.Next() {
+		var id, userID int64
+		var action, after, reason, created, raw string
+		if rows.Scan(&id, &userID, &action, &after, &reason, &raw, &created) != nil {
+			continue
+		}
+		var v eligibilityEventData
+		_ = json.Unmarshal([]byte(raw), &v)
+		out = append(out, model.EligibilityEvent{ID: id, UserID: userID, Capability: v.Capability, Action: action,
+			BeforeStatus: v.BeforeStatus, AfterStatus: v.AfterStatus, Reason: v.Reason, Operator: v.Operator,
+			SnapshotJSON: v.SnapshotJSON, CreatedAt: created})
+	}
+	return out, rows.Err()
 }
 
 // EligibilityEvents 读取用户资格流水。
@@ -161,22 +200,8 @@ func (d *DB) EligibilityEvents(userID int64, limit int) ([]model.EligibilityEven
 	if limit <= 0 {
 		limit = 50
 	}
-	rows, err := d.db.Query(`SELECT id,user_id,capability,action,COALESCE(before_status,''),COALESCE(after_status,''),
-		COALESCE(reason,''),COALESCE(operator,''),COALESCE(snapshot_json,''),created_at
-		FROM eligibility_events WHERE user_id=? ORDER BY id DESC LIMIT ?`, userID, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []model.EligibilityEvent
-	for rows.Next() {
-		var e model.EligibilityEvent
-		if rows.Scan(&e.ID, &e.UserID, &e.Capability, &e.Action, &e.BeforeStatus, &e.AfterStatus,
-			&e.Reason, &e.Operator, &e.SnapshotJSON, &e.CreatedAt) == nil {
-			out = append(out, e)
-		}
-	}
-	return out, rows.Err()
+	return d.queryEligibilityEvents(`SELECT id,user_id,action,status,detail,data_json,created_at
+		FROM system_events WHERE kind='eligibility' AND user_id=? ORDER BY id DESC LIMIT ?`, userID, limit)
 }
 
 // EligibilityEventsGlobal 管理端全局资格流水。
@@ -184,22 +209,8 @@ func (d *DB) EligibilityEventsGlobal(limit int) ([]model.EligibilityEvent, error
 	if limit <= 0 {
 		limit = 100
 	}
-	rows, err := d.db.Query(`SELECT id,user_id,capability,action,COALESCE(before_status,''),COALESCE(after_status,''),
-		COALESCE(reason,''),COALESCE(operator,''),COALESCE(snapshot_json,''),created_at
-		FROM eligibility_events ORDER BY id DESC LIMIT ?`, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []model.EligibilityEvent
-	for rows.Next() {
-		var e model.EligibilityEvent
-		if rows.Scan(&e.ID, &e.UserID, &e.Capability, &e.Action, &e.BeforeStatus, &e.AfterStatus,
-			&e.Reason, &e.Operator, &e.SnapshotJSON, &e.CreatedAt) == nil {
-			out = append(out, e)
-		}
-	}
-	return out, rows.Err()
+	return d.queryEligibilityEvents(`SELECT id,user_id,action,status,detail,data_json,created_at
+		FROM system_events WHERE kind='eligibility' ORDER BY id DESC LIMIT ?`, limit)
 }
 
 // EligibilityFingerprint 计算用户资格指纹，用于前端提示资格是否变更。

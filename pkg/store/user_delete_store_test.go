@@ -93,8 +93,8 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		t.Fatal(err)
 	}
 	nowStr := "2026-12-04T10:00:00+08:00"
-	if _, err := db.DB().Exec(`INSERT INTO pending_orders(user_id,code,name,side,shares,limit_price,reason,status,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?)`, u.ID, "600000", "浦发银行", "buy", 100, 10, "", "pending", nowStr); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO orders(user_id,actor,code,name,side,action,order_type,shares,limit_price,status,reason,created_at,updated_at)
+		VALUES(?,'human',?,?,?,'open','limit',?,?,'submitted','',?,?)`, u.ID, "sh600000", "浦发银行", "buy", 100, 10, nowStr, nowStr); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.DB().Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
@@ -110,29 +110,24 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		t.Fatal(err)
 	}
 	pfID, _ := pf.LastInsertId()
-	for _, q := range []string{
-		`INSERT INTO shadow_positions(portfolio_id,code,updated_at) VALUES(` + itoa(pfID) + `,'600000','` + nowStr + `')`,
-		`INSERT INTO shadow_trades(portfolio_id,code,side,shares,price,amount,created_at) VALUES(` + itoa(pfID) + `,'600000','buy',100,10,1000,'` + nowStr + `')`,
-		`INSERT INTO shadow_equity(portfolio_id,date,cash,market_value,total_assets,created_at) VALUES(` + itoa(pfID) + `,'2026-12-04',100000,0,100000,'` + nowStr + `')`,
-		`INSERT INTO shadow_runs(portfolio_id,date,created_at) VALUES(` + itoa(pfID) + `,'2026-12-04','` + nowStr + `')`,
-	} {
-		if _, err := db.DB().Exec(q); err != nil {
-			t.Fatal(err)
-		}
+	if _, err := db.DB().Exec(`INSERT INTO shadow_days(portfolio_id,date,cash,market_value,total_assets,trades_json,created_at,updated_at)
+		VALUES(?,'2026-12-04',100000,0,100000,'[]',?,?)`, pfID, nowStr, nowStr); err != nil {
+		t.Fatal(err)
 	}
-	rec, err := db.DB().Exec(`INSERT INTO decision_records(dedupe_key,user_id,trade_date,ts,code,action,created_at)
-		VALUES(?,?,?,?,?,?,?)`, "del-test-1", u.ID, "2026-12-04", nowStr, "600000", "buy", nowStr)
+	if _, err := db.DB().Exec(`UPDATE shadow_portfolios SET positions_json=? WHERE id=?`,
+		`[{"code":"sh600000","shares":100}]`, pfID); err != nil {
+		t.Fatal(err)
+	}
+	rec, err := db.DB().Exec(`INSERT INTO decisions(kind,dedupe_key,user_id,date,ts,code,action,outcomes_json,created_at)
+		VALUES('record',?,?,?,?,?,?,'[]',?)`, "del-test-1", u.ID, "2026-12-04", nowStr, "sh600000", "buy", nowStr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	recID, _ := rec.LastInsertId()
-	if _, err := db.DB().Exec(`INSERT INTO decision_outcomes(record_id,horizon,evaluated_at) VALUES(?,5,?)`, recID, nowStr); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO llm_budgets(scope,day,spent_usd,reservations_json,updated_at) VALUES(?,?,?,'[]',?)`, "user:"+itoa(u.ID), "2026-12-04", 0.5, nowStr); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.DB().Exec(`INSERT INTO llm_daily_spend(scope,day,spent_usd,updated_at) VALUES(?,?,?,?)`, "user:"+itoa(u.ID), "2026-12-04", 0.5, nowStr); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.DB().Exec(`INSERT INTO user_deletions(user_id,username,mode,deleted_at) VALUES(?,?,'soft',?)`, u.ID, "qa_delete", nowStr); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO system_events(kind,user_id,title,status,detail,created_at) VALUES('user_deletion',?,?,'soft','',?)`, u.ID, "qa_delete", nowStr); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.User(u.ID).AppendAudit(&model.AuditLog{User: "qa_delete", Action: "login", Detail: "登录成功", CreatedAt: time.Now()}); err != nil {
@@ -159,16 +154,16 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		t.Fatalf("注销后仍残留会员: %+v", got)
 	}
 	checks := map[string]string{
-		"users":               `SELECT COUNT(1) FROM users WHERE id=?`,
-		"accounts":            `SELECT COUNT(1) FROM accounts WHERE user_id=?`,
-		"pending_orders":      `SELECT COUNT(1) FROM pending_orders WHERE user_id=?`,
-		"daily_rankings":      `SELECT COUNT(1) FROM daily_rankings WHERE user_id=?`,
-		"shadow_portfolios":   `SELECT COUNT(1) FROM shadow_portfolios WHERE user_id=?`,
-		"decision_records":    `SELECT COUNT(1) FROM decision_records WHERE user_id=?`,
-		"user_deletions":      `SELECT COUNT(1) FROM user_deletions WHERE user_id=?`,
-		"audit_user":          `SELECT COUNT(1) FROM audit_logs WHERE user_id=?`,
-		"audit_target":        `SELECT COUNT(1) FROM audit_logs WHERE target_user_id=?`,
-		"llm_daily_spend":     `SELECT COUNT(1) FROM llm_daily_spend WHERE scope='user:'||?`,
+		"users":             `SELECT COUNT(1) FROM users WHERE id=?`,
+		"accounts":          `SELECT COUNT(1) FROM accounts WHERE user_id=?`,
+		"orders":            `SELECT COUNT(1) FROM orders WHERE user_id=?`,
+		"daily_rankings":    `SELECT COUNT(1) FROM daily_rankings WHERE user_id=?`,
+		"shadow_portfolios": `SELECT COUNT(1) FROM shadow_portfolios WHERE user_id=?`,
+		"decisions":         `SELECT COUNT(1) FROM decisions WHERE user_id=?`,
+		"user_deletions":    `SELECT COUNT(1) FROM system_events WHERE kind='user_deletion' AND user_id=?`,
+		"audit_user":        `SELECT COUNT(1) FROM audit_logs WHERE user_id=?`,
+		"audit_target":      `SELECT COUNT(1) FROM audit_logs WHERE target_user_id=?`,
+		"llm_budgets":       `SELECT COUNT(1) FROM llm_budgets WHERE scope='user:'||?`,
 	}
 	for name, q := range checks {
 		var n int
@@ -180,14 +175,11 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		}
 	}
 	for name, q := range map[string]string{
-		"shadow_positions":  `SELECT COUNT(1) FROM shadow_positions WHERE portfolio_id=?`,
-		"shadow_trades":     `SELECT COUNT(1) FROM shadow_trades WHERE portfolio_id=?`,
-		"shadow_equity":     `SELECT COUNT(1) FROM shadow_equity WHERE portfolio_id=?`,
-		"shadow_runs":       `SELECT COUNT(1) FROM shadow_runs WHERE portfolio_id=?`,
-		"decision_outcomes": `SELECT COUNT(1) FROM decision_outcomes WHERE record_id=?`,
+		"shadow_days": `SELECT COUNT(1) FROM shadow_days WHERE portfolio_id=?`,
+		"decisions":   `SELECT COUNT(1) FROM decisions WHERE id=?`,
 	} {
 		id := pfID
-		if name == "decision_outcomes" {
+		if name == "decisions" {
 			id = recID
 		}
 		var n int

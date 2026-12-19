@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
@@ -70,6 +71,7 @@ func (d *DB) adminString(query string, args ...any) string {
 
 // AdminOpsDashboard 返回运营概览所需的游戏指标与健康告警。
 func (d *DB) AdminOpsDashboard(today string, now time.Time) map[string]any {
+	todayEnd := nextDayKey(today)
 	members := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted'`)
 	active := d.adminCount(`SELECT COUNT(1) FROM users WHERE role='member' AND status<>'deleted' AND status='active'`)
 	disabled := members - active
@@ -79,19 +81,19 @@ func (d *DB) AdminOpsDashboard(today string, now time.Time) map[string]any {
 		WHERE u.role='member' AND u.status<>'deleted'`)
 	equity := cash + posValue
 	todayTrades := d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today)
-	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
-	pending := d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending'`)
-	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND t.time>=? AND t.time<?`, today, todayEnd)
+	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decisions x JOIN users u ON u.id=x.user_id
+		WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
+	pending := d.adminCount(`SELECT COUNT(1) FROM orders o JOIN users u ON u.id=o.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND o.status IN ('trigger_wait','submitted','partial')`)
+	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`)
-	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
-	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_logs WHERE level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='system' AND level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
 	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
 	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<=?`, today)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
 	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
 	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND a.cash < 0`)
@@ -174,6 +176,8 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 	start := startTime.Format("2006-01-02")
 	activeStart := base.AddDate(0, 0, -6).Format("2006-01-02")
 	active30Start := base.AddDate(0, 0, -29).Format("2006-01-02")
+	todayEnd := nextDayKey(today)
+	weekStart := base.AddDate(0, 0, -6).Format("2006-01-02")
 
 	asInt := func(v any) int {
 		switch x := v.(type) {
@@ -212,32 +216,32 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id WHERE u.role='member' AND u.status<>'deleted' AND a.cash < 0`)
 
 	// 今日核心指标。
-	todayTrades := d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today)
-	todayAmount := d.adminFloat(`SELECT COALESCE(SUM(t.amount),0) FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today)
-	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
-	todayExecuted := d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted' AND x.date=? AND x.executed=1`, today)
-	loginToday := d.adminCount(`SELECT COUNT(DISTINCT e.user_id) FROM user_login_events e JOIN users u ON u.id=e.user_id WHERE u.role='member' AND u.status<>'deleted' AND e.success=1 AND substr(e.created_at,1,10)=?`, today)
-	pending := d.adminCount(`SELECT COUNT(1) FROM pending_orders o JOIN users u ON u.id=o.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND o.status='pending'`)
-	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+	todayTrades := d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND t.time>=? AND t.time<?`, today, todayEnd)
+	todayAmount := d.adminFloat(`SELECT COALESCE(SUM(t.amount),0) FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND t.time>=? AND t.time<?`, today, todayEnd)
+	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decisions x JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
+	todayExecuted := d.adminCount(`SELECT COUNT(1) FROM decisions x JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted' AND x.date=? AND x.executed=1`, today)
+	loginToday := d.adminCount(`SELECT COUNT(DISTINCT e.user_id) FROM system_events e JOIN users u ON u.id=e.user_id WHERE e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted' AND e.created_at>=? AND e.created_at<?`, today, todayEnd)
+	pending := d.adminCount(`SELECT COUNT(1) FROM orders o JOIN users u ON u.id=o.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND o.status IN ('trigger_wait','submitted','partial')`)
+	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`)
-	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
-	openAlerts := d.adminCount(`SELECT COUNT(1) FROM admin_alerts WHERE status='open'`)
-	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_logs WHERE level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
-	jobFailed := d.adminCount(`SELECT COUNT(1) FROM admin_jobs WHERE status='failed' AND COALESCE(finished_at,created_at)>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
-	pendingOld := d.adminCount(`SELECT COUNT(1) FROM pending_orders WHERE status='pending' AND created_at<?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	openAlerts := d.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='admin_alert' AND status='open'`)
+	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='system' AND level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	jobFailed := d.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='admin_job' AND status='failed' AND COALESCE(completed_at,updated_at,created_at)>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	pendingOld := d.adminCount(`SELECT COUNT(1) FROM orders WHERE status IN ('trigger_wait','submitted','partial') AND created_at<?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
 
 	// 范围活跃：登录、成交、决策任一发生即算活跃；同一用户去重。
 	activeSQL := `SELECT COUNT(DISTINCT user_id) FROM (
-		SELECT substr(time,1,10) AS d,user_id FROM trades WHERE substr(time,1,10)>=? AND substr(time,1,10)<=?
+		SELECT substr(time,1,10) AS d,user_id FROM trades WHERE time>=? AND time<?
 		UNION ALL
-		SELECT date AS d,user_id FROM decision_logs WHERE date>=? AND date<=?
+		SELECT date AS d,user_id FROM decisions WHERE kind='log' AND date>=? AND date<=?
 		UNION ALL
-		SELECT substr(created_at,1,10) AS d,user_id FROM user_login_events WHERE success=1 AND substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?
-	) WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted')`
-	activeToday := d.adminCount(activeSQL, today, today, today, today, today, today)
-	rangeActive := d.adminCount(activeSQL, start, today, start, today, start, today)
+		SELECT substr(created_at,1,10) AS d,user_id FROM system_events WHERE kind='login' AND status='success' AND created_at>=? AND created_at<?
+	) act WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted')`
+	activeToday := d.adminCount(activeSQL, today, todayEnd, today, today, today, todayEnd)
+	rangeActive := d.adminCount(activeSQL, start, todayEnd, start, today, start, todayEnd)
 
 	// 日趋势。资产类指标只对已有快照的日期返回值；无快照返回 null，由前端按已知点连线。
 	// 成交/决策/登录等计数类指标缺失日期为真实 0，仍返回 0。
@@ -248,23 +252,23 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 		WHERE u.role='member' AND u.status<>'deleted' AND l.date>=? AND l.date<=? GROUP BY l.date`, start, today)
 	tradeRows := d.adminRows(`SELECT substr(time,1,10) AS date, COUNT(1) AS trades, COALESCE(SUM(amount),0) AS amount
 		FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted'
-		AND substr(t.time,1,10)>=? AND substr(t.time,1,10)<=? GROUP BY substr(t.time,1,10)`, start, today)
-	decisionRows := d.adminRows(`SELECT date, COUNT(1) AS decisions,
-		SUM(CASE WHEN executed=1 THEN 1 ELSE 0 END) AS executed
-		FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted'
-		AND date>=? AND date<=? GROUP BY date`, start, today)
+		AND t.time>=? AND t.time<? GROUP BY substr(t.time,1,10)`, start, todayEnd)
+	decisionRows := d.adminRows(`SELECT x.date AS date, COUNT(1) AS decisions,
+		SUM(CASE WHEN x.executed=1 THEN 1 ELSE 0 END) AS executed
+		FROM decisions x JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted'
+		AND x.date>=? AND x.date<=? GROUP BY date`, start, today)
 	loginRows := d.adminRows(`SELECT substr(e.created_at,1,10) AS date, COUNT(DISTINCT e.user_id) AS login_users
-		FROM user_login_events e JOIN users u ON u.id=e.user_id WHERE u.role='member' AND u.status<>'deleted'
-		AND e.success=1 AND substr(e.created_at,1,10)>=? AND substr(e.created_at,1,10)<=?
-		GROUP BY substr(e.created_at,1,10)`, start, today)
+		FROM system_events e JOIN users u ON u.id=e.user_id WHERE e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted'
+		AND e.created_at>=? AND e.created_at<?
+		GROUP BY substr(e.created_at,1,10)`, start, todayEnd)
 	activeRows := d.adminRows(`SELECT d AS date, COUNT(DISTINCT user_id) AS daily_active FROM (
-		SELECT substr(time,1,10) AS d,user_id FROM trades WHERE substr(time,1,10)>=? AND substr(time,1,10)<=?
+		SELECT substr(time,1,10) AS d,user_id FROM trades WHERE time>=? AND time<?
 		UNION ALL
-		SELECT date AS d,user_id FROM decision_logs WHERE date>=? AND date<=?
+		SELECT date AS d,user_id FROM decisions WHERE kind='log' AND date>=? AND date<=?
 		UNION ALL
-		SELECT substr(created_at,1,10) AS d,user_id FROM user_login_events WHERE success=1
-			AND substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?
-	) WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted') GROUP BY d`, start, today, start, today, start, today)
+		SELECT substr(created_at,1,10) AS d,user_id FROM system_events WHERE kind='login' AND status='success'
+			AND created_at>=? AND created_at<?
+	) act WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted') GROUP BY d`, start, todayEnd, start, today, start, todayEnd)
 
 	equityMap := make(map[string]map[string]any, len(equityRows))
 	for _, r := range equityRows {
@@ -318,7 +322,7 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 	// 数据新鲜度。
 	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
 	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<=?`, today)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
 	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
 	snapshotToday := d.adminCount(`SELECT COUNT(DISTINCT l.user_id) FROM ledger l JOIN users u ON u.id=l.user_id WHERE u.role='member' AND u.status<>'deleted' AND l.date=?`, today)
 	snapshotPct := 0.0
@@ -337,32 +341,63 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 		FROM users WHERE role='member' AND status<>'deleted' GROUP BY COALESCE(NULLIF(risk_level,''),'balanced') ORDER BY n DESC`)
 	activityRows := d.adminRows(`SELECT CASE
 		WHEN last_login_at IS NULL OR last_login_at='' THEN 'never'
-		WHEN substr(last_login_at,1,10)>=? THEN 'active_7d'
-		WHEN substr(last_login_at,1,10)>=? THEN 'active_30d'
+		WHEN last_login_at>=? THEN 'active_7d'
+		WHEN last_login_at>=? THEN 'active_30d'
 		ELSE 'dormant_30d' END AS key, COUNT(1) AS n
 		FROM users WHERE role='member' AND status<>'deleted' GROUP BY key ORDER BY n DESC`, activeStart, active30Start)
 
 	// 7×24 活跃热力：登录、成交、决策三类事件合并，按周一为第一行。
-	heatRows := d.adminRows(`SELECT w,h,COUNT(1) AS n FROM (
-		SELECT CAST(strftime('%w',substr(e.created_at,1,19)) AS INTEGER) AS w,
-			CAST(strftime('%H',substr(e.created_at,1,19)) AS INTEGER) AS h
-		FROM user_login_events e JOIN users u ON u.id=e.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND e.success=1 AND substr(e.created_at,1,10)>=?
-		UNION ALL
-		SELECT CAST(strftime('%w',substr(t.time,1,19)) AS INTEGER) AS w,
-			CAST(strftime('%H',substr(t.time,1,19)) AS INTEGER) AS h
-		FROM trades t JOIN users u ON u.id=t.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)>=?
-		UNION ALL
-		SELECT CAST(strftime('%w',substr(x.created_at,1,19)) AS INTEGER) AS w,
-			CAST(strftime('%H',substr(x.created_at,1,19)) AS INTEGER) AS h
-		FROM decision_logs x JOIN users u ON u.id=x.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND substr(x.created_at,1,10)>=?
-	) GROUP BY w,h`, active30Start, active30Start, active30Start)
-	heatMap := make(map[string]int, len(heatRows))
-	for _, r := range heatRows {
-		heatMap[fmt.Sprintf("%d-%d", asInt(r["w"]), asInt(r["h"]))] = asInt(r["n"])
+	// 时间解析放在 Go 中完成，兼容 SQLite 与 MySQL。
+	heatSince := active30Start
+	heatTimes := []string{}
+	if lr, err := d.db.Query(`SELECT e.created_at FROM system_events e JOIN users u ON u.id=e.user_id
+		WHERE e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted' AND e.created_at>=?`, heatSince); err == nil {
+		for lr.Next() {
+			var ts string
+			if lr.Scan(&ts) == nil && len(ts) >= 19 {
+				heatTimes = append(heatTimes, ts[:19])
+			}
+		}
+		_ = lr.Close()
 	}
+	if tr, err := d.db.Query(`SELECT t.time FROM trades t JOIN users u ON u.id=t.user_id
+		WHERE u.role='member' AND u.status<>'deleted' AND t.time>=?`, heatSince); err == nil {
+		for tr.Next() {
+			var ts string
+			if tr.Scan(&ts) == nil && len(ts) >= 19 {
+				heatTimes = append(heatTimes, ts[:19])
+			}
+		}
+		_ = tr.Close()
+	}
+	if xr, err := d.db.Query(`SELECT x.created_at FROM decisions x JOIN users u ON u.id=x.user_id
+		WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted' AND x.created_at>=?`, heatSince); err == nil {
+		for xr.Next() {
+			var ts string
+			if xr.Scan(&ts) == nil && len(ts) >= 19 {
+				heatTimes = append(heatTimes, ts[:19])
+			}
+		}
+		_ = xr.Close()
+	}
+	heatRows := make([]map[string]any, 0, 168)
+	heatCounts := map[string]int{}
+	for _, ts := range heatTimes {
+		tm, err := time.ParseInLocation("2006-01-02 15:04:05", ts, now.Location())
+		if err != nil {
+			tm, err = time.ParseInLocation("2006-01-02T15:04:05", ts, now.Location())
+			if err != nil {
+				continue
+			}
+		}
+		key := fmt.Sprintf("%d-%d", int(tm.Weekday()), tm.Hour())
+		heatCounts[key]++
+		if heatCounts[key] == 1 {
+			heatRows = append(heatRows, map[string]any{})
+		}
+	}
+	heatMap := heatCounts
+	_ = heatRows
 	heatCells := make([]map[string]any, 0, 168)
 	heatMax, heatTotal := 0, 0
 	for day := 0; day < 7; day++ {
@@ -384,16 +419,16 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 		FROM users u LEFT JOIN accounts a ON a.user_id=u.id
 		LEFT JOIN (SELECT user_id,SUM(market_value) AS market_value FROM positions GROUP BY user_id) pv ON pv.user_id=u.id
 		LEFT JOIN (SELECT user_id,SUM(day_profit) AS week_profit FROM ledger
-			WHERE date>=date('now','localtime','-6 days') GROUP BY user_id) lp ON lp.user_id=u.id
-		WHERE u.role='member' AND u.status<>'deleted' ORDER BY equity DESC,u.id LIMIT 5`)
+			WHERE date>=? GROUP BY user_id) lp ON lp.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' ORDER BY equity DESC,u.id LIMIT 5`, weekStart)
 	bottomProfit := d.adminRows(`SELECT u.id,u.username,u.nickname,
 		COALESCE(a.cash,0)+COALESCE(pv.market_value,0) AS equity,
 		lp.week_profit AS week_profit
 		FROM users u LEFT JOIN accounts a ON a.user_id=u.id
 		LEFT JOIN (SELECT user_id,SUM(market_value) AS market_value FROM positions GROUP BY user_id) pv ON pv.user_id=u.id
 		LEFT JOIN (SELECT user_id,SUM(day_profit) AS week_profit FROM ledger
-			WHERE date>=date('now','localtime','-6 days') GROUP BY user_id) lp ON lp.user_id=u.id
-		WHERE u.role='member' AND u.status<>'deleted' AND lp.week_profit IS NOT NULL ORDER BY lp.week_profit ASC,u.id LIMIT 5`)
+			WHERE date>=? GROUP BY user_id) lp ON lp.user_id=u.id
+		WHERE u.role='member' AND u.status<>'deleted' AND lp.week_profit IS NOT NULL ORDER BY lp.week_profit ASC,u.id LIMIT 5`, weekStart)
 	equityBands := d.adminRows(`SELECT CASE
 		WHEN COALESCE(a.cash,0)+COALESCE(p.market_value,0)<=0 THEN 'zero'
 		WHEN COALESCE(a.cash,0)+COALESCE(p.market_value,0)<100000 THEN 'under_10w'
@@ -517,7 +552,7 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 func (d *DB) AdminOpsMarket() map[string]any {
 	codes, bars := d.CountDailyBars()
 	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM trading_calendar WHERE is_open=1 AND date<=date('now','localtime')`)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, time.Now().Format("2006-01-02"))
 	sources := d.adminRows(`SELECT source, COUNT(1) AS bars, COUNT(DISTINCT code) AS codes,
 		MIN(date) AS first_date, MAX(date) AS last_date
 		FROM daily_bars GROUP BY source ORDER BY bars DESC`)
@@ -530,7 +565,17 @@ func (d *DB) AdminOpsMarket() map[string]any {
 		GROUP BY m.code,m.name
 		HAVING COUNT(b.code)=0 OR COALESCE(MAX(b.date),'') <> ?
 		ORDER BY bars ASC, m.code`, latestBar)
-	calendar := d.adminRows(`SELECT date,is_open,note FROM trading_calendar ORDER BY date DESC LIMIT 20`)
+	calendar := d.adminRows(`SELECT date,flag AS is_open,COALESCE(data_json,'{}') AS note FROM read_models WHERE scope='calendar' ORDER BY date DESC LIMIT 20`)
+	for _, row := range calendar {
+		if raw, ok := row["note"].(string); ok {
+			var m struct {
+				Note string `json:"note"`
+			}
+			if json.Unmarshal([]byte(raw), &m) == nil {
+				row["note"] = m.Note
+			}
+		}
+	}
 	actions := d.adminRows(`SELECT code,ex_date,type,cash_per_share,share_ratio FROM corporate_actions ORDER BY ex_date DESC LIMIT 20`)
 
 	alerts := make([]map[string]any, 0, 5)
@@ -548,8 +593,7 @@ func (d *DB) AdminOpsMarket() map[string]any {
 	auditRows := 0
 	if snapLatest != "" {
 		snapRows := d.adminCount(`SELECT COUNT(1) FROM market_snapshots WHERE date=?`, snapLatest)
-		auditCodes = d.adminCount(`SELECT COUNT(DISTINCT code) FROM source_audit WHERE date=?`, snapLatest)
-		auditRows = d.adminCount(`SELECT COUNT(1) FROM source_audit WHERE date=?`, snapLatest)
+		auditRows, auditCodes, _ = d.SourceAuditSummary(snapLatest)
 		if snapLatest < latestDay {
 			alerts = append(alerts, adminAlert("warn", "收盘快照落后", "快照最新 "+snapLatest+"，交易日历 "+latestDay))
 		} else if snapRows < 4000 {
@@ -576,6 +620,7 @@ func (d *DB) AdminOpsMarket() map[string]any {
 
 // AdminOpsTrading 返回交易裁判页所需的成交、挂单、资金流水与持仓。
 func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
+	todayEnd := nextDayKey(today)
 	cash := d.adminFloat(`SELECT COALESCE(SUM(a.cash),0) FROM accounts a JOIN users u ON u.id=a.user_id
 		WHERE u.role='member' AND u.status<>'deleted'`)
 	posValue := d.adminFloat(`SELECT COALESCE(SUM(p.market_value),0) FROM positions p JOIN users u ON u.id=p.user_id
@@ -588,8 +633,8 @@ func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
 		COALESCE(o.avg_fill_price,0) AS avg_fill_price,o.limit_price,o.reason,o.status,o.actor AS source,
 		o.created_at,o.updated_at AS filled_at
 		FROM orders o JOIN users u ON u.id=o.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY o.id DESC LIMIT 40`)
-	flows := d.adminRows(`SELECT f.id,f.user_id,COALESCE(u.username,'') AS username,f.type,f.amount,f.balance,f.reason,f.created_at
-		FROM fund_flows f JOIN users u ON u.id=f.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY f.id DESC LIMIT 40`)
+	flows := d.adminRows(`SELECT f.id,f.user_id,COALESCE(u.username,'') AS username,f.type,f.amount,f.balance_after AS balance,f.reason,f.created_at
+		FROM cash_ledger f JOIN users u ON u.id=f.user_id WHERE f.ref_type='fund' AND u.role='member' AND u.status<>'deleted' ORDER BY f.id DESC LIMIT 40`)
 	positions := d.adminRows(`SELECT p.user_id,COALESCE(u.username,'') AS username,p.code,p.name,p.shares,p.avg_cost,
 		p.current_price,p.market_value,p.profit,p.profit_pct
 		FROM positions p JOIN users u ON u.id=p.user_id WHERE u.role='member' AND u.status<>'deleted'
@@ -611,7 +656,7 @@ func (d *DB) AdminOpsTrading(today string, now time.Time) map[string]any {
 	return map[string]any{
 		"date": today, "cash": cash, "positions_value": posValue, "equity": cash + posValue,
 		"today_trades": d.adminCount(`SELECT COUNT(1) FROM trades t JOIN users u ON u.id=t.user_id
-			WHERE u.role='member' AND u.status<>'deleted' AND substr(t.time,1,10)=?`, today),
+			WHERE u.role='member' AND u.status<>'deleted' AND t.time>=? AND t.time<?`, today, todayEnd),
 		"pending_orders": d.adminCount(`SELECT COUNT(1) FROM orders o JOIN users u ON u.id=o.user_id
 			WHERE u.role='member' AND u.status<>'deleted' AND o.status IN ('trigger_wait','new','submitted','partial')`),
 		"trades": trades, "orders": orders, "flows": flows, "positions": positions, "alerts": alerts,
@@ -628,24 +673,24 @@ func (d *DB) AdminOpsAI(today string) map[string]any {
 		COALESCE(l.provider,'') AS provider,COALESCE(l.model_deep,'') AS model_deep,
 		COALESCE(r.status,'disarmed') AS status,COALESCE(r.paused_reason,'') AS paused_reason,
 		r.last_run_at,r.next_run_at
-		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id LEFT JOIN auto_runtime r ON r.user_id=u.id
+		FROM users u LEFT JOIN user_llm l ON l.user_id=u.id LEFT JOIN auto_state r ON r.user_id=u.id
 		WHERE u.role='member' AND u.status<>'deleted' ORDER BY u.id`)
 	runs := d.adminRows(`SELECT r.id,r.user_id,COALESCE(u.username,'') AS username,r.trigger,r.status,r.market_state,
 		r.summary,r.error,r.started_at,r.finished_at
-		FROM auto_runs r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY r.id DESC LIMIT 40`)
+		FROM auto_runs r JOIN users u ON u.id=r.user_id WHERE r.record_kind='run' AND u.role='member' AND u.status<>'deleted' ORDER BY r.id DESC LIMIT 40`)
 	decisions := d.adminRows(`SELECT d.id,d.user_id,COALESCE(u.username,'') AS username,d.date,d.code,d.name,d.action,
 		d.shares,d.price,d.score,d.mode,d.executed,d.player_override,d.status,d.reason,d.created_at
-		FROM decision_logs d JOIN users u ON u.id=d.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY d.id DESC LIMIT 60`)
+		FROM decisions d JOIN users u ON u.id=d.user_id WHERE d.kind='log' AND u.role='member' AND u.status<>'deleted' ORDER BY d.id DESC LIMIT 60`)
 	traces := d.adminRows(`SELECT t.id,t.user_id,COALESCE(u.username,'') AS username,t.date,t.model,t.mode,t.rounds,
 		t.prompt_chars,t.out_tokens,t.cost_usd,t.latency_ms,t.fallback,t.summary,t.created_at
-		FROM ai_traces t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' ORDER BY t.id DESC LIMIT 40`)
+		FROM ai_runs t JOIN users u ON u.id=t.user_id WHERE t.record_type='trace' AND u.role='member' AND u.status<>'deleted' ORDER BY t.id DESC LIMIT 40`)
 	alerts := make([]map[string]any, 0, 4)
-	if paused := d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id
+	if paused := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`); paused > 0 {
 		alerts = append(alerts, adminAlert("warn", "AI 自主任务暂停", fmt.Sprintf("%d 个账户处于 paused", paused)))
 	}
-	if fallback := d.adminCount(`SELECT COUNT(1) FROM ai_traces t JOIN users u ON u.id=t.user_id
-		WHERE u.role='member' AND u.status<>'deleted' AND t.date=? AND t.fallback<>''`, today); fallback > 0 {
+	if fallback := d.adminCount(`SELECT COUNT(1) FROM ai_runs t JOIN users u ON u.id=t.user_id
+		WHERE t.record_type='trace' AND u.role='member' AND u.status<>'deleted' AND t.date=? AND t.fallback<>''`, today); fallback > 0 {
 		alerts = append(alerts, adminAlert("warn", "LLM 降级", fmt.Sprintf("今日 %d 次调用发生降级", fallback)))
 	}
 	if len(alerts) == 0 {
@@ -654,10 +699,10 @@ func (d *DB) AdminOpsAI(today string) map[string]any {
 	return map[string]any{
 		"date": today, "mode_distribution": modeRows,
 		"ai_enabled":      d.adminCount(`SELECT COUNT(1) FROM user_llm l JOIN users u ON u.id=l.user_id WHERE u.role='member' AND u.status<>'deleted' AND l.enabled=1 AND l.api_key_enc<>''`),
-		"auto_running":    d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`),
-		"auto_paused":     d.adminCount(`SELECT COUNT(1) FROM auto_runtime r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`),
-		"today_decisions": d.adminCount(`SELECT COUNT(1) FROM decision_logs x JOIN users u ON u.id=x.user_id WHERE u.role='member' AND u.status<>'deleted' AND x.date=?`, today),
-		"today_fallbacks": d.adminCount(`SELECT COUNT(1) FROM ai_traces t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND t.date=? AND t.fallback<>''`, today),
+		"auto_running":    d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`),
+		"auto_paused":     d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`),
+		"today_decisions": d.adminCount(`SELECT COUNT(1) FROM decisions x JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted' AND x.date=?`, today),
+		"today_fallbacks": d.adminCount(`SELECT COUNT(1) FROM ai_runs t JOIN users u ON u.id=t.user_id WHERE t.record_type='trace' AND u.role='member' AND u.status<>'deleted' AND t.date=? AND t.fallback<>''`, today),
 		"runtime":         runtime, "runs": runs, "decisions": decisions, "traces": traces, "alerts": alerts,
 	}
 }

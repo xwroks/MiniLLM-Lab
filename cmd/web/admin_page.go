@@ -2625,8 +2625,8 @@ async function sysDiagRun(){
    ['quick_check',d.quick_check],
    ['外键冲突',d.foreign_key_violations],
    ['孤儿记录合计',d.orphan_total],
-   ['页数 / 页大小',(d.page_count||0)+' / '+(d.page_size||0)+' B'],
-   ['空闲页 / 碎片率',(d.freelist_count||0)+' / '+fmt(d.fragmentation_pct,2)+'%'],
+   ['页数 / 页大小',d.page_size?((d.page_count||0)+' / '+(d.page_size||0)+' B'):'--（见数据库容量）'],
+   ['空闲空间 / 碎片率',d.storage_driver==='mysql'?(sysBytes(d.freelist_count||0)+' / '+fmt(d.fragmentation_pct,2)+'%'):((d.freelist_count||0)+' / '+fmt(d.fragmentation_pct,2)+'%')],
    ['schema 版本',d.schema_version||'--'],
    ['配置校验',d.config_valid?'通过':('失败：'+(d.config_error||''))],
    ['最近备份',d.backup&&d.backup.latest_at?sysTime(d.backup.latest_at)+' · '+(d.backup.latest_path||''):'无'],
@@ -2635,6 +2635,12 @@ async function sysDiagRun(){
   body+=v46Section('数据库检查',v46Table(['检查项','结果'],checks,function(x){return '<tr><td>'+esc(x[0])+'</td><td class="mono">'+esc(String(x[1]==null?'--':x[1]))+'</td></tr>'}));
   var counts=d.table_counts||{},keys=Object.keys(counts).sort();var rows=keys.map(function(k){return {k:k,n:counts[k]}});
   body+=v46Section('核心表行数',v46Table(['表','行数'],rows,function(x){return '<tr><td class="mono">'+esc(x.k)+'</td><td class="mono">'+fmt(x.n,0)+'</td></tr>'}),'共 '+keys.length+' 张核心表');
+  if(d.capacity){var cap=d.capacity;var capRows=[['存储引擎',cap.driver||'--'],['数据库',cap.database||'--'],['已用空间',sysBytes(cap.total_bytes||0)],['数据空间',sysBytes(cap.data_bytes||0)],['索引空间',sysBytes(cap.index_bytes||0)],['空闲空间',sysBytes(cap.free_bytes||0)+' ('+fmt(cap.free_pct||0,1)+'%)'],['表数量',fmt(cap.table_count||0,0)],['连接池',(cap.pool_open||0)+' 打开 / '+(cap.pool_in_use||0)+' 使用 / '+(cap.pool_idle||0)+' 空闲']];
+   body+=v46Section('数据库容量',v46Table(['指标','值'],capRows,function(x){return '<tr><td>'+esc(x[0])+'</td><td class="mono">'+esc(String(x[1]))+'</td></tr>'}),'采集时间 '+esc(sysTime(cap.checked_at)));
+   var tops=(cap.top_tables||[]).map(function(t){return {table:t.table,rows:t.rows||0,total:t.total_bytes||0}});
+   if(tops.length)body+=v46Section('Top 大表',v46Table(['表','估算行数','占用'],tops,function(x){return '<tr><td class="mono">'+esc(x.table)+'</td><td class="mono">'+fmt(x.rows,0)+'</td><td class="mono">'+sysBytes(x.total)+'</td></tr>'}),'按数据+索引占用排序');
+  }
+  var ab=d.archive_batches||[];if(ab.length)body+=v46Section('冷归档记录',v46Table(['表','截止日期','文件','行数','体积','状态'],ab,function(x){return '<tr><td class="mono">'+esc(x.table_name)+'</td><td class="mono">'+esc(x.cutoff)+'</td><td class="mono">'+esc(x.file_path)+'</td><td class="mono">'+fmt(x.rows,0)+'</td><td class="mono">'+sysBytes(x.bytes||0)+'</td><td class="mono">'+esc(x.status)+'</td></tr>'}),'校验落盘后删除热数据');
   var orph=d.orphans||{},ok=Object.keys(orph).filter(function(k){return Number(orph[k])>0});
   if(ok.length)body+=v46Section('孤儿记录分布',v46Table(['关联检查','条数'],ok.map(function(k){return {k:k,n:orph[k]}}),function(x){return '<tr><td class="mono">'+esc(x.k)+'</td><td class="mono" style="color:#ffd28a">'+fmt(x.n,0)+'</td></tr>'}));
   var oa=d.orphan_accounts||[];if(oa.length)body+=v46Section('孤儿账户样例',v46Table(['用户 ID','现金余额'],oa,function(x){return '<tr><td class="mono">#'+esc(x.user_id)+'</td><td class="mono">¥'+fmt(x.cash,2)+'</td></tr>'}),'最多 20 条 · 仅供核对，系统不会自动删除');

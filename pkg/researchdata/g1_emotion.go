@@ -407,17 +407,36 @@ func BuildEmotion(ctx context.Context, opt EmotionOptions) (*EmotionSummary, err
 	prodBase := map[string]map[string]any{}
 	if b, err := os.ReadFile(opt.BaselineDB); err == nil && len(b) > 0 {
 		if bdb, err := OpenReadOnlySnapshot(opt.BaselineDB); err == nil {
-			q, qerr := bdb.Query(`SELECT date,up,down,flat,limit_up,limit_down,broken,amount,temperature FROM market_daily_stats WHERE date IN ('2026-12-09','2026-12-15')`)
+			q, qerr := bdb.Query(`SELECT date,COALESCE(data_json,'{}') FROM read_models WHERE scope='market_daily' AND date IN ('2026-12-09','2026-12-15')`)
 			if qerr == nil {
 				for q.Next() {
-					var d string
-					var up, down, flat, lu, ld, br, temp int
-					var amt float64
-					if q.Scan(&d, &up, &down, &flat, &lu, &ld, &br, &amt, &temp) == nil {
-						prodBase[d] = map[string]any{"up": up, "down": down, "flat": flat, "limit_up": lu, "limit_down": ld, "broken": br, "amount": amt, "temperature": temp, "scope": "production market_daily_stats EOD"}
+					var d, raw string
+					if q.Scan(&d, &raw) == nil {
+						var st struct {
+							Up int `json:"up"`; Down int `json:"down"`; Flat int `json:"flat"`
+							LimitUp int `json:"limit_up"`; LimitDown int `json:"limit_down"`; Broken int `json:"broken"`
+							Amount float64 `json:"amount"`; Temperature int `json:"temperature"`
+						}
+						if json.Unmarshal([]byte(raw), &st) == nil {
+							prodBase[d] = map[string]any{"up": st.Up, "down": st.Down, "flat": st.Flat, "limit_up": st.LimitUp, "limit_down": st.LimitDown, "broken": st.Broken, "amount": st.Amount, "temperature": st.Temperature, "scope": "production market_daily read_model EOD"}
+						}
 					}
 				}
 				q.Close()
+			}
+			if len(prodBase) == 0 {
+				q2, qerr2 := bdb.Query(`SELECT date,up,down,flat,limit_up,limit_down,broken,amount,temperature FROM market_daily_stats WHERE date IN ('2026-12-09','2026-12-15')`)
+				if qerr2 == nil {
+					for q2.Next() {
+						var d string
+						var up, down, flat, lu, ld, br, temp int
+						var amt float64
+						if q2.Scan(&d, &up, &down, &flat, &lu, &ld, &br, &amt, &temp) == nil {
+							prodBase[d] = map[string]any{"up": up, "down": down, "flat": flat, "limit_up": lu, "limit_down": ld, "broken": br, "amount": amt, "temperature": temp, "scope": "production market_daily_stats EOD"}
+						}
+					}
+					q2.Close()
+				}
 			}
 			bdb.Close()
 		}

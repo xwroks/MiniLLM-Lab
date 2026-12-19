@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"math/rand"
@@ -292,10 +293,7 @@ func TestStressSharedBudgetConcurrentMixedOps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("final BudgetState: %v", err)
 	}
-	var rows int
-	if err := db1.DB().QueryRow(`SELECT COUNT(*) FROM llm_budget_reservations WHERE scope=?`, scope).Scan(&rows); err != nil {
-		t.Fatalf("count reservations: %v", err)
-	}
+	rows := storedReservationCount(t, db1, scope, 0)
 	reserveAttempts := atomic.LoadInt64(&counters.reserveAttempts)
 	reserveSuccess := atomic.LoadInt64(&counters.reserveSuccess)
 	reserveRejected := atomic.LoadInt64(&counters.reserveRejected)
@@ -581,14 +579,38 @@ func TestStressSharedBudgetExpiredReservationReuse(t *testing.T) {
 		t.Fatalf("final spent=%.6f reserved=%.6f, want 1.2/0", spentFinal, reservedFinal)
 	}
 	// 4 条过期行仍在库中（按设计保留 24 小时供迟到结算，不参与占用）。
-	var expiredRows int
-	if err := db1.DB().QueryRow(`SELECT COUNT(*) FROM llm_budget_reservations WHERE scope=? AND expires_at <= ?`,
-		scope, expiredAt.UnixNano()).Scan(&expiredRows); err != nil {
-		t.Fatal(err)
-	}
+	expiredRows := storedReservationCount(t, db1, scope, expiredAt.UnixNano())
 	if expiredRows != 4 {
 		t.Fatalf("expired rows=%d, want 4", expiredRows)
 	}
 	t.Logf("STRESS expiry ttl_default=15m clock_advance=20m first_success=%d first_rejected=%d expired_abandoned=4 reuse_success=%d reuse_rejected=%d expired_rows_kept=%d final_spent=%.6f final_reserved=%.6f",
 		first.success, first.rejected, reuse.success, reuse.rejected, expiredRows, spentFinal, reservedFinal)
+}
+
+// storedReservationCount 统计 llm_budgets.reservations_json 中的预留条数；
+// expiredAt>0 时仅统计 expires_at <= expiredAt 的过期预留。
+func storedReservationCount(t *testing.T, db *store.DB, scope string, expiredAt int64) int {
+	t.Helper()
+	rows, err := db.DB().Query(`SELECT reservations_json FROM llm_budgets WHERE scope=?`, scope)
+	if err != nil {
+		t.Fatalf("query llm_budgets: %v", err)
+	}
+	defer rows.Close()
+	count := 0
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		var list []struct {
+			ExpiresAt int64 `json:"expires_at"`
+		}
+		_ = json.Unmarshal([]byte(raw), &list)
+		for _, r := range list {
+			if expiredAt <= 0 || r.ExpiresAt <= expiredAt {
+				count++
+			}
+		}
+	}
+	return count
 }

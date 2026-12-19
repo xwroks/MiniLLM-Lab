@@ -9,8 +9,11 @@ import (
 	"time"
 
 	"aiguling/pkg/insight"
+	"aiguling/pkg/interactai"
+	"aiguling/pkg/llm"
 	"aiguling/pkg/marketboard"
 	"aiguling/pkg/model"
+	"aiguling/pkg/store"
 )
 
 // handleInteract 交互页数据：市场脉搏 + 操作解释 + 候选观察 + 可选个股条件预测。
@@ -26,7 +29,7 @@ func (a *app) handleInteract(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, rep)
 }
 
-// handleInteractAsk 交互问答：优先大模型，失败或未配置时用规则回答，绝不返回空。
+// handleInteractAsk 交互问答：大模型 + 只读工具 + 多轮上下文 + 校验降级。
 func (a *app) handleInteractAsk(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -38,10 +41,11 @@ func (a *app) handleInteractAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Question string `json:"question"`
-		Code     string `json:"code"`
+		Question string                      `json:"question"`
+		Code     string                      `json:"code"`
+		History  []interactai.HistoryMessage `json:"history"`
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
 		writeJSON(w, map[string]any{"error": "请求格式错误"})
 		return
 	}
@@ -54,6 +58,7 @@ func (a *app) handleInteractAsk(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "问题过长，请控制在 500 字以内"})
 		return
 	}
+	history := interactai.NormalizeHistory(req.History)
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
 	code := pickCode(r, req.Code)
@@ -62,22 +67,114 @@ func (a *app) handleInteractAsk(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "用户引擎未运行"})
 		return
 	}
-	if c := a.currentLLMClient(); c != nil {
-		sys := "你是 AI 股灵的盘面交互助手。只能依据给定事实回答，不得编造价格、资金或持仓数据；" +
-			"涨跌判断必须写成条件概率并给出触发条件；不确定就说不确定。禁止承诺收益。回答 300 字以内，用中文，先结论后依据。"
-		user := "用户问题：" + q + "\n\n以下为系统事实（JSON）：\n" + rep.JSON() + "\n\n请基于以上事实回答。"
-		if ans, err := c.ChatCompletion(sys, user); err == nil && strings.TrimSpace(ans) != "" {
-			writeJSON(w, map[string]any{
-				"answer": strings.TrimSpace(ans), "source": "llm",
-				"generated_at": rep.GeneratedAt, "forecast": rep.Forecast,
-			})
-			return
+	facts := interactFacts(rep, map[string]any{"focus_code": code})
+	inputHash := interactInputHash(code, q, facts)
+	started := time.Now()
+	fallback := func(reason string, src string, meta store.InteractAIRun) {
+		ans := insight.AnswerRule(q, in, code)
+		meta.Kind = "ask"
+		meta.Code = code
+		meta.PromptVersion = interactai.AskPromptVersion
+		meta.InputHash = inputHash
+		meta.Source = "rule"
+		meta.ValidationState = "fallback"
+		meta.Error = reason
+		meta.LatencyMS = time.Since(started).Milliseconds()
+		meta.ResultJSON = iaJSON(map[string]any{"answer": ans, "fallback_reason": reason})
+		a.recordInteractAI(a.uid, meta)
+		writeJSON(w, map[string]any{
+			"answer": ans, "source": "rule", "model_name": meta.Model,
+			"fallback_reason": reason, "refs": []string{},
+			"generated_at": rep.GeneratedAt, "forecast": rep.Forecast,
+		})
+	}
+	c := a.currentLLMClient()
+	if c == nil {
+		fallback("未配置可用大模型", "rule", store.InteractAIRun{})
+		return
+	}
+	modelName, provider := llmClientMeta(c)
+	meta := store.InteractAIRun{Model: modelName, Provider: provider}
+	msgs := make([]llm.Message, 0, len(history)+1)
+	for _, h := range history {
+		msgs = append(msgs, llm.Message{Role: h.Role, Content: h.Content})
+	}
+	msgs = append(msgs, llm.Message{Role: "user", Content: interactai.AskUserPrompt(q, code, facts)})
+	run := &interactToolRun{
+		client: c, system: interactai.AskSystemPrompt(), msgs: msgs, maxRounds: 3,
+		forceFinalPrompt: "工具调用预算已用完。请立即基于已获得的信息直接回答用户问题，不要再请求工具。",
+	}
+	ans, err := a.runInteractToolLoop(ctx, run, in, rep, a.uid, code)
+	levels := map[string]float64{}
+	if rep.Forecast != nil {
+		levels["现价"] = rep.Forecast.Price
+		levels["支撑"] = rep.Forecast.Support
+		levels["压力"] = rep.Forecast.Resistance
+		levels["止损"] = rep.Forecast.Stop
+	}
+	if err == nil {
+		err = interactai.ValidateAnswer(ans)
+	}
+	if err == nil {
+		err = interactai.ValidatePriceClaims(ans, levels)
+	}
+	if err != nil && run.rounds > 0 {
+		// 一次无工具纠错重试：只修正格式/关键价位，不允许继续查工具拖延。
+		fixMsgs := append([]llm.Message{}, run.msgs...)
+		if strings.TrimSpace(ans) != "" {
+			fixMsgs = append(fixMsgs, llm.Message{Role: "assistant", Content: interactai.TruncateRunes(ans, 1200)})
+		}
+		fixMsgs = append(fixMsgs, llm.Message{Role: "user", Content: "上一次回答未通过校验：" + err.Error() +
+			"。请基于同一份事实重新直接回答，不要调用工具；关键价位必须与系统量化值一致，300 字以内。"})
+		if res2, err2 := c.ChatWithTools(ctx, interactai.AskSystemPrompt(), fixMsgs, nil); err2 == nil {
+			run.usage.PromptTokens += res2.Usage.PromptTokens
+			run.usage.CompletionTokens += res2.Usage.CompletionTokens
+			ans2 := strings.TrimSpace(res2.Content)
+			if errV := interactai.ValidateAnswer(ans2); errV == nil {
+				if errP := interactai.ValidatePriceClaims(ans2, levels); errP == nil {
+					ans, err = ans2, nil
+				} else {
+					err = errP
+				}
+			} else {
+				err = errV
+			}
 		}
 	}
+	meta.PromptTokens = run.usage.PromptTokens
+	meta.CompletionTokens = run.usage.CompletionTokens
+	meta.LatencyMS = time.Since(started).Milliseconds()
+	if err != nil {
+		fallback(interactai.TruncateRunes(err.Error(), 120), "rule", meta)
+		return
+	}
+	refs := uniqueStrings(run.toolNames)
+	meta.Kind = "ask"
+	meta.Code = code
+	meta.PromptVersion = interactai.AskPromptVersion
+	meta.InputHash = inputHash
+	meta.Source = "llm"
+	meta.ValidationState = "ok"
+	meta.ResultJSON = iaJSON(map[string]any{"answer": ans, "refs": refs, "rounds": run.rounds})
+	a.recordInteractAI(a.uid, meta)
 	writeJSON(w, map[string]any{
-		"answer": insight.AnswerRule(q, in, code), "source": "rule",
+		"answer": ans, "source": "llm", "model_name": modelName, "refs": refs,
 		"generated_at": rep.GeneratedAt, "forecast": rep.Forecast,
 	})
+}
+
+func uniqueStrings(in []string) []string {
+	seen := map[string]bool{}
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		s = strings.TrimSpace(s)
+		if s == "" || seen[s] {
+			continue
+		}
+		seen[s] = true
+		out = append(out, s)
+	}
+	return out
 }
 
 func pickCode(r *http.Request, body string) string {
@@ -196,16 +293,40 @@ func (a *app) fillSnapshotFallback(in *insight.Input) {
 	type dayAmt struct {
 		date string
 		amt  float64
+		up, down, flat, lu, ld int
+	}
+	type dailyStat struct {
+		Date        string  `json:"date"`
+		Up          int     `json:"up"`
+		Down        int     `json:"down"`
+		Flat        int     `json:"flat"`
+		LimitUp     int     `json:"limit_up"`
+		LimitDown   int     `json:"limit_down"`
+		Amount      float64 `json:"amount"`
 	}
 	var days []dayAmt
-	rows, err := db.Query(`SELECT date, COALESCE(SUM(amount),0) FROM market_snapshots GROUP BY date ORDER BY date DESC LIMIT 2`)
+	rows, err := db.Query(`SELECT date,COALESCE(data_json,'{}') FROM read_models WHERE scope='market_daily' ORDER BY date DESC LIMIT 2`)
 	if err == nil {
-		defer rows.Close()
 		for rows.Next() {
-			var d dayAmt
-			if rows.Scan(&d.date, &d.amt) == nil {
-				days = append(days, d)
+			var date, raw string
+			if rows.Scan(&date, &raw) == nil {
+				var st dailyStat
+				_ = json.Unmarshal([]byte(raw), &st)
+				days = append(days, dayAmt{date: date, amt: st.Amount, up: st.Up, down: st.Down, flat: st.Flat, lu: st.LimitUp, ld: st.LimitDown})
 			}
+		}
+		_ = rows.Close()
+	}
+	if len(days) == 0 {
+		rows, err = db.Query(`SELECT date, COALESCE(SUM(amount),0) FROM market_snapshots GROUP BY date ORDER BY date DESC LIMIT 2`)
+		if err == nil {
+			for rows.Next() {
+				var d dayAmt
+				if rows.Scan(&d.date, &d.amt) == nil {
+					days = append(days, d)
+				}
+			}
+			_ = rows.Close()
 		}
 	}
 	if len(days) == 0 {
@@ -218,10 +339,18 @@ func (a *app) fillSnapshotFallback(in *insight.Input) {
 		}
 	}
 	if in.Breadth.Up+in.Breadth.Down+in.Breadth.Flat == 0 {
-		var up, down, flat, lu, ld sql.NullInt64
-		if err := db.QueryRow(`SELECT SUM(CASE WHEN pct>0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<0 THEN 1 ELSE 0 END),
-			SUM(CASE WHEN pct=0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct>=9.8 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<=-9.8 THEN 1 ELSE 0 END)
-			FROM market_snapshots WHERE date=?`, days[0].date).Scan(&up, &down, &flat, &lu, &ld); err == nil {
+		up := sql.NullInt64{Int64: int64(days[0].up), Valid: true}
+		down := sql.NullInt64{Int64: int64(days[0].down), Valid: true}
+		flat := sql.NullInt64{Int64: int64(days[0].flat), Valid: true}
+		lu := sql.NullInt64{Int64: int64(days[0].lu), Valid: true}
+		ld := sql.NullInt64{Int64: int64(days[0].ld), Valid: true}
+		var statErr error
+		if up.Int64+down.Int64+flat.Int64 == 0 {
+			statErr = db.QueryRow(`SELECT SUM(CASE WHEN pct>0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<0 THEN 1 ELSE 0 END),
+				SUM(CASE WHEN pct=0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct>=9.8 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<=-9.8 THEN 1 ELSE 0 END)
+				FROM market_snapshots WHERE date=?`, days[0].date).Scan(&up, &down, &flat, &lu, &ld)
+		}
+		if statErr == nil {
 			in.Breadth.Up, in.Breadth.Down, in.Breadth.Flat = int(up.Int64), int(down.Int64), int(flat.Int64)
 			in.Breadth.LimitUp, in.Breadth.LimitDown = int(lu.Int64), int(ld.Int64)
 		}

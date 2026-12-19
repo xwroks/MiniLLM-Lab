@@ -180,11 +180,11 @@ func TestLoopExecutePartialFillThenWorkerCompletesStage(t *testing.T) {
 		t.Fatalf("跨层成交应为 2 笔合计 200 股: len=%d total=%d", len(tradesDB), totalTrades)
 	}
 	var fillCount, fillShares int
-	if err := db.DB().QueryRow(`SELECT COUNT(1), COALESCE(SUM(shares),0) FROM fills WHERE order_id=?`, orderID).Scan(&fillCount, &fillShares); err != nil {
+	if err := db.DB().QueryRow(`SELECT COUNT(1), COALESCE(SUM(shares),0) FROM trades WHERE order_id=?`, orderID).Scan(&fillCount, &fillShares); err != nil {
 		t.Fatal(err)
 	}
 	if fillCount != 2 || fillShares != 200 {
-		t.Fatalf("fills 应 2 笔合计 200: count=%d shares=%d", fillCount, fillShares)
+		t.Fatalf("trades 应 2 笔成交合计 200: count=%d shares=%d", fillCount, fillShares)
 	}
 	var remainingLots int
 	if err := db.DB().QueryRow(`SELECT COALESCE(SUM(remaining),0) FROM position_lots WHERE user_id=? AND code=?`, uid, "sh600000").Scan(&remainingLots); err != nil {

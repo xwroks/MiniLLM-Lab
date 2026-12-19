@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -353,28 +355,28 @@ func (u *UserStore) clearBusinessDataTx(tx *sql.Tx, restoreCapital bool) error {
 	for _, q := range []string{
 		`DELETE FROM positions WHERE user_id=?`,
 		`DELETE FROM trades WHERE user_id=?`,
+		`DELETE FROM system_events WHERE user_id=? OR (kind='order_event' AND ref_type='order' AND ref_id IN (SELECT id FROM orders WHERE user_id=?))`,
+		`DELETE FROM orders WHERE user_id=?`,
 		`DELETE FROM ledger WHERE user_id=?`,
-		`DELETE FROM fund_flows WHERE user_id=?`,
-		`DELETE FROM pending_orders WHERE user_id=?`,
-		`DELETE FROM decision_logs WHERE user_id=?`,
-		`DELETE FROM ai_advice WHERE user_id=?`,
-		`DELETE FROM ai_traces WHERE user_id=?`,
+		`DELETE FROM cash_ledger WHERE user_id=?`,
+		`DELETE FROM decisions WHERE user_id=?`,
+		`DELETE FROM ai_runs WHERE user_id=?`,
 		`DELETE FROM auto_runs WHERE user_id=?`,
-		`DELETE FROM auto_runtime WHERE user_id=?`,
-		`DELETE FROM auto_mandates WHERE user_id=?`,
-		`DELETE FROM preopen_plans WHERE user_id=?`,
-		`DELETE FROM mode_events WHERE user_id=?`,
+		`DELETE FROM auto_state WHERE user_id=?`,
 		`DELETE FROM daily_rankings WHERE user_id=?`,
-		`DELETE FROM corporate_applied WHERE user_id=?`,
-		`DELETE FROM notify_logs WHERE user_id=?`,
-		`DELETE FROM system_logs WHERE user_id=?`,
-		`DELETE FROM evolve_logs WHERE user_id=?`,
 		`DELETE FROM user_llm WHERE user_id=?`,
 		`DELETE FROM accounts WHERE user_id=?`,
 	} {
-		if _, err := tx.Exec(q, u.uid); err != nil {
+		args := []any{u.uid}
+		if strings.Contains(q, "system_events") {
+			args = append(args, u.uid)
+		}
+		if _, err := tx.Exec(q, args...); err != nil {
 			return err
 		}
+	}
+	if err := removeUserFromCorporateAppliedTx(tx, u.uid); err != nil {
+		return err
 	}
 	if restoreCapital && capital > 0 {
 		now := time.Now().Format(time.RFC3339)
@@ -383,6 +385,46 @@ func (u *UserStore) clearBusinessDataTx(tx *sql.Tx, restoreCapital bool) error {
 			 VALUES(?,?,0,?,?,?,?)`,
 			u.uid, capital, capital, capital, now, now,
 		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func removeUserFromCorporateAppliedTx(tx *sql.Tx, uid int64) error {
+	rows, err := tx.Query(`SELECT id, COALESCE(applied_users_json,'[]') FROM corporate_actions WHERE applied_users_json LIKE ?`, "%"+strconv.FormatInt(uid, 10)+"%")
+	if err != nil {
+		return nil
+	}
+	type row struct {
+		id  int64
+		raw string
+	}
+	var list []row
+	for rows.Next() {
+		var r row
+		if rows.Scan(&r.id, &r.raw) == nil {
+			list = append(list, r)
+		}
+	}
+	rows.Close()
+	for _, r := range list {
+		var ids []int64
+		_ = json.Unmarshal([]byte(r.raw), &ids)
+		kept := make([]int64, 0, len(ids))
+		changed := false
+		for _, v := range ids {
+			if v == uid {
+				changed = true
+				continue
+			}
+			kept = append(kept, v)
+		}
+		if !changed {
+			continue
+		}
+		b, _ := json.Marshal(kept)
+		if _, err := tx.Exec(`UPDATE corporate_actions SET applied_users_json=? WHERE id=?`, string(b), r.id); err != nil {
 			return err
 		}
 	}
@@ -423,7 +465,7 @@ func (d *DB) PurgeAdminGameData() error {
 		if err := u.clearBusinessDataTx(tx, false); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(`DELETE FROM user_watchlist WHERE user_id=?`, id); err != nil {
+		if _, err := tx.Exec(`DELETE FROM user_states WHERE user_id=? AND domain='watchlist'`, id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(`UPDATE users SET watchlist_initialized=0 WHERE id=?`, id); err != nil {
@@ -438,7 +480,7 @@ func (d *DB) PurgeAdminGameData() error {
 // AppendFlow 追加一条资金流水
 func (u *UserStore) AppendFlow(ftype string, amount, balance float64, reason string) error {
 	_, err := u.db.db.Exec(
-		`INSERT INTO fund_flows (user_id, type, amount, balance, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO cash_ledger (user_id, type, amount, balance_after, ref_type, reason, created_at) VALUES (?, ?, ?, ?, 'fund', ?, ?)`,
 		u.uid, ftype, amount, balance, reason, time.Now().Format(time.RFC3339))
 	return err
 }
@@ -446,7 +488,7 @@ func (u *UserStore) AppendFlow(ftype string, amount, balance float64, reason str
 // LoadFlows 返回最近 n 条资金流水（倒序）
 func (u *UserStore) LoadFlows(n int) []model.FundFlow {
 	rows, err := u.db.db.Query(
-		`SELECT id, type, amount, balance, reason, created_at FROM fund_flows WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, type, amount, balance_after, reason, created_at FROM cash_ledger WHERE user_id=? AND ref_type='fund' ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("flows query: %v", err)
 		return []model.FundFlow{}
@@ -468,7 +510,7 @@ func (u *UserStore) LoadFlows(n int) []model.FundFlow {
 // NetFlowOn 返回某一天的净入金（注资为正、提现为负）；口径与排行榜的现金流调整一致。
 func (u *UserStore) NetFlowOn(date string) float64 {
 	rows, err := u.db.db.Query(
-		`SELECT type, amount FROM fund_flows WHERE user_id=? AND substr(created_at,1,10)=?`, u.uid, date)
+		`SELECT type, amount FROM cash_ledger WHERE user_id=? AND ref_type='fund' AND created_at>=? AND created_at<?`, u.uid, date, nextDayKey(date))
 	if err != nil {
 		return 0
 	}
@@ -494,8 +536,8 @@ func (u *UserStore) NetFlowOn(date string) float64 {
 func (d *DB) HasUserFlowOn(uid int64, ftype, date string) bool {
 	var n int
 	if err := d.db.QueryRow(
-		`SELECT COUNT(1) FROM fund_flows WHERE user_id=? AND type=? AND substr(created_at,1,10)=?`,
-		uid, ftype, date).Scan(&n); err != nil {
+		`SELECT COUNT(1) FROM cash_ledger WHERE user_id=? AND ref_type='fund' AND type=? AND created_at>=? AND created_at<?`,
+		uid, ftype, date, nextDayKey(date)).Scan(&n); err != nil {
 		return false
 	}
 	return n > 0
@@ -513,7 +555,7 @@ func (u *UserStore) AppendDecisions(list []model.DecisionLog) error {
 	for i := range list {
 		sig, _ := json.Marshal(list[i].Signals)
 		res, err := tx.Exec(
-			`INSERT INTO decision_logs (user_id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, trace_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO decisions (kind, user_id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, trace_id, created_at) VALUES ('log', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			u.uid, list[i].Date, list[i].Code, list[i].Name, list[i].Action, list[i].Shares, list[i].Price, list[i].Score, string(sig), list[i].Reason, list[i].LLMComment, boolInt(list[i].PlayerOverride), boolInt(list[i].Executed), list[i].Mode, list[i].AdviceID, list[i].RunID, list[i].Status, list[i].RiskJSON, list[i].TraceID, list[i].CreatedAt.Format(time.RFC3339))
 		if err != nil {
 			return err
@@ -551,7 +593,7 @@ func (u *UserStore) LinkTradesToDecisions(logs []model.DecisionLog, trades []mod
 // LoadDecisions 返回最近 n 条决策记录（倒序）
 func (u *UserStore) LoadDecisions(n int) []model.DecisionLog {
 	rows, err := u.db.db.Query(
-		`SELECT id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, trace_id, created_at FROM decision_logs WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, date, code, name, action, shares, price, score, signals_json, reason, llm_comment, player_override, executed, mode, advice_id, run_id, status, risk_json, trace_id, created_at FROM decisions WHERE kind='log' AND user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("decisions query: %v", err)
 		return []model.DecisionLog{}
@@ -582,9 +624,11 @@ func (u *UserStore) AppendPreopenPlan(p *model.PreopenPlan) error {
 	if p.CreatedAt.IsZero() {
 		p.CreatedAt = time.Now()
 	}
+	ts := p.CreatedAt.Format(time.RFC3339)
 	res, err := u.db.db.Exec(
-		`INSERT INTO preopen_plans (user_id, date, market_state, summary, decisions_json, executed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		u.uid, p.Date, p.MarketState, p.Summary, string(raw), boolInt(p.Executed), p.CreatedAt.Format(time.RFC3339))
+		`INSERT INTO auto_runs (record_kind, user_id, status, market_state, plan_date, plan_summary, plan_decisions_json, plan_executed, plan_created_at, summary, started_at, created_at)
+		 VALUES ('preopen', ?, 'preopen', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, p.MarketState, p.Date, p.Summary, string(raw), boolInt(p.Executed), ts, p.Summary, ts, ts)
 	if err != nil {
 		return err
 	}
@@ -599,7 +643,7 @@ func (u *UserStore) AppendPreopenPlan(p *model.PreopenPlan) error {
 func (u *UserStore) CountPreopenPlansUntil(date string, id int64) int {
 	var n int
 	_ = u.db.db.QueryRow(
-		`SELECT COUNT(*) FROM preopen_plans WHERE user_id=? AND date=? AND id<=?`,
+		`SELECT COUNT(*) FROM auto_runs WHERE record_kind='preopen' AND user_id=? AND plan_date=? AND id<=?`,
 		u.uid, date, id,
 	).Scan(&n)
 	return n
@@ -618,38 +662,38 @@ func (u *UserStore) scanPreopenPlan(row interface{ Scan(...any) error }) (*model
 	return &p, nil
 }
 
+const preopenPlanSelect = `SELECT id,user_id,plan_date,market_state,plan_summary,plan_decisions_json,plan_executed,plan_created_at
+	FROM auto_runs WHERE record_kind='preopen' AND user_id=?`
+
 // LatestPreopenPlan 返回最近一轮盘前分析（无论是否已执行）。
 func (u *UserStore) LatestPreopenPlan() (*model.PreopenPlan, error) {
-	row := u.db.db.QueryRow(
-		`SELECT id,user_id,date,market_state,summary,decisions_json,executed,created_at FROM preopen_plans WHERE user_id=? ORDER BY id DESC LIMIT 1`, u.uid)
+	row := u.db.db.QueryRow(preopenPlanSelect+` ORDER BY id DESC LIMIT 1`, u.uid)
 	return u.scanPreopenPlan(row)
 }
 
 // LatestPreopenPlanWithDecisions 返回最近一轮有有效决策的盘前分析。
 // 失败轮次可能落库为空决策，展示层应回退到上一版可执行计划。
 func (u *UserStore) LatestPreopenPlanWithDecisions() (*model.PreopenPlan, error) {
-	row := u.db.db.QueryRow(
-		`SELECT id,user_id,date,market_state,summary,decisions_json,executed,created_at FROM preopen_plans WHERE user_id=? AND decisions_json NOT IN ('[]','') ORDER BY id DESC LIMIT 1`, u.uid)
+	row := u.db.db.QueryRow(preopenPlanSelect+` AND plan_decisions_json NOT IN ('[]','') ORDER BY id DESC LIMIT 1`, u.uid)
 	return u.scanPreopenPlan(row)
 }
 
 // LatestPendingPreopenPlan 返回最近一轮尚未用于开盘执行的盘前分析。
 func (u *UserStore) LatestPendingPreopenPlan() (*model.PreopenPlan, error) {
-	row := u.db.db.QueryRow(
-		`SELECT id,user_id,date,market_state,summary,decisions_json,executed,created_at FROM preopen_plans WHERE user_id=? AND executed=0 ORDER BY id DESC LIMIT 1`, u.uid)
+	row := u.db.db.QueryRow(preopenPlanSelect+` AND plan_executed=0 ORDER BY id DESC LIMIT 1`, u.uid)
 	return u.scanPreopenPlan(row)
 }
 
 // CountPreopenPlans 返回指定日期的盘前分析轮数。
 func (u *UserStore) CountPreopenPlans(date string) int {
 	var n int
-	_ = u.db.db.QueryRow(`SELECT COUNT(*) FROM preopen_plans WHERE user_id=? AND date=?`, u.uid, date).Scan(&n)
+	_ = u.db.db.QueryRow(`SELECT COUNT(*) FROM auto_runs WHERE record_kind='preopen' AND user_id=? AND plan_date=?`, u.uid, date).Scan(&n)
 	return n
 }
 
 // MarkPreopenPlanExecuted 标记盘前计划已在开盘后用于执行。
 func (u *UserStore) MarkPreopenPlanExecuted(id int64) error {
-	_, err := u.db.db.Exec(`UPDATE preopen_plans SET executed=1 WHERE id=? AND user_id=?`, id, u.uid)
+	_, err := u.db.db.Exec(`UPDATE auto_runs SET plan_executed=1 WHERE id=? AND user_id=? AND record_kind='preopen'`, id, u.uid)
 	return err
 }
 
@@ -657,16 +701,17 @@ func (u *UserStore) MarkPreopenPlanExecuted(id int64) error {
 
 // AppendNotifyLog 记录一条推送
 func (u *UserStore) AppendNotifyLog(l *model.NotifyLog) error {
+	ts := l.CreatedAt.Format(time.RFC3339)
 	_, err := u.db.db.Exec(
-		`INSERT INTO notify_logs (user_id, channel, title, content, status, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		u.uid, l.Channel, l.Title, l.Content, l.Status, l.Detail, l.CreatedAt.Format(time.RFC3339))
+		`INSERT INTO system_events (kind, user_id, channel, title, content, status, detail, created_at, updated_at) VALUES ('notify', ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.uid, l.Channel, l.Title, l.Content, l.Status, l.Detail, ts, ts)
 	return err
 }
 
 // LoadNotifyLogs 返回最近 n 条推送记录（倒序）
 func (u *UserStore) LoadNotifyLogs(n int) []model.NotifyLog {
 	rows, err := u.db.db.Query(
-		`SELECT id, channel, title, content, status, detail, created_at FROM notify_logs WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, channel, title, content, status, detail, created_at FROM system_events WHERE kind='notify' AND user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("notify query: %v", err)
 		return []model.NotifyLog{}
@@ -759,16 +804,18 @@ func (u *UserStore) LoadAudit(n int) []model.AuditLog {
 
 // AppendEvolveLog 记录一条进化日志
 func (u *UserStore) AppendEvolveLog(l *model.EvolveLog) error {
+	data, _ := json.Marshal(map[string]int{"accepted": l.Accepted, "applied": l.Applied})
+	ts := l.CreatedAt.Format(time.RFC3339)
 	_, err := u.db.db.Exec(
-		`INSERT INTO evolve_logs (user_id, date, summary, accepted, applied, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		u.uid, l.Date, l.Summary, l.Accepted, l.Applied, l.CreatedAt.Format(time.RFC3339))
+		`INSERT INTO system_events (kind, user_id, biz_date, message, data_json, created_at, updated_at) VALUES ('evolve', ?, ?, ?, ?, ?, ?)`,
+		u.uid, l.Date, l.Summary, string(data), ts, ts)
 	return err
 }
 
 // LoadEvolveLogs 返回最近 n 条进化记录（倒序）
 func (u *UserStore) LoadEvolveLogs(n int) []model.EvolveLog {
 	rows, err := u.db.db.Query(
-		`SELECT id, date, summary, accepted, applied, created_at FROM evolve_logs WHERE user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, biz_date, message, data_json, created_at FROM system_events WHERE kind='evolve' AND user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("evolve query: %v", err)
 		return []model.EvolveLog{}
@@ -777,10 +824,14 @@ func (u *UserStore) LoadEvolveLogs(n int) []model.EvolveLog {
 	list := []model.EvolveLog{}
 	for rows.Next() {
 		var l model.EvolveLog
-		var ts string
-		if err := rows.Scan(&l.ID, &l.Date, &l.Summary, &l.Accepted, &l.Applied, &ts); err != nil {
+		var ts, data string
+		if err := rows.Scan(&l.ID, &l.Date, &l.Summary, &data, &ts); err != nil {
 			continue
 		}
+		var v map[string]int
+		_ = json.Unmarshal([]byte(data), &v)
+		l.Accepted = v["accepted"]
+		l.Applied = v["applied"]
 		l.CreatedAt = mustParseTime(ts)
 		list = append(list, l)
 	}

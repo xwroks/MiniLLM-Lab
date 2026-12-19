@@ -65,12 +65,14 @@ func TestSchemaVersionTen(t *testing.T) {
 		t.Fatalf("schema_version=%s", v)
 	}
 	var name string
-	if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name='user_watchlist'`).Scan(&name); err != nil {
-		t.Fatalf("user_watchlist missing: %v", err)
-	}
-	for _, table := range []string{"admin_user_notes", "user_login_events", "admin_alerts", "admin_jobs", "rank_anomaly_reviews", "market_source_events", "user_deletions"} {
+	for _, table := range []string{"user_states", "read_models", "decisions", "system_events", "admin_ops", "ai_runs", "llm_budgets"} {
 		if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, table).Scan(&name); err != nil {
 			t.Fatalf("%s missing: %v", table, err)
+		}
+	}
+	for _, legacy := range []string{"user_watchlist", "admin_user_notes", "user_login_events", "admin_alerts", "admin_jobs", "rank_anomaly_reviews", "market_source_events", "user_deletions"} {
+		if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, legacy).Scan(&name); err == nil {
+			t.Fatalf("legacy table %s should not exist in compact schema", legacy)
 		}
 	}
 }

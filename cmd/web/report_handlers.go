@@ -20,25 +20,25 @@ import (
 //   - 未实现盈亏为当前实时持仓浮盈，单独列示，不属于区间专属。
 
 type reportResponse struct {
-	OK          bool             `json:"ok"`
-	Start       string           `json:"start"`
-	End         string           `json:"end"`
-	Today       string           `json:"today"`
-	Preset      string           `json:"preset"`
-	GeneratedAt string           `json:"generated_at"`
-	HasData     bool             `json:"has_data"`
-	Hint        string           `json:"hint,omitempty"`
-	DataStart   string           `json:"data_start"`
-	DataEnd     string           `json:"data_end"`
-	Summary     reportSummary    `json:"summary"`
-	Daily       []reportDaily    `json:"daily"`
-	Monthly     []reportMonthly  `json:"monthly"`
-	Stocks      []reportStock    `json:"stocks"`
-	Strategies  []reportStrategy `json:"strategies"`
-	Flows       []reportFlow     `json:"flows"`
-	Positions   []reportPosition `json:"positions"`
+	OK          bool                     `json:"ok"`
+	Start       string                   `json:"start"`
+	End         string                   `json:"end"`
+	Today       string                   `json:"today"`
+	Preset      string                   `json:"preset"`
+	GeneratedAt string                   `json:"generated_at"`
+	HasData     bool                     `json:"has_data"`
+	Hint        string                   `json:"hint,omitempty"`
+	DataStart   string                   `json:"data_start"`
+	DataEnd     string                   `json:"data_end"`
+	Summary     reportSummary            `json:"summary"`
+	Daily       []reportDaily            `json:"daily"`
+	Monthly     []reportMonthly          `json:"monthly"`
+	Stocks      []reportStock            `json:"stocks"`
+	Strategies  []reportStrategy         `json:"strategies"`
+	Flows       []reportFlow             `json:"flows"`
+	Positions   []reportPosition         `json:"positions"`
 	ExecQuality model.ExecQualitySummary `json:"exec_quality"`
-	Notes       []string         `json:"notes"`
+	Notes       []string                 `json:"notes"`
 }
 
 type reportSummary struct {
@@ -190,9 +190,9 @@ type reportPosition struct {
 }
 
 type repDayAgg struct {
-	trades, buys, sells            int
+	trades, buys, sells             int
 	buyAmt, sellAmt, fees, realized float64
-	win, loss, flat, unpriced      int
+	win, loss, flat, unpriced       int
 }
 
 // handleReport GET /api/report?start=YYYY-MM-DD&end=YYYY-MM-DD（或 preset=all）

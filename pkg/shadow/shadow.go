@@ -2,6 +2,7 @@ package shadow
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"math"
 	"sort"
@@ -70,6 +71,47 @@ type Trade struct {
 	RealizedPnL float64 `json:"realized_pnl"`
 	Reason      string  `json:"reason"`
 	CreatedAt   string  `json:"created_at"`
+}
+
+type storedShadowPosition struct {
+	Code            string  `json:"code"`
+	Name            string  `json:"name"`
+	Shares          int     `json:"shares"`
+	TodayBuyShares  int     `json:"today_buy_shares"`
+	TodayBuyDate    string  `json:"today_buy_date"`
+	BuyDate         string  `json:"buy_date"`
+	AvgCost         float64 `json:"avg_cost"`
+	CurrentPrice    float64 `json:"current_price"`
+	UpdatedAt       string  `json:"updated_at"`
+}
+
+func parseShadowPositions(raw string) []storedShadowPosition {
+	list := []storedShadowPosition{}
+	if strings.TrimSpace(raw) != "" && strings.TrimSpace(raw) != "null" {
+		_ = json.Unmarshal([]byte(raw), &list)
+	}
+	if list == nil {
+		list = []storedShadowPosition{}
+	}
+	return list
+}
+
+func shadowPositionsToAccount(list []storedShadowPosition, nowDay string) *model.Account {
+	acct := &model.Account{Positions: []model.Position{}}
+	for _, sp := range list {
+		if sp.Shares <= 0 {
+			continue
+		}
+		p := model.Position{Code: sp.Code, Name: sp.Name, Shares: sp.Shares, TodayBuyShares: sp.TodayBuyShares,
+			TodayBuyDate: sp.TodayBuyDate, BuyDate: sp.BuyDate, AvgCost: sp.AvgCost, CurrentPrice: sp.CurrentPrice}
+		if p.TodayBuyDate != nowDay {
+			p.TodayBuyShares = 0
+			p.TodayBuyDate = nowDay
+		}
+		p.MarketValue = float64(p.Shares) * p.CurrentPrice
+		acct.Positions = append(acct.Positions, p)
+	}
+	return acct
 }
 
 // EquityPoint 是影子组合每日净值。
@@ -215,17 +257,17 @@ func (s *Service) AdminList() ([]View, error) {
 
 func (s *Service) detail(p Portfolio) (*View, error) {
 	v := &View{Portfolio: p}
-	rows, err := s.db.DB().Query(`SELECT code,name,shares,today_buy_shares,avg_cost,current_price
-		FROM shadow_positions WHERE portfolio_id=? ORDER BY code`, p.ID)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var x Position
-		var today int
-		if err := rows.Scan(&x.Code, &x.Name, &x.Shares, &today, &x.AvgCost, &x.CurrentPrice); err != nil {
-			rows.Close()
-			return nil, err
+	var posRaw string
+	_ = s.db.DB().QueryRow(`SELECT COALESCE(positions_json,'[]') FROM shadow_portfolios WHERE id=?`, p.ID).Scan(&posRaw)
+	nowDay := time.Now().Format("2006-01-02")
+	for _, sp := range parseShadowPositions(posRaw) {
+		if sp.Shares <= 0 {
+			continue
+		}
+		x := Position{Code: sp.Code, Name: sp.Name, Shares: sp.Shares, AvgCost: sp.AvgCost, CurrentPrice: sp.CurrentPrice}
+		today := sp.TodayBuyShares
+		if sp.TodayBuyDate != nowDay {
+			today = 0
 		}
 		x.AvailableShares = x.Shares - today
 		if x.AvailableShares < 0 {
@@ -239,43 +281,43 @@ func (s *Service) detail(p Portfolio) (*View, error) {
 		v.Positions = append(v.Positions, x)
 		v.MarketValue += x.MarketValue
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
 	v.TotalAssets = p.Cash + v.MarketValue
 	if p.InitialCash > 0 {
 		v.ReturnPct = (v.TotalAssets - p.InitialCash) / p.InitialCash * 100
 	}
-	trows, err := s.db.DB().Query(`SELECT id,code,name,side,shares,price,amount,commission,stamp_tax,transfer_fee,realized_pnl,reason,created_at
-		FROM shadow_trades WHERE portfolio_id=? ORDER BY id DESC LIMIT 50`, p.ID)
-	if err != nil {
-		return nil, err
-	}
-	for trows.Next() {
-		var t Trade
-		if err := trows.Scan(&t.ID, &t.Code, &t.Name, &t.Side, &t.Shares, &t.Price, &t.Amount,
-			&t.Commission, &t.StampTax, &t.TransferFee, &t.RealizedPnL, &t.Reason, &t.CreatedAt); err != nil {
-			trows.Close()
-			return nil, err
-		}
-		v.Trades = append(v.Trades, t)
-	}
-	trows.Close()
-	erows, err := s.db.DB().Query(`SELECT date,cash,market_value,total_assets,return_pct FROM shadow_equity
+	trows, err := s.db.DB().Query(`SELECT date,cash,market_value,total_assets,return_pct,trades_json FROM shadow_days
 		WHERE portfolio_id=? ORDER BY date DESC LIMIT 30`, p.ID)
 	if err != nil {
 		return nil, err
 	}
-	for erows.Next() {
+	for trows.Next() {
 		var e EquityPoint
-		if err := erows.Scan(&e.Date, &e.Cash, &e.MarketValue, &e.TotalAssets, &e.ReturnPct); err != nil {
-			erows.Close()
+		var tradesRaw string
+		if err := trows.Scan(&e.Date, &e.Cash, &e.MarketValue, &e.TotalAssets, &e.ReturnPct, &tradesRaw); err != nil {
+			trows.Close()
 			return nil, err
 		}
 		v.Equity = append(v.Equity, e)
+		var dayTrades []Trade
+		if strings.TrimSpace(tradesRaw) != "" {
+			_ = json.Unmarshal([]byte(tradesRaw), &dayTrades)
+		}
+		for i := len(dayTrades) - 1; i >= 0; i-- {
+			if len(v.Trades) >= 50 {
+				break
+			}
+			t := dayTrades[i]
+			if t.CreatedAt == "" {
+				t.CreatedAt = e.Date
+			}
+			t.ID = int64(len(v.Trades) + 1)
+			v.Trades = append(v.Trades, t)
+		}
 	}
-	erows.Close()
+	trows.Close()
+	if err := trows.Err(); err != nil {
+		return nil, err
+	}
 	if len(v.Equity) > 0 {
 		v.TotalAssets = v.Equity[0].TotalAssets
 		v.ReturnPct = v.Equity[0].ReturnPct
@@ -456,32 +498,13 @@ func (s *Service) AccountFor(uid int64, strategyID string, initialCash float64) 
 	} else if err != nil {
 		return nil, err
 	}
-	acct := &model.Account{Cash: cash, InitialCapital: initCash, Positions: []model.Position{}}
-	rows, err := s.db.DB().Query(`SELECT code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price
-		FROM shadow_positions WHERE portfolio_id=?`, id)
-	if err != nil {
+	var posRaw string
+	if err := s.db.DB().QueryRow(`SELECT COALESCE(positions_json,'[]') FROM shadow_portfolios WHERE id=?`, id).Scan(&posRaw); err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	nowDay := time.Now().Format("2006-01-02")
-	for rows.Next() {
-		var x model.Position
-		var today, buyDate string
-		if err := rows.Scan(&x.Code, &x.Name, &x.Shares, &x.TodayBuyShares, &today, &buyDate, &x.AvgCost, &x.CurrentPrice); err != nil {
-			return nil, err
-		}
-		x.TodayBuyDate = today
-		x.BuyDate = buyDate
-		if today != nowDay {
-			x.TodayBuyShares = 0
-			x.TodayBuyDate = nowDay
-		}
-		x.MarketValue = float64(x.Shares) * x.CurrentPrice
-		acct.Positions = append(acct.Positions, x)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
+	acct := shadowPositionsToAccount(parseShadowPositions(posRaw), time.Now().Format("2006-01-02"))
+	acct.Cash = cash
+	acct.InitialCapital = initCash
 	return acct, nil
 }
 
@@ -532,7 +555,7 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 	defer tx.Rollback()
 	day := time.Now().Format("2006-01-02")
 	var exists int
-	if err := tx.QueryRow(`SELECT COUNT(1) FROM shadow_runs WHERE portfolio_id=? AND date=? AND strategy_id=?`,
+	if err := tx.QueryRow(`SELECT COUNT(1) FROM shadow_days WHERE portfolio_id=? AND date=? AND strategy_id=?`,
 		p.ID, day, p.StrategyID).Scan(&exists); err != nil {
 		return err
 	}
@@ -541,36 +564,13 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 	}
 
 	var cash float64
-	if err := tx.QueryRow(`SELECT cash FROM shadow_portfolios WHERE id=?`, p.ID).Scan(&cash); err != nil {
+	var posRaw string
+	if err := tx.QueryRow(`SELECT cash,COALESCE(positions_json,'[]') FROM shadow_portfolios WHERE id=?`, p.ID).Scan(&cash, &posRaw); err != nil {
 		return err
 	}
-	acct := &model.Account{Cash: cash, Positions: []model.Position{}}
-	rows, err := tx.Query(`SELECT code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price
-		FROM shadow_positions WHERE portfolio_id=?`, p.ID)
-	if err != nil {
-		return err
-	}
-	nowDay := time.Now().Format("2006-01-02")
-	for rows.Next() {
-		var x model.Position
-		var today, buyDate string
-		if err := rows.Scan(&x.Code, &x.Name, &x.Shares, &x.TodayBuyShares, &today, &buyDate, &x.AvgCost, &x.CurrentPrice); err != nil {
-			rows.Close()
-			return err
-		}
-		x.TodayBuyDate = today
-		x.BuyDate = buyDate
-		if today != nowDay {
-			x.TodayBuyShares = 0
-			x.TodayBuyDate = nowDay
-		}
-		x.MarketValue = float64(x.Shares) * x.CurrentPrice
-		acct.Positions = append(acct.Positions, x)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
-	}
+	acct := shadowPositionsToAccount(parseShadowPositions(posRaw), day)
+	acct.Cash = cash
+	var dayTrades []Trade
 
 	sorted := append([]model.Decision(nil), decisions...)
 	sort.SliceStable(sorted, func(i, j int) bool {
@@ -618,13 +618,9 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 				commission = 0
 			}
 			realized := amount - r.Trade.Commission - r.Trade.StampTax - cost
-			if _, err := tx.Exec(`INSERT INTO shadow_trades
-				(portfolio_id,code,name,side,shares,price,amount,commission,stamp_tax,transfer_fee,realized_pnl,reason,strategy_id,created_at)
-				VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-				p.ID, r.Trade.Code, r.Trade.Name, "sell", r.Trade.Shares, r.Trade.Price, amount,
-				commission, r.Trade.StampTax, transfer, realized, d.Reason, p.StrategyID, time.Now().Format(time.RFC3339)); err != nil {
-				return err
-			}
+			dayTrades = append(dayTrades, Trade{ID: int64(len(dayTrades) + 1), Code: r.Trade.Code, Name: r.Trade.Name, Side: "sell",
+				Shares: r.Trade.Shares, Price: r.Trade.Price, Amount: amount, Commission: commission, StampTax: r.Trade.StampTax,
+				TransferFee: transfer, RealizedPnL: realized, Reason: d.Reason, CreatedAt: time.Now().Format(time.RFC3339)})
 			continue
 		}
 		if d.Action == "buy" {
@@ -638,20 +634,15 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 			if commission < 0 {
 				commission = 0
 			}
-			if _, err := tx.Exec(`INSERT INTO shadow_trades
-				(portfolio_id,code,name,side,shares,price,amount,commission,stamp_tax,transfer_fee,realized_pnl,reason,strategy_id,created_at)
-				VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-				p.ID, r.Trade.Code, r.Trade.Name, "buy", r.Trade.Shares, r.Trade.Price, amount,
-				commission, r.Trade.StampTax, transfer, 0, d.Reason, p.StrategyID, time.Now().Format(time.RFC3339)); err != nil {
-				return err
-			}
+			dayTrades = append(dayTrades, Trade{ID: int64(len(dayTrades) + 1), Code: r.Trade.Code, Name: r.Trade.Name, Side: "buy",
+				Shares: r.Trade.Shares, Price: r.Trade.Price, Amount: amount, Commission: commission, StampTax: r.Trade.StampTax,
+				TransferFee: transfer, RealizedPnL: 0, Reason: d.Reason, CreatedAt: time.Now().Format(time.RFC3339)})
 		}
 	}
 
-	// 覆盖写回持仓。
-	if _, err := tx.Exec(`DELETE FROM shadow_positions WHERE portfolio_id=?`, p.ID); err != nil {
-		return err
-	}
+	// 覆盖写回持仓（positions_json）。
+	nowStr := time.Now().Format(time.RFC3339)
+	stored := make([]storedShadowPosition, 0, len(acct.Positions))
 	mv := 0.0
 	for _, x := range acct.Positions {
 		if x.Shares <= 0 {
@@ -663,29 +654,30 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 		}
 		val := float64(x.Shares) * price
 		mv += val
-		if _, err := tx.Exec(`INSERT INTO shadow_positions
-			(portfolio_id,code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price,updated_at)
-			VALUES(?,?,?,?,?,?,?,?,?,?)`, p.ID, x.Code, x.Name, x.Shares, x.TodayBuyShares, x.TodayBuyDate, x.BuyDate, x.AvgCost, price, time.Now().Format(time.RFC3339)); err != nil {
-			return err
-		}
+		stored = append(stored, storedShadowPosition{Code: x.Code, Name: x.Name, Shares: x.Shares,
+			TodayBuyShares: x.TodayBuyShares, TodayBuyDate: x.TodayBuyDate, BuyDate: x.BuyDate,
+			AvgCost: x.AvgCost, CurrentPrice: price, UpdatedAt: nowStr})
+	}
+	posJSON, _ := json.Marshal(stored)
+	if _, err := tx.Exec(`UPDATE shadow_portfolios SET cash=?, positions_json=?, updated_at=? WHERE id=?`,
+		acct.Cash, string(posJSON), nowStr, p.ID); err != nil {
+		return err
+	}
+	tradesJSON, _ := json.Marshal(dayTrades)
+	if tradesJSON == nil || string(tradesJSON) == "null" {
+		tradesJSON = []byte("[]")
 	}
 	total := acct.Cash + mv
 	ret := 0.0
 	if p.InitialCash > 0 {
 		ret = (total - p.InitialCash) / p.InitialCash * 100
 	}
-	if _, err := tx.Exec(`UPDATE shadow_portfolios SET cash=?, updated_at=? WHERE id=?`,
-		acct.Cash, time.Now().Format(time.RFC3339), p.ID); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`INSERT INTO shadow_equity(portfolio_id,date,cash,market_value,total_assets,return_pct,created_at)
-		VALUES(?,?,?,?,?,?,?) ON CONFLICT(portfolio_id,date) DO UPDATE SET cash=excluded.cash,
-		market_value=excluded.market_value,total_assets=excluded.total_assets,return_pct=excluded.return_pct,created_at=excluded.created_at`,
-		p.ID, day, acct.Cash, mv, total, ret, time.Now().Format(time.RFC3339)); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`INSERT OR IGNORE INTO shadow_runs(portfolio_id,date,strategy_id,plan_hash,created_at)
-		VALUES(?,?,?,?,?)`, p.ID, day, p.StrategyID, planHash(decisions), time.Now().Format(time.RFC3339)); err != nil {
+	if _, err := tx.Exec(`INSERT INTO shadow_days(portfolio_id,date,cash,market_value,total_assets,return_pct,strategy_id,plan_hash,trades_json,created_at,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?)
+		ON CONFLICT(portfolio_id,date) DO UPDATE SET cash=excluded.cash,market_value=excluded.market_value,
+		total_assets=excluded.total_assets,return_pct=excluded.return_pct,strategy_id=excluded.strategy_id,
+		plan_hash=excluded.plan_hash,trades_json=excluded.trades_json,updated_at=excluded.updated_at`,
+		p.ID, day, acct.Cash, mv, total, ret, p.StrategyID, planHash(decisions), string(tradesJSON), nowStr, nowStr); err != nil {
 		return err
 	}
 	return tx.Commit()

@@ -461,17 +461,17 @@ func (a *app) handleMeLLMPersonal(w http.ResponseWriter, r *http.Request) {
 		writeCurrent()
 	case http.MethodPost:
 		var req struct {
-			ID              int64    `json:"id"`
-			Name            string   `json:"name"`
-			Provider        string   `json:"provider"`
-			BaseURL         string   `json:"base_url"`
-			APIKey          string   `json:"api_key"`
-			ModelDeep       string   `json:"model_deep"`
-			DailyBudget     float64  `json:"daily_budget"`
-			WebSearch       bool     `json:"web_search"`
-			Enabled         bool     `json:"enabled"`
-			MakeActive      bool     `json:"make_active"`
-			ReasoningEffort string   `json:"reasoning_effort"`
+			ID              int64   `json:"id"`
+			Name            string  `json:"name"`
+			Provider        string  `json:"provider"`
+			BaseURL         string  `json:"base_url"`
+			APIKey          string  `json:"api_key"`
+			ModelDeep       string  `json:"model_deep"`
+			DailyBudget     float64 `json:"daily_budget"`
+			WebSearch       bool    `json:"web_search"`
+			Enabled         bool    `json:"enabled"`
+			MakeActive      bool    `json:"make_active"`
+			ReasoningEffort string  `json:"reasoning_effort"`
 		}
 		if err := decodeJSON(r, &req); err != nil {
 			writeJSON(w, map[string]any{"error": "参数错误"})

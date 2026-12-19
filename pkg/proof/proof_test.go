@@ -24,7 +24,7 @@ func seed(t *testing.T, s *Service) {
 	db := s.db.DB()
 	dates := []string{"2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-08"}
 	for _, d := range dates {
-		if _, err := db.Exec(`INSERT OR REPLACE INTO trading_calendar(date,is_open,note) VALUES(?,1,'test')`, d); err != nil {
+		if _, err := db.Exec(`INSERT OR REPLACE INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,'{\"note\":\"test\"}','','')`, d); err != nil {
 			t.Fatal(err)
 		}
 	}

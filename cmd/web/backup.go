@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,11 +11,16 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"aiguling/pkg/config"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 const (
@@ -49,23 +55,30 @@ func (a *app) createBackupZip(prefix string) (string, error) {
 	}
 	zw := zip.NewWriter(f)
 
-	dbPath := a.dbPath
-	if strings.TrimSpace(dbPath) == "" {
-		dbPath = filepath.Join("data", "aiguling.db")
-	}
-	src, err := os.Open(dbPath)
-	if err != nil {
-		_ = zw.Close()
-		return fail(err, "读取数据库失败")
-	}
-	fw, err := zw.Create("aiguling.db")
-	if err == nil {
-		_, err = io.Copy(fw, src)
-	}
-	_ = src.Close()
-	if err != nil {
-		_ = zw.Close()
-		return fail(err, "备份打包失败")
+	if a.db.IsMySQL() {
+		if err := dumpMySQLToZip(zw, a.config().Storage); err != nil {
+			_ = zw.Close()
+			return fail(err, "备份 MySQL 数据库失败")
+		}
+	} else {
+		dbPath := a.dbPath
+		if strings.TrimSpace(dbPath) == "" {
+			dbPath = filepath.Join("data", "aiguling.db")
+		}
+		src, err := os.Open(dbPath)
+		if err != nil {
+			_ = zw.Close()
+			return fail(err, "读取数据库失败")
+		}
+		fw, err := zw.Create("aiguling.db")
+		if err == nil {
+			_, err = io.Copy(fw, src)
+		}
+		_ = src.Close()
+		if err != nil {
+			_ = zw.Close()
+			return fail(err, "备份打包失败")
+		}
 	}
 
 	bc := a.config()
@@ -76,6 +89,8 @@ func (a *app) createBackupZip(prefix string) (string, error) {
 	bc.WebSearch.APIKey = ""
 	bc.Notify.Email.Password = ""
 	bc.Auth.Password = ""
+	bc.Storage.Password = ""
+	bc.Storage.DSN = ""
 	for i := range bc.Auth.Accounts {
 		bc.Auth.Accounts[i].Password = ""
 	}
@@ -103,6 +118,102 @@ func (a *app) createBackupZip(prefix string) (string, error) {
 		return "", fmt.Errorf("备份落盘失败: %w", err)
 	}
 	return name, nil
+}
+
+// dumpMySQLToZip 调用 mysqldump 以单事务一致快照导出业务库并写入 zip。
+func dumpMySQLToZip(zw *zip.Writer, st config.StorageConfig) error {
+	host, port, user, pass, dbName := st.Host, st.Port, st.User, st.Password, st.Database
+	if strings.TrimSpace(st.DSN) != "" {
+		mc, err := mysql.ParseDSN(st.DSN)
+		if err != nil {
+			return fmt.Errorf("解析 MySQL DSN 失败: %w", err)
+		}
+		user, pass, dbName = mc.User, mc.Passwd, mc.DBName
+		if h, p, err := netSplitHostPort(mc.Addr); err == nil {
+			host, port = h, p
+		}
+	}
+	if strings.TrimSpace(host) == "" {
+		host = "127.0.0.1"
+	}
+	if port <= 0 {
+		port = 3306
+	}
+	if strings.TrimSpace(user) == "" {
+		user = "root"
+	}
+	if strings.TrimSpace(dbName) == "" {
+		dbName = "aiguling"
+	}
+	bin := strings.TrimSpace(os.Getenv("AIGULING_MYSQLDUMP"))
+	if bin == "" {
+		if p, err := exec.LookPath("mysqldump"); err == nil {
+			bin = p
+		}
+	}
+	if bin == "" {
+		for _, cand := range []string{`D:\App\QAmpp\mysql\bin\mysqldump.exe`, `C:\xampp\mysql\bin\mysqldump.exe`, `C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe`} {
+			if _, err := os.Stat(cand); err == nil {
+				bin = cand
+				break
+			}
+		}
+	}
+	if bin == "" {
+		return fmt.Errorf("未找到 mysqldump，请设置 AIGULING_MYSQLDUMP")
+	}
+	args := []string{
+		"--host=" + host,
+		"--port=" + strconv.Itoa(port),
+		"--user=" + user,
+		"--single-transaction",
+		"--no-tablespaces",
+		"--default-character-set=utf8mb4",
+		"--skip-comments",
+		dbName,
+	}
+	cmd := exec.Command(bin, args...)
+	cmd.Env = append(os.Environ(), "MYSQL_PWD="+pass)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	fw, err := zw.Create("aiguling.sql")
+	if err != nil {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return err
+	}
+	_, copyErr := io.Copy(fw, stdout)
+	waitErr := cmd.Wait()
+	if copyErr != nil {
+		return copyErr
+	}
+	if waitErr != nil {
+		msg := strings.TrimSpace(stderr.String())
+		if msg != "" {
+			return fmt.Errorf("%v: %s", waitErr, msg)
+		}
+		return waitErr
+	}
+	return nil
+}
+
+func netSplitHostPort(addr string) (string, int, error) {
+	i := strings.LastIndex(addr, ":")
+	if i <= 0 {
+		return "", 0, fmt.Errorf("invalid addr")
+	}
+	p, err := strconv.Atoi(addr[i+1:])
+	if err != nil {
+		return "", 0, err
+	}
+	return strings.Trim(addr[:i], "[]"), p, nil
 }
 
 // fileSHA256 流式计算文件摘要，避免把大备份整体读入内存。

@@ -67,7 +67,7 @@ func TestShadowSellRequiresTPlusOne(t *testing.T) {
 	}
 	// 同一天卖出应被 T+1 限制拦截；先清掉当日运行记录模拟第二次执行。
 	db := svc.db.DB()
-	if _, err := db.Exec(`DELETE FROM shadow_runs`); err != nil {
+	if _, err := db.Exec(`DELETE FROM shadow_days`); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.Run(uid, "trend_v1", []model.Decision{{Code: "sh600000", Action: "sell", Shares: 1000}}, q); err != nil {
@@ -158,9 +158,8 @@ func TestShadowSellOddLotFullClear(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 直接写入 130 股非整手持仓（模拟送转后）。
-	if _, err := svc.db.DB().Exec(`INSERT INTO shadow_positions
-		(portfolio_id,code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?)`, p.ID, "sh600000", "浦发银行", 130, 0, "", "2024-01-02", 10, 10, "2026-12-16T09:00:00"); err != nil {
+	if _, err := svc.db.DB().Exec(`UPDATE shadow_portfolios SET positions_json=? WHERE id=?`,
+		`[{"code":"sh600000","name":"浦发银行","shares":130,"today_buy_shares":0,"today_buy_date":"","buy_date":"2024-01-02","avg_cost":10,"current_price":10,"updated_at":"2026-12-16T09:00:00"}]`, p.ID); err != nil {
 		t.Fatal(err)
 	}
 	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 11}}
@@ -174,7 +173,7 @@ func TestShadowSellOddLotFullClear(t *testing.T) {
 	}
 	// 新的一天全清 200 股（≥持仓 130）→ 全部 130 股卖出。
 	next := map[string]model.Stock{"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 11}}
-	if _, err := svc.db.DB().Exec(`UPDATE shadow_runs SET date='2024-01-01'`); err != nil {
+	if _, err := svc.db.DB().Exec(`UPDATE shadow_days SET date='2024-01-01' WHERE portfolio_id=?`, p.ID); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.Run(uid, "trend_v1", []model.Decision{{Code: "sh600000", Action: "sell", Shares: 200, Reason: "测试全清零股"}}, next); err != nil {

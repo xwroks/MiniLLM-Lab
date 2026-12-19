@@ -17,6 +17,7 @@ import (
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/model"
 	"aiguling/pkg/notify"
+	"aiguling/pkg/store"
 )
 
 // handleAdminV46 管理端 v4.6 查询与受控动作的统一入口。
@@ -822,10 +823,16 @@ func (a *app) v46SystemOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	addCheck("service", "服务进程", "ok", fmt.Sprintf("v%s · 已运行 %s", appVersion, time.Since(a.startedAt).Round(time.Second)))
+	dbLabel := "SQLite 数据库"
+	if a.db.IsMySQL() {
+		dbLabel = "MySQL 数据库"
+	}
 	if err := a.db.AdminPing(); err != nil {
-		addCheck("database", "SQLite 数据库", "danger", "连接失败："+err.Error())
+		addCheck("database", dbLabel, "danger", "连接失败："+err.Error())
+	} else if a.db.IsMySQL() {
+		addCheck("database", dbLabel, "ok", fmt.Sprintf("schema %v · %s", stats["schema_version"], a.dbPath))
 	} else {
-		addCheck("database", "SQLite 数据库", "ok", fmt.Sprintf("schema %v · %s", stats["schema_version"], v46HumanBytes(v46FileSize(a.dbPath))))
+		addCheck("database", dbLabel, "ok", fmt.Sprintf("schema %v · %s", stats["schema_version"], v46HumanBytes(v46FileSize(a.dbPath))))
 	}
 
 	latestBar, _ := stats["latest_bar_date"].(string)
@@ -993,7 +1000,19 @@ func (a *app) v46SystemOverview(w http.ResponseWriter, r *http.Request) {
 	var mem runtime.MemStats
 	runtime.ReadMemStats(&mem)
 	configAbs, _ := filepath.Abs("config.json")
-	dbAbs, _ := filepath.Abs(a.dbPath)
+	dbInfo := map[string]any{"schema_version": stats["schema_version"]}
+	if a.db.IsMySQL() {
+		dbInfo["path"] = a.dbPath
+		dbInfo["size"] = int64(0)
+		dbInfo["wal_size"] = int64(0)
+		dbInfo["engine"] = "mysql"
+	} else {
+		dbAbs, _ := filepath.Abs(a.dbPath)
+		dbInfo["path"] = dbAbs
+		dbInfo["size"] = v46FileSize(a.dbPath)
+		dbInfo["wal_size"] = v46FileSize(a.dbPath + "-wal")
+		dbInfo["engine"] = "sqlite"
+	}
 	writeJSON(w, map[string]any{
 		"generated_at": now.Format(time.RFC3339),
 		"version":      appVersion,
@@ -1022,12 +1041,7 @@ func (a *app) v46SystemOverview(w http.ResponseWriter, r *http.Request) {
 			"heap_sys":   mem.HeapSys,
 			"num_gc":     mem.NumGC,
 		},
-		"db": map[string]any{
-			"path":           dbAbs,
-			"size":           v46FileSize(a.dbPath),
-			"wal_size":       v46FileSize(a.dbPath + "-wal"),
-			"schema_version": stats["schema_version"],
-		},
+		"db": dbInfo,
 	})
 }
 
@@ -1048,10 +1062,16 @@ func (a *app) v46SystemDiagnostics(w http.ResponseWriter, r *http.Request) {
 	diag["config_error"] = configErr
 	diag["backup"] = backup
 	diag["stats"] = stats
+	diag["archive_batches"] = a.db.RecentArchiveBatches(10)
 
-	hints := make([]string, 0, 8)
+	hints := make([]string, 0, 10)
+	if cap, ok := diag["capacity"].(store.DBCapacity); ok {
+		for _, f := range store.EvaluateCapacity(cap, capacityThresholdsFromEnv()) {
+			hints = append(hints, f.Title+"："+f.Detail)
+		}
+	}
 	if ok, _ := diag["integrity_ok"].(bool); !ok {
-		hints = append(hints, "SQLite quick_check 未通过：先停止写入并复制数据库文件，再排查磁盘或索引损坏。")
+		hints = append(hints, "数据库完整性检查未通过：先停止写入并复制数据库文件，再排查磁盘或索引损坏。")
 	}
 	if n, _ := diag["foreign_key_violations"].(int); n > 0 {
 		hints = append(hints, fmt.Sprintf("存在 %d 条外键约束冲突，需要人工核对关联记录。", n))
@@ -1060,7 +1080,11 @@ func (a *app) v46SystemDiagnostics(w http.ResponseWriter, r *http.Request) {
 		hints = append(hints, fmt.Sprintf("存在 %d 条孤儿记录（用户/股票元数据缺失），建议先备份再逐表核对。", n))
 	}
 	if f, _ := diag["fragmentation_pct"].(float64); f > 20 {
-		hints = append(hints, fmt.Sprintf("空闲页占比 %.1f%%，可在停盘后择机执行 VACUUM 压缩数据库。", f))
+		if driver, _ := diag["storage_driver"].(string); driver == "mysql" {
+			hints = append(hints, fmt.Sprintf("空闲页占比 %.1f%%，可在低峰期择机执行 OPTIMIZE TABLE 回收空间。", f))
+		} else {
+			hints = append(hints, fmt.Sprintf("空闲页占比 %.1f%%，可在停盘后择机执行 VACUUM 压缩数据库。", f))
+		}
 	}
 	if configErr != "" {
 		hints = append(hints, "当前配置未通过校验："+configErr+"；保存新配置前必须修正。")

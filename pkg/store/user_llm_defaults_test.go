@@ -45,6 +45,9 @@ func TestLegacyDefaultLLMConfigClearedOnlyWhenUnconfigured(t *testing.T) {
 	if _, err := db.db.Exec(`UPDATE user_llm SET provider='openai-compat', daily_budget=1, web_search=1 WHERE user_id=?`, u.ID); err != nil {
 		t.Fatalf("seed legacy default: %v", err)
 	}
+	if err := db.migrateV714NoLLMDefaults(); err != nil {
+		t.Fatalf("cleanup legacy defaults: %v", err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatalf("close: %v", err)
 	}

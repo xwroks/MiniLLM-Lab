@@ -52,6 +52,7 @@ func (u *UserStore) LedgerDateRange() (string, string) {
 // ReportTrades 返回 [start, end] 闭区间内该用户的成交明细（按时间正序），
 // 含费用、成本与已实现盈亏字段，供报表聚合使用。
 func (u *UserStore) ReportTrades(start, end string) []model.Trade {
+	endNext := nextDayKey(end)
 	rows, err := u.db.db.Query(
 		`SELECT id, code, name, side, shares, price, amount, commission, stamp_tax,
 		        COALESCE(transfer_fee,0), COALESCE(cost_basis,0), COALESCE(realized_pnl,0),
@@ -59,8 +60,8 @@ func (u *UserStore) ReportTrades(start, end string) []model.Trade {
 		        COALESCE(strategy_id,''), COALESCE(source,''),
 		        COALESCE(decision_id,0), COALESCE(order_id,0), COALESCE(trace_id,''), time
 		 FROM trades
-		 WHERE user_id=? AND substr(time,1,10)>=? AND substr(time,1,10)<=?
-		 ORDER BY time ASC, id ASC`, u.uid, start, end)
+		 WHERE user_id=? AND time>=? AND time<?
+		 ORDER BY time ASC, id ASC`, u.uid, start, endNext)
 	if err != nil {
 		log.Printf("report trades query: %v", err)
 		return []model.Trade{}
@@ -84,11 +85,12 @@ func (u *UserStore) ReportTrades(start, end string) []model.Trade {
 
 // ReportFlows 返回 [start, end] 闭区间内的资金流水（按时间正序）。
 func (u *UserStore) ReportFlows(start, end string) []model.FundFlow {
+	endNext := nextDayKey(end)
 	rows, err := u.db.db.Query(
-		`SELECT id, type, amount, balance, COALESCE(reason,''), created_at
-		 FROM fund_flows
-		 WHERE user_id=? AND substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?
-		 ORDER BY created_at ASC, id ASC`, u.uid, start, end)
+		`SELECT id, type, amount, balance_after, COALESCE(reason,''), created_at
+		 FROM cash_ledger
+		 WHERE user_id=? AND ref_type='fund' AND created_at>=? AND created_at<?
+		 ORDER BY created_at ASC, id ASC`, u.uid, start, endNext)
 	if err != nil {
 		log.Printf("report flows query: %v", err)
 		return []model.FundFlow{}

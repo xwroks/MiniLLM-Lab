@@ -5,6 +5,7 @@ package proof
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"math"
 	"sort"
@@ -203,9 +204,9 @@ func (s *Service) recordOnce(recs []Record) (int, error) {
 		return 0, err
 	}
 	defer tx.Rollback()
-	stmt, err := tx.Prepare(`INSERT OR IGNORE INTO decision_records
-		(dedupe_key,user_id,run_id,trace_id,mode,source,strategy,regime,trade_date,ts,code,name,action,shares,price,score,signals,reason,gate_status,gate_reason,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+	stmt, err := tx.Prepare(`INSERT INTO decisions
+		(kind,dedupe_key,user_id,run_id,trace_id,mode,source,strategy,regime,date,ts,code,name,action,shares,price,score,signals_json,reason,gate_status,gate_reason,created_at)
+		VALUES('record',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
 	if err != nil {
 		return 0, err
 	}
@@ -230,9 +231,14 @@ func (s *Service) recordOnce(recs []Record) (int, error) {
 		if r.TradeDate == time.Now().Format("2006-01-02") {
 			ts = time.Now().Format("2006-01-02 15:04:05")
 		}
+		var dup int
+		if err := tx.QueryRow(`SELECT COUNT(1) FROM decisions WHERE kind='record' AND dedupe_key=?`, key).Scan(&dup); err == nil && dup > 0 {
+			continue
+		}
+		sigJSON, _ := json.Marshal(r.Signals)
 		res, err := stmt.Exec(key, r.UserID, r.RunID, r.TraceID, r.Mode, r.Source, r.Strategy, r.Regime,
 			r.TradeDate, ts, r.Code, r.Name, r.Action, r.Shares, r.Price, r.Score,
-			strings.Join(r.Signals, ","), truncate(r.Reason, 500), r.GateStatus, truncate(r.GateReason, 300), now)
+			string(sigJSON), truncate(r.Reason, 500), r.GateStatus, truncate(r.GateReason, 300), now)
 		if err != nil {
 			return n, err
 		}
@@ -271,7 +277,7 @@ func (s *Service) BackfillFromLogs(limit int) (int, error) {
 		limit = 500
 	}
 	rows, err := s.db.DB().Query(`SELECT user_id,date,code,name,action,shares,price,score,signals_json,reason,executed
-		FROM decision_logs ORDER BY id DESC LIMIT ?`, limit)
+		FROM decisions WHERE kind='log' ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return 0, err
 	}
@@ -313,8 +319,8 @@ func (s *Service) Evaluate(limit int) (int, error) {
 	if limit <= 0 {
 		limit = 500
 	}
-	rows, err := s.db.DB().Query(`SELECT r.id,r.code,r.action,r.trade_date,r.price
-		FROM decision_records r ORDER BY r.id DESC LIMIT ?`, limit)
+	rows, err := s.db.DB().Query(`SELECT id,code,action,date,price FROM decisions
+		WHERE kind='record' ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return 0, err
 	}
@@ -342,14 +348,10 @@ func (s *Service) Evaluate(limit int) (int, error) {
 	for i, d := range days {
 		idx[d] = i
 	}
-	// 清掉本批记录的历史结果，按最新行情与基准整体重算。
-	if _, err := s.db.DB().Exec(`DELETE FROM decision_outcomes WHERE record_id IN
-		(SELECT id FROM decision_records ORDER BY id DESC LIMIT ?)`, limit); err != nil {
-		return 0, err
-	}
 	marketCache := map[string]float64{}
 	n := 0
 	for _, it := range list {
+		outcomes := []Outcome{}
 		start, ok := idx[it.date]
 		if !ok {
 			continue
@@ -388,21 +390,31 @@ func (s *Service) Evaluate(limit int) (int, error) {
 			if isSell(it.act) && alpha < 0 {
 				hit = 1
 			}
-			_, err := s.db.DB().Exec(`INSERT OR REPLACE INTO decision_outcomes
-				(record_id,horizon,base_date,eval_date,base_price,eval_price,ret_pct,bench_ret_pct,alpha_pct,hit,evaluated_at)
-				VALUES(?,?,?,?,?,?,?,?,?,?,?)`, it.id, h, it.date, evalDate, base, p, ret, bench, alpha, hit,
-				time.Now().Format(time.RFC3339))
-			for retry := 0; err != nil && isBusy(err) && retry < 2; retry++ {
-				time.Sleep(60 * time.Millisecond)
-				_, err = s.db.DB().Exec(`INSERT OR REPLACE INTO decision_outcomes
-					(record_id,horizon,base_date,eval_date,base_price,eval_price,ret_pct,bench_ret_pct,alpha_pct,hit,evaluated_at)
-					VALUES(?,?,?,?,?,?,?,?,?,?,?)`, it.id, h, it.date, evalDate, base, p, ret, bench, alpha, hit,
-					time.Now().Format(time.RFC3339))
-			}
-			if err != nil {
-				return n, err
-			}
+			outcomes = append(outcomes, Outcome{RecordID: it.id, Horizon: h, BaseDate: it.date, EvalDate: evalDate,
+				BasePrice: base, EvalPrice: p, RetPct: ret, BenchPct: bench, AlphaPct: alpha, Hit: hit})
 			n++
+		}
+		raw, _ := json.Marshal(outcomes)
+		status := "pending"
+		pct := 0.0
+		if len(outcomes) > 0 {
+			status = "evaluated"
+			for _, o := range outcomes {
+				if o.Horizon == 1 {
+					pct = o.AlphaPct
+					break
+				}
+			}
+		}
+		_, err := s.db.DB().Exec(`UPDATE decisions SET outcomes_json=?,outcome_status=?,outcome_pct=? WHERE id=? AND kind='record'`,
+			string(raw), status, pct, it.id)
+		for retry := 0; err != nil && isBusy(err) && retry < 2; retry++ {
+			time.Sleep(60 * time.Millisecond)
+			_, err = s.db.DB().Exec(`UPDATE decisions SET outcomes_json=?,outcome_status=?,outcome_pct=? WHERE id=? AND kind='record'`,
+				string(raw), status, pct, it.id)
+		}
+		if err != nil {
+			return n, err
 		}
 	}
 	return n, nil
@@ -429,7 +441,7 @@ func (s *Service) benchReturn(dates []string, cache map[string]float64) float64 
 
 // tradingDaysSince 返回按升序排列的交易日；优先真实日历，缺失时回退工作日。
 func (s *Service) tradingDaysSince(from string, limit int) []string {
-	q := `SELECT date FROM trading_calendar WHERE is_open=1`
+	q := `SELECT date FROM read_models WHERE scope='calendar' AND flag=1`
 	args := []any{}
 	if from != "" {
 		q += ` AND date>=?`
@@ -490,11 +502,9 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 	since := time.Now().AddDate(0, 0, -windowDays).Format("2006-01-02")
 	sum := &Summary{UserID: uid, WindowDays: windowDays, GeneratedAt: time.Now().Format("2006-01-02 15:04:05"), MainHorizon: 1}
 
-	var records, evaluated, coverage int
-	_ = s.db.DB().QueryRow(`SELECT COUNT(1), COUNT(DISTINCT trade_date) FROM decision_records WHERE user_id=? AND trade_date>=?`, uid, since).Scan(&records, &coverage)
-	_ = s.db.DB().QueryRow(`SELECT COUNT(1) FROM decision_outcomes o JOIN decision_records r ON r.id=o.record_id
-		WHERE r.user_id=? AND r.trade_date>=?`, uid, since).Scan(&evaluated)
-	sum.Records, sum.Evaluated, sum.CoverageDays = records, evaluated, coverage
+	var records, coverage int
+	_ = s.db.DB().QueryRow(`SELECT COUNT(1), COUNT(DISTINCT date) FROM decisions WHERE kind='record' AND user_id=? AND date>=?`, uid, since).Scan(&records, &coverage)
+	sum.Records, sum.CoverageDays = records, coverage
 
 	days := s.tradingDaysSince(since, 0)
 	sum.TradingDays = len(days)
@@ -502,10 +512,9 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 		sum.CoverageRate = float64(coverage) / float64(sum.TradingDays) * 100
 	}
 
-	base := `SELECT r.id,r.trade_date,r.ts,r.mode,r.source,r.strategy,r.regime,r.code,r.name,r.action,r.shares,r.price,r.score,
-		r.reason,r.gate_status,r.gate_reason,o.horizon,o.ret_pct,o.alpha_pct,o.hit,o.eval_date,o.base_price,o.eval_price,o.bench_ret_pct
-		FROM decision_records r LEFT JOIN decision_outcomes o ON o.record_id=r.id
-		WHERE r.user_id=? AND r.trade_date>=? ORDER BY r.id DESC`
+	base := `SELECT id,date,ts,mode,source,strategy,regime,code,name,action,shares,price,score,
+		reason,gate_status,gate_reason,COALESCE(outcomes_json,'[]')
+		FROM decisions WHERE kind='record' AND user_id=? AND date>=? ORDER BY id DESC`
 	rows, err := s.db.DB().Query(base, uid, since)
 	if err != nil {
 		return nil, err
@@ -521,6 +530,7 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 	rowIdx := map[int64]*Row{}
 	var order []int64
 	var watchPairs []scoreAlpha
+	evaluated := 0
 	for rows.Next() {
 		var (
 			id, shares          int64
@@ -531,15 +541,10 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 			action, reason      string
 			gateStatus, gateRsn string
 			price, score        float64
-			horizon             sql.NullInt64
-			ret, alpha          sql.NullFloat64
-			hit                 sql.NullInt64
-			evalDate            sql.NullString
-			basePrice, evalPr   sql.NullFloat64
-			benchPct            sql.NullFloat64
+			outcomesRaw         string
 		)
 		if err := rows.Scan(&id, &tradeDate, &ts, &mode, &source, &strategy, &regime, &code, &name, &action, &shares, &price, &score,
-			&reason, &gateStatus, &gateRsn, &horizon, &ret, &alpha, &hit, &evalDate, &basePrice, &evalPr, &benchPct); err != nil {
+			&reason, &gateStatus, &gateRsn, &outcomesRaw); err != nil {
 			return nil, err
 		}
 		r, ok := rowIdx[id]
@@ -549,27 +554,34 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 				Reason: reason, GateStatus: gateStatus, GateReason: gateRsn, Outcomes: map[int]Outcome{}}
 			rowIdx[id] = r
 			order = append(order, id)
-		}
-		if horizon.Valid {
-			h := int(horizon.Int64)
-			if action == "watch" && h == 1 {
-				watchPairs = append(watchPairs, scoreAlpha{score: score, alpha: alpha.Float64})
+			var outs []Outcome
+			if strings.TrimSpace(outcomesRaw) != "" {
+				_ = json.Unmarshal([]byte(outcomesRaw), &outs)
 			}
-			r.Outcomes[h] = Outcome{RecordID: id, Horizon: h, EvalDate: evalDate.String, BasePrice: basePrice.Float64,
-				EvalPrice: evalPr.Float64, RetPct: ret.Float64, BenchPct: benchPct.Float64, AlphaPct: alpha.Float64, Hit: int(hit.Int64)}
-			acc := byHorizon[h]
-			if acc == nil {
-				acc = &StatAcc{Key: "T+" + strconv.Itoa(h)}
-				byHorizon[h] = acc
+			for _, o := range outs {
+				h := o.Horizon
+				o.RecordID = id
+				evaluated++
+				if action == "watch" && h == 1 {
+					watchPairs = append(watchPairs, scoreAlpha{score: score, alpha: o.AlphaPct})
+				}
+				r.Outcomes[h] = o
+				acc := byHorizon[h]
+				if acc == nil {
+					acc = &StatAcc{Key: "T+" + strconv.Itoa(h)}
+					byHorizon[h] = acc
+				}
+				smp := sample{ret: o.RetPct, alpha: o.AlphaPct, hit: o.Hit}
+				acc.Add(action, smp)
+				addStat(byAction, actionLabel(action), action, smp)
+				addStat(byRegime, regimeOrDefault(regime), action, smp)
+				addStat(byGate, gateLabel(gateStatus), action, smp)
+				addStat(bySource, sourceLabel(source), action, smp)
+				addStat(byStrategy, strategyOrDefault(strategy), action, smp)
 			}
-			acc.Add(action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
-			addStat(byAction, actionLabel(action), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
-			addStat(byRegime, regimeOrDefault(regime), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
-			addStat(byGate, gateLabel(gateStatus), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
-			addStat(bySource, sourceLabel(source), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
-			addStat(byStrategy, strategyOrDefault(strategy), action, sample{ret: ret.Float64, alpha: alpha.Float64, hit: int(hit.Int64)})
 		}
 	}
+	sum.Evaluated = evaluated
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -618,34 +630,75 @@ func (s *Service) Summary(uid int64, windowDays int) (*Summary, error) {
 }
 
 func (s *Service) shadowItems(uid int64) ([]ShadowItem, error) {
-	rows, err := s.db.DB().Query(`SELECT p.name,p.strategy_id,p.initial_cash,p.updated_at,
-		COALESCE((SELECT total_assets FROM shadow_equity e WHERE e.portfolio_id=p.id ORDER BY date DESC LIMIT 1),p.initial_cash),
-		COALESCE((SELECT COUNT(1) FROM shadow_trades t WHERE t.portfolio_id=p.id),0),
-		COALESCE((SELECT COUNT(1) FROM shadow_equity e WHERE e.portfolio_id=p.id),0)
-		FROM shadow_portfolios p WHERE p.user_id=? ORDER BY p.id DESC`, uid)
+	rows, err := s.db.DB().Query(`SELECT id,name,strategy_id,initial_cash,updated_at
+		FROM shadow_portfolios WHERE user_id=? ORDER BY id DESC`, uid)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []ShadowItem
+	type pf struct {
+		id int64
+		it ShadowItem
+	}
+	var list []pf
 	for rows.Next() {
-		var it ShadowItem
-		if err := rows.Scan(&it.Name, &it.Strategy, &it.InitialCash, &it.UpdatedAt, &it.TotalAssets, &it.Trades, &it.EquityDays); err != nil {
+		var p pf
+		if err := rows.Scan(&p.id, &p.it.Name, &p.it.Strategy, &p.it.InitialCash, &p.it.UpdatedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		list = append(list, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]ShadowItem, 0, len(list))
+	for _, p := range list {
+		it := p.it
+		it.TotalAssets = it.InitialCash
+		drows, err := s.db.DB().Query(`SELECT total_assets,trades_json FROM shadow_days WHERE portfolio_id=? ORDER BY date ASC`, p.id)
+		if err != nil {
+			return nil, err
+		}
+		peak, worst := 0.0, 0.0
+		for drows.Next() {
+			var total float64
+			var tradesRaw string
+			if err := drows.Scan(&total, &tradesRaw); err != nil {
+				continue
+			}
+			it.EquityDays++
+			it.TotalAssets = total
+			if strings.TrimSpace(tradesRaw) != "" && strings.TrimSpace(tradesRaw) != "[]" {
+				var trades []json.RawMessage
+				if json.Unmarshal([]byte(tradesRaw), &trades) == nil {
+					it.Trades += len(trades)
+				}
+			}
+			if total > peak {
+				peak = total
+			}
+			if peak > 0 {
+				if dd := (peak - total) / peak * 100; dd > worst {
+					worst = dd
+				}
+			}
+		}
+		drows.Close()
+		if err := drows.Err(); err != nil {
 			return nil, err
 		}
 		if it.InitialCash > 0 {
 			it.ReturnPct = (it.TotalAssets - it.InitialCash) / it.InitialCash * 100
 		}
-		it.MaxDrawdown = s.shadowDrawdown(it.Name, uid)
+		it.MaxDrawdown = worst
 		out = append(out, it)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
-func (s *Service) shadowDrawdown(name string, uid int64) float64 {
-	rows, err := s.db.DB().Query(`SELECT e.total_assets FROM shadow_equity e
-		JOIN shadow_portfolios p ON p.id=e.portfolio_id
-		WHERE p.user_id=? AND p.name=? ORDER BY e.date`, uid, name)
+func (s *Service) shadowDrawdown(id int64) float64 {
+	rows, err := s.db.DB().Query(`SELECT total_assets FROM shadow_days WHERE portfolio_id=? ORDER BY date`, id)
 	if err != nil {
 		return 0
 	}

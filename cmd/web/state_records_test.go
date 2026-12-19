@@ -143,10 +143,10 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 		t.Fatalf("auto_runs.summary 未与 state 对齐: %q (state=%s)", run.Summary, state)
 	}
 
-	rows, err := env.db.DB().Query(`SELECT code,action,regime,gate_status,run_id FROM decision_records
-		WHERE user_id=? AND source='schedule' AND trace_id=? ORDER BY code`, env.u1, traceID)
+	rows, err := env.db.DB().Query(`SELECT code,action,regime,gate_status,run_id FROM decisions
+		WHERE kind='record' AND user_id=? AND source='schedule' AND trace_id=? ORDER BY code`, env.u1, traceID)
 	if err != nil {
-		t.Fatalf("查询 decision_records: %v", err)
+		t.Fatalf("查询 decisions: %v", err)
 	}
 	type decisionRow struct {
 		code, action, regime, gateStatus string
@@ -157,23 +157,23 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 		var r decisionRow
 		if err := rows.Scan(&r.code, &r.action, &r.regime, &r.gateStatus, &r.runID); err != nil {
 			rows.Close()
-			t.Fatalf("scan decision_records: %v", err)
+			t.Fatalf("scan decisions: %v", err)
 		}
 		dRows = append(dRows, r)
 	}
 	rows.Close()
 	if len(dRows) != 2 {
-		t.Fatalf("decision_records 买入记录=%d, want 2: %+v", len(dRows), dRows)
+		t.Fatalf("decisions 买入记录=%d, want 2: %+v", len(dRows), dRows)
 	}
 	for _, r := range dRows {
 		if r.action != "buy" || r.regime != state || r.gateStatus != "passed" || r.runID != lease.RunID {
-			t.Fatalf("decision_records 记录不一致: %+v, want action=buy regime=%s passed run=%d", r, state, lease.RunID)
+			t.Fatalf("decisions 记录不一致: %+v, want action=buy regime=%s passed run=%d", r, state, lease.RunID)
 		}
 	}
 
 	var candCount int
-	if err := env.db.DB().QueryRow(`SELECT COUNT(*) FROM decision_records
-		WHERE user_id=? AND source='schedule-cand' AND regime=?`, env.u1, state).Scan(&candCount); err != nil {
+	if err := env.db.DB().QueryRow(`SELECT COUNT(*) FROM decisions
+		WHERE kind='record' AND user_id=? AND source='schedule-cand' AND regime=?`, env.u1, state).Scan(&candCount); err != nil {
 		t.Fatalf("查询候选证据: %v", err)
 	}
 	if candCount != 2 {
@@ -189,7 +189,7 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 	// 5) 全局不变量：任何买入记录都不得标成 bear（本次回放买入记 sideway 而非旧口径 bear）。
 	var buyRows, bearBuyRows int
 	if err := env.db.DB().QueryRow(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN regime='bear' THEN 1 ELSE 0 END),0)
-		FROM decision_records WHERE user_id=? AND action='buy'`, env.u1).Scan(&buyRows, &bearBuyRows); err != nil {
+		FROM decisions WHERE kind='record' AND user_id=? AND action='buy'`, env.u1).Scan(&buyRows, &bearBuyRows); err != nil {
 		t.Fatalf("查询买入记录不变量: %v", err)
 	}
 	if buyRows != 2 || bearBuyRows != 0 {
@@ -210,8 +210,8 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 		t.Fatalf("bear 跳过轮 auto_runs 记录错误: %+v", runs)
 	}
 	var skipBuyRows int
-	if err := env.db.DB().QueryRow(`SELECT COUNT(*) FROM decision_records
-		WHERE user_id=? AND run_id=? AND action='buy'`, env.u1, lease2.RunID).Scan(&skipBuyRows); err != nil {
+	if err := env.db.DB().QueryRow(`SELECT COUNT(*) FROM decisions
+		WHERE kind='record' AND user_id=? AND run_id=? AND action='buy'`, env.u1, lease2.RunID).Scan(&skipBuyRows); err != nil {
 		t.Fatalf("查询 bear 轮买入记录: %v", err)
 	}
 	if skipBuyRows != 0 {

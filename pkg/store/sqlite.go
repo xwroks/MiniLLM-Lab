@@ -2,6 +2,7 @@ package store
 
 import (
 	"aiguling/pkg/model"
+	"encoding/json"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -22,16 +23,23 @@ type DB struct {
 	secret       []byte
 	secretLegacy []byte // v4.1.0 旧密钥，仅用于解密历史 API Key
 	auditMu      sync.Mutex
+	isMySQL      bool
+	dbName       string
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "32"
+const schemaVersion = "35"
 
 // schema 建表语句（v3 多租户）
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (
 	key TEXT PRIMARY KEY,
 	value TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS schema_migrations (
+	id TEXT PRIMARY KEY,
+	applied_at TEXT NOT NULL,
+	note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS users (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,31 +51,43 @@ CREATE TABLE IF NOT EXISTS users (
 	role TEXT NOT NULL DEFAULT 'member',
 	status TEXT NOT NULL DEFAULT 'active',
 	risk_level TEXT NOT NULL DEFAULT 'balanced',
+	created_at TEXT NOT NULL,
+	last_login_at TEXT,
 	token_version INTEGER NOT NULL DEFAULT 0,
 	watchlist_initialized INTEGER NOT NULL DEFAULT 0,
 	trade_started_at TEXT NOT NULL DEFAULT '',
 	risk_quiz_version TEXT NOT NULL DEFAULT '',
 	risk_quiz_at TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL,
-	last_login_at TEXT,
 	deleted_at TEXT NOT NULL DEFAULT '',
 	deleted_by INTEGER NOT NULL DEFAULT 0,
 	delete_reason TEXT NOT NULL DEFAULT '',
-	delete_mode TEXT NOT NULL DEFAULT ''
+	delete_mode TEXT NOT NULL DEFAULT '',
+	xp INTEGER NOT NULL DEFAULT 0,
+	tier TEXT NOT NULL DEFAULT 'bronze',
+	admin_level TEXT NOT NULL DEFAULT '',
+	admin_role_updated_at TEXT NOT NULL DEFAULT '',
+	admin_role_updated_by TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS user_deletions (
+CREATE TABLE IF NOT EXISTS admin_2fa (
 	user_id INTEGER PRIMARY KEY,
-	username TEXT NOT NULL DEFAULT '',
-	mode TEXT NOT NULL DEFAULT 'soft',
-	previous_status TEXT NOT NULL DEFAULT 'active',
-	reason TEXT NOT NULL DEFAULT '',
-	deleted_by INTEGER NOT NULL DEFAULT 0,
-	deleted_by_name TEXT NOT NULL DEFAULT '',
-	deleted_at TEXT NOT NULL,
-	restored_at TEXT,
-	purged_at TEXT,
-	counts_json TEXT NOT NULL DEFAULT '{}'
+	secret TEXT NOT NULL DEFAULT '',
+	enabled INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL DEFAULT '',
+	recovery_codes_json TEXT NOT NULL DEFAULT '[]'
 );
+CREATE TABLE IF NOT EXISTS user_states (
+	user_id INTEGER NOT NULL,
+	domain TEXT NOT NULL,
+	group_key TEXT NOT NULL DEFAULT '',
+	item_key TEXT NOT NULL DEFAULT '',
+	data_json TEXT NOT NULL DEFAULT '{}',
+	priority INTEGER NOT NULL DEFAULT 0,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(user_id, domain, group_key, item_key)
+);
+CREATE INDEX IF NOT EXISTS idx_user_states_domain ON user_states(user_id, domain, group_key);
 CREATE TABLE IF NOT EXISTS user_llm (
 	user_id INTEGER PRIMARY KEY,
 	enabled INTEGER NOT NULL DEFAULT 0,
@@ -75,6 +95,7 @@ CREATE TABLE IF NOT EXISTS user_llm (
 	base_url TEXT NOT NULL DEFAULT '',
 	api_key_enc TEXT NOT NULL DEFAULT '',
 	model_deep TEXT NOT NULL DEFAULT '',
+	model_light TEXT NOT NULL DEFAULT '',
 	daily_budget REAL NOT NULL DEFAULT 0,
 	mode TEXT NOT NULL DEFAULT 'advise',
 	web_search INTEGER NOT NULL DEFAULT 0,
@@ -83,33 +104,8 @@ CREATE TABLE IF NOT EXISTS user_llm (
 	max_tokens INTEGER NOT NULL DEFAULT 0,
 	temperature REAL,
 	top_p REAL,
-	updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS user_llm_models (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	provider TEXT NOT NULL DEFAULT '',
-	base_url TEXT NOT NULL DEFAULT '',
-	api_key_enc TEXT NOT NULL DEFAULT '',
-	model_deep TEXT NOT NULL DEFAULT '',
-	daily_budget REAL NOT NULL DEFAULT 0,
-	web_search INTEGER NOT NULL DEFAULT 0,
-	enabled INTEGER NOT NULL DEFAULT 0,
-	reasoning_effort TEXT NOT NULL DEFAULT '',
-	max_tokens INTEGER NOT NULL DEFAULT 0,
-	temperature REAL,
-	top_p REAL,
-	created_at TEXT NOT NULL DEFAULT '',
-	updated_at TEXT NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_user_llm_models_user ON user_llm_models(user_id);
-CREATE TABLE IF NOT EXISTS llm_daily_spend (
-	scope TEXT NOT NULL,
-	day TEXT NOT NULL,
-	spent_usd REAL NOT NULL DEFAULT 0,
-	updated_at TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY (scope, day)
+	updated_at TEXT NOT NULL,
+	models_json TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE IF NOT EXISTS accounts (
 	user_id INTEGER PRIMARY KEY,
@@ -126,531 +122,36 @@ CREATE TABLE IF NOT EXISTS positions (
 	name TEXT NOT NULL,
 	shares INTEGER NOT NULL,
 	avg_cost REAL NOT NULL,
+	buy_date TEXT NOT NULL,
+	high_since_buy REAL NOT NULL DEFAULT 0,
 	current_price REAL NOT NULL DEFAULT 0,
 	market_value REAL NOT NULL DEFAULT 0,
 	profit REAL NOT NULL DEFAULT 0,
 	profit_pct REAL NOT NULL DEFAULT 0,
-	buy_date TEXT NOT NULL,
 	today_buy_shares INTEGER NOT NULL DEFAULT 0,
 	today_buy_date TEXT NOT NULL DEFAULT '',
-	high_since_buy REAL NOT NULL DEFAULT 0,
 	stop_loss_triggered INTEGER NOT NULL DEFAULT 0,
 	take_stage INTEGER NOT NULL DEFAULT 0,
 	add_count INTEGER NOT NULL DEFAULT 0,
 	reduce_count INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (user_id, code)
 );
-CREATE TABLE IF NOT EXISTS trades (
+CREATE TABLE IF NOT EXISTS position_lots (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id INTEGER NOT NULL,
 	code TEXT NOT NULL,
-	name TEXT NOT NULL,
-	side TEXT NOT NULL,
+	buy_date TEXT NOT NULL,
+	available_date TEXT NOT NULL,
 	shares INTEGER NOT NULL,
-	price REAL NOT NULL,
-	amount REAL NOT NULL,
-	commission REAL NOT NULL,
-	stamp_tax REAL NOT NULL,
-	transfer_fee REAL NOT NULL DEFAULT 0,
-	cost_basis REAL NOT NULL DEFAULT 0,
-	realized_pnl REAL NOT NULL DEFAULT 0,
-	reason TEXT NOT NULL,
+	remaining INTEGER NOT NULL,
+	cost_price REAL NOT NULL,
+	fees REAL NOT NULL DEFAULT 0,
 	actor TEXT NOT NULL DEFAULT '',
 	strategy_id TEXT NOT NULL DEFAULT '',
-	fees_json TEXT NOT NULL DEFAULT '',
-	slippage REAL NOT NULL DEFAULT 0,
-	time TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_trades_user ON trades(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS ledger (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	date TEXT NOT NULL,
-	total_assets REAL NOT NULL,
-	cash REAL NOT NULL,
-	positions INTEGER NOT NULL,
-	day_profit REAL NOT NULL,
-	day_profit_pct REAL NOT NULL,
-	trades_json TEXT NOT NULL DEFAULT '[]',
-	UNIQUE(user_id, date)
-);
-CREATE TABLE IF NOT EXISTS fund_flows (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	type TEXT NOT NULL,
-	amount REAL NOT NULL,
-	balance REAL NOT NULL,
-	reason TEXT NOT NULL DEFAULT '',
+	order_id INTEGER NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_flows_user ON fund_flows(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS pending_orders (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL,
-	side TEXT NOT NULL,
-	shares INTEGER NOT NULL,
-	limit_price REAL NOT NULL,
-	reason TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'pending',
-	created_at TEXT NOT NULL,
-	filled_at TEXT
-);
-CREATE TABLE IF NOT EXISTS decision_logs (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	date TEXT NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL,
-	action TEXT NOT NULL,
-	shares INTEGER NOT NULL DEFAULT 0,
-	price REAL NOT NULL DEFAULT 0,
-	score REAL NOT NULL DEFAULT 0,
-	signals_json TEXT NOT NULL DEFAULT '[]',
-	reason TEXT NOT NULL DEFAULT '',
-	llm_comment TEXT NOT NULL DEFAULT '',
-	player_override INTEGER NOT NULL DEFAULT 0,
-	executed INTEGER NOT NULL DEFAULT 0,
-	mode TEXT NOT NULL DEFAULT '',
-	advice_id INTEGER NOT NULL DEFAULT 0,
-	run_id INTEGER NOT NULL DEFAULT 0,
-	status TEXT NOT NULL DEFAULT '',
-	risk_json TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_decisions_user ON decision_logs(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS preopen_plans (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	date TEXT NOT NULL,
-	market_state TEXT NOT NULL DEFAULT '',
-	summary TEXT NOT NULL DEFAULT '',
-	decisions_json TEXT NOT NULL DEFAULT '[]',
-	executed INTEGER NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_preopen_user ON preopen_plans(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS notify_logs (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL DEFAULT 0,
-	channel TEXT NOT NULL,
-	title TEXT NOT NULL DEFAULT '',
-	content TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT '',
-	detail TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS audit_logs (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL DEFAULT 0,
-	user TEXT NOT NULL DEFAULT '',
-	action TEXT NOT NULL,
-	detail TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS admin_roles (
-	user_id INTEGER PRIMARY KEY,
-	level TEXT NOT NULL DEFAULT 'super',
-	updated_at TEXT NOT NULL DEFAULT '',
-	updated_by TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS admin_2fa (
-	user_id INTEGER PRIMARY KEY,
-	secret TEXT NOT NULL DEFAULT '',
-	enabled INTEGER NOT NULL DEFAULT 0,
-	updated_at TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS admin_2fa_recovery (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	code_hash TEXT NOT NULL,
-	used_at TEXT NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_admin_2fa_recovery_user ON admin_2fa_recovery(user_id);
-CREATE TABLE IF NOT EXISTS admin_approvals (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	endpoint TEXT NOT NULL,
-	body_json TEXT NOT NULL DEFAULT '{}',
-	summary TEXT NOT NULL DEFAULT '',
-	reason TEXT NOT NULL DEFAULT '',
-	requester_id INTEGER NOT NULL DEFAULT 0,
-	requester TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'pending',
-	approver_id INTEGER NOT NULL DEFAULT 0,
-	approver TEXT NOT NULL DEFAULT '',
-	result TEXT NOT NULL DEFAULT '',
-	note TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL,
-	decided_at TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS evolve_logs (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL DEFAULT 1,
-	date TEXT NOT NULL,
-	summary TEXT NOT NULL DEFAULT '',
-	accepted INTEGER NOT NULL DEFAULT 0,
-	applied INTEGER NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS daily_rankings (
-	date TEXT NOT NULL,
-	user_id INTEGER NOT NULL,
-	equity REAL NOT NULL,
-	prev_equity REAL NOT NULL,
-	net_flow REAL NOT NULL DEFAULT 0,
-	day_pnl REAL NOT NULL,
-	day_return REAL NOT NULL,
-	trades_count INTEGER NOT NULL DEFAULT 0,
-	rank INTEGER NOT NULL,
-	abnormal INTEGER NOT NULL DEFAULT 0,
-	PRIMARY KEY (date, user_id)
-);
-CREATE INDEX IF NOT EXISTS idx_rank_date ON daily_rankings(date, rank);
-CREATE TABLE IF NOT EXISTS ai_advice (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	date TEXT NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	action TEXT NOT NULL,
-	shares INTEGER NOT NULL DEFAULT 0,
-	price REAL NOT NULL DEFAULT 0,
-	confidence REAL NOT NULL DEFAULT 0,
-	thesis TEXT NOT NULL DEFAULT '',
-	risks TEXT NOT NULL DEFAULT '',
-	invalidation TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'pending',
-	batch_id TEXT NOT NULL DEFAULT '',
-	source TEXT NOT NULL DEFAULT 'intraday',
-	priority INTEGER NOT NULL DEFAULT 0,
-	expires_at TEXT,
-	evidence_json TEXT NOT NULL DEFAULT '[]',
-	impact_json TEXT NOT NULL DEFAULT '{}',
-	decided_at TEXT,
-	executed_at TEXT,
-	reject_reason TEXT NOT NULL DEFAULT '',
-	outcome_pct REAL NOT NULL DEFAULT 0,
-	outcome_status TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_advice_user ON ai_advice(user_id, status, id DESC);
-CREATE TABLE IF NOT EXISTS auto_mandates (
-	user_id INTEGER PRIMARY KEY,
-	max_total_weight REAL NOT NULL DEFAULT 0.8,
-	max_single_weight REAL NOT NULL DEFAULT 0.2,
-	max_positions INTEGER NOT NULL DEFAULT 8,
-	max_order_amount REAL NOT NULL DEFAULT 0,
-	max_daily_amount REAL NOT NULL DEFAULT 0,
-	max_daily_trades INTEGER NOT NULL DEFAULT 6,
-	min_cash REAL NOT NULL DEFAULT 0,
-	daily_loss_limit_pct REAL NOT NULL DEFAULT 0.03,
-	stop_loss_pct REAL NOT NULL DEFAULT 0.08,
-	take_profit_pct REAL NOT NULL DEFAULT 0.15,
-	cooldown_minutes INTEGER NOT NULL DEFAULT 60,
-	interval_minutes INTEGER NOT NULL DEFAULT 30,
-	universe_json TEXT NOT NULL DEFAULT '[]',
-	exclude_st INTEGER NOT NULL DEFAULT 1,
-	llm_fallback TEXT NOT NULL DEFAULT 'rules',
-	resume_on_restart INTEGER NOT NULL DEFAULT 0,
-	version INTEGER NOT NULL DEFAULT 1,
-	updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS auto_runtime (
-	user_id INTEGER PRIMARY KEY,
-	status TEXT NOT NULL DEFAULT 'disarmed',
-	paused_reason TEXT NOT NULL DEFAULT '',
-	paused_until TEXT,
-	last_run_at TEXT,
-	next_run_at TEXT,
-	day TEXT NOT NULL DEFAULT '',
-	day_start_equity REAL NOT NULL DEFAULT 0,
-	day_trades INTEGER NOT NULL DEFAULT 0,
-	day_amount REAL NOT NULL DEFAULT 0,
-	day_pnl REAL NOT NULL DEFAULT 0,
-	consecutive_losses INTEGER NOT NULL DEFAULT 0,
-	updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS auto_runs (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	plan_id INTEGER NOT NULL DEFAULT 0,
-	trigger TEXT NOT NULL,
-	status TEXT NOT NULL,
-	market_state TEXT NOT NULL DEFAULT '',
-	decisions_json TEXT NOT NULL DEFAULT '[]',
-	trades_json TEXT NOT NULL DEFAULT '[]',
-	rejects_json TEXT NOT NULL DEFAULT '[]',
-	error TEXT NOT NULL DEFAULT '',
-	summary TEXT NOT NULL DEFAULT '',
-	started_at TEXT NOT NULL,
-	finished_at TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_auto_runs_user ON auto_runs(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS mode_events (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	from_mode TEXT NOT NULL,
-	to_mode TEXT NOT NULL,
-	reason TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_mode_events_user ON mode_events(user_id, id DESC);
-
-CREATE TABLE IF NOT EXISTS ai_traces (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	date TEXT NOT NULL,
-	model TEXT NOT NULL DEFAULT '',
-	mode TEXT NOT NULL DEFAULT '',
-	rounds INTEGER NOT NULL DEFAULT 0,
-	tool_calls_json TEXT NOT NULL DEFAULT '[]',
-	prompt_chars INTEGER NOT NULL DEFAULT 0,
-	out_tokens INTEGER NOT NULL DEFAULT 0,
-	cost_usd REAL NOT NULL DEFAULT 0,
-	latency_ms INTEGER NOT NULL DEFAULT 0,
-	fallback TEXT NOT NULL DEFAULT '',
-	summary TEXT NOT NULL DEFAULT '',
-	raw_json TEXT NOT NULL DEFAULT '',
-	prompt_version TEXT NOT NULL DEFAULT '',
-	prompt_hash TEXT NOT NULL DEFAULT '',
-	review_rejects_json TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_traces_user ON ai_traces(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS data_sources (
-	id TEXT PRIMARY KEY,
-	category TEXT NOT NULL,
-	name TEXT NOT NULL,
-	provider TEXT NOT NULL DEFAULT '',
-	endpoint TEXT NOT NULL DEFAULT '',
-	probe_path TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'active',
-	health TEXT NOT NULL DEFAULT 'unknown',
-	published INTEGER NOT NULL DEFAULT 1,
-	user_selectable INTEGER NOT NULL DEFAULT 0,
-	priority INTEGER NOT NULL DEFAULT 100,
-	config_json TEXT NOT NULL DEFAULT '{}',
-	latency_ms INTEGER NOT NULL DEFAULT 0,
-	last_ok_at TEXT,
-	last_error TEXT NOT NULL DEFAULT '',
-	last_checked_at TEXT,
-	created_at TEXT NOT NULL,
-	updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_data_sources_category ON data_sources(category, priority);
-CREATE TABLE IF NOT EXISTS user_source_prefs (
-	user_id INTEGER NOT NULL,
-	category TEXT NOT NULL,
-	source_id TEXT NOT NULL,
-	priority INTEGER NOT NULL DEFAULT 0,
-	enabled INTEGER NOT NULL DEFAULT 1,
-	updated_at TEXT NOT NULL,
-	PRIMARY KEY (user_id, category, source_id)
-);
-CREATE INDEX IF NOT EXISTS idx_user_source_prefs ON user_source_prefs(user_id, category);
-CREATE TABLE IF NOT EXISTS source_usage_daily (
-	date TEXT NOT NULL,
-	user_id INTEGER NOT NULL DEFAULT 0,
-	source_id TEXT NOT NULL,
-	calls INTEGER NOT NULL DEFAULT 0,
-	failures INTEGER NOT NULL DEFAULT 0,
-	cost REAL NOT NULL DEFAULT 0,
-	latency_ms INTEGER NOT NULL DEFAULT 0,
-	updated_at TEXT NOT NULL,
-	PRIMARY KEY (date, user_id, source_id)
-);
-CREATE INDEX IF NOT EXISTS idx_source_usage_date ON source_usage_daily(date, source_id);
-CREATE TABLE IF NOT EXISTS source_health_checks (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	source_id TEXT NOT NULL,
-	trigger_type TEXT NOT NULL DEFAULT 'manual',
-	health TEXT NOT NULL DEFAULT 'unknown',
-	status_code INTEGER NOT NULL DEFAULT 0,
-	latency_ms INTEGER NOT NULL DEFAULT 0,
-	error TEXT NOT NULL DEFAULT '',
-	checked_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_source_health_source ON source_health_checks(source_id, id DESC);
-CREATE INDEX IF NOT EXISTS idx_source_health_time ON source_health_checks(checked_at);
-CREATE TABLE IF NOT EXISTS news_reads (
-	user_id INTEGER NOT NULL,
-	item_key TEXT NOT NULL,
-	read_at TEXT NOT NULL,
-	PRIMARY KEY (user_id, item_key)
-);
-CREATE INDEX IF NOT EXISTS idx_news_reads_user ON news_reads(user_id, read_at DESC);
-CREATE TABLE IF NOT EXISTS news_articles (
-	item_key TEXT PRIMARY KEY,
-	url TEXT NOT NULL DEFAULT '',
-	title TEXT NOT NULL DEFAULT '',
-	body TEXT NOT NULL DEFAULT '',
-	summary TEXT NOT NULL DEFAULT '',
-	lang TEXT NOT NULL DEFAULT 'zh',
-	source TEXT NOT NULL DEFAULT '',
-	fetched_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS market_source_events (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	observed_at TEXT NOT NULL,
-	observed_date TEXT NOT NULL,
-	snapshot_id TEXT NOT NULL DEFAULT '',
-	session TEXT NOT NULL DEFAULT '',
-	source TEXT NOT NULL DEFAULT '',
-	primary_source TEXT NOT NULL DEFAULT '',
-	fallback INTEGER NOT NULL DEFAULT 0,
-	ok INTEGER NOT NULL DEFAULT 1,
-	universe INTEGER NOT NULL DEFAULT 0,
-	expected INTEGER NOT NULL DEFAULT 0,
-	completeness REAL NOT NULL DEFAULT 0,
-	latency_ms INTEGER NOT NULL DEFAULT 0,
-	error TEXT NOT NULL DEFAULT '',
-	health TEXT NOT NULL DEFAULT 'ok'
-);
-CREATE INDEX IF NOT EXISTS idx_market_source_events_date ON market_source_events(observed_date, id DESC);
-CREATE INDEX IF NOT EXISTS idx_market_source_events_source ON market_source_events(source, id DESC);
-CREATE TABLE IF NOT EXISTS daily_bars (
-	code TEXT NOT NULL,
-	date TEXT NOT NULL,
-	open REAL NOT NULL DEFAULT 0,
-	high REAL NOT NULL DEFAULT 0,
-	low REAL NOT NULL DEFAULT 0,
-	close REAL NOT NULL DEFAULT 0,
-	volume REAL NOT NULL DEFAULT 0,
-	amount REAL NOT NULL DEFAULT 0,
-	adj_factor REAL NOT NULL DEFAULT 1,
-	source TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY (code, date)
-);
-CREATE TABLE IF NOT EXISTS trading_calendar (
-	date TEXT PRIMARY KEY,
-	is_open INTEGER NOT NULL,
-	note TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS stock_meta (
-	code TEXT PRIMARY KEY,
-	name TEXT NOT NULL DEFAULT '',
-	board TEXT NOT NULL DEFAULT 'main',
-	limit_pct REAL NOT NULL DEFAULT 0.10,
-	is_st INTEGER NOT NULL DEFAULT 0,
-	status TEXT NOT NULL DEFAULT 'normal'
-);
-CREATE TABLE IF NOT EXISTS user_entitlements (
-	user_id INTEGER NOT NULL,
-	capability TEXT NOT NULL,
-	status TEXT NOT NULL DEFAULT 'pending',
-	source TEXT NOT NULL DEFAULT 'auto',
-	valid_from TEXT NOT NULL DEFAULT '',
-	valid_until TEXT NOT NULL DEFAULT '',
-	reason TEXT NOT NULL DEFAULT '',
-	evidence TEXT NOT NULL DEFAULT '',
-	granted_by INTEGER NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL,
-	updated_at TEXT NOT NULL,
-	PRIMARY KEY (user_id, capability)
-);
-CREATE TABLE IF NOT EXISTS eligibility_events (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	capability TEXT NOT NULL,
-	action TEXT NOT NULL,
-	before_status TEXT NOT NULL DEFAULT '',
-	after_status TEXT NOT NULL DEFAULT '',
-	reason TEXT NOT NULL DEFAULT '',
-	operator TEXT NOT NULL DEFAULT '',
-	snapshot_json TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_eligibility_events_user ON eligibility_events(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS corporate_actions (
-	code TEXT NOT NULL,
-	ex_date TEXT NOT NULL,
-	type TEXT NOT NULL,
-	cash_per_share REAL NOT NULL DEFAULT 0,
-	share_ratio REAL NOT NULL DEFAULT 0,
-	PRIMARY KEY (code, ex_date, type)
-);
-CREATE TABLE IF NOT EXISTS corporate_applied (
-	user_id INTEGER NOT NULL,
-	code TEXT NOT NULL,
-	ex_date TEXT NOT NULL,
-	PRIMARY KEY (user_id, code, ex_date)
-);
-CREATE TABLE IF NOT EXISTS system_logs (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL DEFAULT 0,
-	category TEXT NOT NULL,
-	level TEXT NOT NULL DEFAULT 'error',
-	source TEXT NOT NULL DEFAULT '',
-	message TEXT NOT NULL,
-	detail TEXT NOT NULL DEFAULT '',
-	dedupe_key TEXT UNIQUE,
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_logs_user ON system_logs(user_id, id DESC);
-CREATE INDEX IF NOT EXISTS idx_logs_cat ON system_logs(category, id DESC);
-CREATE TABLE IF NOT EXISTS user_progress(
-	user_id INTEGER PRIMARY KEY,
-	xp INTEGER NOT NULL DEFAULT 0,
-	tier TEXT NOT NULL DEFAULT 'bronze',
-	updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS user_task_daily(
-	user_id INTEGER NOT NULL,
-	day TEXT NOT NULL,
-	task_key TEXT NOT NULL,
-	xp INTEGER NOT NULL DEFAULT 0,
-	done_at TEXT NOT NULL,
-	PRIMARY KEY(user_id, day, task_key)
-);
-CREATE INDEX IF NOT EXISTS idx_task_daily_user ON user_task_daily(user_id, day);
-CREATE TABLE IF NOT EXISTS market_daily_stats(
-	date TEXT PRIMARY KEY,
-	up INTEGER NOT NULL DEFAULT 0,
-	down INTEGER NOT NULL DEFAULT 0,
-	flat INTEGER NOT NULL DEFAULT 0,
-	limit_up INTEGER NOT NULL DEFAULT 0,
-	limit_down INTEGER NOT NULL DEFAULT 0,
-	broken INTEGER NOT NULL DEFAULT 0,
-	amount REAL NOT NULL DEFAULT 0,
-	temperature INTEGER NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS f10_cache(
-	code TEXT NOT NULL,
-	kind TEXT NOT NULL,
-	payload TEXT NOT NULL,
-	fetched_at TEXT NOT NULL,
-	PRIMARY KEY(code, kind)
-);
-CREATE INDEX IF NOT EXISTS idx_f10_fetched ON f10_cache(fetched_at);
-CREATE TABLE IF NOT EXISTS market_snapshots(
-	date TEXT NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	close REAL NOT NULL DEFAULT 0,
-	prev_close REAL NOT NULL DEFAULT 0,
-	pct REAL NOT NULL DEFAULT 0,
-	amount REAL NOT NULL DEFAULT 0,
-	total_cap REAL NOT NULL DEFAULT 0,
-	float_cap REAL NOT NULL DEFAULT 0,
-	turnover REAL NOT NULL DEFAULT 0,
-	pe REAL NOT NULL DEFAULT 0,
-	industry TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY(date, code)
-);
-CREATE INDEX IF NOT EXISTS idx_snapshot_code ON market_snapshots(code, date);
-CREATE TABLE IF NOT EXISTS source_audit(
-	date TEXT NOT NULL,
-	code TEXT NOT NULL,
-	field TEXT NOT NULL,
-	ours REAL NOT NULL DEFAULT 0,
-	theirs REAL NOT NULL DEFAULT 0,
-	diff REAL NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL,
-	PRIMARY KEY(date, code, field)
-);
-CREATE TABLE IF NOT EXISTS orders(
+CREATE TABLE IF NOT EXISTS orders (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id INTEGER NOT NULL,
 	actor TEXT NOT NULL DEFAULT 'human',
@@ -678,52 +179,49 @@ CREATE TABLE IF NOT EXISTS orders(
 	oco_group TEXT NOT NULL DEFAULT '',
 	trail_pct REAL NOT NULL DEFAULT 0,
 	extreme_price REAL NOT NULL DEFAULT 0,
+	trace_id TEXT NOT NULL DEFAULT '',
+	queue TEXT NOT NULL DEFAULT '',
+	filled_at TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(user_id, idempotency_key) WHERE idempotency_key<>'';
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status, id);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(user_id, idempotency_key) WHERE idempotency_key <> '';
-CREATE TABLE IF NOT EXISTS order_events(
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	order_id INTEGER NOT NULL,
-	from_status TEXT NOT NULL DEFAULT '',
-	to_status TEXT NOT NULL DEFAULT '',
-	detail TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id, id);
-CREATE TABLE IF NOT EXISTS fills(
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	order_id INTEGER NOT NULL,
-	trade_id INTEGER NOT NULL DEFAULT 0,
-	shares INTEGER NOT NULL,
-	price REAL NOT NULL,
-	commission REAL NOT NULL DEFAULT 0,
-	stamp_tax REAL NOT NULL DEFAULT 0,
-	transfer_fee REAL NOT NULL DEFAULT 0,
-	slippage REAL NOT NULL DEFAULT 0,
-	quote_json TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_fills_order ON fills(order_id, id);
-CREATE TABLE IF NOT EXISTS position_lots(
+CREATE INDEX IF NOT EXISTS idx_orders_oco ON orders(user_id, oco_group);
+CREATE INDEX IF NOT EXISTS idx_orders_queue ON orders(user_id, queue, status);
+CREATE TABLE IF NOT EXISTS trades (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id INTEGER NOT NULL,
 	code TEXT NOT NULL,
-	buy_date TEXT NOT NULL,
-	available_date TEXT NOT NULL,
+	name TEXT NOT NULL,
+	side TEXT NOT NULL,
 	shares INTEGER NOT NULL,
-	remaining INTEGER NOT NULL,
-	cost_price REAL NOT NULL,
-	fees REAL NOT NULL DEFAULT 0,
+	price REAL NOT NULL,
+	amount REAL NOT NULL,
+	commission REAL NOT NULL,
+	stamp_tax REAL NOT NULL,
+	transfer_fee REAL NOT NULL DEFAULT 0,
+	cost_basis REAL NOT NULL DEFAULT 0,
+	realized_pnl REAL NOT NULL DEFAULT 0,
+	reason TEXT NOT NULL,
+	time TEXT NOT NULL,
+	decision_id INTEGER NOT NULL DEFAULT 0,
+	order_id INTEGER NOT NULL DEFAULT 0,
+	source TEXT NOT NULL DEFAULT '',
 	actor TEXT NOT NULL DEFAULT '',
 	strategy_id TEXT NOT NULL DEFAULT '',
-	order_id INTEGER NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL
+	fees_json TEXT NOT NULL DEFAULT '',
+	slippage REAL NOT NULL DEFAULT 0,
+	trace_id TEXT NOT NULL DEFAULT '',
+	quote_json TEXT NOT NULL DEFAULT '',
+	journal_json TEXT NOT NULL DEFAULT '{}'
 );
-CREATE INDEX IF NOT EXISTS idx_lots_user_code ON position_lots(user_id, code, id);
-CREATE TABLE IF NOT EXISTS cash_ledger(
+CREATE INDEX IF NOT EXISTS idx_trades_user ON trades(user_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_trades_order ON trades(order_id);
+CREATE INDEX IF NOT EXISTS idx_trades_user_time ON trades(user_id, time, id);
+CREATE INDEX IF NOT EXISTS idx_trades_time ON trades(time, id);
+CREATE TABLE IF NOT EXISTS cash_ledger (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id INTEGER NOT NULL,
 	type TEXT NOT NULL,
@@ -731,113 +229,22 @@ CREATE TABLE IF NOT EXISTS cash_ledger(
 	balance_after REAL NOT NULL,
 	ref_type TEXT NOT NULL DEFAULT '',
 	ref_id INTEGER NOT NULL DEFAULT 0,
+	reason TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_cash_ledger_user ON cash_ledger(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS shadow_portfolios(
+CREATE TABLE IF NOT EXISTS ledger (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id INTEGER NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	strategy_id TEXT NOT NULL DEFAULT 'trend_v1',
-	benchmark_code TEXT NOT NULL DEFAULT 'sh000300',
-	initial_cash REAL NOT NULL,
-	cash REAL NOT NULL,
-	real_equity_start REAL NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL,
-	updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_shadow_portfolios_user ON shadow_portfolios(user_id, id DESC);
-CREATE TABLE IF NOT EXISTS shadow_positions(
-	portfolio_id INTEGER NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	shares INTEGER NOT NULL DEFAULT 0,
-	today_buy_shares INTEGER NOT NULL DEFAULT 0,
-	today_buy_date TEXT NOT NULL DEFAULT '',
-	buy_date TEXT NOT NULL DEFAULT '',
-	avg_cost REAL NOT NULL DEFAULT 0,
-	current_price REAL NOT NULL DEFAULT 0,
-	updated_at TEXT NOT NULL,
-	PRIMARY KEY(portfolio_id, code)
-);
-CREATE TABLE IF NOT EXISTS shadow_trades(
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	portfolio_id INTEGER NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	side TEXT NOT NULL,
-	shares INTEGER NOT NULL,
-	price REAL NOT NULL,
-	amount REAL NOT NULL,
-	commission REAL NOT NULL DEFAULT 0,
-	stamp_tax REAL NOT NULL DEFAULT 0,
-	transfer_fee REAL NOT NULL DEFAULT 0,
-	realized_pnl REAL NOT NULL DEFAULT 0,
-	reason TEXT NOT NULL DEFAULT '',
-	strategy_id TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_shadow_trades_portfolio ON shadow_trades(portfolio_id, id DESC);
-CREATE TABLE IF NOT EXISTS shadow_equity(
-	portfolio_id INTEGER NOT NULL,
 	date TEXT NOT NULL,
-	cash REAL NOT NULL,
-	market_value REAL NOT NULL,
 	total_assets REAL NOT NULL,
-	return_pct REAL NOT NULL DEFAULT 0,
-	created_at TEXT NOT NULL,
-	PRIMARY KEY(portfolio_id, date)
+	cash REAL NOT NULL,
+	positions INTEGER NOT NULL,
+	day_profit REAL NOT NULL,
+	day_profit_pct REAL NOT NULL,
+	trades_json TEXT NOT NULL DEFAULT '[]',
+	UNIQUE(user_id, date)
 );
-CREATE TABLE IF NOT EXISTS shadow_runs(
-	portfolio_id INTEGER NOT NULL,
-	date TEXT NOT NULL,
-	strategy_id TEXT NOT NULL DEFAULT '',
-	plan_hash TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL,
-	PRIMARY KEY(portfolio_id, date, strategy_id)
-);
-CREATE TABLE IF NOT EXISTS decision_records(
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	dedupe_key TEXT NOT NULL DEFAULT '',
-	user_id INTEGER NOT NULL,
-	run_id INTEGER NOT NULL DEFAULT 0,
-	trace_id TEXT NOT NULL DEFAULT '',
-	mode TEXT NOT NULL DEFAULT 'auto',
-	source TEXT NOT NULL DEFAULT '',
-	strategy TEXT NOT NULL DEFAULT '',
-	regime TEXT NOT NULL DEFAULT '',
-	trade_date TEXT NOT NULL,
-	ts TEXT NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	action TEXT NOT NULL,
-	shares INTEGER NOT NULL DEFAULT 0,
-	price REAL NOT NULL DEFAULT 0,
-	score REAL NOT NULL DEFAULT 0,
-	signals TEXT NOT NULL DEFAULT '',
-	reason TEXT NOT NULL DEFAULT '',
-	gate_status TEXT NOT NULL DEFAULT 'recorded',
-	gate_reason TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL
-);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_decision_records_key ON decision_records(dedupe_key);
-CREATE INDEX IF NOT EXISTS idx_decision_records_user ON decision_records(user_id, trade_date DESC, id DESC);
-CREATE INDEX IF NOT EXISTS idx_decision_records_pending ON decision_records(trade_date, id);
-CREATE TABLE IF NOT EXISTS decision_outcomes(
-	record_id INTEGER NOT NULL,
-	horizon INTEGER NOT NULL,
-	base_date TEXT NOT NULL DEFAULT '',
-	eval_date TEXT NOT NULL DEFAULT '',
-	base_price REAL NOT NULL DEFAULT 0,
-	eval_price REAL NOT NULL DEFAULT 0,
-	ret_pct REAL NOT NULL DEFAULT 0,
-	bench_ret_pct REAL NOT NULL DEFAULT 0,
-	alpha_pct REAL NOT NULL DEFAULT 0,
-	hit INTEGER NOT NULL DEFAULT 0,
-	evaluated_at TEXT NOT NULL,
-	PRIMARY KEY(record_id, horizon)
-);
-CREATE INDEX IF NOT EXISTS idx_decision_outcomes_eval ON decision_outcomes(eval_date);
 CREATE TABLE IF NOT EXISTS daily_reviews (
 	user_id INTEGER NOT NULL,
 	date TEXT NOT NULL,
@@ -856,26 +263,397 @@ CREATE TABLE IF NOT EXISTS daily_reviews (
 	updated_at TEXT NOT NULL,
 	PRIMARY KEY(user_id, date)
 );
-CREATE INDEX IF NOT EXISTS idx_daily_reviews_user ON daily_reviews(user_id, date DESC);
 CREATE INDEX IF NOT EXISTS idx_daily_reviews_date ON daily_reviews(date DESC);
-CREATE TABLE IF NOT EXISTS auto_param_ai (
-	user_id INTEGER PRIMARY KEY,
-	enabled INTEGER NOT NULL DEFAULT 1,
-	last_analyzed_day TEXT NOT NULL DEFAULT '',
-	last_analyzed_at TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'never',
+CREATE TABLE IF NOT EXISTS stock_meta (
+	code TEXT PRIMARY KEY,
+	name TEXT NOT NULL DEFAULT '',
+	board TEXT NOT NULL DEFAULT 'main',
+	limit_pct REAL NOT NULL DEFAULT 0.10,
+	is_st INTEGER NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'normal',
+	f10_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS daily_bars (
+	code TEXT NOT NULL,
+	date TEXT NOT NULL,
+	open REAL NOT NULL DEFAULT 0,
+	high REAL NOT NULL DEFAULT 0,
+	low REAL NOT NULL DEFAULT 0,
+	close REAL NOT NULL DEFAULT 0,
+	volume REAL NOT NULL DEFAULT 0,
+	amount REAL NOT NULL DEFAULT 0,
+	adj_factor REAL NOT NULL DEFAULT 1,
 	source TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY (code, date)
+);
+CREATE INDEX IF NOT EXISTS idx_daily_bars_date ON daily_bars(date, code);
+CREATE TABLE IF NOT EXISTS corporate_actions (
+	code TEXT NOT NULL,
+	ex_date TEXT NOT NULL,
+	type TEXT NOT NULL,
+	cash_per_share REAL NOT NULL DEFAULT 0,
+	share_ratio REAL NOT NULL DEFAULT 0,
+	applied_users_json TEXT NOT NULL DEFAULT '[]',
+	PRIMARY KEY (code, ex_date, type)
+);
+CREATE TABLE IF NOT EXISTS market_snapshots (
+	date TEXT NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	close REAL NOT NULL DEFAULT 0,
+	prev_close REAL NOT NULL DEFAULT 0,
+	pct REAL NOT NULL DEFAULT 0,
+	amount REAL NOT NULL DEFAULT 0,
+	total_cap REAL NOT NULL DEFAULT 0,
+	float_cap REAL NOT NULL DEFAULT 0,
+	turnover REAL NOT NULL DEFAULT 0,
+	pe REAL NOT NULL DEFAULT 0,
+	industry TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(date, code)
+);
+CREATE INDEX IF NOT EXISTS idx_market_snapshots_date ON market_snapshots(date);
+CREATE TABLE IF NOT EXISTS data_sources (
+	id TEXT PRIMARY KEY,
+	category TEXT NOT NULL,
+	name TEXT NOT NULL,
+	provider TEXT NOT NULL DEFAULT '',
+	endpoint TEXT NOT NULL DEFAULT '',
+	probe_path TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'active',
+	health TEXT NOT NULL DEFAULT 'unknown',
+	published INTEGER NOT NULL DEFAULT 1,
+	user_selectable INTEGER NOT NULL DEFAULT 0,
+	priority INTEGER NOT NULL DEFAULT 100,
+	config_json TEXT NOT NULL DEFAULT '{}',
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	last_ok_at TEXT,
+	last_error TEXT NOT NULL DEFAULT '',
+	last_checked_at TEXT,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS source_events (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind TEXT NOT NULL DEFAULT 'market',
+	source_id TEXT NOT NULL DEFAULT '',
+	observed_at TEXT NOT NULL DEFAULT '',
+	observed_date TEXT NOT NULL DEFAULT '',
+	biz_key TEXT NOT NULL DEFAULT '',
+	snapshot_id TEXT NOT NULL DEFAULT '',
+	session TEXT NOT NULL DEFAULT '',
+	primary_source TEXT NOT NULL DEFAULT '',
+	fallback INTEGER NOT NULL DEFAULT 0,
+	flag_ok INTEGER NOT NULL DEFAULT 1,
+	universe INTEGER NOT NULL DEFAULT 0,
+	expected INTEGER NOT NULL DEFAULT 0,
+	completeness REAL NOT NULL DEFAULT 0,
+	status_code INTEGER NOT NULL DEFAULT 0,
+	trigger_type TEXT NOT NULL DEFAULT '',
+	health TEXT NOT NULL DEFAULT '',
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	error TEXT NOT NULL DEFAULT '',
+	data_json TEXT NOT NULL DEFAULT '{}',
+	created_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_source_events_kind_time ON source_events(kind, observed_at, id);
+CREATE INDEX IF NOT EXISTS idx_source_events_source_time ON source_events(source_id, observed_at, id);
+CREATE INDEX IF NOT EXISTS idx_source_events_biz ON source_events(kind, biz_key);
+CREATE TABLE IF NOT EXISTS read_models (
+	scope TEXT NOT NULL,
+	date TEXT NOT NULL DEFAULT '',
+	ref_key TEXT NOT NULL DEFAULT '',
+	flag INTEGER NOT NULL DEFAULT 0,
+	data_json TEXT NOT NULL DEFAULT '{}',
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(scope, date, ref_key)
+);
+CREATE INDEX IF NOT EXISTS idx_read_models_ref ON read_models(scope, ref_key, date);
+CREATE INDEX IF NOT EXISTS idx_read_models_scope_date ON read_models(scope, date);
+CREATE TABLE IF NOT EXISTS decisions (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind TEXT NOT NULL DEFAULT 'record',
+	legacy_id INTEGER NOT NULL DEFAULT 0,
+	dedupe_key TEXT NOT NULL DEFAULT '',
+	user_id INTEGER NOT NULL,
+	run_id INTEGER NOT NULL DEFAULT 0,
+	trace_id TEXT NOT NULL DEFAULT '',
+	date TEXT NOT NULL DEFAULT '',
+	ts TEXT NOT NULL DEFAULT '',
+	mode TEXT NOT NULL DEFAULT 'auto',
+	source TEXT NOT NULL DEFAULT '',
+	strategy TEXT NOT NULL DEFAULT '',
+	regime TEXT NOT NULL DEFAULT '',
+	code TEXT NOT NULL DEFAULT '',
+	name TEXT NOT NULL DEFAULT '',
+	action TEXT NOT NULL DEFAULT '',
+	shares INTEGER NOT NULL DEFAULT 0,
+	price REAL NOT NULL DEFAULT 0,
+	score REAL NOT NULL DEFAULT 0,
+	signals_json TEXT NOT NULL DEFAULT '[]',
+	reason TEXT NOT NULL DEFAULT '',
+	llm_comment TEXT NOT NULL DEFAULT '',
+	player_override INTEGER NOT NULL DEFAULT 0,
+	executed INTEGER NOT NULL DEFAULT 0,
+	advice_id INTEGER NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT '',
+	gate_status TEXT NOT NULL DEFAULT 'recorded',
+	gate_reason TEXT NOT NULL DEFAULT '',
+	risk_json TEXT NOT NULL DEFAULT '',
+	confidence REAL NOT NULL DEFAULT 0,
+	thesis TEXT NOT NULL DEFAULT '',
+	risks TEXT NOT NULL DEFAULT '',
+	invalidation TEXT NOT NULL DEFAULT '',
+	batch_id TEXT NOT NULL DEFAULT '',
+	priority INTEGER NOT NULL DEFAULT 0,
+	expires_at TEXT NOT NULL DEFAULT '',
+	evidence_json TEXT NOT NULL DEFAULT '[]',
+	impact_json TEXT NOT NULL DEFAULT '{}',
+	decided_at TEXT NOT NULL DEFAULT '',
+	executed_at TEXT NOT NULL DEFAULT '',
+	reject_reason TEXT NOT NULL DEFAULT '',
+	outcome_pct REAL NOT NULL DEFAULT 0,
+	outcome_status TEXT NOT NULL DEFAULT '',
+	outcomes_json TEXT NOT NULL DEFAULT '[]',
+	created_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_decisions_kind_user_date ON decisions(kind, user_id, date, id);
+CREATE INDEX IF NOT EXISTS idx_decisions_kind_ts ON decisions(kind, ts, id);
+CREATE INDEX IF NOT EXISTS idx_decisions_kind_status ON decisions(kind, user_id, status, id);
+CREATE INDEX IF NOT EXISTS idx_decisions_dedupe ON decisions(kind, dedupe_key);
+CREATE INDEX IF NOT EXISTS idx_decisions_advice ON decisions(kind, advice_id, id);
+CREATE TABLE IF NOT EXISTS daily_rankings (
+	date TEXT NOT NULL,
+	user_id INTEGER NOT NULL,
+	equity REAL NOT NULL,
+	prev_equity REAL NOT NULL,
+	net_flow REAL NOT NULL DEFAULT 0,
+	day_pnl REAL NOT NULL,
+	day_return REAL NOT NULL,
+	trades_count INTEGER NOT NULL DEFAULT 0,
+	rank INTEGER NOT NULL,
+	abnormal INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (date, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_daily_rankings_user_date ON daily_rankings(user_id, date DESC);
+CREATE TABLE IF NOT EXISTS ai_runs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	record_type TEXT NOT NULL DEFAULT 'trace',
+	user_id INTEGER NOT NULL,
+	date TEXT NOT NULL DEFAULT '',
+	code TEXT NOT NULL DEFAULT '',
+	kind TEXT NOT NULL DEFAULT '',
 	model TEXT NOT NULL DEFAULT '',
+	provider TEXT NOT NULL DEFAULT '',
+	mode TEXT NOT NULL DEFAULT '',
+	rounds INTEGER NOT NULL DEFAULT 0,
+	tool_calls_json TEXT NOT NULL DEFAULT '[]',
+	prompt_chars INTEGER NOT NULL DEFAULT 0,
+	out_tokens INTEGER NOT NULL DEFAULT 0,
+	prompt_tokens INTEGER NOT NULL DEFAULT 0,
+	completion_tokens INTEGER NOT NULL DEFAULT 0,
+	cost_usd REAL NOT NULL DEFAULT 0,
+	latency_ms INTEGER NOT NULL DEFAULT 0,
+	fallback TEXT NOT NULL DEFAULT '',
 	summary TEXT NOT NULL DEFAULT '',
-	reasons_json TEXT NOT NULL DEFAULT '[]',
-	changes_json TEXT NOT NULL DEFAULT '[]',
-	suggested_json TEXT NOT NULL DEFAULT '{}',
-	metrics_json TEXT NOT NULL DEFAULT '{}',
-	current_version INTEGER NOT NULL DEFAULT 0,
-	applied_version INTEGER NOT NULL DEFAULT 0,
-	applied_at TEXT NOT NULL DEFAULT '',
+	raw_json TEXT NOT NULL DEFAULT '',
+	result_json TEXT NOT NULL DEFAULT '',
+	prompt_version TEXT NOT NULL DEFAULT '',
+	prompt_hash TEXT NOT NULL DEFAULT '',
+	input_hash TEXT NOT NULL DEFAULT '',
+	source TEXT NOT NULL DEFAULT '',
+	validation_state TEXT NOT NULL DEFAULT '',
+	error TEXT NOT NULL DEFAULT '',
+	review_rejects_json TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_ai_runs_type_user_date ON ai_runs(record_type, user_id, date, id);
+CREATE INDEX IF NOT EXISTS idx_ai_runs_created ON ai_runs(created_at, id);
+CREATE TABLE IF NOT EXISTS llm_budgets (
+	scope TEXT NOT NULL,
+	day TEXT NOT NULL,
+	spent_usd REAL NOT NULL DEFAULT 0,
+	reservations_json TEXT NOT NULL DEFAULT '[]',
+	updated_at TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(scope, day)
+);
+CREATE TABLE IF NOT EXISTS auto_state (
+	user_id INTEGER PRIMARY KEY,
+	max_total_weight REAL NOT NULL DEFAULT 0.8,
+	max_single_weight REAL NOT NULL DEFAULT 0.2,
+	max_positions INTEGER NOT NULL DEFAULT 8,
+	max_order_amount REAL NOT NULL DEFAULT 0,
+	max_daily_amount REAL NOT NULL DEFAULT 0,
+	max_daily_trades INTEGER NOT NULL DEFAULT 6,
+	min_cash REAL NOT NULL DEFAULT 0,
+	daily_loss_limit_pct REAL NOT NULL DEFAULT 0.03,
+	stop_loss_pct REAL NOT NULL DEFAULT 0.08,
+	take_profit_pct REAL NOT NULL DEFAULT 0.15,
+	cooldown_minutes INTEGER NOT NULL DEFAULT 60,
+	interval_minutes INTEGER NOT NULL DEFAULT 30,
+	universe_json TEXT NOT NULL DEFAULT '[]',
+	exclude_st INTEGER NOT NULL DEFAULT 1,
+	llm_fallback TEXT NOT NULL DEFAULT 'rules',
+	resume_on_restart INTEGER NOT NULL DEFAULT 0,
+	version INTEGER NOT NULL DEFAULT 1,
+	status TEXT NOT NULL DEFAULT 'disarmed',
+	paused_reason TEXT NOT NULL DEFAULT '',
+	paused_until TEXT,
+	last_run_at TEXT,
+	next_run_at TEXT,
+	day TEXT NOT NULL DEFAULT '',
+	day_start_equity REAL NOT NULL DEFAULT 0,
+	day_trades INTEGER NOT NULL DEFAULT 0,
+	day_amount REAL NOT NULL DEFAULT 0,
+	day_pnl REAL NOT NULL DEFAULT 0,
+	consecutive_losses INTEGER NOT NULL DEFAULT 0,
+	param_ai_json TEXT NOT NULL DEFAULT '{}',
 	updated_at TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS auto_runs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	record_kind TEXT NOT NULL DEFAULT 'run',
+	user_id INTEGER NOT NULL,
+	plan_id INTEGER NOT NULL DEFAULT 0,
+	trigger TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT '',
+	market_state TEXT NOT NULL DEFAULT '',
+	decisions_json TEXT NOT NULL DEFAULT '[]',
+	trades_json TEXT NOT NULL DEFAULT '[]',
+	rejects_json TEXT NOT NULL DEFAULT '[]',
+	error TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	plan_date TEXT NOT NULL DEFAULT '',
+	plan_summary TEXT NOT NULL DEFAULT '',
+	plan_decisions_json TEXT NOT NULL DEFAULT '[]',
+	plan_executed INTEGER NOT NULL DEFAULT 0,
+	plan_created_at TEXT NOT NULL DEFAULT '',
+	started_at TEXT NOT NULL DEFAULT '',
+	finished_at TEXT,
+	heartbeat_at TEXT NOT NULL DEFAULT '',
+	lease_owner TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_auto_runs_user ON auto_runs(user_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_auto_runs_kind ON auto_runs(record_kind, user_id, plan_date, id);
+CREATE INDEX IF NOT EXISTS idx_auto_runs_active ON auto_runs(user_id, status, record_kind);
+CREATE TABLE IF NOT EXISTS shadow_portfolios (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	strategy_id TEXT NOT NULL DEFAULT 'trend_v1',
+	benchmark_code TEXT NOT NULL DEFAULT 'sh000300',
+	initial_cash REAL NOT NULL,
+	cash REAL NOT NULL,
+	real_equity_start REAL NOT NULL DEFAULT 0,
+	positions_json TEXT NOT NULL DEFAULT '[]',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_shadow_portfolios_user ON shadow_portfolios(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS shadow_days (
+	portfolio_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	cash REAL NOT NULL DEFAULT 0,
+	market_value REAL NOT NULL DEFAULT 0,
+	total_assets REAL NOT NULL DEFAULT 0,
+	return_pct REAL NOT NULL DEFAULT 0,
+	strategy_id TEXT NOT NULL DEFAULT '',
+	plan_hash TEXT NOT NULL DEFAULT '',
+	trades_json TEXT NOT NULL DEFAULT '[]',
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(portfolio_id, date)
+);
+CREATE TABLE IF NOT EXISTS system_events (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind TEXT NOT NULL DEFAULT '',
+	user_id INTEGER NOT NULL DEFAULT 0,
+	biz_date TEXT NOT NULL DEFAULT '',
+	category TEXT NOT NULL DEFAULT '',
+	level TEXT NOT NULL DEFAULT '',
+	source TEXT NOT NULL DEFAULT '',
+	channel TEXT NOT NULL DEFAULT '',
+	title TEXT NOT NULL DEFAULT '',
+	message TEXT NOT NULL DEFAULT '',
+	content TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT '',
+	detail TEXT NOT NULL DEFAULT '',
+	ref_type TEXT NOT NULL DEFAULT '',
+	ref_id INTEGER NOT NULL DEFAULT 0,
+	dedupe_key TEXT NOT NULL DEFAULT '',
+	result TEXT NOT NULL DEFAULT '',
+	severity TEXT NOT NULL DEFAULT '',
+	action TEXT NOT NULL DEFAULT '',
+	target_type TEXT NOT NULL DEFAULT '',
+	target_id INTEGER NOT NULL DEFAULT 0,
+	data_json TEXT NOT NULL DEFAULT '{}',
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	resolved_at TEXT NOT NULL DEFAULT '',
+	resolved_by TEXT NOT NULL DEFAULT '',
+	resolve_note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_system_events_kind_time ON system_events(kind, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_system_events_user_time ON system_events(user_id, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_system_events_ref ON system_events(kind, ref_type, ref_id);
+CREATE INDEX IF NOT EXISTS idx_system_events_dedupe ON system_events(kind, dedupe_key);
+CREATE TABLE IF NOT EXISTS audit_logs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL DEFAULT 0,
+	user TEXT NOT NULL DEFAULT '',
+	action TEXT NOT NULL,
+	detail TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	actor_id INTEGER NOT NULL DEFAULT 0,
+	target_user_id INTEGER NOT NULL DEFAULT 0,
+	resource TEXT NOT NULL DEFAULT '',
+	severity TEXT NOT NULL DEFAULT 'info',
+	result TEXT NOT NULL DEFAULT 'ok',
+	before_json TEXT NOT NULL DEFAULT '',
+	after_json TEXT NOT NULL DEFAULT '',
+	request_id TEXT NOT NULL DEFAULT '',
+	ip TEXT NOT NULL DEFAULT '',
+	user_agent TEXT NOT NULL DEFAULT '',
+	prev_hash TEXT NOT NULL DEFAULT '',
+	row_hash TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_logs(target_user_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_time ON audit_logs(created_at, id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action_time ON audit_logs(action, created_at);
+CREATE TABLE IF NOT EXISTS admin_ops (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT '',
+	level TEXT NOT NULL DEFAULT '',
+	category TEXT NOT NULL DEFAULT '',
+	title TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	detail TEXT NOT NULL DEFAULT '',
+	reason TEXT NOT NULL DEFAULT '',
+	endpoint TEXT NOT NULL DEFAULT '',
+	body_json TEXT NOT NULL DEFAULT '{}',
+	target_user_id INTEGER NOT NULL DEFAULT 0,
+	target_ref TEXT NOT NULL DEFAULT '',
+	requester_id INTEGER NOT NULL DEFAULT 0,
+	requester TEXT NOT NULL DEFAULT '',
+	approver_id INTEGER NOT NULL DEFAULT 0,
+	approver TEXT NOT NULL DEFAULT '',
+	result TEXT NOT NULL DEFAULT '',
+	note TEXT NOT NULL DEFAULT '',
+	progress INTEGER NOT NULL DEFAULT 0,
+	total INTEGER NOT NULL DEFAULT 0,
+	rows_affected INTEGER NOT NULL DEFAULT 0,
+	message TEXT NOT NULL DEFAULT '',
+	created_by TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	decided_at TEXT NOT NULL DEFAULT '',
+	completed_at TEXT NOT NULL DEFAULT '',
+	data_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_admin_ops_kind_status ON admin_ops(kind, status, id DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_ops_target ON admin_ops(kind, target_user_id, id DESC);
 `
 
 // v2 表名（迁移用）
@@ -978,6 +756,19 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("init schema: %w", err)
 	}
+	// 基础来源目录与检索发布门控是运行时必需种子，新旧 schema 都要保证存在。
+	if err := d.seedDataSources(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("seed data sources: %w", err)
+	}
+	if err := d.migrateV48SearchGate(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("search source gate: %w", err)
+	}
+	// 新紧凑 schema 直接跳过历史增量迁移；旧库仍走原迁移链。
+	var compactSchema int
+	_ = db.QueryRow(`SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name='decisions'`).Scan(&compactSchema)
+	if compactSchema == 0 {
 	if err := d.migrateV4(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v4: %w", err)
@@ -1073,6 +864,7 @@ func OpenSQLite(path string) (*DB, error) {
 	if err := d.migrateV720ModelParams(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.20 model params: %w", err)
+	}
 	}
 	if n, err := d.RebuildAuditChainIfNeeded(); err != nil {
 		db.Close()
@@ -1946,16 +1738,30 @@ func (d *DB) tableStateTx(tx *sql.Tx, name string) (exists bool, hasUserCol bool
 // Close 关闭数据库
 func (d *DB) Close() error { return d.db.Close() }
 
-// Path 返回数据库文件路径（备份用）
+// IsMySQL 返回当前 DB 是否运行在 MySQL 上。
+func (d *DB) IsMySQL() bool { return d.isMySQL }
+
+// Path 返回数据库文件路径（备份用）；MySQL 返回脱敏的连接标识。
 func (d *DB) Path() string {
+	if d.isMySQL {
+		var name, host string
+		_ = d.db.QueryRow(`SELECT DATABASE(), @@hostname`).Scan(&name, &host)
+		if name == "" {
+			name = d.dbName
+		}
+		return "mysql://" + host + "/" + name
+	}
 	var seq int
 	var name, file string
 	_ = d.db.QueryRow(`PRAGMA database_list`).Scan(&seq, &name, &file)
 	return file
 }
 
-// Checkpoint 将 WAL 合并回主库，供备份/停机使用。
+// Checkpoint 将 WAL 合并回主库，供备份/停机使用；MySQL 无 WAL 检查点，直接返回。
 func (d *DB) Checkpoint() error {
+	if d.isMySQL {
+		return nil
+	}
 	_, err := d.db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
 	return err
 }
@@ -2009,7 +1815,7 @@ func (d *DB) createUser(username, passwordHash, salt, nickname, avatar, role str
 		return nil, err
 	}
 	if initialCapital > 0 {
-		if _, err := tx.Exec(`INSERT INTO fund_flows(user_id,type,amount,balance,reason,created_at) VALUES(?,?,?,?,?,?)`,
+		if _, err := tx.Exec(`INSERT INTO cash_ledger(user_id,type,amount,balance_after,ref_type,reason,created_at) VALUES(?,?,?,?, 'fund',?,?)`,
 			id, "deposit", initialCapital, initialCapital, "新用户初始资金", stamp); err != nil {
 			return nil, err
 		}
@@ -2313,33 +2119,91 @@ func (d *DB) SetUserLLMSelection(uid int64, selected string) error {
 
 // ---- 会员多模型（自建模型目录） ----
 
+type storedPersonalLLM struct {
+	ID              int64    `json:"id"`
+	UserID          int64    `json:"user_id"`
+	Name            string   `json:"name"`
+	Provider        string   `json:"provider"`
+	BaseURL         string   `json:"base_url"`
+	APIKeyEnc       string   `json:"api_key_enc"`
+	ModelDeep       string   `json:"model_deep"`
+	DailyBudget     float64  `json:"daily_budget"`
+	WebSearch       bool     `json:"web_search"`
+	Enabled         bool     `json:"enabled"`
+	ReasoningEffort string   `json:"reasoning_effort,omitempty"`
+	MaxTokens       int      `json:"max_tokens,omitempty"`
+	Temperature     *float64 `json:"temperature,omitempty"`
+	TopP            *float64 `json:"top_p,omitempty"`
+	CreatedAt       string   `json:"created_at,omitempty"`
+	UpdatedAt       string   `json:"updated_at,omitempty"`
+}
+
+func parseStoredPersonalModels(raw string) []storedPersonalLLM {
+	list := []storedPersonalLLM{}
+	if strings.TrimSpace(raw) == "" || strings.TrimSpace(raw) == "null" || strings.TrimSpace(raw) == "{}" {
+		return list
+	}
+	_ = json.Unmarshal([]byte(raw), &list)
+	if list == nil {
+		list = []storedPersonalLLM{}
+	}
+	return list
+}
+
+func (d *DB) loadPersonalModelsRaw(uid int64) ([]storedPersonalLLM, error) {
+	var raw string
+	err := d.db.QueryRow(`SELECT COALESCE(models_json,'[]') FROM user_llm WHERE user_id=?`, uid).Scan(&raw)
+	if err == sql.ErrNoRows {
+		return []storedPersonalLLM{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return parseStoredPersonalModels(raw), nil
+}
+
+func (d *DB) savePersonalModelsRaw(uid int64, list []storedPersonalLLM, now string) error {
+	if list == nil {
+		list = []storedPersonalLLM{}
+	}
+	b, _ := json.Marshal(list)
+	_, err := d.db.Exec(`INSERT INTO user_llm(user_id,models_json,updated_at) VALUES(?,?,?)
+		ON CONFLICT(user_id) DO UPDATE SET models_json=excluded.models_json,updated_at=excluded.updated_at`,
+		uid, string(b), now)
+	return err
+}
+
+func (d *DB) personalModelFromStored(sm storedPersonalLLM) model.UserPersonalLLM {
+	m := model.UserPersonalLLM{ID: sm.ID, UserID: sm.UserID, Name: sm.Name, Provider: sm.Provider, BaseURL: sm.BaseURL,
+		ModelDeep: sm.ModelDeep, DailyBudget: sm.DailyBudget, WebSearch: sm.WebSearch, Enabled: sm.Enabled,
+		ReasoningEffort: sm.ReasoningEffort, MaxTokens: sm.MaxTokens, Temperature: sm.Temperature, TopP: sm.TopP}
+	m.APIKey = d.DecryptSecret(sm.APIKeyEnc)
+	m.HasKey = m.APIKey != ""
+	if t := mustParseTime(sm.UpdatedAt); !t.IsZero() {
+		m.UpdatedAt = t
+	}
+	return m
+}
+
+func (d *DB) storedPersonalModelFromModel(uid int64, m model.UserPersonalLLM, createdAt string, now string) storedPersonalLLM {
+	if createdAt == "" {
+		createdAt = now
+	}
+	return storedPersonalLLM{ID: m.ID, UserID: uid, Name: m.Name, Provider: m.Provider, BaseURL: m.BaseURL,
+		APIKeyEnc: d.EncryptSecret(m.APIKey), ModelDeep: m.ModelDeep, DailyBudget: m.DailyBudget,
+		WebSearch: m.WebSearch, Enabled: m.Enabled, ReasoningEffort: m.ReasoningEffort, MaxTokens: m.MaxTokens,
+		Temperature: m.Temperature, TopP: m.TopP, CreatedAt: createdAt, UpdatedAt: now}
+}
+
 // ListUserPersonalLLMs 列出会员保存的全部自建模型（API Key 已解密）。
 func (d *DB) ListUserPersonalLLMs(uid int64) []model.UserPersonalLLM {
-	rows, err := d.db.Query(`SELECT id,user_id,name,provider,base_url,api_key_enc,model_deep,daily_budget,web_search,enabled,
-		COALESCE(reasoning_effort,''),COALESCE(max_tokens,0),temperature,top_p,updated_at
-		FROM user_llm_models WHERE user_id=? ORDER BY id ASC`, uid)
+	list, err := d.loadPersonalModelsRaw(uid)
 	if err != nil {
 		return nil
 	}
-	defer rows.Close()
-	out := make([]model.UserPersonalLLM, 0)
-	for rows.Next() {
-		var m model.UserPersonalLLM
-		var enc, updated string
-		var ws, enabled int
-		var temp, topP sql.NullFloat64
-		if err := rows.Scan(&m.ID, &m.UserID, &m.Name, &m.Provider, &m.BaseURL, &enc, &m.ModelDeep, &m.DailyBudget, &ws, &enabled,
-			&m.ReasoningEffort, &m.MaxTokens, &temp, &topP, &updated); err != nil {
-			continue
-		}
-		m.Temperature = nullFloatPtr(temp)
-		m.TopP = nullFloatPtr(topP)
-		m.APIKey = d.DecryptSecret(enc)
-		m.HasKey = m.APIKey != ""
-		m.WebSearch = ws == 1
-		m.Enabled = enabled == 1
-		m.UpdatedAt = mustParseTime(updated)
-		out = append(out, m)
+	out := make([]model.UserPersonalLLM, 0, len(list))
+	for _, sm := range list {
+		out = append(out, d.personalModelFromStored(sm))
 	}
 	return out
 }
@@ -2349,9 +2213,13 @@ func (d *DB) GetUserPersonalLLM(uid, id int64) (model.UserPersonalLLM, bool) {
 	if id <= 0 {
 		return model.UserPersonalLLM{}, false
 	}
-	for _, m := range d.ListUserPersonalLLMs(uid) {
-		if m.ID == id {
-			return m, true
+	list, err := d.loadPersonalModelsRaw(uid)
+	if err != nil {
+		return model.UserPersonalLLM{}, false
+	}
+	for _, sm := range list {
+		if sm.ID == id {
+			return d.personalModelFromStored(sm), true
 		}
 	}
 	return model.UserPersonalLLM{}, false
@@ -2367,45 +2235,58 @@ func (d *DB) SaveUserPersonalLLM(uid int64, m model.UserPersonalLLM) (int64, err
 	if m.Name == "" {
 		m.Name = "我的模型"
 	}
+	now := time.Now().Format(time.RFC3339)
+	list, err := d.loadPersonalModelsRaw(uid)
+	if err != nil {
+		return 0, err
+	}
 	if m.ID > 0 {
-		old, ok := d.GetUserPersonalLLM(uid, m.ID)
-		if !ok {
+		idx := -1
+		for i := range list {
+			if list[i].ID == m.ID {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
 			return 0, fmt.Errorf("模型不存在或无权操作")
 		}
+		old := d.personalModelFromStored(list[idx])
 		if strings.TrimSpace(m.APIKey) == "" || strings.TrimSpace(m.APIKey) == "******" {
 			m.APIKey = old.APIKey
 		}
 		m.HasKey = strings.TrimSpace(m.APIKey) != ""
-		_, err := d.db.Exec(`UPDATE user_llm_models SET name=?,provider=?,base_url=?,api_key_enc=?,model_deep=?,
-			daily_budget=?,web_search=?,enabled=?,reasoning_effort=?,max_tokens=?,temperature=?,top_p=?,updated_at=? WHERE id=? AND user_id=?`,
-			m.Name, m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep,
-			m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled),
-			m.ReasoningEffort, m.MaxTokens, floatPtrArg(m.Temperature), floatPtrArg(m.TopP),
-			time.Now().Format(time.RFC3339), m.ID, uid)
-		if err != nil {
+		list[idx] = d.storedPersonalModelFromModel(uid, m, list[idx].CreatedAt, now)
+		if err := d.savePersonalModelsRaw(uid, list, now); err != nil {
 			return 0, err
 		}
-		var selected string
-		_ = d.db.QueryRow(`SELECT COALESCE(selected_model_id,'') FROM user_llm WHERE user_id=?`, uid).Scan(&selected)
+		selected, _ := d.selectedUserLLM(uid)
 		if selected == model.UserPersonalLLMSelection(m.ID) || (selected == "self" && m.Enabled) {
 			_ = d.syncLegacyPersonal(uid, m)
 		}
 		return m.ID, nil
 	}
-	res, err := d.db.Exec(`INSERT INTO user_llm_models(user_id,name,provider,base_url,api_key_enc,model_deep,
-		daily_budget,web_search,enabled,reasoning_effort,max_tokens,temperature,top_p,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		uid, m.Name, m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep,
-		m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled),
-		m.ReasoningEffort, m.MaxTokens, floatPtrArg(m.Temperature), floatPtrArg(m.TopP),
-		time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339))
-	if err != nil {
+	var maxID int64
+	for _, sm := range list {
+		if sm.ID > maxID {
+			maxID = sm.ID
+		}
+	}
+	m.ID = maxID + 1
+	list = append(list, d.storedPersonalModelFromModel(uid, m, now, now))
+	if err := d.savePersonalModelsRaw(uid, list, now); err != nil {
 		return 0, err
 	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		return 0, err
+	return m.ID, nil
+}
+
+func (d *DB) selectedUserLLM(uid int64) (string, error) {
+	var selected string
+	err := d.db.QueryRow(`SELECT COALESCE(selected_model_id,'') FROM user_llm WHERE user_id=?`, uid).Scan(&selected)
+	if err == sql.ErrNoRows {
+		return "", nil
 	}
-	return id, nil
+	return selected, err
 }
 
 // DeleteUserPersonalLLM 删除会员自建模型；若它是当前选择，重置为平台默认。
@@ -2415,23 +2296,33 @@ func (d *DB) DeleteUserPersonalLLM(uid, id int64) error {
 		return err
 	}
 	defer tx.Rollback()
-	var selected string
-	_ = tx.QueryRow(`SELECT COALESCE(selected_model_id,'') FROM user_llm WHERE user_id=?`, uid).Scan(&selected)
-	if _, err := tx.Exec(`DELETE FROM user_llm_models WHERE id=? AND user_id=?`, id, uid); err != nil {
+	var selected, raw string
+	err = tx.QueryRow(`SELECT COALESCE(selected_model_id,''),COALESCE(models_json,'[]') FROM user_llm WHERE user_id=?`, uid).Scan(&selected, &raw)
+	if err != nil && err != sql.ErrNoRows {
+		return err
+	}
+	list := parseStoredPersonalModels(raw)
+	kept := make([]storedPersonalLLM, 0, len(list))
+	for _, sm := range list {
+		if sm.ID != id {
+			kept = append(kept, sm)
+		}
+	}
+	now := time.Now().Format(time.RFC3339)
+	b, _ := json.Marshal(kept)
+	if _, err := tx.Exec(`UPDATE user_llm SET models_json=?,updated_at=? WHERE user_id=?`, string(b), now, uid); err != nil {
 		return err
 	}
 	if selected == model.UserPersonalLLMSelection(id) || selected == "self" {
 		if _, err := tx.Exec(`UPDATE user_llm SET selected_model_id='', enabled=0, provider='', base_url='', api_key_enc='',
-			model_deep='', daily_budget=0, web_search=0, updated_at=? WHERE user_id=?`,
-			time.Now().Format(time.RFC3339), uid); err != nil {
+			model_deep='', daily_budget=0, web_search=0, updated_at=? WHERE user_id=?`, now, uid); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
 }
 
-// syncLegacyPersonal 把当前选中的自建模型镜像到旧 user_llm 列，兼容管理端统计与旧接口展示；
-// 模型目录本身仍以 user_llm_models 为准。
+// syncLegacyPersonal 把当前选中的自建模型镜像到旧 user_llm 列，兼容管理端统计与旧接口展示。
 func (d *DB) syncLegacyPersonal(uid int64, m model.UserPersonalLLM) error {
 	_, err := d.db.Exec(`UPDATE user_llm SET enabled=?,provider=?,base_url=?,api_key_enc=?,model_deep=?,
 		daily_budget=?,web_search=?,reasoning_effort=?,max_tokens=?,temperature=?,top_p=?,updated_at=? WHERE user_id=?`,
@@ -2679,9 +2570,9 @@ func (d *DB) AppendAITrace(t *model.AITrace) error {
 	if len(t.ReviewRejects) > 0 {
 		rejects = mustJSON(t.ReviewRejects)
 	}
-	_, err := d.db.Exec(`INSERT INTO ai_traces(user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,prompt_version,prompt_hash,review_rejects_json,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		t.UserID, t.Date, t.Model, t.Mode, t.Rounds, tools, t.PromptChars, t.OutTokens, t.CostUSD, t.LatencyMS, t.Fallback, t.Summary, t.RawJSON, t.PromptVersion, t.PromptHash, rejects, time.Now().Format(time.RFC3339))
+	_, err := d.db.Exec(`INSERT INTO ai_runs(record_type,user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,prompt_version,prompt_hash,review_rejects_json,created_at)
+		VALUES('trace',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		t.UserID, t.Date, t.Model, t.Mode, t.Rounds, tools, t.PromptChars, t.OutTokens, t.CostUSD, t.LatencyMS, t.Fallback, t.Summary, encodeLargeText(t.RawJSON), t.PromptVersion, t.PromptHash, rejects, time.Now().Format(time.RFC3339))
 	return err
 }
 
@@ -2691,7 +2582,7 @@ func (d *DB) LoadAITraces(uid int64, limit int) []model.AITrace {
 		limit = 50
 	}
 	rows, err := d.db.Query(`SELECT id,user_id,date,model,mode,rounds,tool_calls_json,prompt_chars,out_tokens,cost_usd,latency_ms,fallback,summary,raw_json,COALESCE(prompt_version,''),COALESCE(prompt_hash,''),COALESCE(review_rejects_json,''),created_at
-		FROM ai_traces WHERE user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
+		FROM ai_runs WHERE record_type='trace' AND user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
 	if err != nil {
 		return nil
 	}
@@ -2704,6 +2595,7 @@ func (d *DB) LoadAITraces(uid int64, limit int) []model.AITrace {
 			&t.OutTokens, &t.CostUSD, &t.LatencyMS, &t.Fallback, &t.Summary, &t.RawJSON, &t.PromptVersion, &t.PromptHash, &rejects, &created); err != nil {
 			continue
 		}
+		t.RawJSON = decodeLargeText(t.RawJSON)
 		_ = jsonUnmarshal(tools, &t.ToolCalls)
 		if rejects != "" {
 			_ = jsonUnmarshal(rejects, &t.ReviewRejects)
@@ -2745,7 +2637,7 @@ func (d *DB) LoadDailyBars(code string, limit int) []model.DailyBar {
 	}
 	rows, err := d.db.Query(`SELECT code,date,open,high,low,close,volume,amount,adj_factor,source FROM (
 		SELECT code,date,open,high,low,close,volume,amount,adj_factor,source FROM daily_bars WHERE code=? ORDER BY date DESC LIMIT ?
-	) ORDER BY date ASC`, code, limit)
+	) bars ORDER BY date ASC`, code, limit)
 	if err != nil {
 		return nil
 	}
@@ -2775,21 +2667,24 @@ func (d *DB) CountCorporateActions() (n int) {
 
 // CountCalendar 交易日历天数
 func (d *DB) CountCalendar() (n int) {
-	_ = d.db.QueryRow(`SELECT COUNT(1) FROM trading_calendar WHERE is_open=1`).Scan(&n)
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM read_models WHERE scope='calendar' AND flag=1`).Scan(&n)
 	return
 }
 
 // SetCalendar 写入交易日历
 func (d *DB) SetCalendar(date string, open bool, note string) error {
-	_, err := d.db.Exec(`INSERT INTO trading_calendar(date,is_open,note) VALUES(?,?,?)
-		ON CONFLICT(date) DO UPDATE SET is_open=excluded.is_open,note=excluded.note`, date, boolInt(open), note)
+	now := time.Now().Format(time.RFC3339)
+	payload, _ := json.Marshal(map[string]string{"note": note})
+	_, err := d.db.Exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',?,?,?,?)
+		ON CONFLICT(scope,date,ref_key) DO UPDATE SET flag=excluded.flag,data_json=excluded.data_json,updated_at=excluded.updated_at`,
+		date, boolInt(open), string(payload), now, now)
 	return err
 }
 
 // IsTradingDay 查询交易日（无记录时按周一~周五）
 func (d *DB) IsTradingDay(date string) bool {
 	var open int
-	err := d.db.QueryRow(`SELECT is_open FROM trading_calendar WHERE date=?`, date).Scan(&open)
+	err := d.db.QueryRow(`SELECT flag FROM read_models WHERE scope='calendar' AND date=? AND ref_key=''`, date).Scan(&open)
 	if err == nil {
 		return open == 1
 	}
@@ -2854,12 +2749,55 @@ func (d *DB) AddCorporateAction(a model.CorporateAction) error {
 
 // MarkCorporateApplied 标记某用户某日公司行为已应用；返回 true 表示首次（应执行）
 func (d *DB) MarkCorporateApplied(uid int64, code, date string) bool {
-	res, err := d.db.Exec(`INSERT OR IGNORE INTO corporate_applied(user_id,code,ex_date) VALUES(?,?,?)`, uid, code, date)
+	tx, err := d.db.Begin()
 	if err != nil {
 		return false
 	}
-	n, _ := res.RowsAffected()
-	return n > 0
+	defer tx.Rollback()
+	rows, err := tx.Query(`SELECT type,COALESCE(applied_users_json,'[]') FROM corporate_actions WHERE code=? AND ex_date=?`, code, date)
+	if err != nil {
+		return false
+	}
+	type row struct {
+		typ string
+		raw string
+	}
+	var list []row
+	for rows.Next() {
+		var r row
+		if rows.Scan(&r.typ, &r.raw) == nil {
+			list = append(list, r)
+		}
+	}
+	rows.Close()
+	if len(list) == 0 {
+		return true
+	}
+	first := false
+	for _, r := range list {
+		ids := []int64{}
+		_ = json.Unmarshal([]byte(r.raw), &ids)
+		found := false
+		for _, v := range ids {
+			if v == uid {
+				found = true
+				break
+			}
+		}
+		if found {
+			continue
+		}
+		ids = append(ids, uid)
+		b, _ := json.Marshal(ids)
+		if _, err := tx.Exec(`UPDATE corporate_actions SET applied_users_json=? WHERE code=? AND ex_date=? AND type=?`, string(b), code, date, r.typ); err != nil {
+			return false
+		}
+		first = true
+	}
+	if err := tx.Commit(); err != nil {
+		return false
+	}
+	return first
 }
 
 // DueCorporateActions 某日生效的公司行为

@@ -1503,20 +1503,77 @@ func (s *Service) Sectors(ctx context.Context, kind string, scopes ...*eligibili
 	if c, ok := s.sectors[kind]; ok && time.Since(c.at) < sectorTTL {
 		return sanitizeSectorLeaders(c.rows, scope), c.stale, c.at, nil
 	}
+	// 非交易日直接读取持久化板块日度读模型，避免依赖外部行情源实时拉取。
+	if s.db != nil && !s.db.IsTradingDay(time.Now().Format("2006-01-02")) {
+		if date, rm, ok := s.db.MarketSectorDailyLatest(kind); ok {
+			dataAt := sectorReadModelTime(date)
+			return sanitizeSectorLeaders(sectorRowsFromStore(rm), scope), false, dataAt, nil
+		}
+	}
 	rows, err := s.src.Sectors(ctx, kind)
 	var at = time.Now()
 	stale := false
 	if err != nil {
 		snap, serr := s.Snapshot(ctx)
 		if serr != nil {
+			if s.db != nil {
+				if date, rm, ok := s.db.MarketSectorDailyLatest(kind); ok {
+					dataAt := sectorReadModelTime(date)
+					return sanitizeSectorLeaders(sectorRowsFromStore(rm), scope), true, dataAt, nil
+				}
+			}
 			return nil, true, at, err
 		}
 		rows = aggregateSectors(snap.Stocks, kind)
 		at = snap.AsOf
 		stale = true
+		if s.db != nil {
+			_ = s.db.SaveMarketSectorDaily(at.Format("2006-01-02"), kind, sectorRowsToStore(rows))
+		}
+	} else if s.db != nil {
+		// 写模型回写：外部源成功刷新后同步持久化，供非交易日与源故障时读取。
+		_ = s.db.SaveMarketSectorDaily(at.Format("2006-01-02"), kind, sectorRowsToStore(rows))
 	}
 	s.sectors[kind] = sectorCache{at: at, rows: rows, stale: stale, err: errString(err)}
 	return sanitizeSectorLeaders(rows, scope), stale, at, nil
+}
+
+// BuildSectors 从全市场快照按行业或概念聚合板块，供收盘读模型落库使用。
+func BuildSectors(stocks []Stock, kind string) []Sector {
+	return aggregateSectors(stocks, kind)
+}
+
+func sectorReadModelTime(date string) time.Time {
+	if t, err := time.ParseInLocation("2006-01-02", date, time.Local); err == nil {
+		return t.Add(15 * time.Hour)
+	}
+	return time.Now()
+}
+
+func sectorRowsFromStore(rows []store.MarketSectorRow) []Sector {
+	out := make([]Sector, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, Sector{
+			Kind: r.Kind, Name: r.Name, Pct: r.Pct, Amount: r.Amount, MainInflow: r.MainInflow,
+			Count: r.Count, Up: r.Up, Down: r.Down,
+			Leader: r.Leader, LeaderCode: r.LeaderCode, LeaderPct: r.LeaderPct,
+			SecondLeader: r.SecondLeader, SecondCode: r.SecondCode,
+		})
+	}
+	return out
+}
+
+func sectorRowsToStore(rows []Sector) []store.MarketSectorRow {
+	out := make([]store.MarketSectorRow, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, store.MarketSectorRow{
+			Kind: r.Kind, Name: r.Name, Pct: r.Pct, Amount: r.Amount, MainInflow: r.MainInflow,
+			Up: r.Up, Down: r.Down, Count: r.Count,
+			Leader: r.Leader, LeaderCode: r.LeaderCode, LeaderPct: r.LeaderPct,
+			SecondLeader: r.SecondLeader, SecondCode: r.SecondCode,
+		})
+	}
+	return out
 }
 
 // sanitizeSectorLeaders 不泄露不可交易龙头：板块整体保留为市场背景，但龙头姓名与代码清空。

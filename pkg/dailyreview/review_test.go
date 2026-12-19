@@ -63,7 +63,7 @@ func TestBuildDailyReviewFull(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw := db.DB()
-	if _, err := raw.Exec(`INSERT INTO system_logs(user_id,category,level,source,message,detail,created_at) VALUES(?,?,?,?,?,?,?)`,
+	if _, err := raw.Exec(`INSERT INTO system_events(kind,user_id,category,level,source,message,detail,created_at) VALUES('system',?,?,?,?,?,?,?)`,
 		uid, "system", "error", "loop", "测试错误日志", "", "2026-12-17 10:00:00"); err != nil {
 		t.Fatal(err)
 	}
@@ -75,8 +75,8 @@ func TestBuildDailyReviewFull(t *testing.T) {
 		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, uid, "sz000001", "平安银行", "sell", 100, 11, 1100, 5, 0.55, 0.01, 1000, 500, "2026-12-17T14:06:00+08:00", "止盈", "ai_auto", "swing_v2"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := raw.Exec(`INSERT INTO decision_records(user_id,trade_date,ts,code,name,action,source,gate_status,gate_reason,created_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?)`, uid, date, "2026-12-17T14:05:00+08:00", "sz000001", "平安银行", "sell", "auto", "rejected", "T+1 可卖不足", "2026-12-17T14:05:00+08:00"); err != nil {
+	if _, err := raw.Exec(`INSERT INTO decisions(kind,user_id,date,ts,code,name,action,source,gate_status,gate_reason,created_at)
+		VALUES('record',?,?,?,?,?,?,?,?,?,?)`, uid, date, "2026-12-17T14:05:00+08:00", "sz000001", "平安银行", "sell", "auto", "rejected", "T+1 可卖不足", "2026-12-17T14:05:00+08:00"); err != nil {
 		t.Fatal(err)
 	}
 

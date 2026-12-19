@@ -304,11 +304,16 @@ body.theme-3 .rep-presets button.on{background:rgba(158,47,36,.1);color:var(--cy
 .ix-status .sp{color:var(--dim)}
 .ix-stale{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:12px;line-height:1.65;color:#ffd98a;
   background:rgba(255,200,87,.08);border:1px solid rgba(255,200,87,.28)}
-.ix-lead{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.ix-lead .cell{padding:11px 13px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.14)}
-.ix-lead .k{font-size:11px;color:var(--muted);letter-spacing:.5px}
-.ix-lead .v{font-size:21px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
-.ix-lead .s{font-size:11px;color:var(--muted);margin-top:3px}
+.ix-lead{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ix-lead .cell{position:relative;min-width:0;padding:13px 15px 12px 16px;border-radius:12px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.042),rgba(255,255,255,.016));border:1px solid rgba(120,160,210,.15)}
+.ix-lead .cell:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;border-radius:2px;background:var(--cyan);opacity:.7}
+.ix-lead .cell:nth-child(2):before{background:var(--purple)}
+.ix-lead .cell:nth-child(3):before{background:var(--gold)}
+.ix-lead .cell:nth-child(4):before{background:var(--blue)}
+.ix-lead .k{font-size:11px;color:var(--muted);letter-spacing:.6px}
+.ix-lead .v{font-size:23px;font-weight:800;line-height:1.15;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.ix-lead .s{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
 .ix-ask{display:flex;gap:10px;margin-top:12px}
 .ix-ask .input{flex:1;min-width:0}
 .ix-ask .btn{white-space:nowrap;min-width:88px}
@@ -322,18 +327,57 @@ body.theme-3 .rep-presets button.on{background:rgba(158,47,36,.1);color:var(--cy
 .ix-msg.a{align-self:stretch;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.16)}
 .ix-msg .meta{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:11px;color:var(--muted)}
 .ix-msg .meta .badge{padding:2px 7px}
-.ix-mood{margin-top:14px}
-.ix-mood-head{display:flex;align-items:baseline;gap:9px;font-size:12px;color:var(--muted)}
-.ix-mood-head b{font-size:22px;color:var(--cyan);font-variant-numeric:tabular-nums}
-.ix-mood-bar{height:8px;border-radius:99px;overflow:hidden;margin-top:7px;background:rgba(120,160,210,.14)}
-.ix-mood-bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .5s ease;
-  background:linear-gradient(90deg,#37e2ff,#4d8dff,#a78bfa)}
-.ix-split{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;margin-top:14px}
-.ix-facts{font-size:12px;line-height:1.95;color:#b7c8e0}
-.ix-facts div{display:flex;gap:7px}
-.ix-facts em{font-style:normal;color:var(--dim)}
-.ix-verdict{margin-top:12px;padding:11px 13px;border-radius:10px;font-size:12.5px;line-height:1.7;
-  background:linear-gradient(180deg,rgba(167,139,250,.1),rgba(167,139,250,.03));border:1px solid rgba(167,139,250,.24)}
+.ix-pulse-meta{flex-wrap:wrap;justify-content:flex-end}
+.ix-pulse-meta .badge{padding:2px 8px;font-size:11px;line-height:1.5}
+.ix-pulse-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr) minmax(0,.98fr);gap:12px;margin-top:12px;align-items:stretch}
+.ix-panel{display:flex;flex-direction:column;min-width:0;padding:14px 15px;border-radius:12px;
+  background:rgba(255,255,255,.022);border:1px solid rgba(120,160,210,.14)}
+.ix-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;min-height:18px}
+.ix-panel-title{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.2px;white-space:nowrap}
+.ix-panel-note{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-warn-text{color:#d6b98a}
+.ix-mood{flex:1;display:flex;flex-direction:column;justify-content:center}
+.ix-mood-main{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.ix-mood-main b{font-size:40px;line-height:1;font-weight:800;color:var(--cyan);font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.ix-mood-side{display:flex;align-items:center;gap:8px;padding-bottom:4px;min-width:0}
+.ix-mood-side small{font-size:11px;color:var(--muted);white-space:nowrap}
+.ix-mood-bar{position:relative;height:10px;border-radius:99px;overflow:hidden;margin-top:10px;background:rgba(120,160,210,.14)}
+.ix-mood-bar i{position:relative;display:block;height:100%;width:0;border-radius:99px;transition:width .5s ease;
+  background:linear-gradient(90deg,#4d8dff,#37e2ff 45%,#a78bfa)}
+.ix-mood-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-top:7px;font-size:11px;line-height:1.35;color:var(--muted)}
+.ix-mood-scale span{white-space:normal;word-break:keep-all}
+.ix-mood-scale span:nth-child(1){text-align:left}
+.ix-mood-scale span:nth-child(5){text-align:right}
+.ix-mood-scale span:not(:first-child):not(:last-child){text-align:center}
+.ix-verdict{margin-top:13px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.7;color:#d6e3f5;
+  display:flex;align-items:flex-start;gap:8px;background:linear-gradient(180deg,rgba(167,139,250,.1),rgba(167,139,250,.03));
+  border:1px solid rgba(167,139,250,.24)}
+.ix-verdict-k{flex:0 0 auto;margin-top:1px;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700;line-height:1.6;
+  color:var(--purple);background:rgba(167,139,250,.14);white-space:nowrap}
+.ix-verdict-t{min-width:0}
+.ix-breadth-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+.ix-bnum{min-width:0;padding:8px 10px 7px;border-radius:9px;background:rgba(255,255,255,.026);border:1px solid rgba(120,160,210,.12)}
+.ix-bnum .k{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);line-height:1.4}
+.ix-bnum .k i{display:inline-block;width:6px;height:6px;border-radius:50%;flex:none}
+.ix-bnum b{display:block;margin-top:3px;font-size:20px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+.ix-bnum small{display:block;margin-top:2px;font-size:11px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+.ix-bnum.up .k i{background:var(--up)} .ix-bnum.up b{color:var(--up)}
+.ix-bnum.flat .k i{background:#7f8ea8} .ix-bnum.flat b{color:#aebbd0}
+.ix-bnum.down .k i{background:var(--down)} .ix-bnum.down b{color:var(--down)}
+.ix-breadth-bar{margin-top:11px}
+.ix-breadth-bar .stack{height:10px;border-radius:99px}
+.ix-breadth-extra{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:11px;padding-top:10px;
+  border-top:1px dashed rgba(120,160,210,.16);font-size:11px;color:var(--muted);line-height:1.5}
+.ix-limit-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;white-space:nowrap;
+  background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.14)}
+.ix-limit-chip.up b{color:var(--up)} .ix-limit-chip.down b{color:var(--down)}
+.ix-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+.ix-met{min-width:0;padding:8px 10px 7px;border-radius:9px;background:rgba(255,255,255,.026);border:1px solid rgba(120,160,210,.12)}
+.ix-met .k{font-size:11px;color:var(--muted);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-met .v{display:block;margin-top:3px;font-size:17px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-met .s{display:block;margin-top:2px;font-size:11px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-flow-tip{margin-top:11px;padding-top:10px;border-top:1px dashed rgba(120,160,210,.16);
+  font-size:11px;line-height:1.6;color:#d6b98a;min-height:18px}
 .ix-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .ix-op{padding:13px 14px 12px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(120,160,210,.14);
   border-left:3px solid rgba(120,160,210,.35)}
@@ -386,13 +430,44 @@ body.theme-3 .rep-presets button.on{background:rgba(158,47,36,.1);color:var(--cy
 .ix-note{margin-top:9px;font-size:11px;line-height:1.7;color:var(--muted)}
 .ix-inv{margin-top:10px;padding:10px 12px;border-radius:9px;font-size:11px;line-height:1.8;color:#ffd98a;
   background:rgba(255,200,87,.06);border:1px solid rgba(255,200,87,.2)}
+.ix-ai{margin-top:12px;padding:12px 14px;border-radius:11px;background:rgba(167,139,250,.045);border:1px solid rgba(167,139,250,.22);font-size:12px;line-height:1.75}
+.ix-ai:empty{display:none}
+.ix-ai-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:var(--muted)}
+.ix-ai-head b{font-size:12.5px;color:var(--text);margin-right:2px}
+.ix-ai-sum{margin:4px 0 10px;color:#dce7f7;line-height:1.8}
+.ix-ai-sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ix-ai-sc .sc{padding:10px 11px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.14);min-width:0}
+.ix-ai-sc .sc.up{border-top:2px solid var(--up)}
+.ix-ai-sc .sc.flat{border-top:2px solid #6f7f99}
+.ix-ai-sc .sc.down{border-top:2px solid var(--down)}
+.ix-ai-sc .sc h4{margin:0 0 6px;font-size:12px;font-weight:700}
+.ix-ai-sc .sc p{margin:4px 0 0;font-size:11.5px;line-height:1.7;color:#c6d4e6;word-break:break-word}
+.ix-ai-sc .sc p em{font-style:normal;color:var(--muted);margin-right:4px}
+.ix-ai-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.ix-ai-list{padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid rgba(120,160,210,.12);font-size:11.5px;line-height:1.75;color:#c6d4e6}
+.ix-ai-list b{display:block;margin-bottom:3px;font-size:11px;color:#ffd98a}
+.ix-ai-note{margin-top:9px;font-size:11px;line-height:1.7;color:var(--muted)}
+.ix-ai-off{padding:10px 12px;border-radius:9px;font-size:11.5px;line-height:1.7;color:#d6b98a;background:rgba(255,200,87,.055);border:1px solid rgba(255,200,87,.2)}
+.ix-msg .meta .ix-fb{margin-left:auto;color:#d6b98a;font-size:11px;text-align:right}
+.ix-msg .refs{margin-top:6px;font-size:11px;color:var(--muted)}
+@media (max-width:900px){
+  .ix-ai-sc{grid-template-columns:1fr}
+  .ix-ai-lists{grid-template-columns:1fr}
+}
 .ix-rejects{margin-top:12px;font-size:11.5px;line-height:1.9;color:#d2a0a9}
 @media (max-width:1180px){
   .ix-ops{grid-template-columns:1fr}
   .ix-watch{grid-template-columns:1fr}
-  .ix-split{grid-template-columns:1fr}
+  .ix-pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ix-mood-panel{grid-column:1/-1}
   .ix-lead{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ix-price{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  .ix-pulse-grid{grid-template-columns:1fr}
+  .ix-mood-panel{grid-column:auto}
+  .ix-lead{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ix-mood-main b{font-size:34px}
 }
 .up{color:var(--up)} .down{color:var(--down)} .flat{color:#8fa3c0} .muted{color:var(--muted)} .gold{color:var(--gold)}
 
@@ -2791,7 +2866,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       </div>
       <div class="card">
         <div class="sec-head"><h3><span class="dot"></span>问盘面</h3>
-          <span class="sub">支持快捷问题；回答保留最近 12 轮，并标注来源（大模型 / 本地规则 / 失败）。</span></div>
+          <span class="sub">支持快捷问题；多轮上下文最多 12 条消息；大模型可调用只读工具，失败自动降级为本地规则并标注原因。</span></div>
         <div class="ix-status" id="ixStatus"><span>正在读取行情与账户…</span></div>
         <div id="ixStale"></div>
         <div class="ix-ask">
@@ -2810,27 +2885,35 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
       <div class="card mt14">
         <div class="sec-head"><h3><span class="dot"></span>市场脉搏 · 情绪与信心</h3>
-          <span class="sub">涨跌家数 60% + 主力方向 25% + 量能 15% = 情绪分；数据时间与新鲜度在上方状态条</span></div>
+          <span class="sub">情绪分 = 涨跌宽度 60% + 主力方向 25% + 量能 15%</span>
+          <span class="side ix-pulse-meta" id="ixPulseMeta"></span></div>
         <div class="ix-lead" id="ixLead"></div>
-        <div class="ix-split">
-          <div>
+        <div class="ix-pulse-grid">
+          <section class="ix-panel ix-mood-panel">
+            <div class="ix-panel-head"><span class="ix-panel-title">情绪温度</span><span class="ix-panel-note">综合市场强弱</span></div>
             <div class="ix-mood">
-              <div class="ix-mood-head"><span>情绪分</span><b id="ixMoodVal">--</b><span id="ixMoodLabel"></span></div>
+              <div class="ix-mood-main">
+                <b id="ixMoodVal">--</b>
+                <div class="ix-mood-side"><span id="ixMoodLabel"></span><small>/ 100</small></div>
+              </div>
               <div class="ix-mood-bar"><i id="ixMoodBar"></i></div>
+              <div class="ix-mood-scale" aria-hidden="true">
+                <span>冰点 ≤34</span><span>偏冷 35–49</span><span>中性 50–64</span><span>偏热 65–79</span><span>过热 ≥80</span>
+              </div>
             </div>
-            <div class="ix-facts" id="ixPulseFacts" style="margin-top:12px"></div>
-            <div class="ix-verdict" id="ixVerdict"></div>
-          </div>
-          <div>
-            <div class="hint" style="margin-bottom:6px">涨跌结构与资金方向</div>
-            <div class="stack" id="ixBreadthBar"></div>
-            <div class="proof-legend" style="margin-top:8px">
-              <span><i style="background:var(--up)"></i>上涨</span>
-              <span><i style="background:var(--down)"></i>下跌</span>
-              <span><i style="background:#54627c"></i>平盘</span>
-            </div>
-            <div class="ix-facts" id="ixFlowFacts" style="margin-top:14px"></div>
-          </div>
+            <div class="ix-verdict"><span class="ix-verdict-k">操作含义</span><span class="ix-verdict-t" id="ixVerdict">--</span></div>
+          </section>
+          <section class="ix-panel ix-breadth-panel">
+            <div class="ix-panel-head"><span class="ix-panel-title">涨跌宽度</span><span class="ix-panel-note" id="ixBreadthRatio">--</span></div>
+            <div class="ix-breadth-nums" id="ixBreadthNums"></div>
+            <div class="ix-breadth-bar"><div class="stack" id="ixBreadthBar"></div></div>
+            <div class="ix-breadth-extra" id="ixLimitStats"></div>
+          </section>
+          <section class="ix-panel ix-flow-panel">
+            <div class="ix-panel-head"><span class="ix-panel-title">成交与资金</span><span class="ix-panel-note" id="ixFlowNote">全市场</span></div>
+            <div class="ix-metrics" id="ixFlowFacts"></div>
+            <div class="ix-flow-tip" id="ixFlowTip"></div>
+          </section>
         </div>
       </div>
 
@@ -2843,12 +2926,13 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
       <div class="card mt14">
         <div class="sec-head"><h3><span class="dot"></span>条件预测</h3>
-          <span class="sub">均线结构 / RSI / 主力资金 / 行情状态 四因子加权；概率合计 100%，是条件概率不是保证</span></div>
+          <span class="sub">量化五因子：均线结构 / RSI / 主力资金 / 行情状态 / 波动率；AI 仅生成情景与触发条件，不改写概率和关键价位</span></div>
         <div class="ix-ask">
           <input id="ixCode" class="input" placeholder="股票代码，如 sh600036 / sz000858" onkeydown="if(event.key==='Enter'){ixForecast();}">
           <button class="btn btn-ghost" onclick="ixForecast()">分析</button>
         </div>
         <div id="ixForecast" class="ix-forecast"><div class="empty">输入代码后给出上涨/震荡/下跌的条件概率、关键价位、因子贡献与失效条件。</div></div>
+        <div id="ixForecastAI" class="ix-ai"></div>
       </div>
 
       <div class="card mt14">
@@ -4449,7 +4533,8 @@ function proofExport(){
 }
 
 /* ==================== 交互页 ==================== */
-var IX = {data:null, busy:false, thread:[], code:''};
+var IX = {data:null, busy:false, thread:[], code:'', forecastSeq:0};
+var IX_TOOL_NAMES = {get_quote:'行情',get_indicators:'指标',get_flow:'资金',get_portfolio:'持仓',get_decisions:'决策',get_forecast:'预测',get_news:'资讯',get_sector:'板块'};
 function ixEsc(s){
   return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -4466,6 +4551,13 @@ function ixPct(v, d){
   if(v === null || v === undefined || isNaN(v)) return '<span class="muted">--</span>';
   var n = Number(v), cls = n > 0 ? 'up' : (n < 0 ? 'down' : 'flat');
   return '<span class="' + cls + ' num">' + (n > 0 ? '+' : '') + n.toFixed(d === undefined ? 2 : d) + '%</span>';
+}
+function ixRegimeCN(r){
+  var s = String(r || '').trim().toLowerCase();
+  if(s === 'bull') return '多头（bull）';
+  if(s === 'bear') return '空头（bear）';
+  if(s === 'sideways') return '震荡（sideways）';
+  return s || '';
 }
 function loadInteract(){
   return api('/api/interact').then(renderInteract).catch(function(e){ toast(e.message, true); });
@@ -4493,48 +4585,89 @@ function renderInteract(d){
   var stale = $('ixStale');
   if(stale) stale.innerHTML = d.stale ? '<div class="ix-stale">行情快照被标记为过期：下面的价格、涨跌家数与资金流可能不是最新，请以券商行情为准。</div>' : '';
 
+  var noFlow = (p.main_net === 0 && p.main_ratio === 0 && p.retail_net === 0);
   var lead = [
     ['总资产', fmtShort(d.equity), '现金 ' + fmtShort(d.cash), 'cyan'],
     ['仓位', Number(d.position_pct || 0).toFixed(1) + '%', '现金 ' + (100 - Number(d.position_pct || 0)).toFixed(1) + '%', 'purple'],
     ['本轮决策', (d.ops || []).length + ' 条', (d.watch || []).length + ' 个候选观察', 'gold'],
-    ['主力净额', (p.main_net === 0 && p.main_ratio === 0) ? '--' : ixMoney(p.main_net),
-      (p.main_net === 0 && p.main_ratio === 0) ? '数据源未返回分档资金' : '占成交额 ' + Number(p.main_ratio || 0).toFixed(2) + '%',
-      p.main_net >= 0 ? 'up' : 'down']
+    ['主力净额', noFlow ? '--' : ixMoney(p.main_net),
+      noFlow ? '分档资金暂未返回' : '占成交额 ' + Number(p.main_ratio || 0).toFixed(2) + '%',
+      noFlow ? 'muted' : (p.main_net > 0 ? 'up' : (p.main_net < 0 ? 'down' : 'flat'))]
   ];
   var lb = $('ixLead');
   if(lb) lb.innerHTML = lead.map(function(x){
     return '<div class="cell"><div class="k">' + x[0] + '</div><div class="v ' + x[3] + '">' + x[1] + '</div><div class="s">' + ixEsc(x[2]) + '</div></div>';
   }).join('');
 
+  var pm = $('ixPulseMeta');
+  if(pm){
+    var rg = ixRegimeCN(d.regime || p.regime || '');
+    pm.innerHTML = (rg ? '<span class="badge b-info">' + ixEsc(rg) + '</span>' : '') +
+      (d.strategy ? '<span class="badge b-mute">策略 ' + ixEsc(d.strategy) + '</span>' : '');
+  }
+
   var mv = $('ixMoodVal'), mb = $('ixMoodBar'), ml = $('ixMoodLabel');
-  if(mv) mv.innerText = p.mood;
-  if(ml) ml.innerHTML = '<span class="badge ' + (p.mood >= 55 ? 'b-ok' : (p.mood >= 40 ? 'b-warn' : 'b-bad')) + '">' + ixEsc(p.mood_label || '') + '</span>';
-  if(mb) mb.style.width = Math.max(2, Math.min(100, p.mood)) + '%';
+  if(mv) mv.innerText = (p.mood === null || p.mood === undefined) ? '--' : p.mood;
+  if(ml) ml.innerHTML = p.mood_label ? '<span class="badge ' + (p.mood >= 65 ? 'b-ok' : (p.mood >= 35 ? 'b-warn' : 'b-bad')) + '">' + ixEsc(p.mood_label) + '</span>' : '';
+  if(mb) mb.style.width = Math.max(2, Math.min(100, Number(p.mood) || 0)) + '%';
 
   var total = (p.up || 0) + (p.down || 0) + (p.flat || 0);
+  var breadthPct = function(n){ return total ? (Number(n || 0) / total * 100).toFixed(1) + '%' : '--'; };
+  var bn = $('ixBreadthNums');
+  if(bn){
+    if(!total){
+      bn.innerHTML = '<div class="ix-bnum flat" style="grid-column:1/-1"><div class="k"><i></i>暂无全市场涨跌家数</div><b>--</b></div>';
+    } else {
+      bn.innerHTML =
+        '<div class="ix-bnum up"><div class="k"><i></i>上涨</div><b>' + p.up + '</b><small>占比 ' + breadthPct(p.up) + '</small></div>' +
+        '<div class="ix-bnum flat"><div class="k"><i></i>平盘</div><b>' + p.flat + '</b><small>占比 ' + breadthPct(p.flat) + '</small></div>' +
+        '<div class="ix-bnum down"><div class="k"><i></i>下跌</div><b>' + p.down + '</b><small>占比 ' + breadthPct(p.down) + '</small></div>';
+    }
+  }
+  if($('ixBreadthRatio')) $('ixBreadthRatio').innerText = total ? '上涨占比 ' + breadthPct(p.up) : '暂无数据';
   var bb = $('ixBreadthBar');
   if(bb){
-    if(!total){ bb.innerHTML = '<i style="width:100%;background:rgba(120,160,210,.18)"></i>'; }
+    if(!total){ bb.innerHTML = '<i style="width:100%;background:rgba(120,160,210,.16)"></i>'; }
     else{
       bb.innerHTML = '<i style="width:' + (p.up / total * 100).toFixed(2) + '%;background:var(--up)"></i>' +
-        '<i style="width:' + (p.flat / total * 100).toFixed(2) + '%;background:#54627c"></i>' +
+        '<i style="width:' + (p.flat / total * 100).toFixed(2) + '%;background:#6f7f99"></i>' +
         '<i style="width:' + (p.down / total * 100).toFixed(2) + '%;background:var(--down)"></i>';
+    }
+  }
+  var ls = $('ixLimitStats');
+  if(ls){
+    if(total || p.limit_up || p.limit_down){
+      ls.innerHTML = '<span class="ix-limit-chip up">涨停 <b>' + Number(p.limit_up || 0) + '</b> 家</span>' +
+        '<span class="ix-limit-chip down">跌停 <b>' + Number(p.limit_down || 0) + '</b> 家</span>' +
+        (p.down ? '<span style="margin-left:auto">涨跌比 ' + (p.up / p.down).toFixed(2) + '</span>' : '');
+    } else {
+      ls.innerHTML = '<span>暂无涨跌停统计</span>';
     }
   }
   var ff = $('ixFlowFacts');
   if(ff){
-    var rows = [];
-    if(total) rows.push('上涨 <b class="up">' + p.up + '</b> / 下跌 <b class="down">' + p.down + '</b> / 平盘 ' + p.flat);
-    if(p.limit_up || p.limit_down) rows.push('涨停 <b class="up">' + p.limit_up + '</b> 家 · 跌停 <b class="down">' + p.limit_down + '</b> 家');
-    if(p.amount) rows.push('两市成交额 <b>' + (p.amount / 1e8).toFixed(0) + '</b> 亿' + (p.amount_rate ? '（' + (p.amount_rate > 0 ? '+' : '') + Number(p.amount_rate).toFixed(1) + '%）' : ''));
-    if(p.main_net || p.main_ratio) rows.push('主力 <b class="' + (p.main_net >= 0 ? 'up' : 'down') + '">' + ixMoney(p.main_net) + '</b> · 小单 <b>' + ixMoney(p.retail_net) + '</b>');
-    else rows.push('<span class="muted">分档资金数据缺失，主力/散户方向暂不可判断</span>');
-    ff.innerHTML = rows.map(function(x){ return '<div><em>·</em><span>' + x + '</span></div>'; }).join('');
+    var amtVal = p.amount ? (p.amount / 1e8).toFixed(0) + ' 亿' : '--';
+    var amtRateCls = p.amount_rate > 0 ? 'up' : (p.amount_rate < 0 ? 'down' : 'flat');
+    var amtSub = p.amount
+      ? (p.amount_rate ? '较上日 <b class="' + amtRateCls + '">' + (p.amount_rate > 0 ? '+' : '') + Number(p.amount_rate).toFixed(1) + '%</b>' : '较上日 --')
+      : '暂无成交额';
+    var mainVal = noFlow ? '--' : ixMoney(p.main_net);
+    var mainCls = noFlow ? 'muted' : (p.main_net > 0 ? 'up' : (p.main_net < 0 ? 'down' : 'flat'));
+    var mainSub = noFlow ? '暂不可用' : '占成交额 ' + Number(p.main_ratio || 0).toFixed(2) + '%';
+    var retailVal = noFlow ? '--' : ixMoney(p.retail_net);
+    var retailCls = noFlow ? 'muted' : (p.retail_net > 0 ? 'up' : (p.retail_net < 0 ? 'down' : 'flat'));
+    var retailSub = noFlow ? '暂不可用' : (p.retail_net > 0 ? '散户净流入' : (p.retail_net < 0 ? '散户净流出' : '散户持平'));
+    ff.innerHTML =
+      '<div class="ix-met"><span class="k">两市成交额</span><b class="v">' + amtVal + '</b><span class="s">' + amtSub + '</span></div>' +
+      '<div class="ix-met"><span class="k">主力净额</span><b class="v ' + mainCls + '">' + mainVal + '</b><span class="s">' + mainSub + '</span></div>' +
+      '<div class="ix-met"><span class="k">小单净额</span><b class="v ' + retailCls + '">' + retailVal + '</b><span class="s">' + retailSub + '</span></div>';
   }
-  var facts = $('ixPulseFacts');
-  if(facts) facts.innerHTML = (p.facts || []).map(function(f){ return '<div><em>·</em><span>' + ixEsc(f) + '</span></div>'; }).join('');
+  var fn = $('ixFlowNote');
+  if(fn){ fn.innerText = noFlow ? '分档资金缺失' : '全市场 · 主力 / 小单'; fn.className = 'ix-panel-note' + (noFlow ? ' ix-warn-text' : ''); }
+  var ft = $('ixFlowTip');
+  if(ft) ft.innerHTML = noFlow ? '数据源未返回分档资金，主力 / 散户方向暂不可判断。' : '';
   var vd = $('ixVerdict');
-  if(vd) vd.innerText = p.verdict || '';
+  if(vd) vd.innerText = p.verdict || '--';
 
   var ops = $('ixOps');
   if(ops){
@@ -4590,6 +4723,10 @@ function renderForecast(f){
   }
   var conf = f.confidence || '';
   var confCls = conf.indexOf('较高') === 0 ? 'b-ok' : (conf.indexOf('中等') === 0 ? 'b-warn' : 'b-mute');
+  var dq = f.data_quality || {};
+  var dqCls = dq.level === '高' ? 'b-ok' : (dq.level === '中' ? 'b-warn' : 'b-mute');
+  var dqBadge = dq.level ? '<span class="badge ' + dqCls + '">数据质量 ' + ixEsc(dq.level) + (dq.bars ? ' · ' + dq.bars + '根' : '') + '</span>' : '';
+  var dqNotes = (dq.notes && dq.notes.length) ? '<div class="ix-note">数据说明：' + dq.notes.map(ixEsc).join('；') + '</div>' : '';
   var factors = (f.factors || []).map(function(x){
     var w = Math.min(100, Math.abs(x.score) / 2 * 100);
     var color = x.score > 0 ? 'var(--up)' : (x.score < 0 ? 'var(--down)' : '#54627c');
@@ -4599,30 +4736,88 @@ function renderForecast(f){
   }).join('');
   box.innerHTML = '<div class="ix-fc-head"><div class="nm">' + ixEsc(f.name || '') + '<small>' + ixEsc(f.code) + '</small></div>' +
     '<div>' + ixPct(f.change_pct) + ' <span class="muted" style="font-size:11px">现价 ' + Number(f.price || 0).toFixed(2) + '</span> ' +
-    '<span class="badge ' + confCls + '">可信度 ' + ixEsc(conf.replace(/（.*/, '')) + '</span></div></div>' +
+    '<span class="badge ' + confCls + '">可信度 ' + ixEsc(conf.replace(/（.*/, '')) + '</span> ' + dqBadge + '</div></div>' +
     '<div class="ix-pbar"><i style="width:' + f.up + '%;background:var(--up)"></i><i style="width:' + f.flat + '%;background:#54627c"></i><i style="width:' + f.down + '%;background:var(--down)"></i></div>' +
     '<div class="ix-prob"><div><div class="k">上涨</div><b class="up">' + f.up + '%</b></div><div><div class="k">震荡</div><b class="flat">' + f.flat + '%</b></div><div><div class="k">下跌</div><b class="down">' + f.down + '%</b></div></div>' +
     '<div class="ix-price"><div><div class="k">支撑（MA20）</div><b>' + Number(f.support || 0).toFixed(2) + '</b></div><div><div class="k">压力（+2ATR）</div><b>' + Number(f.resistance || 0).toFixed(2) +
     '</b></div><div><div class="k">参考止损</div><b class="down">' + Number(f.stop || 0).toFixed(2) + '</b></div><div><div class="k">盈亏比</div><b>' + Number(f.rr || 0).toFixed(2) + '</b></div></div>' +
     '<div class="ix-basis">' + factors + '</div>' +
     ((f.invalidate && f.invalidate.length) ? '<div class="ix-inv"><b>失效条件</b><br>' + f.invalidate.map(ixEsc).join('<br>') + '</div>' : '') +
-    '<div class="ix-note">' + ixEsc(f.note || '') + '</div>';
+    dqNotes +
+    '<div class="ix-note">' + ixEsc(f.note || '') + (f.version ? ' <span class="muted">· ' + ixEsc(f.version) + (f.as_of ? ' · 数据截至 ' + ixEsc(f.as_of) : '') + '</span>' : '') + '</div>';
+}
+function renderForecastAI(ai, cached){
+  var box = $('ixForecastAI'); if(!box) return;
+  if(!ai || !ai.available){
+    var why = (ai && ai.reason) ? ai.reason : 'AI 情景解读暂不可用';
+    box.innerHTML = '<div class="ix-ai-off">AI 情景解读不可用：' + ixEsc(why) + '。上方量化概率与关键价位不受影响。</div>';
+    return;
+  }
+  var agreeCls = ai.agreement === 'agree' ? 'b-ok' : 'b-warn';
+  var agreeTxt = ai.agreement === 'agree' ? '与量化结论一致' : '与量化结论分歧';
+  var scDefs = [['up','上涨情景','上涨'],['flat','震荡情景','震荡'],['down','下跌情景','下跌']];
+  var scHtml = scDefs.map(function(x){
+    var s = (ai.scenarios && ai.scenarios[x[0]]) || {};
+    return '<div class="sc ' + x[0] + '"><h4>' + x[1] + '</h4>' +
+      '<p><em>触发</em>' + ixEsc(s.trigger || '--') + '</p>' +
+      '<p><em>观察</em>' + ixEsc(s.watch || '--') + '</p>' +
+      '<p><em>目标</em>' + ixEsc(s.target || '--') + '</p>' +
+      '<p><em>失效</em>' + ixEsc(s.invalidation || '--') + '</p></div>';
+  }).join('');
+  var risks = (ai.risks || []).filter(function(x){ return String(x || '').trim(); });
+  var gaps = (ai.data_gaps || []).filter(function(x){ return String(x || '').trim(); });
+  var lists = '';
+  if(risks.length || gaps.length){
+    lists = '<div class="ix-ai-lists">' +
+      (risks.length ? '<div class="ix-ai-list"><b>关键风险</b>' + risks.map(function(x){ return '· ' + ixEsc(x); }).join('<br>') + '</div>' : '') +
+      (gaps.length ? '<div class="ix-ai-list"><b>数据缺口</b>' + gaps.map(function(x){ return '· ' + ixEsc(x); }).join('<br>') + '</div>' : '') +
+      '</div>';
+  }
+  box.innerHTML = '<div class="ix-ai-head"><b>AI 情景解读</b>' +
+    '<span class="badge ' + agreeCls + '">' + agreeTxt + '</span>' +
+    (ai.model_name ? '<span>模型 ' + ixEsc(ai.model_name) + '</span>' : '') +
+    (ai.generated_at ? '<span>' + ixEsc(ai.generated_at) + '</span>' : '') +
+    (cached ? '<span class="badge b-mute">缓存</span>' : '') + '</div>' +
+    (ai.summary ? '<div class="ix-ai-sum">' + ixEsc(ai.summary) + '</div>' : '') +
+    '<div class="ix-ai-sc">' + scHtml + '</div>' + lists +
+    (ai.confidence_note ? '<div class="ix-ai-note">' + ixEsc(ai.confidence_note) + '</div>' : '') +
+    '<div class="ix-ai-note">概率与关键价位由量化引擎计算，AI 仅补充情景、触发条件与风险，不改写基础数值。</div>';
+}
+function ixLoadForecastAI(code, seq){
+  var box = $('ixForecastAI'); if(!box) return;
+  box.innerHTML = '<div class="ix-ai-off">AI 情景解读生成中…（量化结果已先行展示）</div>';
+  api('/api/interact/forecast', {method:'POST', body:{code:code}, timeoutMs:120000}).then(function(d){
+    if(seq !== IX.forecastSeq) return;
+    renderForecastAI(d && d.ai, d && d.cached);
+  }).catch(function(e){
+    if(seq !== IX.forecastSeq) return;
+    box.innerHTML = '<div class="ix-ai-off">AI 情景解读暂不可用：' + ixEsc(e.message || '请求失败') + '。上方量化概率与关键价位不受影响。</div>';
+  });
 }
 function ixForecast(){
   var code = ($('ixCode') && $('ixCode').value || '').trim();
   if(!code){ toast('请输入股票代码', true); return; }
   IX.code = code;
+  var seq = ++IX.forecastSeq;
+  var aiBox = $('ixForecastAI');
+  if(aiBox) aiBox.innerHTML = '';
   api('/api/interact?code=' + encodeURIComponent(code)).then(function(d){
+    if(seq !== IX.forecastSeq) return;
     renderInteract(d);
-    if(!d.forecast) toast('该代码暂无行情数据', true);
+    if(!d.forecast){
+      toast('该代码暂无行情数据', true);
+      return;
+    }
+    ixLoadForecastAI(code, seq);
   }).catch(function(e){ toast(e.message, true); });
 }
 function ixQuick(q){
   if($('ixQ')) $('ixQ').value = q;
   askInteract();
 }
-function ixPush(q, a, source, at){
-  IX.thread.push({q:q, a:a, source:source, at:at});
+function ixPush(q, a, source, at, meta){
+  meta = meta || {};
+  IX.thread.push({q:q, a:a, source:source, at:at, model:meta.model || '', refs:meta.refs || [], fallback:meta.fallback || ''});
   if(IX.thread.length > 12) IX.thread.shift();
   renderThread();
 }
@@ -4636,8 +4831,12 @@ function renderThread(){
     var tag = !m.source ? '<span class="badge b-mute">查询中</span>' :
       (m.source === 'llm' ? '<span class="badge b-info">大模型</span>' :
       (m.source === 'error' ? '<span class="badge b-bad">失败</span>' : '<span class="badge b-mute">本地规则</span>'));
+    var model = (m.source === 'llm' && m.model) ? '<span>' + ixEsc(m.model) + '</span>' : '';
+    var fb = m.fallback ? '<span class="ix-fb">降级：' + ixEsc(m.fallback) + '</span>' : '';
+    var toolNames = (m.refs || []).map(function(x){ return IX_TOOL_NAMES[x] || x; });
+    var refs = (m.source === 'llm' && toolNames.length) ? '<div class="refs">已查：' + ixEsc(toolNames.join('、')) + '</div>' : '';
     return '<div class="ix-msg q">' + ixEsc(m.q) + '</div>' +
-      '<div class="ix-msg a"><div class="meta">' + tag + '<span>' + ixEsc(m.at || '') + '</span></div>' + ixEsc(m.a) + '</div>';
+      '<div class="ix-msg a"><div class="meta">' + tag + model + '<span>' + ixEsc(m.at || '') + '</span>' + fb + '</div>' + ixEsc(m.a) + refs + '</div>';
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -4646,14 +4845,21 @@ function askInteract(){
   var q = ($('ixQ') && $('ixQ').value || '').trim();
   if(!q){ toast('请输入问题', true); return; }
   var btn = $('ixAskBtn'), code = ($('ixCode') && $('ixCode').value || '').trim();
+  var history = [];
+  IX.thread.forEach(function(m){
+    if(!m.q || !m.a || !m.source || m.source === 'error' || m.source === '') return;
+    history.push({role:'user', content:String(m.q).slice(0, 950)});
+    history.push({role:'assistant', content:String(m.a).slice(0, 950)});
+  });
+  history = history.slice(-12);
   if($('ixQ')) $('ixQ').value = '';
   IX.busy = true;
   if(btn){ btn.disabled = true; btn.innerText = '思考中'; }
-  IX.thread.push({q:q, a:'正在读取持仓、决策与资金流事实…', source:'', at:''});
+  IX.thread.push({q:q, a:'正在读取持仓、决策与资金流事实，必要时调用只读工具…', source:'', at:''});
   renderThread();
-  api('/api/interact/ask', {method:'POST', body:{question:q, code:code}, timeoutMs:120000}).then(function(d){
+  api('/api/interact/ask', {method:'POST', body:{question:q, code:code, history:history}, timeoutMs:120000}).then(function(d){
     IX.thread.pop();
-    ixPush(q, d.answer || '', d.source, d.generated_at);
+    ixPush(q, d.answer || '', d.source, d.generated_at, {model:d.model_name, refs:d.refs, fallback:d.fallback_reason});
     if(d.forecast) renderForecast(d.forecast);
   }).catch(function(e){
     IX.thread.pop();
@@ -6005,7 +6211,13 @@ async function loadKline(code, opts){
     renderKlineLegend(period);
     if(k.name){ S.stockNames = S.stockNames || {}; if(!S.stockNames[code]) S.stockNames[code] = k.name; }
     $('klineTitle').innerText = (stockKnownName(code) || q.name || k.name || code) + ' · ' + label;
-    var adjust = period === 'minute' ? '今日分时' : '前复权';
+    var klineDay = '';
+    if(period === 'minute'){
+      klineDay = String(k.trade_date || ((k.bars || [])[0] || {}).trade_date || '').slice(0, 10).replace(/\//g, '-');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(klineDay)) klineDay = localDateStr(new Date());
+      k.trade_date = klineDay;
+    }
+    var adjust = period === 'minute' ? ((klineDay === localDateStr(new Date()) ? '今日' : klineDay.slice(5)) + ' 分时') : '前复权';
     var unit = period === 'minute' ? ' 点' : ' 根';
     $('klineMeta').innerText = adjust + ' · ' + ((k.bars || []).length) + unit;
     var lat = k.latency_ms ? (Math.round(k.latency_ms) + 'ms') : '缓存';
@@ -6013,9 +6225,8 @@ async function loadKline(code, opts){
     var hintTxt = '数据源 ' + klineSourceName(k.source) + ' · ' + lat + ' · ' + ts;
     if(period === 'minute'){
       var trs = k.trades || [];
-      var td = localDateStr(new Date());
-      var hasToday = trs.some(function(t){ return String((t && t.time) || '').slice(0,10).replace(/\//g,'-') === td; });
-      if(trs.length && !hasToday) hintTxt += ' · 无当日成交，标注最近交易日买卖点';
+      var hasToday = trs.some(function(t){ return String((t && t.time) || '').slice(0,10).replace(/\//g,'-') === klineDay; });
+      if(!hasToday) hintTxt += (trs.length ? ' · 该交易日无成交，历史买卖点见日K/周K/月K' : ' · 该交易日无成交');
     }
     $('klineHint').innerText = hintTxt;
     drawKline(k.bars || [], period, k.prev_close, k.trades || []);
@@ -6044,30 +6255,26 @@ function drawKline(bars, period, prevClose, trades){
   return drawCandleChart(bars, period || 'day', trades || []);
 }
 
-// minuteTradeMarkers 把当日成交映射到分时柱索引（按 HH:MM 就近吸附），用于在分时图上标注买卖时间点。
+// minuteTradeMarkers 把分时图所属交易日的成交映射到分钟柱索引（按 HH:MM 就近吸附）。
+// 只标注与分时数据同一交易日的成交：今天的分时图绝不回退标注昨天/历史买卖点，历史成交请在日K/周K/月K查看。
 function minuteTradeMarkers(bars, trades){
   var out = [];
   if(!bars || !bars.length || !trades || !trades.length) return out;
-  var today = localDateStr(new Date());
-  var byDay = {}, latest = '';
-  trades.forEach(function(t){
-    if(!t || !t.time) return;
-    var ts = String(t.time);
-    var d = ts.length >= 16 ? ts.slice(0, 10).replace(/\//g, '-') : '';
-    if(d && d <= today && d > latest) latest = d;
-    if(!byDay[d]) byDay[d] = [];
-    byDay[d].push(t);
-  });
-  // 优先标注当日成交；当日无成交时回退到最近交易日，并在标签中明确写出日期，避免图上没有任何买卖参照。
-  var useDay = byDay[today] && byDay[today].length ? today : latest;
-  if(!useDay || !byDay[useDay] || !byDay[useDay].length) return out;
-  var isToday = useDay === today;
+  var chartDay = '';
+  for(var bi = 0; bi < bars.length; bi++){
+    var bd = String((bars[bi] && bars[bi].trade_date) || '').slice(0, 10).replace(/\//g, '-');
+    if(/^\d{4}-\d{2}-\d{2}$/.test(bd)){ chartDay = bd; break; }
+  }
+  if(!chartDay) chartDay = localDateStr(new Date());
   var mins = bars.map(function(b){
     var s = String(b.date || '').slice(-5), p = s.split(':');
     return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
   });
-  byDay[useDay].forEach(function(t){
+  trades.forEach(function(t){
+    if(!t || !t.time) return;
     var ts = String(t.time);
+    var d = ts.length >= 16 ? ts.slice(0, 10).replace(/\//g, '-') : '';
+    if(d !== chartDay) return; // 非本交易日成交不画到当前分时图上
     var hm = ts.length >= 16 ? ts.slice(11, 16) : ts.slice(0, 5);
     var p = hm.split(':');
     if(p.length < 2) return;
@@ -6078,8 +6285,7 @@ function minuteTradeMarkers(bars, trades){
       if(dd < bestD){ bestD = dd; best = i; }
     }
     if(bestD > 90) return; // 距当前分时区间超过 90 分钟不标注
-    out.push({ idx: best, side: t.side === 'sell' ? 'sell' : 'buy', time: hm,
-      label: (isToday ? '' : useDay.slice(5) + ' ') + hm,
+    out.push({ idx: best, side: t.side === 'sell' ? 'sell' : 'buy', time: hm, label: hm, date: chartDay,
       price: Number(t.price) || 0, shares: Number(t.shares) || 0, pnl: Number(t.realized_pnl) || 0, reason: t.reason || '' });
   });
   return out;
@@ -6267,16 +6473,25 @@ function candleTradeMarkers(bars, period, trades){
     if(!t || !t.time) return;
     var ts = String(t.time), d = ts.slice(0, 10).replace(/\//g, '-');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > last) return;
-    var idx = -1;
-    for(var i = 0; i < dates.length; i++){
-      if(dates[i] >= d){ idx = i; break; }
-    }
-    if(idx < 0) return;
-    var spanDays = (new Date(dates[idx]) - new Date(d)) / 86400000;
-    if(spanDays > tol) return;
-    if(idx === 0 && d < first){
-      var preDays = (new Date(first) - new Date(d)) / 86400000;
-      if(preDays > (period === 'month' ? 40 : 10)) return;
+    var idx = -1, i;
+    if(period === 'day'){
+      // 日K必须精确命中成交当天的柱子，避免历史成交被吸附到相邻交易日
+      for(i = 0; i < dates.length; i++){
+        if(dates[i] === d){ idx = i; break; }
+      }
+      if(idx < 0) return;
+    }else{
+      // 周K/月K：取首根日期 >= 成交日的柱子，适配以周末/月末日期作为柱日期的聚合K线
+      for(i = 0; i < dates.length; i++){
+        if(dates[i] >= d){ idx = i; break; }
+      }
+      if(idx < 0) return;
+      var spanDays = (new Date(dates[idx]) - new Date(d)) / 86400000;
+      if(spanDays > tol) return;
+      if(idx === 0 && d < first){
+        var preDays = (new Date(first) - new Date(d)) / 86400000;
+        if(preDays > (period === 'month' ? 40 : 10)) return;
+      }
     }
     out.push({ idx: idx, side: t.side === 'sell' ? 'sell' : 'buy', time: ts.slice(11, 16) || '--', date: d,
       price: Number(t.price) || 0, shares: Number(t.shares) || 0, pnl: Number(t.realized_pnl) || 0 });

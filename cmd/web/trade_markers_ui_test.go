@@ -16,8 +16,9 @@ func TestMinuteChartShowsTradeMarkers(t *testing.T) {
 		`var marks = minuteTradeMarkers(bars, trades);`,
 		`var head = (m.side === 'sell' ? '卖 ' : '买 ') + m.label;`,
 		`var txt = head + ' · ' + priceTxt;`,
-		`useDay = byDay[today] && byDay[today].length ? today : latest;`,
-		`label: (isToday ? '' : useDay.slice(5) + ' ') + hm,`,
+		`if(d !== chartDay) return; // 非本交易日成交不画到当前分时图上`,
+		`label: hm, date: chartDay,`,
+		`历史买卖点见日K/周K/月K`,
 		`font-size="12" font-weight="800"`,
 		`r="10" fill="' + col + '" fill-opacity=".24"`,
 		`class="m-mark m-' + m.side + '"`,
@@ -26,11 +27,22 @@ func TestMinuteChartShowsTradeMarkers(t *testing.T) {
 		`<span><i style="background:var(--down)"></i>卖点</span>`,
 		`return drawCandleChart(bars, period || 'day', trades || []);`,
 		`function candleTradeMarkers(bars, period, trades){`,
+		`if(period === 'day'){`,
+		`if(dates[i] === d){ idx = i; break; }`,
 		`var marks = candleTradeMarkers(bars, period, trades || []);`,
 		`var head = (m.side === 'sell' ? '卖 ' : '买 ') + m.date.slice(5) + ' ' + m.time;`,
 	} {
 		if !strings.Contains(pageHTML, want) {
-			t.Errorf("分时图买卖点标注缺少：%q", want)
+			t.Errorf("图表买卖点标注缺少：%q", want)
+		}
+	}
+	// 分时图不得再把最近交易日的历史买卖点回退画到当前交易日分时上
+	for _, banned := range []string{
+		`var useDay = byDay[today]`,
+		`无当日成交，标注最近交易日买卖点`,
+	} {
+		if strings.Contains(pageHTML, banned) {
+			t.Errorf("分时图仍存在历史买卖点回退逻辑：%q", banned)
 		}
 	}
 }

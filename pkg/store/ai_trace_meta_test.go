@@ -7,7 +7,7 @@ import (
 	"aiguling/pkg/model"
 )
 
-// W1-07：ai_traces 记录提示词版本/哈希与被拒复核明细，并可从旧库迁移列。
+// W1-07：ai_runs(trace) 记录提示词版本/哈希与被拒复核明细，并可从旧库迁移列。
 func TestAITraceMetaColumnsAndRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "trace_meta.db")
 	db, err := OpenSQLite(path)
@@ -15,9 +15,9 @@ func TestAITraceMetaColumnsAndRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, col := range []string{"prompt_version", "prompt_hash", "review_rejects_json"} {
-		ok, err := db.hasColumn("ai_traces", col)
+		ok, err := db.hasColumn("ai_runs", col)
 		if err != nil || !ok {
-			t.Fatalf("ai_traces.%s 缺失: ok=%v err=%v", col, ok, err)
+			t.Fatalf("ai_runs.%s 缺失: ok=%v err=%v", col, ok, err)
 		}
 	}
 	tr := &model.AITrace{

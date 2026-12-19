@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -247,13 +248,13 @@ func (d *DB) DeleteDataSource(id string) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec(`DELETE FROM user_source_prefs WHERE source_id=?`, id); err != nil {
+	if _, err := tx.Exec(`DELETE FROM user_states WHERE domain='source_pref' AND item_key=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM source_health_checks WHERE source_id=?`, id); err != nil {
+	if _, err := tx.Exec(`DELETE FROM source_events WHERE kind='health' AND source_id=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM source_usage_daily WHERE source_id=?`, id); err != nil {
+	if _, err := tx.Exec(`DELETE FROM read_models WHERE scope='source_usage' AND ref_key LIKE ?`, "%|"+id); err != nil {
 		return err
 	}
 	res, err := tx.Exec(`DELETE FROM data_sources WHERE id=?`, id)
@@ -313,10 +314,10 @@ func (d *DB) AddSourceHealthCheck(c SourceHealthCheck) error {
 	if c.CheckedAt == "" {
 		c.CheckedAt = nowText()
 	}
-	_, err := d.db.Exec(`INSERT INTO source_health_checks
-		(source_id,trigger_type,health,status_code,latency_ms,error,checked_at)
-		VALUES(?,?,?,?,?,?,?)`,
-		strings.TrimSpace(c.SourceID), c.TriggerType, c.Health, c.StatusCode, c.LatencyMS, c.Error, c.CheckedAt)
+	_, err := d.db.Exec(`INSERT INTO source_events
+		(kind,source_id,observed_at,observed_date,trigger_type,health,status_code,latency_ms,error,data_json,created_at)
+		VALUES('health',?,?,?,?,?,?,?,?,'{}',?)`,
+		strings.TrimSpace(c.SourceID), c.CheckedAt, c.CheckedAt, c.TriggerType, c.Health, c.StatusCode, c.LatencyMS, c.Error, c.CheckedAt)
 	return err
 }
 
@@ -325,8 +326,9 @@ func (d *DB) PruneSourceHealthChecks(max int) error {
 	if max < 100 {
 		max = 100
 	}
-	_, err := d.db.Exec(`DELETE FROM source_health_checks WHERE id NOT IN (
-		SELECT id FROM source_health_checks ORDER BY id DESC LIMIT ?)`, max)
+	// 派生表包一层，兼容 MySQL 对 IN 子查询使用 LIMIT 的限制。
+	_, err := d.db.Exec(`DELETE FROM source_events WHERE kind='health' AND id NOT IN (
+		SELECT id FROM (SELECT id FROM source_events WHERE kind='health' ORDER BY id DESC LIMIT ?) recent)`, max)
 	return err
 }
 
@@ -335,8 +337,8 @@ func (d *DB) ListSourceHealthChecks(limit int) []SourceHealthCheck {
 	if limit <= 0 || limit > 200 {
 		limit = 20
 	}
-	rows, err := d.db.Query(`SELECT id,source_id,trigger_type,health,status_code,latency_ms,error,checked_at
-		FROM source_health_checks ORDER BY id DESC LIMIT ?`, limit)
+	rows, err := d.db.Query(`SELECT id,source_id,trigger_type,health,status_code,latency_ms,error,observed_at
+		FROM source_events WHERE kind='health' ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil
 	}
@@ -399,13 +401,13 @@ func (d *DB) UpdateDataSourceHealth(id, health string, latencyMS int, lastOK, la
 
 // ListUserSourcePrefs 返回用户在某类来源下的个人选择；category 为空时返回全部。
 func (d *DB) ListUserSourcePrefs(uid int64, category string) []UserSourcePref {
-	query := `SELECT user_id,category,source_id,priority,enabled,updated_at FROM user_source_prefs WHERE user_id=?`
+	query := `SELECT user_id,group_key,item_key,priority,enabled,updated_at FROM user_states WHERE user_id=? AND domain='source_pref'`
 	args := []any{uid}
 	if strings.TrimSpace(category) != "" {
-		query += ` AND category=?`
+		query += ` AND group_key=?`
 		args = append(args, strings.TrimSpace(category))
 	}
-	query += ` ORDER BY category, priority, source_id`
+	query += ` ORDER BY group_key, priority, item_key`
 	rows, err := d.db.Query(query, args...)
 	if err != nil {
 		return nil
@@ -432,7 +434,7 @@ func (d *DB) SaveUserSourcePrefs(uid int64, category string, sourceIDs []string)
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec(`DELETE FROM user_source_prefs WHERE user_id=? AND category=?`, uid, category); err != nil {
+	if _, err := tx.Exec(`DELETE FROM user_states WHERE user_id=? AND domain='source_pref' AND group_key=?`, uid, category); err != nil {
 		return err
 	}
 	seen := map[string]bool{}
@@ -445,8 +447,8 @@ func (d *DB) SaveUserSourcePrefs(uid int64, category string, sourceIDs []string)
 		}
 		seen[id] = true
 		priority++
-		if _, err := tx.Exec(`INSERT INTO user_source_prefs(user_id,category,source_id,priority,enabled,updated_at) VALUES(?,?,?,?,1,?)`,
-			uid, category, id, priority, now); err != nil {
+		if _, err := tx.Exec(`INSERT INTO user_states(user_id,domain,group_key,item_key,data_json,priority,enabled,created_at,updated_at) VALUES(?,'source_pref',?,?,'{}',?,1,?,?)`,
+			uid, category, id, priority, now, now); err != nil {
 			return err
 		}
 	}
@@ -470,51 +472,89 @@ func (d *DB) AddSourceUsage(uid int64, sourceID string, calls, failures int, cos
 	if latencyMS < 0 {
 		latencyMS = 0
 	}
-	_, err := d.db.Exec(`INSERT INTO source_usage_daily(date,user_id,source_id,calls,failures,cost,latency_ms,updated_at)
-		VALUES(?,?,?,?,?,?,?,?)
-		ON CONFLICT(date,user_id,source_id) DO UPDATE SET
-		calls=calls+excluded.calls, failures=failures+excluded.failures,
-		cost=cost+excluded.cost,
-		latency_ms=CASE WHEN excluded.latency_ms>0 THEN (latency_ms+excluded.latency_ms)/2 ELSE latency_ms END,
-		updated_at=excluded.updated_at`,
-		time.Now().Format("2006-01-02"), uid, strings.TrimSpace(sourceID), calls, failures, cost, latencyMS, nowText())
-	return err
+	sourceID = strings.TrimSpace(sourceID)
+	today := time.Now().Format("2006-01-02")
+	refKey := strconv.FormatInt(uid, 10) + "|" + sourceID
+	tx, err := d.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var raw string
+	var typ struct {
+		SourceID  string  `json:"source_id"`
+		Calls     int     `json:"calls"`
+		Failures  int     `json:"failures"`
+		Cost      float64 `json:"cost"`
+		LatencyMS int     `json:"latency_ms"`
+	}
+	err = tx.QueryRow(`SELECT data_json FROM read_models WHERE scope='source_usage' AND date=? AND ref_key=?`, today, refKey).Scan(&raw)
+	if err == nil {
+		_ = json.Unmarshal([]byte(raw), &typ)
+	}
+	typ.SourceID = sourceID
+	typ.Calls += calls
+	typ.Failures += failures
+	typ.Cost += cost
+	if latencyMS > 0 {
+		if typ.LatencyMS > 0 {
+			typ.LatencyMS = (typ.LatencyMS + latencyMS) / 2
+		} else {
+			typ.LatencyMS = latencyMS
+		}
+	}
+	b, _ := json.Marshal(typ)
+	now := nowText()
+	if _, err := tx.Exec(`INSERT INTO read_models(scope,date,ref_key,data_json,created_at,updated_at) VALUES('source_usage',?,?,?,?,?)
+		ON CONFLICT(scope,date,ref_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+		today, refKey, string(b), now, now); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
-// SourceUsageSummary 返回某用户当天来源用量与总配额口径。
 // SourceUsageSummary 返回用户今日各来源用量。
 func (d *DB) SourceUsageSummary(uid int64) map[string]any {
 	today := time.Now().Format("2006-01-02")
-	rows, err := d.db.Query(`SELECT u.source_id,COALESCE(s.name,u.source_id),COALESCE(s.category,''),
-		u.calls,u.failures,u.cost,u.latency_ms
-		FROM source_usage_daily u LEFT JOIN data_sources s ON s.id=u.source_id
-		WHERE u.user_id=? AND u.date=? ORDER BY u.calls DESC`, uid, today)
+	prefix := strconv.FormatInt(uid, 10) + "|"
+	rows, err := d.db.Query(`SELECT ref_key,data_json FROM read_models WHERE scope='source_usage' AND date=? AND ref_key LIKE ?`, today, prefix+"%")
 	items := make([]map[string]any, 0, 8)
 	totalCalls, totalFailures := 0, 0
 	totalCost := 0.0
 	if err == nil {
 		defer rows.Close()
 		for rows.Next() {
-			var id, name, category string
-			var calls, failures, latency int
-			var cost float64
-			if err := rows.Scan(&id, &name, &category, &calls, &failures, &cost, &latency); err != nil {
+			var refKey, raw string
+			if rows.Scan(&refKey, &raw) != nil {
 				continue
 			}
-			totalCalls += calls
-			totalFailures += failures
-			totalCost += cost
+			var u struct {
+				SourceID  string  `json:"source_id"`
+				Calls     int     `json:"calls"`
+				Failures  int     `json:"failures"`
+				Cost      float64 `json:"cost"`
+				LatencyMS int     `json:"latency_ms"`
+			}
+			if json.Unmarshal([]byte(raw), &u) != nil || u.SourceID == "" {
+				u.SourceID = strings.TrimPrefix(refKey, prefix)
+			}
+			name, category := u.SourceID, ""
+			if ds, ok := d.GetDataSource(u.SourceID); ok {
+				name, category = ds.Name, ds.Category
+			}
+			totalCalls += u.Calls
+			totalFailures += u.Failures
+			totalCost += u.Cost
 			items = append(items, map[string]any{
-				"source_id": id, "name": name, "category": category,
-				"calls": calls, "failures": failures, "cost": cost, "latency_ms": latency,
+				"source_id": u.SourceID, "name": name, "category": category,
+				"calls": u.Calls, "failures": u.Failures, "cost": u.Cost, "latency_ms": u.LatencyMS,
 			})
 		}
 	}
-	// LLM 调用沿用 ai_traces 的真实成本与次数，避免重复记录。
 	var llmCalls, llmFailure int
 	var llmCost float64
 	_ = d.db.QueryRow(`SELECT COUNT(1),COALESCE(SUM(CASE WHEN fallback<>'' THEN 1 ELSE 0 END),0),COALESCE(SUM(cost_usd),0)
-		FROM ai_traces WHERE user_id=? AND date=?`, uid, today).Scan(&llmCalls, &llmFailure, &llmCost)
+		FROM ai_runs WHERE record_type='trace' AND user_id=? AND date=?`, uid, today).Scan(&llmCalls, &llmFailure, &llmCost)
 	if llmCalls > 0 {
 		totalCalls += llmCalls
 		totalFailures += llmFailure

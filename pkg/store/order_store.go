@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -43,8 +44,11 @@ func (u *UserStore) insertOrderRow(exec sqlExecer, o *model.Order, now time.Time
 }
 
 func insertOrderEventRow(exec sqlExecer, orderID int64, from, to, detail string, at time.Time) error {
-	_, err := exec.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
-		orderID, from, to, detail, at.Format(time.RFC3339))
+	data, _ := json.Marshal(map[string]string{"from": from, "to": to, "detail": detail})
+	ts := at.Format(time.RFC3339)
+	_, err := exec.Exec(`INSERT INTO system_events(kind,ref_type,ref_id,status,title,message,detail,data_json,created_at,updated_at)
+		VALUES('order_event','order',?,?,?,?,?,?,?,?)`,
+		orderID, to, to, detail, detail, string(data), ts, ts)
 	return err
 }
 
@@ -313,8 +317,7 @@ func (u *UserStore) CancelOrder(id int64, reason string) error {
 		now, u.uid, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO order_events(order_id, from_status, to_status, detail, created_at) VALUES(?,?,?,?,?)`,
-		id, status, "canceled", reason, now); err != nil {
+	if err := insertOrderEventRow(tx, id, status, "canceled", reason, time.Now()); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -363,11 +366,11 @@ func (u *UserStore) fillTx(tx *sql.Tx, acct *model.Account, order *model.Order, 
 		trade.RealizedPnL = trade.Amount - trade.Commission - trade.StampTax - trade.TransferFee - cost
 	}
 	res, err := tx.Exec(`INSERT INTO trades
-		(user_id, code, name, side, shares, price, amount, commission, stamp_tax, transfer_fee, cost_basis, realized_pnl, reason, decision_id, order_id, trace_id, source, actor, strategy_id, fees_json, slippage, time)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		(user_id, code, name, side, shares, price, amount, commission, stamp_tax, transfer_fee, cost_basis, realized_pnl, reason, decision_id, order_id, trace_id, source, actor, strategy_id, fees_json, slippage, quote_json, time)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		u.uid, trade.Code, trade.Name, trade.Side, trade.Shares, trade.Price, trade.Amount, trade.Commission, trade.StampTax,
 		trade.TransferFee, trade.CostBasis, trade.RealizedPnL,
-		trade.Reason, trade.DecisionID, trade.OrderID, trade.TraceID, trade.Source, trade.Actor, trade.StrategyID, trade.FeesJSON, trade.Slippage,
+		trade.Reason, trade.DecisionID, trade.OrderID, trade.TraceID, trade.Source, trade.Actor, trade.StrategyID, trade.FeesJSON, trade.Slippage, fill.QuoteJSON,
 		trade.Time.Format(time.RFC3339))
 	if err != nil {
 		return err
@@ -375,11 +378,6 @@ func (u *UserStore) fillTx(tx *sql.Tx, acct *model.Account, order *model.Order, 
 	trade.ID, _ = res.LastInsertId()
 	fill.OrderID = order.ID
 	fill.TradeID = trade.ID
-	if _, err := tx.Exec(`INSERT INTO fills(order_id, trade_id, shares, price, commission, stamp_tax, transfer_fee, slippage, quote_json, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		order.ID, fill.TradeID, fill.Shares, fill.Price, fill.Commission, fill.StampTax, fill.TransferFee, fill.Slippage, fill.QuoteJSON, nowStr); err != nil {
-		return err
-	}
 	upd, err := tx.Exec(`UPDATE orders SET status=?, filled_shares=?, avg_fill_price=?, frozen_cash=?, frozen_shares=?, updated_at=? WHERE user_id=? AND id=?`,
 		order.Status, order.FilledShares, order.AvgFillPrice, order.FrozenCash, order.FrozenShares, nowStr, u.uid, order.ID)
 	if err != nil {
