@@ -57,7 +57,48 @@ func (c *Client) maxTokens() int {
 	return 8192
 }
 
-const anthropicChatMaxTokens = 2048
+// anthropicRequestLimits 计算 max_tokens 与扩展思考配置；开启思考时保证 max_tokens 大于 budget_tokens。
+func (c *Client) anthropicRequestLimits() (int, map[string]any) {
+	maxTokens := c.maxTokens()
+	if c.isMiniMaxM4() || !c.isClaudeThinkingModel() {
+		return maxTokens, nil
+	}
+	budget := c.anthropicThinkingBudget()
+	if budget <= 0 {
+		return maxTokens, nil
+	}
+	if maxTokens <= budget {
+		maxTokens = budget + 1024
+	}
+	return maxTokens, map[string]any{"type": "enabled", "budget_tokens": budget}
+}
+
+// applyOpenAIParams 仅写入该模型支持的推理强度；温度、Top P、最大输出与不支持的字段均不传，使用模型默认值。
+func (c *Client) applyOpenAIParams(body map[string]any) {
+	if e := c.openAIReasoningEffort(); e != "" {
+		body["reasoning_effort"] = e
+	}
+}
+
+// applyAnthropicParams 写入 Anthropic 协议推理参数：MiniMax-M4 用 output_config.effort，Claude 用 thinking。
+// 温度、Top P 不传，使用大模型自身默认值。
+func (c *Client) applyAnthropicParams(body map[string]any, thinking map[string]any) {
+	if c.isMiniMaxM4() {
+		body["output_config"] = map[string]any{"effort": c.miniMaxEffort()}
+		return
+	}
+	if thinking != nil {
+		body["thinking"] = thinking
+	}
+}
+
+func (c *Client) requestOutputLimit() int {
+	if strings.EqualFold(c.Provider, "anthropic") {
+		n, _ := c.anthropicRequestLimits()
+		return n
+	}
+	return c.maxTokens()
+}
 
 // approxTokenCount 按字符类型粗略估算 token：ASCII 约 4 字符/token，CJK 等宽字符约 1 字符/token。
 // 只用于调用前的保守预留；最终费用始终按服务端返回的真实 usage 结算。
@@ -106,7 +147,7 @@ func estimateToolsPromptTokens(system string, msgs []Message, tools []Tool) int 
 
 // ChatWithTools 支持函数调用的对话（OpenAI 兼容 / Anthropic）
 func (c *Client) ChatWithTools(ctx context.Context, system string, msgs []Message, tools []Tool) (*ChatResult, error) {
-	res, err := c.reserveBudget(estimateToolsPromptTokens(system, msgs, tools), c.maxTokens())
+	res, err := c.reserveBudget(estimateToolsPromptTokens(system, msgs, tools), c.requestOutputLimit())
 	if err != nil {
 		return nil, err
 	}
@@ -167,11 +208,10 @@ func (c *Client) openAITools(ctx context.Context, system string, msgs []Message,
 		out = append(out, om)
 	}
 	body := map[string]any{
-		"model":       c.Model,
-		"messages":    out,
-		"temperature": 0.2,
-		"max_tokens":  c.maxTokens(),
+		"model":    c.Model,
+		"messages": out,
 	}
+	c.applyOpenAIParams(body)
 	if len(tools) > 0 {
 		defs := make([]map[string]any, 0, len(tools))
 		for _, t := range tools {
@@ -255,7 +295,9 @@ func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Messa
 			conv = append(conv, map[string]any{"role": "user", "content": m.Content})
 		}
 	}
-	body := map[string]any{"model": c.Model, "system": system, "max_tokens": c.maxTokens(), "messages": conv}
+	maxTokens, thinking := c.anthropicRequestLimits()
+	body := map[string]any{"model": c.Model, "system": system, "max_tokens": maxTokens, "messages": conv}
+	c.applyAnthropicParams(body, thinking)
 	if len(tools) > 0 {
 		defs := make([]map[string]any, 0, len(tools))
 		for _, t := range tools {

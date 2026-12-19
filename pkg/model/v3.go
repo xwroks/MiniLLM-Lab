@@ -38,6 +38,12 @@ type UserLLM struct {
 	// self=旧版“我的模型”兼容值；其它为平台模型目录 id。
 	// 仅保存玩家选择偏好，不包含任何模型配置/凭据；模型目录与参数由管理端配置页写入 config.json。
 	SelectedModelID string `json:"selected_model_id"`
+	// ReasoningEffort 为可选推理强度（low/medium/high；留空按最高档自动适配模型）；
+	// MaxTokens/Temperature/TopP 为历史字段，仅为兼容数据库保留，不再参与配置与下发。
+	ReasoningEffort string   `json:"reasoning_effort,omitempty"`
+	MaxTokens       int      `json:"max_tokens,omitempty"`
+	Temperature     *float64 `json:"temperature,omitempty"`
+	TopP            *float64 `json:"top_p,omitempty"`
 	// PersonalModelID/Name 是当前选中（或可回退）的成员自建模型元数据，供运行时解析与展示。
 	PersonalModelID   string    `json:"personal_model_id,omitempty"`
 	PersonalModelName string    `json:"personal_model_name,omitempty"`
@@ -46,18 +52,24 @@ type UserLLM struct {
 
 // UserPersonalLLM 会员自建的单个模型配置；一个用户可保存多个，并从中选择一个使用。
 type UserPersonalLLM struct {
-	ID          int64     `json:"id"`
-	UserID      int64     `json:"user_id"`
-	Name        string    `json:"name"`
-	Provider    string    `json:"provider"`
-	BaseURL     string    `json:"base_url"`
-	APIKey      string    `json:"-"`
-	HasKey      bool      `json:"has_key"`
-	ModelDeep   string    `json:"model_deep"`
-	DailyBudget float64   `json:"daily_budget"`
-	WebSearch   bool      `json:"web_search"`
-	Enabled     bool      `json:"enabled"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          int64   `json:"id"`
+	UserID      int64   `json:"user_id"`
+	Name        string  `json:"name"`
+	Provider    string  `json:"provider"`
+	BaseURL     string  `json:"base_url"`
+	APIKey      string  `json:"-"`
+	HasKey      bool    `json:"has_key"`
+	ModelDeep   string  `json:"model_deep"`
+	DailyBudget float64 `json:"daily_budget"`
+	WebSearch   bool    `json:"web_search"`
+	Enabled     bool    `json:"enabled"`
+	// ReasoningEffort 为可选推理强度（low/medium/high；留空按最高档自动适配模型）；
+	// MaxTokens/Temperature/TopP 为历史字段，仅为兼容数据库保留，不再参与配置与下发。
+	ReasoningEffort string    `json:"reasoning_effort,omitempty"`
+	MaxTokens       int       `json:"max_tokens,omitempty"`
+	Temperature     *float64  `json:"temperature,omitempty"`
+	TopP            *float64  `json:"top_p,omitempty"`
+	UpdatedAt       time.Time `json:"updated_at"`
 }
 
 // UserPersonalLLMSelection 生成玩家自建模型的选择值（稳定 id，而非模型名）。

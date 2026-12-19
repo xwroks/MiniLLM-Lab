@@ -3,14 +3,12 @@ package store
 import (
 	"aiguling/pkg/model"
 	"database/sql"
-	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 )
 
-// userDeleteTables 是彻底清除时需要逐表清理的会员数据表。
-// audit_logs 永久保留；daily_rankings 单独处理并在删除后重排名次。
+// userDeleteTables 是彻底清除时需要逐表清理的会员业务数据表。
+// audit_logs、daily_rankings、user_deletions 由 PurgeUser 单独处理。
 var userDeleteTables = []string{
 	"accounts",
 	"positions",
@@ -26,6 +24,7 @@ var userDeleteTables = []string{
 	"decision_records",
 	"trade_journal",
 	"preopen_plans",
+	"daily_reviews",
 	"notify_logs",
 	"evolve_logs",
 	"user_llm",
@@ -33,6 +32,7 @@ var userDeleteTables = []string{
 	"ai_advice",
 	"ai_traces",
 	"auto_mandates",
+	"auto_param_ai",
 	"auto_runtime",
 	"auto_runs",
 	"mode_events",
@@ -51,9 +51,12 @@ var userDeleteTables = []string{
 	"user_task_daily",
 }
 
-// userPreservedTables 是带 user_id 但不属于个人业务数据的表。
-// 新增带 user_id 的表时必须在这里或 userDeleteTables 中登记，测试会检查覆盖。
-var userPreservedTables = []string{"audit_logs", "daily_rankings", "user_deletions", "admin_roles", "admin_2fa", "admin_2fa_recovery", "admin_approvals"}
+// userSpecialDeleteTables 是带 user_id 且需要在 PurgeUser 中按专门规则清理的表。
+var userSpecialDeleteTables = []string{"audit_logs", "daily_rankings", "user_deletions"}
+
+// userPreservedTables 是带 user_id 但不属于个人业务数据的管理员专属表。
+// 新增带 user_id 的表时必须在这里、userSpecialDeleteTables 或 userDeleteTables 中登记，测试会检查覆盖。
+var userPreservedTables = []string{"admin_roles", "admin_2fa", "admin_2fa_recovery", "admin_approvals"}
 
 // UserDeleteResult 描述一次注销/清除的结果。
 type UserDeleteResult struct {
@@ -91,60 +94,10 @@ func (d *DB) UserDeletionInfo(uid int64) map[string]any {
 	return firstMap(rows)
 }
 
-// SoftDeleteUser 注销会员：保留账号、历史账本、榜单与审计，禁止登录并停止调度。
-// 只有 user 表状态变更、待成交挂单撤销、自动运行状态收敛和墓碑记录在同一个事务内完成。
+// SoftDeleteUser 注销会员：按产品口径，注销即在同一事务内彻底清除账号及全部关联数据。
+// 保留函数名兼容既有调用，内部直接执行 PurgeUser，不再保留账号、回收站或可恢复状态。
 func (d *DB) SoftDeleteUser(uid, actorID int64, actorName, reason string) (*UserDeleteResult, error) {
-	reason = strings.TrimSpace(reason)
-	if reason == "" {
-		return nil, fmt.Errorf("必须填写注销原因")
-	}
-	tx, err := d.db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-
-	var username, role, status string
-	if err := tx.QueryRow(`SELECT username,COALESCE(role,''),COALESCE(status,'') FROM users WHERE id=?`, uid).
-		Scan(&username, &role, &status); err != nil {
-		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("用户不存在")
-		}
-		return nil, err
-	}
-	if role == "admin" {
-		return nil, fmt.Errorf("管理员账号不能注销")
-	}
-	if status == "deleted" {
-		return nil, fmt.Errorf("用户已注销")
-	}
-
-	now := time.Now()
-	deletedAt := now.Format(time.RFC3339)
-	counts := map[string]int64{}
-	if n, err := cancelUserOrdersTx(tx, uid, now); err != nil {
-		return nil, err
-	} else {
-		counts["pending_orders_cancelled"] = n
-	}
-	if ok, err := writeFinalSnapshotTx(tx, uid, now); err != nil {
-		return nil, err
-	} else if ok {
-		counts["final_snapshot"] = 1
-	}
-	_, _ = tx.Exec(`UPDATE auto_runtime SET status='disarmed',paused_reason='账号已注销',updated_at=? WHERE user_id=?`,
-		now.Format("2006-01-02 15:04:05"), uid)
-	if _, err := tx.Exec(`UPDATE users SET status='deleted',deleted_at=?,deleted_by=?,delete_reason=?,delete_mode='soft',
-		token_version=token_version+1 WHERE id=?`, deletedAt, actorID, reason, uid); err != nil {
-		return nil, err
-	}
-	if err := upsertDeletionTx(tx, uid, username, "soft", status, reason, actorID, actorName, deletedAt, counts); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return &UserDeleteResult{UserID: uid, Username: username, Status: "deleted", Mode: "soft", DeletedAt: deletedAt, Counts: counts}, nil
+	return d.PurgeUser(uid, actorID, actorName, reason)
 }
 
 // RestoreUser 从回收站恢复会员；超过 30 天不允许恢复，必须彻底清除或重新建号。
@@ -190,13 +143,11 @@ func (d *DB) RestoreUser(uid, actorID int64, actorName string) (*UserDeleteResul
 	return &UserDeleteResult{UserID: uid, Username: username, Status: previous, Mode: "restore"}, nil
 }
 
-// PurgeUser 彻底清除会员：事务内删除 31 张个人数据表、users 行，并重排受影响日期的榜单名次。
-// audit_logs 保留；user_deletions 保留最小墓碑，不保留用户名等可直接识别信息。
+// PurgeUser 彻底清除会员：单事务删除该账号及全部关联数据，包括业务表、影子盘、
+// AI 决策结果、LLM 用量记录、排行榜（并重排名次）、审计日志及其他日志、注销墓碑，最后删除 users 行。
 func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDeleteResult, error) {
-	reason = strings.TrimSpace(reason)
-	if reason == "" {
-		return nil, fmt.Errorf("必须填写清除原因")
-	}
+	d.auditMu.Lock()
+	defer d.auditMu.Unlock()
 	tx, err := d.db.Begin()
 	if err != nil {
 		return nil, err
@@ -212,7 +163,7 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 		return nil, err
 	}
 	if role == "admin" {
-		return nil, fmt.Errorf("管理员账号不能彻底清除")
+		return nil, fmt.Errorf("管理员账号不能注销或彻底清除")
 	}
 
 	rankDates, err := rankingDatesForUserTx(tx, uid)
@@ -220,17 +171,22 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 		return nil, err
 	}
 	counts := map[string]int64{}
-	// 订单事件与成交回报没有 user_id，先按订单归属清理，避免留下孤儿行。
-	for _, q := range []string{
-		`DELETE FROM order_events WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
-		`DELETE FROM fills WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
-		`DELETE FROM shadow_positions WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
-		`DELETE FROM shadow_trades WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
-		`DELETE FROM shadow_equity WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
-		`DELETE FROM shadow_runs WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+	// 没有 user_id 的关联表，先按主表归属清理，避免留下孤儿行。
+	for label, q := range map[string]string{
+		"order_events":      `DELETE FROM order_events WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
+		"fills":             `DELETE FROM fills WHERE order_id IN (SELECT id FROM orders WHERE user_id=?)`,
+		"shadow_positions":  `DELETE FROM shadow_positions WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		"shadow_trades":     `DELETE FROM shadow_trades WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		"shadow_equity":     `DELETE FROM shadow_equity WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		"shadow_runs":       `DELETE FROM shadow_runs WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		"decision_outcomes": `DELETE FROM decision_outcomes WHERE record_id IN (SELECT id FROM decision_records WHERE user_id=?)`,
 	} {
-		if _, err := tx.Exec(q, uid); err != nil {
-			return nil, fmt.Errorf("清理订单关联表: %w", err)
+		res, err := tx.Exec(q, uid)
+		if err != nil {
+			return nil, fmt.Errorf("清理 %s: %w", label, err)
+		}
+		if n, err := res.RowsAffected(); err == nil {
+			counts[label] = n
 		}
 	}
 	for _, table := range userDeleteTables {
@@ -252,6 +208,41 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 	if err := renumberRankingsTx(tx, rankDates); err != nil {
 		return nil, err
 	}
+	scope := fmt.Sprintf("user:%d", uid)
+	for _, table := range []string{"llm_daily_spend", "llm_budget_reservations"} {
+		if exists, _, _ := d.tableStateTx(tx, table); !exists {
+			continue
+		}
+		res, err := tx.Exec(`DELETE FROM `+table+` WHERE scope=?`, scope)
+		if err != nil {
+			return nil, fmt.Errorf("清理 %s: %w", table, err)
+		}
+		if n, err := res.RowsAffected(); err == nil {
+			counts[table] = n
+		}
+	}
+	// 审计日志：删除该账号产生的日志、以该账号为目标的日志及正文中提及该用户名的记录。
+	res, err = tx.Exec(`DELETE FROM audit_logs WHERE user_id=? OR target_user_id=? OR COALESCE("user",'')=?
+		OR instr(COALESCE(detail,''),?)>0 OR instr(COALESCE(before_json,''),?)>0 OR instr(COALESCE(after_json,''),?)>0`,
+		uid, uid, username, username, username, username)
+	if err != nil {
+		return nil, fmt.Errorf("清理 audit_logs: %w", err)
+	}
+	if n, err := res.RowsAffected(); err == nil {
+		counts["audit_logs"] = n
+	}
+	if n, err := rechainAuditLogsTx(tx); err != nil {
+		return nil, fmt.Errorf("重建审计哈希链: %w", err)
+	} else {
+		counts["audit_chain_rehashed"] = int64(n)
+	}
+	res, err = tx.Exec(`DELETE FROM user_deletions WHERE user_id=?`, uid)
+	if err != nil {
+		return nil, fmt.Errorf("清理 user_deletions: %w", err)
+	}
+	if n, err := res.RowsAffected(); err == nil {
+		counts["user_deletions"] = n
+	}
 	if _, err := tx.Exec(`DELETE FROM users WHERE id=?`, uid); err != nil {
 		return nil, err
 	}
@@ -262,87 +253,125 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 	if deletedAt == "" {
 		deletedAt = now.Format(time.RFC3339)
 	}
-	// 墓碑不保留 username，避免彻底清除后仍能直接识别个人。
-	if err := upsertDeletionTx(tx, uid, "", "purge", status, reason, actorID, actorName, deletedAt, counts); err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(`UPDATE user_deletions SET purged_at=?,username='' WHERE user_id=?`, now.Format(time.RFC3339), uid); err != nil {
-		return nil, err
-	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	return &UserDeleteResult{UserID: uid, Username: username, Status: "purged", Mode: "purge", DeletedAt: deletedAt, Counts: counts}, nil
 }
 
-func cancelUserOrdersTx(tx *sql.Tx, uid int64, now time.Time) (int64, error) {
-	reason := "账号已注销，撤单"
-	var total int64
-	res, err := tx.Exec(`UPDATE pending_orders SET status='cancelled',frozen_cash=0,frozen_shares=0,
-		filled_at=?,reason=CASE WHEN COALESCE(reason,'')='' THEN ? ELSE reason||' · '||? END
-		WHERE user_id=? AND status='pending'`, now.Format(time.RFC3339), reason, reason, uid)
+// CleanupDeletionResidue 清理历史遗留：删除所有指向已不存在账号的孤儿 user_id 数据、
+// user_deletions 墓碑和审计日志，并重建审计哈希链。
+func (d *DB) CleanupDeletionResidue() (map[string]int64, error) {
+	d.auditMu.Lock()
+	defer d.auditMu.Unlock()
+	tx, err := d.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	counts := map[string]int64{}
+	rows, err := tx.Query(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	var tables []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		tables = append(tables, name)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	for _, table := range tables {
+		if table == "audit_logs" || table == "user_deletions" {
+			continue
+		}
+		_, hasUser, err := d.tableStateTx(tx, table)
+		if err != nil {
+			return nil, err
+		}
+		if !hasUser {
+			continue
+		}
+		res, err := tx.Exec(`DELETE FROM "` + table + `" WHERE user_id>0 AND user_id NOT IN (SELECT id FROM users)`)
+		if err != nil {
+			return nil, fmt.Errorf("清理孤儿 %s: %w", table, err)
+		}
+		if n, _ := res.RowsAffected(); n > 0 {
+			counts[table] = n
+		}
+	}
+	res, err := tx.Exec(`DELETE FROM user_deletions WHERE user_id NOT IN (SELECT id FROM users)`)
+	if err != nil {
+		return nil, err
+	}
+	counts["user_deletions"], _ = res.RowsAffected()
+	res, err = tx.Exec(`DELETE FROM audit_logs WHERE (user_id>0 AND user_id NOT IN (SELECT id FROM users))
+		OR (target_user_id>0 AND target_user_id NOT IN (SELECT id FROM users))`)
+	if err != nil {
+		return nil, err
+	}
+	counts["audit_logs"], _ = res.RowsAffected()
+	n, err := rechainAuditLogsTx(tx)
+	if err != nil {
+		return nil, err
+	}
+	counts["audit_chain_rehashed"] = int64(n)
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return counts, nil
+}
+
+// rechainAuditLogsTx 按 id 升序重算剩余审计日志的 SHA-256 哈希链。
+func rechainAuditLogsTx(tx *sql.Tx) (int, error) {
+	rows, err := tx.Query(`SELECT id,COALESCE("user",''),COALESCE(actor_id,0),COALESCE(target_user_id,0),COALESCE(action,''),
+		COALESCE(resource,''),COALESCE(severity,''),COALESCE(result,''),COALESCE(detail,''),COALESCE(before_json,''),
+		COALESCE(after_json,''),COALESCE(request_id,''),COALESCE(ip,''),COALESCE(user_agent,''),COALESCE(created_at,'')
+		FROM audit_logs ORDER BY id ASC`)
 	if err != nil {
 		return 0, err
 	}
-	n, _ := res.RowsAffected()
-	total += n
-	res, err = tx.Exec(`UPDATE orders SET status='canceled',frozen_cash=0,frozen_shares=0,updated_at=?
-		WHERE user_id=? AND status IN ('new','submitted','partial')`, now.Format(time.RFC3339), uid)
-	if err != nil {
-		return total, err
+	type auditRow struct {
+		id                    int64
+		user                  string
+		actorID, targetID     int64
+		action, resource, sev string
+		result, detail        string
+		before, after, reqID  string
+		ip, ua, created       string
 	}
-	n, _ = res.RowsAffected()
-	return total + n, nil
-}
-
-// writeFinalSnapshotTx 在当天尚无快照时写入注销前的最后资产，保留审计轨迹。
-func writeFinalSnapshotTx(tx *sql.Tx, uid int64, now time.Time) (bool, error) {
-	today := now.Format("2006-01-02")
-	var n int
-	if err := tx.QueryRow(`SELECT COUNT(1) FROM ledger WHERE user_id=? AND date=?`, uid, today).Scan(&n); err != nil {
-		return false, err
-	}
-	if n > 0 {
-		return false, nil
-	}
-	var cash float64
-	if err := tx.QueryRow(`SELECT COALESCE(cash,0) FROM accounts WHERE user_id=?`, uid).Scan(&cash); err != nil {
-		if err == sql.ErrNoRows {
-			return false, nil
+	var list []auditRow
+	for rows.Next() {
+		var r auditRow
+		if err := rows.Scan(&r.id, &r.user, &r.actorID, &r.targetID, &r.action, &r.resource, &r.sev, &r.result,
+			&r.detail, &r.before, &r.after, &r.reqID, &r.ip, &r.ua, &r.created); err != nil {
+			rows.Close()
+			return 0, err
 		}
-		return false, err
+		list = append(list, r)
 	}
-	var mv float64
-	var positions int
-	if err := tx.QueryRow(`SELECT COALESCE(SUM(market_value),0),COUNT(1) FROM positions WHERE user_id=?`, uid).
-		Scan(&mv, &positions); err != nil {
-		return false, err
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
 	}
-	assets := cash + mv
-	var prev float64
-	_ = tx.QueryRow(`SELECT COALESCE(total_assets,0) FROM ledger WHERE user_id=? ORDER BY date DESC LIMIT 1`, uid).Scan(&prev)
-	profit, pct := 0.0, 0.0
-	if prev > 0 {
-		profit = assets - prev
-		pct = profit / prev * 100
+	rows.Close()
+	prev := ""
+	for _, r := range list {
+		h := AuditRowHash(prev, r.user, r.actorID, r.targetID, r.action, r.resource, r.sev, r.result, r.detail,
+			r.before, r.after, r.reqID, r.ip, r.ua, r.created)
+		if _, err := tx.Exec(`UPDATE audit_logs SET prev_hash=?,row_hash=? WHERE id=?`, prev, h, r.id); err != nil {
+			return 0, err
+		}
+		prev = h
 	}
-	_, err := tx.Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json)
-		VALUES(?,?,?,?,?,?,?,'[]')`, uid, today, assets, cash, positions, profit, pct)
-	return true, err
-}
-
-func upsertDeletionTx(tx *sql.Tx, uid int64, username, mode, previousStatus, reason string,
-	actorID int64, actorName, deletedAt string, counts map[string]int64) error {
-	raw, _ := json.Marshal(counts)
-	_, err := tx.Exec(`INSERT INTO user_deletions(user_id,username,mode,previous_status,reason,deleted_by,
-		deleted_by_name,deleted_at,counts_json)
-		VALUES(?,?,?,?,?,?,?,?,?)
-		ON CONFLICT(user_id) DO UPDATE SET
-			username=excluded.username,mode=excluded.mode,previous_status=excluded.previous_status,reason=excluded.reason,
-			deleted_by=excluded.deleted_by,deleted_by_name=excluded.deleted_by_name,deleted_at=excluded.deleted_at,
-			restored_at=NULL,purged_at=NULL,counts_json=excluded.counts_json`,
-		uid, username, mode, previousStatus, reason, actorID, actorName, deletedAt, string(raw))
-	return err
+	return len(list), nil
 }
 
 func rankingDatesForUserTx(tx *sql.Tx, uid int64) ([]string, error) {

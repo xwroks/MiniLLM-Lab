@@ -34,24 +34,23 @@ scripts\start.bat
 - 停止：`scripts\stop.bat`（同时释放 8800/8900）
 - 重启：`scripts\restart.bat`
 
-## 3.1 开机自启与进程守护（Windows 计划任务）
+## 3.1 启动方式：完全手动（无自启、无守护）
 
-服务进程被杀、机器重启后都能自动恢复，并沿用库内上一份配置继续 AI 决策与建议：
+**不注册任何计划任务，服务也不常驻自愈。进程退出即停止全部工作，必须人工重新启动。**
 
-| 任务名 | 触发 | 行为 |
-| --- | --- | --- |
-| `AI股灵-开机自启` | 登录后 30 秒 | 隐藏窗口执行 `start.bat`，先检测健康再启动，已在运行则跳过 |
-| `AI股灵-进程守护` | 每 5 分钟 | 同上；服务正常时 1 秒内退出，异常时自动拉起 |
+| 操作 | 命令 |
+| --- | --- |
+| 启动 | `scripts\start.bat`（内部调用项目根 `start.bat`，需先 `scripts\build.bat` 产出 `bin\web2_v*.exe`） |
+| 停止 | `scripts\stop.bat`（同时释放 8800/8900） |
+| 重启 | `scripts\restart.bat` |
+| 状态 | `curl http://127.0.0.1:8800/api/health` |
 
-手工核对与维护：
+设计约定（2026-12-17 变更）：
 
-```powershell
-Get-ScheduledTask -TaskName "AI股灵*" | Select-Object TaskName,State
-Start-ScheduledTask -TaskName "AI股灵-进程守护"
-Unregister-ScheduledTask -TaskName "AI股灵-开机自启" -Confirm:$false
-```
-
-不注册计划任务时，只能手工运行 `start.bat`；进程启动后 AI 仍会自动按上次配置恢复运行（v7.1.0 起）。
+- 服务进程退出后，AI 决策、行情采集、定时任务**全部停止**，不会自动恢复，也不会有任何后台进程替你拉起。
+- 计划任务 `AI股灵-开机自启`、`AI股灵-进程守护` 已删除。前者的每次触发都会在桌面闪一次黑窗，后者每 5 分钟一次。
+- 8 个 `AI股灵-前向采集-*` 计划任务已**禁用**（保留定义，需要时 `Enable-ScheduledTask -TaskName "AI股灵-前向采集-EOD"` 恢复，或 `Disable-ScheduledTask` 再次关闭）。
+- `scripts\watch.bat` / `scripts\watch_web.ps1` 是早期 watchdog（每 60 秒探活并拉起），**与手动模式冲突，不要使用**；如需彻底清理可直接删除这两个文件。
 
 端口可用环境变量覆盖：
 

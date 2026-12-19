@@ -53,6 +53,8 @@ func TestPlayerLLMPageContainsNoHardcodedModelConfig(t *testing.T) {
 		`id="llmModelCount"`, `id="llmPendingHint"`,
 		`id="llmActiveStatus"`,
 		`id="llmTabSelect"`, `id="llmTabAdd"`, `function llmTab(which){`,
+		`onclick="llmTab('add')">大模型管理</button>`,
+		`<span class="dot"></span>大模型管理</h3>`,
 		`id="llmSelectBlock"`, `id="llmAddBlock"`, `id="llmOwnSelect"`,
 		`id="llmFormTitle"`, `id="llmCancelEdit"`, `id="llmOwnNew"`, `id="llmOwnDelete"`,
 		`id="llmName"`,

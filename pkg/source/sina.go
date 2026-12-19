@@ -85,6 +85,14 @@ func (s *SinaSource) FetchQuotes(codes []string) (map[string]model.Stock, error)
 			price, _ := strconv.ParseFloat(fields[3], 64)
 			high, _ := strconv.ParseFloat(fields[4], 64)
 			low, _ := strconv.ParseFloat(fields[5], 64)
+			bid1, _ := strconv.ParseFloat(fields[6], 64)
+			ask1, _ := strconv.ParseFloat(fields[7], 64)
+			if bid1 < 0 {
+				bid1 = 0
+			}
+			if ask1 < 0 {
+				ask1 = 0
+			}
 			vol, _ := strconv.ParseInt(fields[8], 10, 64)
 			amount, _ := strconv.ParseFloat(fields[9], 64)
 			changePct := 0.0
@@ -97,6 +105,8 @@ func (s *SinaSource) FetchQuotes(codes []string) (map[string]model.Stock, error)
 				Volume: vol, Amount: amount, ChangePct: changePct,
 				LimitUp:   round2(prevClose * 1.1),
 				LimitDown: round2(prevClose * 0.9),
+				Bid1:      bid1,
+				Ask1:      ask1,
 				Time:      time.Now(),
 			}
 			result[fullCode] = st

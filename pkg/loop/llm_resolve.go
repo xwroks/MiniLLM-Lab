@@ -71,15 +71,18 @@ func newPlatformClient(cfg config.LLMConfig, m config.LLMModelConfig, platformBu
 // newPersonalClient 按会员自建模型配置构造客户端（用户预算作用域）。
 func newPersonalClient(cfg config.LLMConfig, ul model.UserLLM) *llm.Client {
 	budget := llm.NewScopedBudget(fmt.Sprintf("user:%d", ul.UserID), ul.DailyBudget)
-	return newLLMClient(cfg, ul.Provider, ul.BaseURL, ul.APIKey, ul.ModelDeep, budget)
+	c := newLLMClient(cfg, ul.Provider, ul.BaseURL, ul.APIKey, ul.ModelDeep, budget)
+	c.ReasoningEffort = strings.ToLower(strings.TrimSpace(ul.ReasoningEffort))
+	return c
 }
 
-// cloneLLMClientWithTimeout 在全局超时热更新时重建客户端，保留原配置、预算与 SessionID。
+// cloneLLMClientWithTimeout 在全局超时热更新时重建客户端，保留原配置、推理强度、预算与 SessionID。
 func cloneLLMClientWithTimeout(c *llm.Client, timeoutSec int) *llm.Client {
 	if c == nil {
 		return nil
 	}
 	next := newLLMClient(config.LLMConfig{TimeoutSec: timeoutSec}, c.Provider, c.BaseURL, c.APIKey, c.Model, c.Budget())
+	next.ReasoningEffort = c.ReasoningEffort
 	next.SessionID = c.SessionID
 	return next
 }

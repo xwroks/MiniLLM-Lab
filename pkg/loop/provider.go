@@ -32,11 +32,13 @@ type provider struct {
 	state  string
 	index  float64
 
-	mu       sync.RWMutex
-	scope    *eligibility.Scope
-	universe func() []string
-	riskMode string
-	riskInfo func(string) model.RiskInfo
+	mu        sync.RWMutex
+	scope     *eligibility.Scope
+	universe  func() []string
+	riskMode  string
+	riskInfo  func(string) model.RiskInfo
+	flowInfo  func(string) (float64, bool)
+	scoreInfo func(string) (float64, float64, bool)
 }
 
 func (p *provider) SetUniverseProvider(fn func() []string) {
@@ -63,6 +65,42 @@ func (p *provider) SetRiskInfoProvider(fn func(string) model.RiskInfo) {
 	p.mu.Lock()
 	p.riskInfo = fn
 	p.mu.Unlock()
+}
+
+// SetFlowProvider 注入全市场快照的个股主力资金净占比（百分比，可选）；缺失时该因子不参与评分。
+func (p *provider) SetFlowProvider(fn func(string) (float64, bool)) {
+	p.mu.Lock()
+	p.flowInfo = fn
+	p.mu.Unlock()
+}
+
+// SetScoreProvider 注入全市场快照的中线趋势评分与投机热度（可选）；缺失时对应因子不参与评分。
+func (p *provider) SetScoreProvider(fn func(string) (longScore, specScore float64, ok bool)) {
+	p.mu.Lock()
+	p.scoreInfo = fn
+	p.mu.Unlock()
+}
+
+// MarketScores 返回个股中线趋势评分、投机热度评分；无快照/无数据时 ok=false。
+func (p *provider) MarketScores(code string) (float64, float64, bool) {
+	p.mu.RLock()
+	fn := p.scoreInfo
+	p.mu.RUnlock()
+	if fn == nil {
+		return 0, 0, false
+	}
+	return fn(code)
+}
+
+// MoneyFlowRatio 返回个股主力资金净占比（%）；无快照/无数据时 ok=false。
+func (p *provider) MoneyFlowRatio(code string) (float64, bool) {
+	p.mu.RLock()
+	fn := p.flowInfo
+	p.mu.RUnlock()
+	if fn == nil {
+		return 0, false
+	}
+	return fn(code)
 }
 
 // RiskMode 返回当前风险风格，空值按平衡模式处理。

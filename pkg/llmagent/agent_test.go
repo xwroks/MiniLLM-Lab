@@ -183,6 +183,30 @@ func TestContextTextIncludesPriorPreopenPlan(t *testing.T) {
 	}
 }
 
+func TestContextTextIncludesDailyReviewPrior(t *testing.T) {
+	cfg := config.DefaultConfig()
+	ag := &Agent{cfg: cfg, dp: fakeProvider{}}
+	txt := ag.contextText(Input{
+		Acct:          &model.Account{Positions: []model.Position{}},
+		Cfg:           cfg,
+		Mode:          "auto",
+		ReviewContext: "复盘交易日：2026-12-17（下一交易日：2026-12-18）\n【次日市场评估】偏多 · 评分 74/100",
+	})
+	if !strings.Contains(txt, "【上一交易日复盘与次日评估｜先导支撑】") || !strings.Contains(txt, "复盘交易日：2026-12-17") {
+		t.Fatalf("review prior missing: %s", txt)
+	}
+	if strings.Index(txt, "复盘交易日：2026-12-17") > strings.Index(txt, "【账户】") {
+		t.Fatalf("review prior must precede account section: %s", txt)
+	}
+	ag.cur = Input{ReviewContext: "复盘先导"}
+	if !strings.Contains(ag.systemPrompt(), "上一交易日复盘") {
+		t.Fatal("system prompt must require absorbing daily review prior")
+	}
+	if !strings.Contains(ag.retrySystemPrompt(), "复盘先导") {
+		t.Fatal("retry prompt must keep review prior hint")
+	}
+}
+
 func TestParseDecisionsContract(t *testing.T) {
 	// 合法 JSON + 非法 action 过滤
 	content := `{"market_view":"震荡","decisions":[

@@ -7,7 +7,7 @@
 - **代码与默认配置不预置任何大模型参数**：`config.DefaultConfig()` 的 `llm` 全部为空/零值；接口协议、Base URL、模型名、API Key、每日预算、超时、重试/熔断、工具轮次、决策优先与自进化参数均不再内置默认值。
 - **平台多模型目录**：管理员在「管理端 → 配置中心 → 大模型接入」维护 `llm.models`（可添加多个模型：展示名、备注、接口协议、Base URL、API Key、模型名、启用、允许玩家选择、独立日预算），并指定默认模型；按需填写全局超时/共享预算/重试/熔断/工具轮次/决策优先/自进化。全部写入 `config.json` 并热更新，代码与默认配置不预置任何模型或凭据。
   - **玩家选择模型**：玩家在「设置 → AI 模型」可从管理员开放的平台模型中自由选择，或选择平台默认、或选择自己保存的任意一个模型；选择偏好只保存到 `user_llm.selected_model_id`（`self:<id>` 表示某个自建模型），不包含模型配置/凭据。所选模型被禁用/删除时自动回退平台默认模型（再回退规则引擎）。
-  - **玩家自接多个模型**：同一页面可新增、编辑、删除多个自己的模型（各自填写展示名、接口协议、Base URL、模型名、API Key、每日预算），并在主下拉中随时切换；平台需开启「允许会员接入自己的模型」。值加密保存到 `user_llm_models`，留空 Key 更新时保留原 Key；新建可用模型后自动切换到该模型。
+  - **玩家自接多个模型**：同一页面可新增、编辑、删除多个自己的模型（各自填写展示名、接口协议、Base URL、模型名、API Key、每日预算，并可选设置推理强度、最大输出 Token、温度、Top P），并在主下拉中随时切换；平台需开启「允许会员接入自己的模型」。值加密保存到 `user_llm_models`，留空 Key 更新时保留原 Key；新建可用模型后自动切换到该模型。
 - **历史默认值清理**：数据库迁移仅清理从未保存过任何模型信息的 `user_llm` 旧默认行（`provider=openai-compat`、`web_search=1`、默认预算等），已保存的用户模型配置保留。
 - **统一模型配置与调用代码**：管理端平台模型目录、玩家平台模型选择与玩家自建模型共用同一套模型字段校验、就绪判定、`loop.ResolveLLM` 解析和客户端构造；AI 决策/建议/自主、AI 机会、互动问答、资讯翻译都复用当前用户解析出的同一个 `llm.Client`，资讯翻译不再单独按平台默认模型另建客户端。
 
@@ -119,9 +119,11 @@ scripts\start.bat
 
 首次启动不再使用 `admin123`：管理员随机口令写入 `secrets\INITIAL_ADMIN_PASSWORD.txt`（仅首次/轮换时生成，权限 0600），登录后请立即修改并妥善保管。
 
-停止：`scripts\stop.bat`　重启：`scripts\restart.bat`　后台守护（探活+自动拉起）：`scripts\watch.bat`
+停止：`scripts\stop.bat`　重启：`scripts\restart.bat`
 
-所有控制脚本（`start.bat` / `start-hidden.bat` / `scripts\start.bat` / `scripts\start_web.ps1` / `scripts\watch.bat`）均只以**隐藏窗口后台**方式拉起进程，日志写入 `logs\`。
+**无自启、无守护**：不注册任何计划任务，进程退出即停止全部工作（AI 决策、行情采集、定时任务），必须人工再次执行 `scripts\start.bat`。原 `scripts\watch.bat` 探活拉起机制已弃用，不要使用。
+
+所有控制脚本（`start.bat` / `start-hidden.bat` / `scripts\start.bat` / `scripts\start_web.ps1`）均只以**隐藏窗口后台**方式拉起进程，日志写入 `logs\`。
 
 ## 功能
 

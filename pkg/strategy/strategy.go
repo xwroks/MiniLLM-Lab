@@ -84,6 +84,24 @@ type Config struct {
 	MinTicket  float64 // 单笔最小成交金额（元），过滤碎单与高摩擦成本
 	LimitEntry bool    // 买入以买区限价挂单（低吸），不再追市价
 	BearDip    bool    // 空头状态允许受控超跌低吸试探仓
+	// 多因子与双策略线增强（零值=关闭；DefaultConfig 默认开启核心增强）。
+	SectorStrengthWeight float64 // 板块相对强度对评分的修正权重（±6 分上限量级）
+	EnableTactical       bool    // 启用投机战术仓：动量/突破类标的独立风险预算与仓位上限
+	TacticalMaxPositions int     // 战术仓最多同时持有的新开仓只数（0=默认 2）
+	TacticalMaxWeight    float64 // 战术仓总市值占总资产上限（0=默认 0.20）
+	TacticalRiskScale    float64 // 战术仓单笔风险缩放（0=默认 0.6）
+	ConvictionSizing     bool    // 按候选评分动态调整单笔风险（高信心略增、低分缩减）
+	NewsWeight           float64 // 新闻情绪最大加减分（0=关闭；DefaultConfig 默认 6）
+	FlowWeight           float64 // 主力资金净占比最大加减分（0=关闭；±5% 净占比对应满权重，DefaultConfig 默认 5）
+	LongScoreWeight      float64 // 全市场中线趋势评分（0~100）最大加减分（0=关闭；默认 4）
+	SpecWeight           float64 // 投机热度评分（0~100）仅作用于战术仓的最大加减分（0=关闭；默认 4）
+	// 持仓动态管理：浮盈强趋势加仓（每个持仓周期最多一次）与趋势转弱减仓。
+	EnablePyramiding bool
+	PyramidMinR      float64 // 加仓启动浮盈 R（默认 0.5）
+	PyramidRatio     float64 // 加仓股数占原持仓比例（默认 0.4）
+	PyramidMaxDays   int     // 仅在建仓后 N 个自然日内允许加仓（默认 5）
+	EnableWeakReduce bool
+	WeakReduceRatio  float64 // 趋势转弱减仓比例（默认 0.5）
 	// Experiment 仅用于预注册研究实验；零值 = 线上默认行为，不进入默认参数视图/哈希。
 	Experiment ExperimentConfig
 }
@@ -119,6 +137,23 @@ func DefaultConfig() Config {
 		MaxRet20:         0.55,
 		TargetATRPct:     0.035,
 		MaxLiquidityPct:  0.01,
+		// 多因子与双策略线增强
+		SectorStrengthWeight: 0.12,
+		EnableTactical:       true,
+		TacticalMaxPositions: 2,
+		TacticalMaxWeight:    0.20,
+		TacticalRiskScale:    0.6,
+		ConvictionSizing:     true,
+		NewsWeight:           6,
+		FlowWeight:           5,
+		LongScoreWeight:      4,
+		SpecWeight:           4,
+		EnablePyramiding:     true,
+		PyramidMinR:          0.5,
+		PyramidRatio:         0.4,
+		PyramidMaxDays:       5,
+		EnableWeakReduce:     true,
+		WeakReduceRatio:      0.5,
 	}
 }
 
@@ -233,6 +268,12 @@ type Action struct {
 	EntryLow   float64 `json:"entry_low,omitempty"`
 	EntryHigh  float64 `json:"entry_high,omitempty"`
 	ATR        float64 `json:"atr,omitempty"`
+	// 执行策略层需要的信号质量与持仓成本字段。
+	Odds   float64 `json:"odds,omitempty"`
+	DayPos float64 `json:"day_pos,omitempty"`
+	VWAP   float64 `json:"vwap,omitempty"`
+	Cost   float64 `json:"cost,omitempty"`
+	Line   string  `json:"line,omitempty"` // core=核心投资式趋势仓 / tactical=投机战术仓
 }
 
 // Holding 是持仓的策略状态，供 LLM 与 UI 展示。
@@ -272,6 +313,13 @@ type Candidate struct {
 	Odds     float64 `json:"odds,omitempty"`
 	EntryLow float64 `json:"entry_low,omitempty"`
 	Entry    float64 `json:"entry,omitempty"`
+	// SectorRet 所属板块 20 日平均涨幅；Line 策略线（core/tactical）。
+	SectorRet float64 `json:"sector_ret,omitempty"`
+	Line      string  `json:"line,omitempty"`
+	NewsScore float64 `json:"news_score,omitempty"`
+	FlowRatio float64 `json:"flow_ratio,omitempty"` // 主力资金净占比（%）
+	LongScore float64 `json:"long_score,omitempty"`
+	SpecScore float64 `json:"spec_score,omitempty"`
 }
 
 // Plan 是一次完整策略计划。
@@ -514,17 +562,34 @@ func Analyze(acct *model.Account, quotes map[string]model.Stock, bars map[string
 }
 
 // AnalyzeAt 是 Analyze 的可注入时钟版本，供历史回测按交易日复现持有天数与过期规则。
+// Signals 为策略内核可选的外部事件信号；零值/nil 表示无额外信息，不改变评分。
+type Signals struct {
+	// NewsSentiment 个股新闻情绪，取值 [-1,1]；正数利好、负数利空。
+	NewsSentiment map[string]float64
+	// MoneyFlowRatio 个股主力资金净流入占成交额比例（百分比，如 +3.2 表示净流入 3.2%）。
+	MoneyFlowRatio map[string]float64
+	// LongScore 全市场快照中线趋势评分（0~100）；SpecScore 投机热度评分（0~100）。
+	LongScore map[string]float64
+	SpecScore map[string]float64
+}
+
+// AnalyzeAt 无外部事件信号的确定性策略入口。
 func AnalyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, now time.Time) *Plan {
-	return analyzeAt(acct, quotes, bars, indexBars, sectors, cfg, now, true)
+	return analyzeAt(acct, quotes, bars, indexBars, sectors, cfg, now, true, nil)
+}
+
+// AnalyzeSignalsAt 带新闻情绪等外部信号的策略入口；sig 为 nil 时与 AnalyzeAt 等价。
+func AnalyzeSignalsAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, sig *Signals, now time.Time) *Plan {
+	return analyzeAt(acct, quotes, bars, indexBars, sectors, cfg, now, true, sig)
 }
 
 // AnalyzeExitsAt 只计算持仓退出，不做候选排名与建仓。
 // 供盘中 20 秒快速退出使用，避免每轮拉取全候选池 K 线。
 func AnalyzeExitsAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, now time.Time) *Plan {
-	return analyzeAt(acct, quotes, bars, indexBars, sectors, cfg, now, false)
+	return analyzeAt(acct, quotes, bars, indexBars, sectors, cfg, now, false, nil)
 }
 
-func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, now time.Time, withCandidates bool) *Plan {
+func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, now time.Time, withCandidates bool, sig *Signals) *Plan {
 	cfg = cfg.normalized()
 	p := &Plan{Equity: equity(acct, quotes), Params: cfg}
 	if acct == nil {
@@ -588,7 +653,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	if !withCandidates {
 		return p
 	}
-	ranked := rankCandidates(p, acct, quotes, bars, indexBars, sectors, cfg, sectorOf, now)
+	ranked := rankCandidates(p, acct, quotes, bars, indexBars, sectors, cfg, sectorOf, sig, now)
 	p.Candidates = ranked
 
 	// 先模拟本轮退出：释放的现金、仓位与行业名额要能立即用于新开仓。
@@ -645,6 +710,21 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	// 组合在险：所有持仓的 ATR 止损距离之和；新开仓必须留出风险预算。
 	simHeat := portfolioHeat(remaining, quotes, bars, cfg, now)
 	riskPct := cfg.RiskPerTradePct * p.Regime.riskFactor()
+	// 战术投机仓独立预算：最多 TacticalMaxPositions 只、总市值不超过总资产 TacticalMaxWeight、单笔风险缩放。
+	tacticalMaxPos := cfg.TacticalMaxPositions
+	if tacticalMaxPos <= 0 {
+		tacticalMaxPos = 2
+	}
+	tacticalScale := cfg.TacticalRiskScale
+	if tacticalScale <= 0 {
+		tacticalScale = 0.6
+	}
+	tacticalMaxWeight := cfg.TacticalMaxWeight
+	if tacticalMaxWeight <= 0 {
+		tacticalMaxWeight = 0.20
+	}
+	tacticalCap := p.Equity * tacticalMaxWeight
+	tacticalCount, tacticalValue := 0, 0.0
 
 	for i := range ranked {
 		c := &ranked[i]
@@ -675,6 +755,27 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 				room = left
 			}
 		}
+		line := c.Line
+		if line == "" {
+			line = "core"
+		}
+		if line == "tactical" {
+			if !cfg.EnableTactical {
+				continue
+			}
+			if tacticalCount >= tacticalMaxPos {
+				continue
+			}
+			if tacticalCap > 0 {
+				troom := tacticalCap - tacticalValue
+				if troom <= 0 {
+					continue
+				}
+				if troom < room {
+					room = troom
+				}
+			}
+		}
 		q := quotes[c.Code]
 		cRiskPct := riskPct
 		if bearDip {
@@ -691,6 +792,21 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 			// 波动率目标：高波动标的自动缩risk，低波动标的适度放大，避免“越高波动越重仓”。
 			volScale := clamp(cfg.TargetATRPct/atrPct, 0.65, 1.35)
 			cRiskPct *= volScale
+		}
+		if line == "tactical" {
+			cRiskPct *= tacticalScale
+		}
+		if cfg.ConvictionSizing && !bearDip {
+			// 信心加权：高评分核心候选小幅提风险，低分候选缩减，避免高信念机会仓位不足。
+			switch {
+			case c.Score >= 80:
+				cRiskPct *= 1.15
+			case c.Score < 65:
+				cRiskPct *= 0.85
+			}
+			if capRisk := cfg.RiskPerTradePct * 1.25; capRisk > 0 && cRiskPct > capRisk {
+				cRiskPct = capRisk
+			}
 		}
 		shares := sizePosition(q, c.ATR, p.Equity, simCash, cfg, cRiskPct)
 		if shares <= 0 {
@@ -744,11 +860,16 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 			c.Stop = c.Price * 0.92
 		}
 		c.Target = c.Price + cfg.TakeProfitR*(c.Price-c.Stop)
-		reason := fmt.Sprintf("量化入选：%s，评分%.0f，%s", c.Setup, c.Score, c.Reason)
+		lineLabel := "核心仓"
+		if line == "tactical" {
+			lineLabel = "战术仓"
+		}
+		reason := fmt.Sprintf("量化入选[%s]：%s，评分%.0f，%s", lineLabel, c.Setup, c.Score, c.Reason)
 		act := Action{
 			Code: c.Code, Name: c.Name, Side: "buy", Shares: shares, Price: c.Price,
 			Reason: reason, Kind: "entry", Stop: c.Stop, Target: c.Target, Score: c.Score, Sector: c.Sector,
 			EntryLow: c.EntryLow, EntryHigh: c.Entry, ATR: c.ATR,
+			Odds: c.Odds, DayPos: c.DayPos, VWAP: c.VWAP, Line: line,
 		}
 		if cfg.LimitEntry && c.Entry > 0 && c.Entry < c.Price {
 			// 低吸：以买区限价挂单（低于现价），由订单 Worker 在回踩到价时以限价或更优价成交。
@@ -764,6 +885,10 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		slots--
 		sectorCount[c.Sector]++
 		sectorValue[c.Sector] += value
+		if line == "tactical" {
+			tacticalCount++
+			tacticalValue += value
+		}
 	}
 	return p
 }
@@ -839,7 +964,7 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 	if q.Price <= stop {
 		h.State = "已触发止损"
 		return h, &Action{
-			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
+			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
 			Reason: fmt.Sprintf("策略止损：现价%.2f 跌破止损%.2f（%+.1fR）", q.Price, stop, profitR),
 			Kind:   "stop", Stop: stop,
 		}
@@ -850,7 +975,7 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 	if profitR >= cfg.RunWinnerR && pos.Shares > 0 && !atLimitUp {
 		h.State = "全部止盈"
 		return h, &Action{
-			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
+			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
 			Reason: fmt.Sprintf("分批止盈③：达到%.1fR，全部兑现%d股", profitR, pos.Shares),
 			Kind:   "take", Stop: stop, Target: target,
 		}
@@ -859,7 +984,7 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 		if shares := partialSharesExp(pos.Shares, cfg.FirstTakePct, cfg.Experiment.DisableSub200PartialRule); shares > 0 {
 			h.State = "首段止盈"
 			return h, &Action{
-				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price,
+				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
 				Reason: fmt.Sprintf("分批止盈①：达到%.1fR，卖出%d股，剩余仓位上移止损", profitR, shares),
 				Kind:   "take", Stop: stop, Target: target,
 			}
@@ -869,7 +994,7 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 		if shares := partialSharesExp(pos.Shares, cfg.SecondTakePct, cfg.Experiment.DisableSub200PartialRule); shares > 0 {
 			h.State = "二段止盈"
 			return h, &Action{
-				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price,
+				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
 				Reason: fmt.Sprintf("分批止盈②：达到%.1fR，卖出%d股，剩余仓位跟踪止盈", profitR, shares),
 				Kind:   "take", Stop: stop, Target: target,
 			}
@@ -882,7 +1007,7 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 			reason = fmt.Sprintf("时间止损：持有%d交易日仅%+.1fR，资金效率不足", timeStopDays, profitR)
 		}
 		return h, &Action{
-			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
+			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
 			Reason: reason,
 			Kind:   "time", Stop: stop,
 		}
@@ -890,7 +1015,7 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 	if m.MA60 > 0 && q.Price < m.MA60 && m.MA20 < m.MA60 && profitR < 0.2 {
 		h.State = "趋势破位"
 		return h, &Action{
-			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
+			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
 			Reason: "趋势破位：价格与MA20均跌破MA60",
 			Kind:   "trend", Stop: stop,
 		}
@@ -903,13 +1028,72 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 	if !cfg.Experiment.DisableKineticExit && days >= 3 && kineticTrigger && m.MA10 > 0 && q.Price < m.MA10 && m.MA5 < m.MA10 {
 		h.State = "动能衰竭"
 		return h, &Action{
-			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price,
+			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
 			Reason: "动能衰竭：持有3日仍亏损且跌破MA10，短线逻辑失效",
 			Kind:   "trend", Stop: stop,
 		}
 	}
+	// 浮盈强趋势加仓（每个持仓周期最多一次）：只在核心趋势健康、尚未进入首段止盈前执行，
+	// 加仓股数按原持仓比例计算，实际可成交性/单票权重/现金仍由风控闸门复核。
+	if cfg.EnablePyramiding && pos.AddCount == 0 && stage == 0 && !atLimitUp &&
+		profitR >= cfg.PyramidMinR && profitR < cfg.FirstTakeR &&
+		m.MA20 > 0 && m.MA60 > 0 && q.Price > m.MA20 && m.MA20 > m.MA60 &&
+		days <= maxInt(cfg.PyramidMaxDays, 1) {
+		ratio := cfg.PyramidRatio
+		if ratio <= 0 || ratio > 1 {
+			ratio = 0.4
+		}
+		if addShares := pyramidShares(pos.Shares, ratio); addShares > 0 {
+			h.State = "浮盈加仓"
+			return h, &Action{
+				Code: pos.Code, Name: pos.Name, Side: "buy", Shares: addShares, Price: q.Price,
+				OrderType: "limit", LimitPrice: q.Price,
+				Cost: pos.AvgCost, ATR: round2(atr), Score: 80, Stop: stop, Target: target,
+				Reason: fmt.Sprintf("浮盈加仓：趋势健康（现价>MA20>MA60），浮盈%+.1fR，顺势加仓%d股", profitR, addShares),
+				Kind:   "add",
+			}
+		}
+	}
+	// 趋势转弱减仓（每个持仓周期最多一次）：已有浮盈但跌破 MA10，先兑现一半降低回撤，
+	// 避免利润全部回吐后被动止损；剩余仓位继续由止损/移动止损保护。
+	if cfg.EnableWeakReduce && pos.ReduceCount == 0 && profitR > 0.2 &&
+		m.MA10 > 0 && q.Price < m.MA10 && pos.Shares >= 200 {
+		ratio := cfg.WeakReduceRatio
+		if ratio <= 0 || ratio >= 1 {
+			ratio = 0.5
+		}
+		if cut := partialSharesExp(pos.Shares, ratio, false); cut > 0 {
+			h.State = "趋势减仓"
+			return h, &Action{
+				Code: pos.Code, Name: pos.Name, Side: "sell", Shares: cut, Price: q.Price, Cost: pos.AvgCost,
+				ATR: round2(atr), Stop: stop, Target: target,
+				Reason: fmt.Sprintf("趋势转弱减仓：浮盈%+.1fR但跌破MA10（%.2f），减仓%d股锁定利润", profitR, m.MA10, cut),
+				Kind:   "reduce",
+			}
+		}
+	}
 	h.State = "持有"
 	return h, nil
+}
+
+// pyramidShares 计算加仓股数：按整手取整，至少 100 股；比例无效时返回 0。
+func pyramidShares(cur int, ratio float64) int {
+	if cur <= 0 || ratio <= 0 {
+		return 0
+	}
+	raw := int(float64(cur) * ratio)
+	sh := (raw / 100) * 100
+	if sh < 100 {
+		sh = 100
+	}
+	return sh
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 // partialShares 计算分批卖出股数：至少 100 股，且必须给剩余仓位留 100 股。
@@ -1053,12 +1237,13 @@ func withQuote(bars []model.Bar, q model.Stock, now time.Time) []model.Bar {
 	return out
 }
 
-func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, sectorOf func(string) string, now time.Time) []Candidate {
+func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, sectorOf func(string) string, sig *Signals, now time.Time) []Candidate {
 	held := map[string]bool{}
 	for _, pos := range acct.Positions {
 		held[pos.Code] = true
 	}
 	idxRet20 := Compute(indexBars).Ret20
+	sectorRet := sectorStrengthMap(quotes, bars, sectorOf, now)
 	type raw struct {
 		c Candidate
 	}
@@ -1089,7 +1274,16 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			continue
 		}
 		score, setup, reason := scoreByKind(cfg.Kind, m, q, idxRet20)
-		// 择价/择时：日内位置、分时均价溢价、上方空间与盈亏比。
+		// 板块相对强度：同板块 20 日平均涨幅显著强于指数的候选加分，弱势板块减分。
+		sec := sectorOf(code)
+		sr, hasSector := sectorRet[sec]
+		if cfg.SectorStrengthWeight > 0 && hasSector {
+			sScore := clamp(50+(sr-idxRet20)*180, 0, 100)
+			delta := (sScore - 50) * cfg.SectorStrengthWeight
+			score = clamp(score+delta, 0, 100)
+			reason = fmt.Sprintf("%s 板块强度%+.1f%%", reason, sr*100)
+		}
+		// 择价/择时：日内位置、分时均价溢价、冲高回落长上影、上方空间与盈亏比。
 		stopDist := cfg.ATRStopMult * m.ATR
 		if stopDist < q.Price*0.025 {
 			stopDist = q.Price * 0.025
@@ -1105,12 +1299,73 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 				reason = fmt.Sprintf("%s 日内位%.0f%% 空间%.1f%% 盈亏比%.2f", reason, dayPos*100, room/q.Price*100, odds)
 			}
 		}
+		// 新闻情绪：仅对可靠缓存的个股关联资讯做有限加减分，不因单条利空一票否决。
+		newsScore := 0.0
+		if sig != nil && cfg.NewsWeight > 0 {
+			if s, ok := sig.NewsSentiment[strings.ToLower(code)]; ok && s != 0 {
+				if s > 1 {
+					s = 1
+				} else if s < -1 {
+					s = -1
+				}
+				newsScore = s
+				score = clamp(score+s*cfg.NewsWeight, 0, 100)
+				if s > 0 {
+					reason = fmt.Sprintf("%s 新闻情绪%+.2f(利好)", reason, s)
+				} else {
+					reason = fmt.Sprintf("%s 新闻情绪%+.2f(利空)", reason, s)
+				}
+			}
+		}
+		// 主力资金净占比：±5% 对应满权重加减分；缺失/零值不参与，不做一票否决。
+		flowRatio := 0.0
+		if sig != nil && cfg.FlowWeight > 0 {
+			if r, ok := sig.MoneyFlowRatio[strings.ToLower(code)]; ok && r != 0 {
+				if r > 10 {
+					r = 10
+				} else if r < -10 {
+					r = -10
+				}
+				flowRatio = r
+				norm := r / 5
+				if norm > 1 {
+					norm = 1
+				} else if norm < -1 {
+					norm = -1
+				}
+				score = clamp(score+norm*cfg.FlowWeight, 0, 100)
+				reason = fmt.Sprintf("%s 资金流%+.1f%%", reason, r)
+			}
+		}
+		line := "core"
+		if cfg.EnableTactical && isTacticalSetup(setup, m) {
+			line = "tactical"
+		}
+		// 中线趋势评分（0~100）与投机热度（仅战术仓）：作为外部分类评分，±50 中枢映射到 ±1 倍权重。
+		longScore, specScore := 0.0, 0.0
+		if sig != nil {
+			if v, ok := sig.LongScore[strings.ToLower(code)]; ok && v > 0 && cfg.LongScoreWeight > 0 {
+				longScore = v
+				score = clamp(score+clamp((v-50)/50, -1, 1)*cfg.LongScoreWeight, 0, 100)
+				reason = fmt.Sprintf("%s 中线评分%.0f", reason, v)
+			}
+			if line == "tactical" && cfg.SpecWeight > 0 {
+				if v, ok := sig.SpecScore[strings.ToLower(code)]; ok && v > 0 {
+					specScore = v
+					score = clamp(score+clamp((v-50)/50, -1, 1)*cfg.SpecWeight, 0, 100)
+					reason = fmt.Sprintf("%s 投机热度%.0f", reason, v)
+				}
+			}
+		}
+		score = clamp(score, 0, 100)
 		c := Candidate{
-			Code: code, Name: q.Name, Sector: sectorOf(code), Price: q.Price,
+			Code: code, Name: q.Name, Sector: sec, Price: q.Price,
 			Score: round2(score), ATR: round2(m.ATR), Setup: setup, Reason: reason,
 			Ret20: round2(m.Ret20 * 100), RSI: round2(m.RSI),
 			DayPos: round2(dayPos * 100), VWAP: round2(vwap), Odds: round2(odds),
-			RoomPct: round2(room / q.Price * 100),
+			RoomPct: round2(room / q.Price * 100), SectorRet: round2(sr * 100), Line: line,
+			NewsScore: round2(newsScore), FlowRatio: round2(flowRatio),
+			LongScore: round2(longScore), SpecScore: round2(specScore),
 		}
 		if cfg.LimitEntry {
 			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap)
@@ -1128,6 +1383,42 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		out = append(out, r.c)
 	}
 	return out
+}
+
+// sectorStrengthMap 计算每个板块的 20 日平均涨幅（按池内有足够日线的标的等权平均）。
+// 样本不足 21 根日线的标的跳过；板块无有效样本时不出现在结果中（不虚构强度）。
+func sectorStrengthMap(quotes map[string]model.Stock, bars map[string][]model.Bar, sectorOf func(string) string, now time.Time) map[string]float64 {
+	sum := map[string]float64{}
+	cnt := map[string]int{}
+	for code, q := range quotes {
+		bs := bars[code]
+		if len(bs) < 21 || q.Price <= 0 {
+			continue
+		}
+		m := Compute(effectiveBars(bs, q, now))
+		if m.Bars < 21 || m.Ret20 == 0 {
+			continue
+		}
+		sec := sectorOf(code)
+		sum[sec] += m.Ret20
+		cnt[sec]++
+	}
+	out := make(map[string]float64, len(sum))
+	for sec, v := range sum {
+		if cnt[sec] > 0 {
+			out[sec] = v / float64(cnt[sec])
+		}
+	}
+	return out
+}
+
+// isTacticalSetup 判断候选是否归入投机战术仓：放量突破/量价脉冲/平台突破，或显著放量+短期动量。
+func isTacticalSetup(setup string, m Metrics) bool {
+	switch setup {
+	case "放量突破", "量价脉冲", "平台突破":
+		return true
+	}
+	return m.VolRatio >= 1.5 && m.Ret5 >= 0.02
 }
 
 // intradayPos 返回现价在当日最高—最低区间的位置 ∈[0,1]；区间无效时返回 0.5（中性）。
@@ -1173,6 +1464,13 @@ func upsideRoom(m Metrics, price, atr float64) float64 {
 
 // adjustScoreForTiming 把择价/择时因素折进候选评分：不追日内高位、不追分时均价高溢价，偏好盈亏比高的低吸位。
 func adjustScoreForTiming(score float64, q model.Stock, dayPos, vwap, odds float64) float64 {
+	// 冲高回落长上影：现价明显低于当日高点且上影占振幅比例高，说明抛压重，降低追价评分。
+	if q.High > q.Low && q.Price > 0 {
+		upper := (q.High - q.Price) / (q.High - q.Low)
+		if upper > 0.45 {
+			score -= math.Min(5, (upper-0.45)*12)
+		}
+	}
 	if dayPos > 0.85 {
 		score -= (dayPos - 0.85) * 40
 	}
@@ -1625,19 +1923,24 @@ func (p *Plan) Decisions() []model.Decision {
 		out = append(out, model.Decision{
 			Code: a.Code, Name: a.Name, Action: "sell", Shares: a.Shares, Price: a.Price,
 			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: 100, TraceID: p.TraceID,
-			Stop: a.Stop, Target: a.Target,
+			Stop: a.Stop, Target: a.Target, CostBasis: a.Cost, ATR: a.ATR,
 		})
 	}
 	for _, a := range p.Actions {
 		if a.Side != "buy" {
 			continue
 		}
+		sigs := []string{"策略", a.Kind}
+		if a.Line != "" {
+			sigs = append(sigs, a.Line)
+		}
 		out = append(out, model.Decision{
 			Code: a.Code, Name: a.Name, Action: "buy", Shares: a.Shares, Price: a.Price,
 			OrderType: a.OrderType, LimitPrice: a.LimitPrice,
-			Reason: a.Reason, Signals: []string{"策略", a.Kind}, Score: a.Score, TraceID: p.TraceID,
+			Reason: a.Reason, Signals: sigs, Score: a.Score, TraceID: p.TraceID,
 			Risk: fmt.Sprintf("止损%.2f", a.Stop), Invalidation: fmt.Sprintf("跌破%.2f", a.Stop),
 			Stop: a.Stop, Target: a.Target, EntryLow: a.EntryLow, EntryHigh: a.EntryHigh, ATR: a.ATR,
+			Odds: a.Odds, DayPos: a.DayPos, VWAP: a.VWAP,
 		})
 	}
 	return out

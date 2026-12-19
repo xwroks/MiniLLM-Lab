@@ -10,8 +10,8 @@ func TestAdminRefactorNavigation(t *testing.T) {
 	html := renderPageTemplate(adminPageHTML)
 	for _, want := range []string{
 		`var VIEWS=['overview','users','market','eligibility','trading','reports','ai','operations','audit','system'];`,
-		`reports:[{id:'overview',label:'全站汇总'},{id:'user',label:'用户报表'},{id:'trades',label:'全部成交'}],`,
-		`reports:['报表中心','全站投资报表、单用户投资报表与全用户成交记录；支持筛选、对比与 CSV 导出。']`,
+		`reports:[{id:'overview',label:'全站汇总'},{id:'user',label:'用户报表'},{id:'trades',label:'全部成交'},{id:'daily',label:'复盘'}],`,
+		`reports:['报表中心','全站投资报表、单用户投资报表、全用户成交记录与复盘；支持筛选、对比与 CSV 导出。']`,
 		`id="view-reports"`, `data-view="reports"`,
 		`overview:[{id:'legacy',label:'运营总览'}],`,
 		`users:[{id:'serverlist',label:'用户列表'}],`,

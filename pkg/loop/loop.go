@@ -10,6 +10,7 @@ import (
 
 	"aiguling/pkg/ai"
 	"aiguling/pkg/config"
+	"aiguling/pkg/dailyreview"
 	"aiguling/pkg/eligibility"
 	"aiguling/pkg/gateway"
 	"aiguling/pkg/llm"
@@ -58,9 +59,9 @@ type Loop struct {
 	riskMode       string // aggressive / balanced / conservative（风险风格）
 	uid            int64
 	strategyID     string
-	expID          string // 当前执行择价 A/B 实验 ID（空=关闭）
-	expVariant     string // limit=实验组（限价低吸）/ market=对照组（市价基准）
-	expBucket      int    // 稳定分桶 0-99
+	expID          string     // 当前执行择价 A/B 实验 ID（空=关闭）
+	expVariant     string     // limit=实验组（限价低吸）/ market=对照组（市价基准）
+	expBucket      int        // 稳定分桶 0-99
 	decideMu       sync.Mutex // 串行化“拉数据+LLM复核”，不阻塞盘中快速退出
 	industry       func(string) string
 	scopeMu        sync.RWMutex
@@ -83,6 +84,8 @@ type Loop struct {
 
 	orders OrderGateway
 	shadow *shadow.Service
+	// shadowEval 记录当日已跑过的影子挑战策略，避免同一策略每轮重复计算。
+	shadowEval map[string]bool
 
 	peakOf func() float64       // 权益峰值（回撤熔断）
 	stopOf func(string) float64 // 按代码的止损距离（ATR 口径）
@@ -139,6 +142,16 @@ func (l *Loop) RiskMode() string {
 // SetRiskInfoProvider 注入全市场快照的风险画像（PE/总市值），供稳重模式进一步过滤。
 func (l *Loop) SetRiskInfoProvider(fn func(string) model.RiskInfo) {
 	l.prov.SetRiskInfoProvider(fn)
+}
+
+// SetFlowProvider 注入全市场快照的个股主力资金净占比（%），供策略资金流因子使用。
+func (l *Loop) SetFlowProvider(fn func(string) (float64, bool)) {
+	l.prov.SetFlowProvider(fn)
+}
+
+// SetScoreProvider 注入全市场快照的中线趋势评分与投机热度，供策略扩展因子使用。
+func (l *Loop) SetScoreProvider(fn func(string) (longScore, specScore float64, ok bool)) {
+	l.prov.SetScoreProvider(fn)
 }
 
 // SetShadow 注入影子组合服务；后续 AI 决策会同步写入默认策略的影子组合。
@@ -706,12 +719,59 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	if strings.EqualFold(strings.TrimSpace(cfg.AI.Strategy), "auto") && shadowSvc != nil {
 		strategyID = shadowSvc.RecommendStrategyFor(l.uid, cfg.AI.Strategy, snap)
 	}
-	plugin := strategy.ResolvePlugin(strategyID)
-	sc := plugin.Apply(strategyParams(cfg))
+	pluginID := strategy.ResolvePlugin(strategyID).ID()
 	// 执行择价 A/B：实验组保留限价低吸，对照组按原市价路径执行；分组由 uid+实验ID 稳定哈希决定。
 	expID := strings.TrimSpace(cfg.AI.ExecExperiment)
 	expVariant, expBucket := experimentVariant(l.uid, expID, cfg.AI.ExecExperimentPct)
-	if expID != "" && expVariant == "market" {
+	sc := strategyConfigFor(cfg, riskMode, strategyID, expVariant)
+	var plan *strategy.Plan
+	var sig *strategy.Signals
+	now := time.Now()
+	if withCandidates {
+		if sc.NewsWeight > 0 || sc.FlowWeight > 0 || sc.LongScoreWeight > 0 || sc.SpecWeight > 0 {
+			sig = l.marketSignals(codes)
+		}
+		plan = strategy.AnalyzeSignalsAt(acct, quotes, bars, indexBars, sectors, sc, sig, now)
+	} else {
+		plan = strategy.AnalyzeExitsAt(acct, quotes, bars, indexBars, sectors, sc, now)
+	}
+	trace := newTraceID(l.uid)
+	if plan != nil {
+		plan.TraceID = trace
+	}
+	l.mu.Lock()
+	l.traceID = trace
+	l.strategyID = pluginID
+	l.expID, l.expVariant, l.expBucket = expID, expVariant, expBucket
+	if plan != nil {
+		legacy := legacyRegime(plan.Regime)
+		l.marketState = legacy
+		l.prov.state = legacy
+		l.lastRegime = snap
+	}
+	// 指数点位与 plan.Regime 使用同一份 indexBars，供 provider.MarketSnapshot/UI 展示。
+	if cfg.Market.Enabled && len(indexBars) > 0 {
+		l.prov.index = indexBars[len(indexBars)-1].Close
+	}
+	l.mu.Unlock()
+	if plan != nil && withCandidates {
+		// 自进化闭环：auto 模式下让行情优先的候选策略也在自己的影子组合中独立演化，
+		// 为 RecommendStrategyFor 提供可比的超额收益样本（每个策略每日最多运行一次）。
+		if shadowSvc != nil && strings.EqualFold(strings.TrimSpace(cfg.AI.Strategy), "auto") {
+			l.runShadowChallengers(shadowSvc, acct, quotes, bars, indexBars, sectors, cfg, riskMode, snap, pluginID, sig, plan.Equity)
+		}
+		log.Printf("[策略] 用户%d 插件=%s 行情=%s 池=%d 有K线=%d 评分候选=%d 动作=%d",
+			l.uid, pluginID, legacyRegime(plan.Regime), len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
+	}
+	return plan
+}
+
+// strategyConfigFor 统一生成指定策略插件/风控模式/执行实验下的最终策略配置。
+func strategyConfigFor(cfg config.Config, riskMode, strategyID, expVariant string) strategy.Config {
+	plugin := strategy.ResolvePlugin(strategyID)
+	sc := plugin.Apply(strategyParams(cfg))
+	// 执行择价 A/B：实验组保留限价低吸，对照组按原市价路径执行。
+	if expVariant == "market" {
 		sc.LimitEntry = false
 	}
 	// 配置权威 A：管理员显式改过的 ai.*（与默认值不同）在插件之后覆盖插件硬编码基线。
@@ -733,37 +793,50 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 		sc.MaxPortfolioHeat = 0.10
 	}
 	applyRiskModeStrategy(&sc, riskMode)
-	var plan *strategy.Plan
-	if withCandidates {
-		plan = strategy.AnalyzeAt(acct, quotes, bars, indexBars, sectors, sc, time.Now())
-	} else {
-		plan = strategy.AnalyzeExitsAt(acct, quotes, bars, indexBars, sectors, sc, time.Now())
+	return sc
+}
+
+// runShadowChallengers 让 auto 模式下的候选策略基于各自影子持仓生成决策并推进影子组合；
+// 失败只记日志，不影响主策略交易。
+func (l *Loop) runShadowChallengers(svc *shadow.Service, acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg config.Config, riskMode string, snap regime.Snapshot, activeID string, sig *strategy.Signals, equity float64) {
+	if svc == nil || acct == nil {
+		return
 	}
-	pluginID := plugin.ID()
-	trace := newTraceID(l.uid)
-	if plan != nil {
-		plan.TraceID = trace
+	list := strategy.PreferredPlugins(snap.State)
+	if len(list) > 3 {
+		list = list[:3]
 	}
-	l.mu.Lock()
-	l.traceID = trace
-	l.strategyID = pluginID
-	l.expID, l.expVariant, l.expBucket = expID, expVariant, expBucket
-	if plan != nil {
-		legacy := legacyRegime(plan.Regime)
-		l.marketState = legacy
-		l.prov.state = legacy
-		l.lastRegime = snap
+	day := time.Now().Format("2006-01-02")
+	for _, id := range list {
+		id = strategy.ResolvePlugin(id).ID()
+		if id == activeID {
+			continue
+		}
+		key := day + "|" + id
+		l.mu.Lock()
+		if l.shadowEval == nil {
+			l.shadowEval = map[string]bool{}
+		}
+		if l.shadowEval[key] {
+			l.mu.Unlock()
+			continue
+		}
+		l.shadowEval[key] = true
+		l.mu.Unlock()
+		sacct, err := svc.AccountFor(l.uid, id, equity)
+		if err != nil {
+			log.Printf("[shadow] 用户%d 候选策略%s 账户加载失败: %v", l.uid, id, err)
+			continue
+		}
+		csc := strategyConfigFor(cfg, riskMode, id, "")
+		p := strategy.AnalyzeSignalsAt(sacct, quotes, bars, indexBars, sectors, csc, sig, time.Now())
+		if p == nil {
+			continue
+		}
+		if err := svc.Run(l.uid, id, p.Decisions(), quotes); err != nil {
+			log.Printf("[shadow] 用户%d 候选策略%s 影子更新失败: %v", l.uid, id, err)
+		}
 	}
-	// 指数点位与 plan.Regime 使用同一份 indexBars，供 provider.MarketSnapshot/UI 展示。
-	if cfg.Market.Enabled && len(indexBars) > 0 {
-		l.prov.index = indexBars[len(indexBars)-1].Close
-	}
-	l.mu.Unlock()
-	if plan != nil && withCandidates {
-		log.Printf("[策略] 用户%d 插件=%s 行情=%s 池=%d 有K线=%d 评分候选=%d 动作=%d",
-			l.uid, pluginID, legacyRegime(plan.Regime), len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
-	}
-	return plan
 }
 
 // legacyRegime 把统一 regime 映射为 UI 沿用的 bull/bear/sideways。
@@ -894,9 +967,13 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	if len(priorPlan) > 0 {
 		log.Printf("[LLM] 用户%d 使用盘前计划 %d 条作为本轮复核条件", uid, len(priorPlan))
 	}
+	reviewCtx, reviewDate := l.priorReviewContext(planMode)
+	if reviewCtx != "" {
+		log.Printf("[LLM] 用户%d 读取上一交易日复盘 %s 作为先导支撑", uid, reviewDate)
+	}
 	input := llmagent.Input{
 		UserID: uid, Acct: acct, Cfg: cfg, Mode: mode, PlanMode: planMode, History: history,
-		PriorPlan: priorPlan, Scope: l.EligibilityScope(), StrategyBrief: brief,
+		PriorPlan: priorPlan, ReviewContext: reviewCtx, Scope: l.EligibilityScope(), StrategyBrief: brief,
 	}
 	budget := time.Duration(cfg.LLM.BudgetSeconds) * time.Second
 	var out *llmagent.Output
@@ -963,6 +1040,45 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		}
 	}
 	return out.Decisions, out.PortfolioNote
+}
+
+// priorReviewContext 读取上一交易日复盘先导上下文。
+// 盘前计划模式优先使用当日已生成的复盘（盘后为下一交易日做计划）；其余场景严格取今日之前最近一份复盘。
+func (l *Loop) priorReviewContext(planMode bool) (string, string) {
+	if l.store == nil {
+		return "", ""
+	}
+	today := time.Now().Format("2006-01-02")
+	ctxFrom := func(r *model.DailyReview) string {
+		if r == nil {
+			return ""
+		}
+		if s := strings.TrimSpace(r.PriorContext); s != "" {
+			return s
+		}
+		return dailyreview.BuildPriorContext(r)
+	}
+	if planMode {
+		if loader, ok := l.store.(interface {
+			LoadDailyReview(string) (*model.DailyReview, error)
+		}); ok {
+			if rv, err := loader.LoadDailyReview(today); err == nil && rv != nil {
+				if s := ctxFrom(rv); s != "" {
+					return s, rv.Date
+				}
+			}
+		}
+	}
+	if loader, ok := l.store.(interface {
+		LatestDailyReviewBefore(string) (*model.DailyReview, error)
+	}); ok {
+		if rv, err := loader.LatestDailyReviewBefore(today); err == nil && rv != nil {
+			if s := ctxFrom(rv); s != "" {
+				return s, rv.Date
+			}
+		}
+	}
+	return "", ""
 }
 
 // llmTransient 判断是否值得重试：鉴权/额度类错误不重试，超时与网络抖动重试。
@@ -1100,6 +1216,7 @@ func (l *Loop) execute(ctx context.Context, decisions []model.Decision, reconcil
 	quotes, _ := l.gw.GetQuotes(pool)
 	// 执行前再过一次闸门（防止调用方绕过）
 	passed, rejected := l.gate.Filter(l.acct, quotes, decisions, l.boughtToday())
+	passed = l.applyExecutionPolicy(passed, quotes, time.Now())
 	passed, stableRejected := l.filterStableBuys(quotes, passed)
 	rejected = append(rejected, stableRejected...)
 	for i := range passed {
@@ -1181,6 +1298,16 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 		if d.Action == "buy" && l.hasPendingBuyOrder(d.Code) {
 			l.lastRejects = append(l.lastRejects, risk.Rejection{Code: d.Code, Action: d.Action, Reason: "已有同标的买入挂单未成交，等待回踩成交或收盘过期"})
 			continue
+		}
+		// 卖单挂单管理：紧急市价卖出先撤掉旧被动限价卖单释放冻结股份；被动限价卖单同一标的只保留一笔。
+		if d.Action == "sell" {
+			if orderType == "market" {
+				l.cancelPendingSellOrders(d.Code, "紧急卖出撤旧挂单")
+			}
+			if l.hasPendingSellOrder(d.Code) {
+				l.lastRejects = append(l.lastRejects, risk.Rejection{Code: d.Code, Action: d.Action, Reason: "已有同标的卖出挂单未成交，等待成交或对账处理"})
+				continue
+			}
 		}
 		reason := d.Reason
 		if reason == "" {
@@ -1279,6 +1406,26 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 					}
 					l.acct.Positions[j].PartialTPDone = true
 					flagsChanged = true
+				}
+			}
+		}
+		// 策略加仓/趋势减仓每个持仓周期只允许触发一次：按实际成交记录计数并落库，
+		// 避免下一轮决策或重启后重复加仓/减仓。
+		if action == "add" && o.FilledShares > 0 {
+			for j := range l.acct.Positions {
+				if l.acct.Positions[j].Code == d.Code {
+					l.acct.Positions[j].AddCount++
+					flagsChanged = true
+					break
+				}
+			}
+		}
+		if action == "reduce" && o.FilledShares > 0 && d.Action == "sell" && strings.HasPrefix(d.Reason, "趋势转弱减仓") {
+			for j := range l.acct.Positions {
+				if l.acct.Positions[j].Code == d.Code {
+					l.acct.Positions[j].ReduceCount++
+					flagsChanged = true
+					break
 				}
 			}
 		}

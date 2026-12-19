@@ -186,6 +186,7 @@ type reportPosition struct {
 	ProfitPct    float64 `json:"profit_pct"`
 	WeightPct    float64 `json:"weight_pct"`
 	BuyDate      string  `json:"buy_date"`
+	BuyTime      string  `json:"buy_time,omitempty"`
 }
 
 type repDayAgg struct {
@@ -549,6 +550,7 @@ func (a *app) buildReportWithAccount(uid int64, acct *model.Account, mu *sync.Mu
 		resp.Positions = append(resp.Positions, reportPosition{
 			Code: p.Code, Name: p.Name, Shares: p.Shares, AvgCost: p.AvgCost, CurrentPrice: p.CurrentPrice,
 			MarketValue: p.MarketValue, Profit: p.Profit, ProfitPct: pp, WeightPct: w, BuyDate: p.BuyDate,
+			BuyTime: us.PositionBuyTime(p.Code, p.Shares),
 		})
 	}
 	sort.SliceStable(resp.Positions, func(i, j int) bool {

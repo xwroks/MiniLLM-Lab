@@ -461,16 +461,17 @@ func (a *app) handleMeLLMPersonal(w http.ResponseWriter, r *http.Request) {
 		writeCurrent()
 	case http.MethodPost:
 		var req struct {
-			ID          int64   `json:"id"`
-			Name        string  `json:"name"`
-			Provider    string  `json:"provider"`
-			BaseURL     string  `json:"base_url"`
-			APIKey      string  `json:"api_key"`
-			ModelDeep   string  `json:"model_deep"`
-			DailyBudget float64 `json:"daily_budget"`
-			WebSearch   bool    `json:"web_search"`
-			Enabled     bool    `json:"enabled"`
-			MakeActive  bool    `json:"make_active"`
+			ID              int64    `json:"id"`
+			Name            string   `json:"name"`
+			Provider        string   `json:"provider"`
+			BaseURL         string   `json:"base_url"`
+			APIKey          string   `json:"api_key"`
+			ModelDeep       string   `json:"model_deep"`
+			DailyBudget     float64  `json:"daily_budget"`
+			WebSearch       bool     `json:"web_search"`
+			Enabled         bool     `json:"enabled"`
+			MakeActive      bool     `json:"make_active"`
+			ReasoningEffort string   `json:"reasoning_effort"`
 		}
 		if err := decodeJSON(r, &req); err != nil {
 			writeJSON(w, map[string]any{"error": "参数错误"})
@@ -481,6 +482,11 @@ func (a *app) handleMeLLMPersonal(w http.ResponseWriter, r *http.Request) {
 		req.BaseURL = strings.TrimSpace(req.BaseURL)
 		req.APIKey = strings.TrimSpace(req.APIKey)
 		req.ModelDeep = strings.TrimSpace(req.ModelDeep)
+		req.ReasoningEffort = strings.ToLower(strings.TrimSpace(req.ReasoningEffort))
+		if err := validatePersonalLLMInferenceParams(req.ReasoningEffort); err != nil {
+			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
 		if req.Name == "" {
 			req.Name = req.ModelDeep
 		}
@@ -521,6 +527,7 @@ func (a *app) handleMeLLMPersonal(w http.ResponseWriter, r *http.Request) {
 			ID: req.ID, Name: req.Name, Provider: req.Provider, BaseURL: strings.TrimRight(req.BaseURL, "/"),
 			APIKey: effectiveKey, ModelDeep: req.ModelDeep, DailyBudget: req.DailyBudget,
 			WebSearch: req.WebSearch, Enabled: req.Enabled,
+			ReasoningEffort: req.ReasoningEffort,
 		})
 		if err != nil {
 			writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
@@ -757,6 +764,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	}
 	var opResult any
 	canceledOrders := 0
+	auditTarget := req.UserID
 	auditDetail := fmt.Sprintf("%s 用户#%d", req.Action, req.UserID)
 	auditPartial := func(detail string) {
 		a.auditV46(r, req.UserID, "会员管理", "user", "warn", "partial", "", "", detail)
@@ -902,10 +910,6 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "请输入完整用户名以确认"})
 			return
 		}
-		if strings.TrimSpace(req.Reason) == "" {
-			writeJSON(w, map[string]any{"error": "请填写删除原因"})
-			return
-		}
 		if mode == "purge" {
 			if target.Status != "deleted" {
 				writeJSON(w, map[string]any{"error": "彻底清除前请先注销该会员"})
@@ -920,12 +924,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.stopUserAutomation(req.UserID, "账号被管理员删除")
-		var result *store.UserDeleteResult
-		if mode == "purge" {
-			result, err = a.db.PurgeUser(req.UserID, a.uid, me.Username, req.Reason)
-		} else {
-			result, err = a.db.SoftDeleteUser(req.UserID, a.uid, me.Username, req.Reason)
-		}
+		result, err := a.db.PurgeUser(req.UserID, a.uid, me.Username, req.Reason)
 		if err != nil {
 			writeJSON(w, map[string]any{"error": err.Error()})
 			return
@@ -933,7 +932,12 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		a.tokens.RevokeUser(req.UserID)
 		a.adminTokens.RevokeUser(req.UserID)
 		opResult = result
-		auditDetail = fmt.Sprintf("删除会员 用户#%d mode=%s reason=%s", req.UserID, mode, strings.TrimSpace(req.Reason))
+		// 账号及关联数据已全部清除；管理员操作审计不保留目标账号标识，避免产生新的残留。
+		auditTarget = 0
+		auditDetail = "注销并彻底清除会员账号及全部关联数据"
+		if mode == "purge" {
+			auditDetail = "彻底清除会员账号及全部关联数据"
+		}
 	case "restore":
 		if target.Role == "admin" {
 			writeJSON(w, map[string]any{"error": "管理员账号不能恢复为会员"})
@@ -1031,7 +1035,7 @@ func (a *app) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"error": "未知操作"})
 		return
 	}
-	a.auditV46(r, req.UserID, "会员管理", "user", "warn", "ok", "", "", auditDetail)
+	a.auditV46(r, auditTarget, "会员管理", "user", "warn", "ok", "", "", auditDetail)
 	resp := map[string]any{"ok": true}
 	if opResult != nil {
 		resp["result"] = opResult

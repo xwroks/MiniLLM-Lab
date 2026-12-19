@@ -25,7 +25,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "30"
+const schemaVersion = "32"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -79,6 +79,10 @@ CREATE TABLE IF NOT EXISTS user_llm (
 	mode TEXT NOT NULL DEFAULT 'advise',
 	web_search INTEGER NOT NULL DEFAULT 0,
 	selected_model_id TEXT NOT NULL DEFAULT '',
+	reasoning_effort TEXT NOT NULL DEFAULT '',
+	max_tokens INTEGER NOT NULL DEFAULT 0,
+	temperature REAL,
+	top_p REAL,
 	updated_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS user_llm_models (
@@ -92,6 +96,10 @@ CREATE TABLE IF NOT EXISTS user_llm_models (
 	daily_budget REAL NOT NULL DEFAULT 0,
 	web_search INTEGER NOT NULL DEFAULT 0,
 	enabled INTEGER NOT NULL DEFAULT 0,
+	reasoning_effort TEXT NOT NULL DEFAULT '',
+	max_tokens INTEGER NOT NULL DEFAULT 0,
+	temperature REAL,
+	top_p REAL,
 	created_at TEXT NOT NULL DEFAULT '',
 	updated_at TEXT NOT NULL DEFAULT ''
 );
@@ -128,6 +136,8 @@ CREATE TABLE IF NOT EXISTS positions (
 	high_since_buy REAL NOT NULL DEFAULT 0,
 	stop_loss_triggered INTEGER NOT NULL DEFAULT 0,
 	take_stage INTEGER NOT NULL DEFAULT 0,
+	add_count INTEGER NOT NULL DEFAULT 0,
+	reduce_count INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (user_id, code)
 );
 CREATE TABLE IF NOT EXISTS trades (
@@ -828,6 +838,44 @@ CREATE TABLE IF NOT EXISTS decision_outcomes(
 	PRIMARY KEY(record_id, horizon)
 );
 CREATE INDEX IF NOT EXISTS idx_decision_outcomes_eval ON decision_outcomes(eval_date);
+CREATE TABLE IF NOT EXISTS daily_reviews (
+	user_id INTEGER NOT NULL,
+	date TEXT NOT NULL,
+	next_trading_date TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'complete',
+	summary TEXT NOT NULL DEFAULT '',
+	trading_json TEXT NOT NULL DEFAULT '{}',
+	decisions_json TEXT NOT NULL DEFAULT '{}',
+	data_json TEXT NOT NULL DEFAULT '{}',
+	logs_json TEXT NOT NULL DEFAULT '{}',
+	assessment_json TEXT NOT NULL DEFAULT '{}',
+	prior_context TEXT NOT NULL DEFAULT '',
+	trigger TEXT NOT NULL DEFAULT '',
+	generated_at TEXT NOT NULL,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL,
+	PRIMARY KEY(user_id, date)
+);
+CREATE INDEX IF NOT EXISTS idx_daily_reviews_user ON daily_reviews(user_id, date DESC);
+CREATE INDEX IF NOT EXISTS idx_daily_reviews_date ON daily_reviews(date DESC);
+CREATE TABLE IF NOT EXISTS auto_param_ai (
+	user_id INTEGER PRIMARY KEY,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	last_analyzed_day TEXT NOT NULL DEFAULT '',
+	last_analyzed_at TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'never',
+	source TEXT NOT NULL DEFAULT '',
+	model TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	reasons_json TEXT NOT NULL DEFAULT '[]',
+	changes_json TEXT NOT NULL DEFAULT '[]',
+	suggested_json TEXT NOT NULL DEFAULT '{}',
+	metrics_json TEXT NOT NULL DEFAULT '{}',
+	current_version INTEGER NOT NULL DEFAULT 0,
+	applied_version INTEGER NOT NULL DEFAULT 0,
+	applied_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT ''
+);
 `
 
 // v2 表名（迁移用）
@@ -942,6 +990,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.7 positions: %w", err)
 	}
+	if err := d.migrateV724PositionCounts(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.24 position counts: %w", err)
+	}
 	if err := d.migrateV6(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v6: %w", err)
@@ -1018,6 +1070,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.18 governance: %w", err)
 	}
+	if err := d.migrateV720ModelParams(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate v7.20 model params: %w", err)
+	}
 	if n, err := d.RebuildAuditChainIfNeeded(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.19 audit chain backfill: %w", err)
@@ -1026,6 +1082,31 @@ func OpenSQLite(path string) (*DB, error) {
 	}
 	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
 	return d, nil
+}
+
+// migrateV720ModelParams 给 user_llm 与 user_llm_models 增加可选推理参数列。
+func (d *DB) migrateV720ModelParams() error {
+	cols := []struct{ name, ddl string }{
+		{"reasoning_effort", "TEXT NOT NULL DEFAULT ''"},
+		{"max_tokens", "INTEGER NOT NULL DEFAULT 0"},
+		{"temperature", "REAL"},
+		{"top_p", "REAL"},
+	}
+	for _, table := range []string{"user_llm", "user_llm_models"} {
+		for _, c := range cols {
+			ok, err := d.hasColumn(table, c.name)
+			if err != nil {
+				return err
+			}
+			if ok {
+				continue
+			}
+			if _, err := d.db.Exec("ALTER TABLE " + table + " ADD COLUMN " + c.name + " " + c.ddl); err != nil {
+				return fmt.Errorf("add %s.%s: %w", table, c.name, err)
+			}
+		}
+	}
+	return nil
 }
 
 // migrateV717AITraceMeta 给 ai_traces 补提示词版本/哈希与复核拒绝明细列（W1-07）。
@@ -1491,6 +1572,26 @@ func (d *DB) migrateV77Positions() error {
 	}
 	if _, err := d.db.Exec(`ALTER TABLE positions ADD COLUMN take_stage INTEGER NOT NULL DEFAULT 0`); err != nil {
 		return fmt.Errorf("add positions.take_stage: %w", err)
+	}
+	return nil
+}
+
+// migrateV724PositionCounts 持久化策略加仓/趋势减仓次数，避免重启或轮询重复触发。
+func (d *DB) migrateV724PositionCounts() error {
+	for _, c := range []struct{ name, def string }{
+		{"add_count", "INTEGER NOT NULL DEFAULT 0"},
+		{"reduce_count", "INTEGER NOT NULL DEFAULT 0"},
+	} {
+		ok, err := d.hasColumn("positions", c.name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if _, err := d.db.Exec(`ALTER TABLE positions ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
+			return fmt.Errorf("add positions.%s: %w", c.name, err)
+		}
 	}
 	return nil
 }
@@ -2134,9 +2235,12 @@ func (d *DB) LoadUserLLM(uid int64) model.UserLLM {
 	u := model.UserLLM{UserID: uid, Mode: "advise"}
 	var enabled, ws int
 	var enc, updated string
-	err := d.db.QueryRow(`SELECT enabled,provider,base_url,api_key_enc,model_deep,daily_budget,mode,web_search,selected_model_id,updated_at
-	FROM user_llm WHERE user_id=?`, uid).
-		Scan(&enabled, &u.Provider, &u.BaseURL, &enc, &u.ModelDeep, &u.DailyBudget, &u.Mode, &ws, &u.SelectedModelID, &updated)
+	var temp, topP sql.NullFloat64
+	err := d.db.QueryRow(`SELECT enabled,provider,base_url,api_key_enc,model_deep,daily_budget,mode,web_search,selected_model_id,
+		COALESCE(reasoning_effort,''),COALESCE(max_tokens,0),temperature,top_p,updated_at
+		FROM user_llm WHERE user_id=?`, uid).
+		Scan(&enabled, &u.Provider, &u.BaseURL, &enc, &u.ModelDeep, &u.DailyBudget, &u.Mode, &ws, &u.SelectedModelID,
+			&u.ReasoningEffort, &u.MaxTokens, &temp, &topP, &updated)
 	if err != nil {
 		return u
 	}
@@ -2144,11 +2248,28 @@ func (d *DB) LoadUserLLM(uid int64) model.UserLLM {
 	u.WebSearch = ws == 1
 	u.APIKey = d.DecryptSecret(enc)
 	u.HasKey = u.APIKey != ""
+	u.Temperature = nullFloatPtr(temp)
+	u.TopP = nullFloatPtr(topP)
 	u.UpdatedAt = mustParseTime(updated)
 	if u.Mode == "" {
 		u.Mode = "advise"
 	}
 	return u
+}
+
+func nullFloatPtr(v sql.NullFloat64) *float64 {
+	if !v.Valid {
+		return nil
+	}
+	f := v.Float64
+	return &f
+}
+
+func floatPtrArg(p *float64) any {
+	if p == nil {
+		return nil
+	}
+	return *p
 }
 
 // SaveUserLLM 保存用户模型配置
@@ -2160,13 +2281,17 @@ func (d *DB) SaveUserLLM(u model.UserLLM) error {
 		}
 		return 0
 	}
-	_, err := d.db.Exec(`INSERT INTO user_llm(user_id,enabled,provider,base_url,api_key_enc,model_deep,daily_budget,mode,web_search,selected_model_id,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?)
+	_, err := d.db.Exec(`INSERT INTO user_llm(user_id,enabled,provider,base_url,api_key_enc,model_deep,daily_budget,mode,web_search,selected_model_id,
+		reasoning_effort,max_tokens,temperature,top_p,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 		ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,provider=excluded.provider,base_url=excluded.base_url,
 		api_key_enc=excluded.api_key_enc,
 		model_deep=excluded.model_deep,daily_budget=excluded.daily_budget,
-		mode=excluded.mode,web_search=excluded.web_search,selected_model_id=excluded.selected_model_id,updated_at=excluded.updated_at`,
-		u.UserID, b(u.Enabled), u.Provider, u.BaseURL, enc, u.ModelDeep, u.DailyBudget, u.Mode, b(u.WebSearch), u.SelectedModelID, time.Now().Format(time.RFC3339))
+		mode=excluded.mode,web_search=excluded.web_search,selected_model_id=excluded.selected_model_id,
+		reasoning_effort=excluded.reasoning_effort,max_tokens=excluded.max_tokens,
+		temperature=excluded.temperature,top_p=excluded.top_p,updated_at=excluded.updated_at`,
+		u.UserID, b(u.Enabled), u.Provider, u.BaseURL, enc, u.ModelDeep, u.DailyBudget, u.Mode, b(u.WebSearch), u.SelectedModelID,
+		u.ReasoningEffort, u.MaxTokens, floatPtrArg(u.Temperature), floatPtrArg(u.TopP), time.Now().Format(time.RFC3339))
 	return err
 }
 
@@ -2190,7 +2315,8 @@ func (d *DB) SetUserLLMSelection(uid int64, selected string) error {
 
 // ListUserPersonalLLMs 列出会员保存的全部自建模型（API Key 已解密）。
 func (d *DB) ListUserPersonalLLMs(uid int64) []model.UserPersonalLLM {
-	rows, err := d.db.Query(`SELECT id,user_id,name,provider,base_url,api_key_enc,model_deep,daily_budget,web_search,enabled,updated_at
+	rows, err := d.db.Query(`SELECT id,user_id,name,provider,base_url,api_key_enc,model_deep,daily_budget,web_search,enabled,
+		COALESCE(reasoning_effort,''),COALESCE(max_tokens,0),temperature,top_p,updated_at
 		FROM user_llm_models WHERE user_id=? ORDER BY id ASC`, uid)
 	if err != nil {
 		return nil
@@ -2201,9 +2327,13 @@ func (d *DB) ListUserPersonalLLMs(uid int64) []model.UserPersonalLLM {
 		var m model.UserPersonalLLM
 		var enc, updated string
 		var ws, enabled int
-		if err := rows.Scan(&m.ID, &m.UserID, &m.Name, &m.Provider, &m.BaseURL, &enc, &m.ModelDeep, &m.DailyBudget, &ws, &enabled, &updated); err != nil {
+		var temp, topP sql.NullFloat64
+		if err := rows.Scan(&m.ID, &m.UserID, &m.Name, &m.Provider, &m.BaseURL, &enc, &m.ModelDeep, &m.DailyBudget, &ws, &enabled,
+			&m.ReasoningEffort, &m.MaxTokens, &temp, &topP, &updated); err != nil {
 			continue
 		}
+		m.Temperature = nullFloatPtr(temp)
+		m.TopP = nullFloatPtr(topP)
 		m.APIKey = d.DecryptSecret(enc)
 		m.HasKey = m.APIKey != ""
 		m.WebSearch = ws == 1
@@ -2247,9 +2377,11 @@ func (d *DB) SaveUserPersonalLLM(uid int64, m model.UserPersonalLLM) (int64, err
 		}
 		m.HasKey = strings.TrimSpace(m.APIKey) != ""
 		_, err := d.db.Exec(`UPDATE user_llm_models SET name=?,provider=?,base_url=?,api_key_enc=?,model_deep=?,
-			daily_budget=?,web_search=?,enabled=?,updated_at=? WHERE id=? AND user_id=?`,
+			daily_budget=?,web_search=?,enabled=?,reasoning_effort=?,max_tokens=?,temperature=?,top_p=?,updated_at=? WHERE id=? AND user_id=?`,
 			m.Name, m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep,
-			m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled), time.Now().Format(time.RFC3339), m.ID, uid)
+			m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled),
+			m.ReasoningEffort, m.MaxTokens, floatPtrArg(m.Temperature), floatPtrArg(m.TopP),
+			time.Now().Format(time.RFC3339), m.ID, uid)
 		if err != nil {
 			return 0, err
 		}
@@ -2261,9 +2393,11 @@ func (d *DB) SaveUserPersonalLLM(uid int64, m model.UserPersonalLLM) (int64, err
 		return m.ID, nil
 	}
 	res, err := d.db.Exec(`INSERT INTO user_llm_models(user_id,name,provider,base_url,api_key_enc,model_deep,
-		daily_budget,web_search,enabled,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+		daily_budget,web_search,enabled,reasoning_effort,max_tokens,temperature,top_p,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		uid, m.Name, m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep,
-		m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled), time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339))
+		m.DailyBudget, boolInt(m.WebSearch), boolInt(m.Enabled),
+		m.ReasoningEffort, m.MaxTokens, floatPtrArg(m.Temperature), floatPtrArg(m.TopP),
+		time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339))
 	if err != nil {
 		return 0, err
 	}
@@ -2300,9 +2434,10 @@ func (d *DB) DeleteUserPersonalLLM(uid, id int64) error {
 // 模型目录本身仍以 user_llm_models 为准。
 func (d *DB) syncLegacyPersonal(uid int64, m model.UserPersonalLLM) error {
 	_, err := d.db.Exec(`UPDATE user_llm SET enabled=?,provider=?,base_url=?,api_key_enc=?,model_deep=?,
-		daily_budget=?,web_search=?,updated_at=? WHERE user_id=?`,
+		daily_budget=?,web_search=?,reasoning_effort=?,max_tokens=?,temperature=?,top_p=?,updated_at=? WHERE user_id=?`,
 		boolInt(m.Enabled), m.Provider, m.BaseURL, d.EncryptSecret(m.APIKey), m.ModelDeep, m.DailyBudget,
-		boolInt(m.WebSearch), time.Now().Format(time.RFC3339), uid)
+		boolInt(m.WebSearch), m.ReasoningEffort, m.MaxTokens, floatPtrArg(m.Temperature), floatPtrArg(m.TopP),
+		time.Now().Format(time.RFC3339), uid)
 	return err
 }
 
@@ -2344,6 +2479,10 @@ func (d *DB) LoadUserLLMForSelection(uid int64) model.UserLLM {
 		u.ModelDeep = chosen.ModelDeep
 		u.DailyBudget = chosen.DailyBudget
 		u.WebSearch = chosen.WebSearch
+		u.ReasoningEffort = chosen.ReasoningEffort
+		u.MaxTokens = chosen.MaxTokens
+		u.Temperature = chosen.Temperature
+		u.TopP = chosen.TopP
 		u.PersonalModelID = model.UserPersonalLLMSelection(chosen.ID)
 		u.PersonalModelName = chosen.Name
 	}

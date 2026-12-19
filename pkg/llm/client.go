@@ -23,9 +23,12 @@ type Client struct {
 	Model     string
 	Timeout   time.Duration
 	MaxTokens int
-	client    *http.Client
-	budget    *Budget
-	SessionID string
+	// 输出上限仅作为 Anthropic 协议必填 max_tokens 的内部默认值；OpenAI 兼容协议不传 max_tokens，
+	// 温度、Top P 也不再下发，全部交由大模型自身默认值决定。推理强度仍通过 ReasoningEffort 下发。
+	ReasoningEffort string
+	client          *http.Client
+	budget          *Budget
+	SessionID       string
 }
 
 func newSessionID() string {
@@ -130,7 +133,7 @@ func retryableNetworkError(err error) bool {
 func (c *Client) ChatCompletion(systemPrompt, userPrompt string) (string, error) {
 	outputLimit := c.maxTokens()
 	if c.Provider == "anthropic" {
-		outputLimit = anthropicChatMaxTokens
+		outputLimit, _ = c.anthropicRequestLimits()
 	}
 	res, err := c.reserveBudget(estimateChatPromptTokens(systemPrompt, userPrompt), outputLimit)
 	if err != nil {
@@ -160,14 +163,13 @@ func (c *Client) ChatCompletion(systemPrompt, userPrompt string) (string, error)
 func (c *Client) openAIChat(system, user string) (string, Usage, error) {
 	url := c.BaseURL + "/chat/completions"
 	body := map[string]any{
-		"model":      c.Model,
-		"max_tokens": c.maxTokens(),
+		"model": c.Model,
 		"messages": []map[string]string{
 			{"role": "system", "content": system},
 			{"role": "user", "content": user},
 		},
-		"temperature": 0.3,
 	}
+	c.applyOpenAIParams(body)
 	data, _ := json.Marshal(body)
 	req, _ := http.NewRequest("POST", url, bytes.NewReader(data))
 	req.Header.Set("Content-Type", "application/json")
@@ -205,10 +207,12 @@ func (c *Client) openAIChat(system, user string) (string, Usage, error) {
 
 func (c *Client) anthropicChat(system, user string) (string, Usage, error) {
 	url := c.BaseURL + "/v1/messages"
+	maxTokens, thinking := c.anthropicRequestLimits()
 	body := map[string]any{
-		"model": c.Model, "system": system, "max_tokens": anthropicChatMaxTokens,
+		"model": c.Model, "system": system, "max_tokens": maxTokens,
 		"messages": []map[string]string{{"role": "user", "content": user}},
 	}
+	c.applyAnthropicParams(body, thinking)
 	data, _ := json.Marshal(body)
 	req, _ := http.NewRequest("POST", url, bytes.NewReader(data))
 	req.Header.Set("Content-Type", "application/json")

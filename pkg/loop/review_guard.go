@@ -45,6 +45,41 @@ const minLLMSellConfidence = 0.5
 // 上限只统计“已持仓且未被策略卖出”的有效额外退出；未持仓/策略已卖/重复代码不占额度。
 const maxLLMExtraExitsPerRound = 2
 
+// LLM 复核主动加仓/减仓护栏：只在已持仓且草案未给出买卖时生效，置信度不足或文字矛盾直接拒绝。
+const (
+	minLLMAddConfidence    = 0.65
+	minLLMReduceConfidence = 0.50
+	maxLLMAddsPerRound     = 1
+	maxLLMReducesPerRound  = 2
+)
+
+var addContradictionPhrases = []string{
+	"不建议加仓", "不加仓", "暂不加仓", "不建议增持", "不增持", "不加码", "不追加",
+	"不宜加仓", "不应加仓", "不加仓买入", "暂不增仓", "不增仓",
+}
+
+var reduceContradictionPhrases = []string{
+	"不建议减仓", "不减仓", "暂不减仓", "不建议减持", "不减持", "暂不减持",
+	"无需减仓", "无需减持", "不降低仓位", "不降仓",
+}
+
+func containsAnyPhrase(text string, phrases []string) string {
+	for _, p := range phrases {
+		if p != "" && strings.Contains(text, p) {
+			return p
+		}
+	}
+	return ""
+}
+
+// roundDownLot 按 100 股整手向下取整；不足 100 返回 0。
+func roundDownLot(sh int) int {
+	if sh < 100 {
+		return 0
+	}
+	return (sh / 100) * 100
+}
+
 // reviewThesisText 返回决策的 thesis 文字：Reason（=thesis）与 LLMReason 的 thesis 段。
 // decisionsFromJSON 把 LLMReason 拼成 "thesis | 风险:... | 失效:..."；buy/hold 判定只取
 // thesis 部分（风险/失效里常见“卖出将放弃潜在题材弹性”“若…则…”等条件句，不参与判定）。
@@ -452,7 +487,20 @@ func mergeStrategyReviewAudit(acct *model.Account, base, review []model.Decision
 		return base, rejects
 	}
 	hold := map[string]bool{}
+	approvedBuy := map[string]float64{}
 	validSells := make([]model.Decision, 0, len(review))
+	validAdds := make([]model.Decision, 0, len(review))
+	validReduces := make([]model.Decision, 0, len(review))
+	baseBuy, baseSell := map[string]bool{}, map[string]bool{}
+	for _, d := range base {
+		c := strings.ToLower(strings.TrimSpace(d.Code))
+		if d.Action == "buy" {
+			baseBuy[c] = true
+		}
+		if d.Action == "sell" {
+			baseSell[c] = true
+		}
+	}
 	for _, d := range review {
 		code := strings.ToLower(strings.TrimSpace(d.Code))
 		switch d.Action {
@@ -482,7 +530,48 @@ func mergeStrategyReviewAudit(acct *model.Account, base, review []model.Decision
 					code, d.Confidence, why, reviewExcerpt(reviewThesisText(d), 160))
 				noteReject(d, why, reviewThesisText(d))
 				hold[code] = true
+			} else {
+				// AI 复核批准买入时保留其信心，供执行策略层计算综合信心 C；同一标的多条取最高。
+				if d.Confidence > approvedBuy[code] {
+					approvedBuy[code] = d.Confidence
+				}
 			}
+		case "add":
+			text := reviewThesisText(d)
+			if d.Confidence < minLLMAddConfidence {
+				why := fmt.Sprintf("low_add_confidence<%.2f", minLLMAddConfidence)
+				noteReject(d, why, text)
+				continue
+			}
+			if hit := containsAnyPhrase(text, addContradictionPhrases); hit != "" {
+				noteReject(d, "add_contradiction="+hit, text)
+				continue
+			}
+			if why := portfolioNoteRejectReason(portfolioNote, d); why != "" {
+				noteReject(d, why, text)
+				continue
+			}
+			validAdds = append(validAdds, d)
+		case "reduce":
+			text := reviewSellText(d)
+			if d.Confidence < minLLMReduceConfidence {
+				why := fmt.Sprintf("low_reduce_confidence<%.2f", minLLMReduceConfidence)
+				noteReject(d, why, text)
+				continue
+			}
+			if hit := containsAnyPhrase(text, reduceContradictionPhrases); hit != "" {
+				noteReject(d, "reduce_contradiction="+hit, text)
+				continue
+			}
+			if why := sellRejectReasonAt(d, minLLMReduceConfidence); why != "" {
+				noteReject(d, why, text)
+				continue
+			}
+			if why := portfolioNoteRejectReason(portfolioNote, d); why != "" {
+				noteReject(d, why, text)
+				continue
+			}
+			validReduces = append(validReduces, d)
 		}
 	}
 	held := map[string]bool{}
@@ -495,6 +584,11 @@ func mergeStrategyReviewAudit(acct *model.Account, base, review []model.Decision
 		code := strings.ToLower(strings.TrimSpace(d.Code))
 		if d.Action == "buy" && hold[code] {
 			continue
+		}
+		if d.Action == "buy" {
+			if conf := approvedBuy[code]; conf > d.Confidence {
+				d.Confidence = conf
+			}
 		}
 		out = append(out, d)
 		if d.Action == "sell" {
@@ -540,6 +634,110 @@ func mergeStrategyReviewAudit(acct *model.Account, base, review []model.Decision
 				break
 			}
 		}
+	}
+	// AI 复核主动加仓：仅限已持仓、草案未买入/未卖出、未在 hold 中否决的标的；单轮最多 1 只，
+	// 加仓股数不超过原持仓 50% 且按整手取整，实际成交仍经风控闸门与订单服务复核。
+	sort.SliceStable(validAdds, func(i, j int) bool { return validAdds[i].Confidence > validAdds[j].Confidence })
+	added := 0
+	for _, d := range validAdds {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		if added >= maxLLMAddsPerRound {
+			noteReject(d, fmt.Sprintf("over_add_cap=%d", maxLLMAddsPerRound), reviewThesisText(d))
+			continue
+		}
+		if hold[code] || baseBuy[code] || baseSell[code] || sold[code] {
+			noteReject(d, "add_conflict_base_or_hold", reviewThesisText(d))
+			continue
+		}
+		var pos *model.Position
+		for i := range acct.Positions {
+			if acct.Positions[i].Code == code {
+				pos = &acct.Positions[i]
+				break
+			}
+		}
+		if pos == nil || pos.Shares < 200 {
+			noteReject(d, "add_not_held_or_too_small", reviewThesisText(d))
+			continue
+		}
+		maxAdd := roundDownLot(pos.Shares / 2)
+		if maxAdd < 100 {
+			maxAdd = 100
+		}
+		sh := roundDownLot(d.Shares)
+		if sh <= 0 || sh > maxAdd {
+			sh = maxAdd
+		}
+		nd := d
+		nd.Name = pos.Name
+		nd.Action = "buy"
+		nd.Shares = sh
+		nd.Price = pos.CurrentPrice
+		nd.OrderType = ""
+		nd.LimitPrice = 0
+		if nd.Reason == "" {
+			nd.Reason = "AI复核加仓"
+		} else {
+			nd.Reason = "AI复核加仓：" + nd.Reason
+		}
+		nd.Signals = []string{"AI复核", "add"}
+		out = append(out, nd)
+		added++
+	}
+	// AI 复核主动减仓：仅限已持仓且策略未卖出/未在 hold 中否决；单轮最多 2 只，至少保留 100 股。
+	sort.SliceStable(validReduces, func(i, j int) bool { return validReduces[i].Confidence > validReduces[j].Confidence })
+	reduced := 0
+	for _, d := range validReduces {
+		code := strings.ToLower(strings.TrimSpace(d.Code))
+		if reduced >= maxLLMReducesPerRound {
+			noteReject(d, fmt.Sprintf("over_reduce_cap=%d", maxLLMReducesPerRound), reviewSellText(d))
+			continue
+		}
+		if hold[code] || baseBuy[code] || baseSell[code] || sold[code] {
+			noteReject(d, "reduce_conflict_base_or_hold", reviewSellText(d))
+			continue
+		}
+		var pos *model.Position
+		for i := range acct.Positions {
+			if acct.Positions[i].Code == code {
+				pos = &acct.Positions[i]
+				break
+			}
+		}
+		if pos == nil || pos.Shares < 200 {
+			noteReject(d, "reduce_not_held_or_too_small", reviewSellText(d))
+			continue
+		}
+		maxCut := roundDownLot(pos.Shares - 100)
+		if maxCut < 100 {
+			noteReject(d, "reduce_no_lot_room", reviewSellText(d))
+			continue
+		}
+		cut := roundDownLot(d.Shares)
+		if cut <= 0 {
+			cut = maxCut / 2
+		}
+		if cut > maxCut {
+			cut = maxCut
+		}
+		if cut < 100 {
+			cut = 100
+		}
+		nd := d
+		nd.Name = pos.Name
+		nd.Action = "sell"
+		nd.Shares = cut
+		nd.Price = pos.CurrentPrice
+		nd.OrderType = ""
+		nd.LimitPrice = 0
+		if nd.Reason == "" {
+			nd.Reason = "AI复核减仓"
+		} else {
+			nd.Reason = "AI复核减仓：" + nd.Reason
+		}
+		nd.Signals = []string{"AI复核", "reduce"}
+		out = append(out, nd)
+		reduced++
 	}
 	return out, rejects
 }

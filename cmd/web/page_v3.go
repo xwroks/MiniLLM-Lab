@@ -182,6 +182,122 @@ body.theme-3 .rep-presets button.on{background:rgba(158,47,36,.1);color:var(--cy
   .rep-two{grid-template-columns:minmax(0,1fr)}
 }
 
+/* ---------- 复盘 ---------- */
+.dr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:14px}
+.dr-head-main{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;min-width:0}
+.dr-head-main h3{margin:0;font-size:15px;display:inline-flex;align-items:center;gap:8px;color:var(--text);white-space:nowrap}
+.dr-head-main h3 .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.dr-head-main .sub{font-size:11px;color:var(--muted);line-height:1.6}
+.dr-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.dr-controls label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin:0}
+.dr-controls select{height:34px;min-width:190px;padding:0 10px;font-size:12px;border-radius:10px}
+.dr-controls .dr-refresh{height:34px;padding:0 12px;font-size:12px;border-radius:10px;white-space:nowrap}
+.dr-hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);gap:12px}
+.dr-panel{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.dr-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);letter-spacing:.4px}
+.dr-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;line-height:1.5;color:var(--cyan);background:var(--panel);border:1px solid var(--line)}
+.dr-badge.warn{color:var(--gold)}
+.dr-summary-text{margin-top:8px;font-size:13px;line-height:1.85;color:var(--text);word-break:break-word}
+.dr-gap{margin-top:8px;font-size:11px;line-height:1.7;color:var(--gold)}
+.dr-market{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:12px}
+.dr-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.55;white-space:nowrap}
+.dr-chip b{font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.dr-chip.up b{color:var(--up)}
+.dr-chip.down b{color:var(--down)}
+.dr-verdict{position:relative;overflow:hidden}
+.dr-verdict:after{content:"";position:absolute;right:-34px;top:-34px;width:130px;height:130px;border-radius:50%;filter:blur(30px);opacity:.2;background:var(--cyan);pointer-events:none}
+.dr-verdict.up:after{background:var(--up)}
+.dr-verdict.down:after{background:var(--down)}
+.dr-verdict.gold:after{background:var(--gold)}
+.dr-verdict-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);position:relative;z-index:1}
+.dr-verdict-main{display:flex;align-items:baseline;gap:10px;margin-top:8px;position:relative;z-index:1}
+.dr-verdict-main>b{font-size:25px;font-weight:800;line-height:1.2;color:var(--text);letter-spacing:.5px}
+.dr-verdict.up .dr-verdict-main>b{color:var(--up)}
+.dr-verdict.down .dr-verdict-main>b{color:var(--down)}
+.dr-verdict.gold .dr-verdict-main>b{color:var(--gold)}
+.dr-score{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dr-score b{font-size:22px;font-weight:800;color:var(--text);margin-right:2px}
+.dr-score small{font-size:11px}
+.dr-meter{height:6px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin:10px 0;position:relative;z-index:1}
+.dr-meter i{display:block;height:100%;border-radius:99px;background:var(--cyan)}
+.dr-verdict.up .dr-meter i{background:var(--up)}
+.dr-verdict.down .dr-meter i{background:var(--down)}
+.dr-verdict.gold .dr-meter i{background:var(--gold)}
+.dr-verdict-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--muted);position:relative;z-index:1}
+.dr-verdict-meta b{color:var(--text);font-weight:700}
+.dr-risk.high{color:var(--down)}
+.dr-risk.mid{color:var(--gold)}
+.dr-risk.low{color:var(--cyan)}
+.dr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.dr-kpi{padding:12px 14px;border-radius:13px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;min-width:0}
+.dr-kpi:after{content:"";position:absolute;right:-26px;top:-26px;width:84px;height:84px;border-radius:50%;filter:blur(24px);opacity:.18;background:var(--cyan);pointer-events:none}
+.dr-kpi.up:after{background:var(--up)}
+.dr-kpi.down:after{background:var(--down)}
+.dr-kpi .k{font-size:11px;color:var(--muted);letter-spacing:.5px;position:relative;z-index:1}
+.dr-kpi .v{font-size:20px;font-weight:800;margin-top:5px;line-height:1.3;white-space:nowrap;color:var(--text);font-variant-numeric:tabular-nums;position:relative;z-index:1}
+.dr-kpi.up .v{color:var(--up)}
+.dr-kpi.down .v{color:var(--down)}
+.dr-kpi .s{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.55;position:relative;z-index:1}
+.dr-ribbon{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dr-stat{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.6;min-width:0}
+.dr-stat em{font-style:normal;color:var(--muted);white-space:nowrap}
+.dr-stat b{color:var(--text);font-weight:700;white-space:nowrap}
+.dr-stat small{font-size:11px;color:var(--dim);white-space:nowrap}
+.dr-stat.dr-model{max-width:100%}
+.dr-stat.dr-model b{max-width:260px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom}
+.dr-main-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:12px;margin-top:12px;align-items:start}
+.dr-side-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dr-sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.dr-sec-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--text)}
+.dr-sec-h .dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.dr-sec-h .dot.gold{background:var(--gold);box-shadow:none}
+.dr-sec-h .dot.warn{background:var(--gold);box-shadow:none;border-radius:2px;transform:rotate(45deg)}
+.dr-sec-h .dot.purple{background:var(--purple);box-shadow:none}
+.dr-sec-h .cnt{margin-left:auto;font-size:11px;font-weight:600;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:1px 8px;line-height:1.6}
+.dr-empty-inline{font-size:12px;color:var(--muted);line-height:1.8;padding:4px 0}
+.dr-list{display:flex;flex-direction:column;gap:6px}
+.dr-list.dr-list-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.dr-list.collapsed .dr-item:nth-child(n+7){display:none}
+.dr-item{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:12px;line-height:1.7;color:var(--text);word-break:break-word;min-width:0}
+.dr-item .dr-txt{min-width:0;flex:1}
+.dr-dot{flex:0 0 auto;width:19px;height:19px;margin-top:1px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--cyan);background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.dr-dot.gold{color:var(--gold)}
+.dr-dot.warn{color:var(--gold)}
+.dr-tag{flex:0 0 auto;margin-top:1px;padding:0 6px;font-size:11px;line-height:19px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.dr-tag.hold{color:var(--cyan)}
+.dr-tag.prev{color:var(--gold)}
+.dr-tag.t1{color:var(--purple)}
+.dr-tag.next{color:var(--cyan)}
+.dr-more{margin-top:8px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:11px;line-height:1.5;cursor:pointer}
+.dr-more:hover{color:var(--text);border-color:var(--cyan)}
+.dr-foot{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:11px;color:var(--dim);line-height:1.6}
+@media (max-width:1180px){
+  .dr-hero{grid-template-columns:minmax(0,1fr)}
+  .dr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dr-main-grid{grid-template-columns:minmax(0,1fr)}
+  .dr-list.dr-list-2col{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:680px){
+  .dr-kpis{grid-template-columns:minmax(0,1fr)}
+  .dr-controls{width:100%}
+  .dr-controls label{flex:1;min-width:0}
+  .dr-controls select{flex:1;min-width:0;width:100%}
+}
+
+.dr-archive-list{display:flex;flex-direction:column;gap:6px}
+.dr-archive-row{display:grid;grid-template-columns:100px 150px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:12px;line-height:1.6;text-align:left;cursor:pointer}
+.dr-archive-row:hover{border-color:var(--cyan)}
+.dr-archive-date{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.dr-archive-bias{font-weight:700;white-space:nowrap;font-size:12px}
+.dr-archive-bias.up{color:var(--up)}
+.dr-archive-bias.down{color:var(--down)}
+.dr-archive-bias.gold{color:var(--gold)}
+.dr-archive-sum{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}
+.dr-archive-go{color:var(--cyan);font-size:11px;white-space:nowrap}
+@media (max-width:760px){
+  .dr-archive-row{grid-template-columns:minmax(0,1fr) auto}
+  .dr-archive-sum{display:none}
+}
 /* ---------- 交互页 ---------- */
 .ix-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;
   background:rgba(255,255,255,.028);border:1px solid rgba(120,160,210,.16);font-size:11px;color:#a9bdd8}
@@ -484,7 +600,7 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .task-chip .tp i{display:block;height:100%;width:66%;background:linear-gradient(90deg,var(--gold),#ff9f43)}
 
 #s-trade{min-height:0}
-#s-trade.on{display:flex;flex-direction:column;height:calc(100vh - 118px);min-height:720px}
+#s-trade.on{display:flex;flex-direction:column;height:auto;min-height:calc(100vh - 118px)}
 #s-trade .trade-body{flex:1;min-height:0}
 .trade-head{display:grid;grid-template-columns:minmax(210px,1.1fr) auto minmax(300px,1fr) auto;
   align-items:center;gap:18px;padding:2px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
@@ -604,8 +720,8 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .tf-tabs button{padding:4px 7px;font-size:12px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--muted);cursor:pointer}
 .tf-tabs button.on{color:var(--cyan);background:rgba(55,226,255,.1);border-color:rgba(55,226,255,.25)}
 .chart-card .chart-legend{margin-bottom:2px}
-.chart-card .chart-host{flex:1;height:auto;min-height:300px}
-.chart-card #klineHint{flex:none;font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart-card .chart-host{flex:1 1 0;height:auto;min-height:220px}
+.chart-card #klineHint{flex:none;font-size:12px;line-height:18px;min-height:18px;margin-top:4px;padding-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trade-dock{flex:none;height:190px;padding:8px 10px 6px;display:flex;flex-direction:column;min-height:0}
 .dock-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:5px;flex:none}
 .dock-tabs button{padding:4px 9px;font-size:12px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
@@ -943,6 +1059,41 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .mandate-grid .full{grid-column:1/-1}
 .check-line{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:8px}
 .check-line input{width:auto;margin:0}
+.ai-param-panel{margin:8px 0 12px;padding:10px 12px;border:1px solid rgba(55,226,255,.28);border-radius:10px;
+  background:linear-gradient(135deg,rgba(55,226,255,.075),rgba(77,141,255,.035))}
+.ai-param-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-param-head b{font-size:13px;color:var(--text)}
+.ai-param-tag{font-size:11px;line-height:1.5;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.ai-param-tag.ok{color:#42e6a4;border-color:rgba(66,230,164,.4);background:rgba(66,230,164,.07)}
+.ai-param-tag.warn{color:var(--gold);border-color:rgba(255,200,87,.4);background:rgba(255,200,87,.07)}
+.ai-param-tag.err{color:#ff9f9f;border-color:rgba(255,77,109,.4);background:rgba(255,77,109,.07)}
+.ai-param-switch{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+.ai-param-switch input{width:auto;margin:0}
+.ai-param-summary{font-size:12px;color:var(--text);line-height:1.65;margin-top:7px}
+.ai-param-meta{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.6}
+.ai-param-reasons{margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--muted);line-height:1.65}
+.ai-param-changes{margin-top:7px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:rgba(0,0,0,.12)}
+.ai-param-change{display:grid;grid-template-columns:minmax(90px,.9fr) minmax(130px,1.5fr);gap:3px 8px;padding:6px 9px;
+  border-bottom:1px solid var(--line);font-size:12px;align-items:baseline}
+.ai-param-change:last-child{border-bottom:0}
+.ai-param-change .nm{color:var(--muted)}
+.ai-param-change .vals{color:var(--text);font-variant-numeric:tabular-nums}
+.ai-param-change .from{color:var(--muted)}
+.ai-param-change .arrow{color:var(--dim);margin:0 4px}
+.ai-param-change .to{color:var(--cyan);font-weight:600}
+.ai-param-change .rsn{grid-column:1/-1;color:var(--dim);font-size:11px;line-height:1.5}
+.ai-param-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ai-param-actions button{padding:6px 11px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+  color:var(--text);cursor:pointer;font-size:12px}
+.ai-param-actions button.primary{border:0;background:linear-gradient(135deg,#37e2ff,#4d8dff);color:#04121c;font-weight:700}
+.ai-param-actions button:disabled{opacity:.55;cursor:wait}
+.ai-param-alert{flex-basis:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;
+  border:1px solid rgba(255,200,87,.42);border-radius:8px;background:rgba(255,200,87,.08);color:var(--gold);font-size:12px;line-height:1.55}
+.ai-param-alert button{padding:4px 10px;border-radius:6px;border:1px solid rgba(255,200,87,.55);background:transparent;
+  color:var(--gold);cursor:pointer;font-size:12px;margin-left:auto}
+body[class*="theme-"] .ai-param-panel{background:var(--soft-bg,rgba(55,226,255,.05));border-color:var(--line2)}
+body[class*="theme-"] .ai-param-actions button{background:var(--soft-bg);border-color:var(--line);color:var(--text)}
+body[class*="theme-"] .ai-param-actions button.primary{background:var(--accent-grad);border-color:transparent;color:var(--accent-ink)}
 @media(max-width:720px){.preview-grid,.mandate-grid{grid-template-columns:1fr}}
 .decision{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);margin-bottom:10px}
 .decision .head{display:flex;align-items:center;gap:8px}
@@ -1951,6 +2102,8 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg><span>持仓</span></div>
     <div class="nav-item" data-s="report" onclick="go('report')">
       <svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg><span>报表</span></div>
+    <div class="nav-item" data-s="daily" onclick="go('daily')">
+      <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 3v3M15 3v3M8 10h8M8 14h8M8 18h5"/></svg><span>复盘</span></div>
     <div class="nav-item" data-s="ai" onclick="go('ai')">
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg><span>AI</span></div>
     <div class="nav-item" data-s="interact" onclick="go('interact')">
@@ -2357,10 +2510,10 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       </div>
       <div class="card mt14">
         <div class="sec-head"><h3><span class="dot"></span>持仓明细</h3>
-          <span class="sub">成本为摊薄成本；盈亏率按持仓成本计算，未扣浮动手续费。</span>
+          <span class="sub">成本为摊薄成本；盈亏率按持仓成本计算，未扣浮动手续费；买入时间为当前持仓周期首笔买入成交时间。</span>
           <span class="side">红涨绿跌</span></div>
         <div class="tbl-wrap">
-          <table class="tbl"><thead><tr><th>标的</th><th class="num">持股</th><th class="num">成本</th><th class="num">现价</th><th class="num">市值</th><th class="num">盈亏</th><th class="num">盈亏率</th><th></th></tr></thead>
+          <table class="tbl"><thead><tr><th>标的</th><th>买入时间</th><th class="num">持股</th><th class="num">成本</th><th class="num">现价</th><th class="num">市值</th><th class="num">盈亏</th><th class="num">盈亏率</th><th></th></tr></thead>
           <tbody id="posTable"></tbody></table>
         </div>
       </div>
@@ -2406,6 +2559,24 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       </div>
     </section>
 
+    <!-- ========== 复盘 ========== -->
+    <section class="screen" id="s-daily">
+      <div class="page-head">
+        <div class="ph-copy">
+          <div class="ph-kicker">DAILY REVIEW / 收盘复盘与次日先导</div>
+          <h2>复盘</h2>
+          <div class="ph-sub">每个交易日收盘后自动归档当日交易、自主决策、数据与日志，形成下一交易日评估与先导支撑；下一交易日先读取此记录再结合实时情报决策。</div>
+        </div>
+        <div class="ph-side dr-controls">
+          <label><span>交易日</span><select class="input" id="drDateSel" onchange="drPick(this.value)" title="选择复盘交易日"></select></label>
+          <button class="btn btn-ghost dr-refresh" onclick="loadDailyReview()" title="刷新复盘">↻ 刷新</button>
+        </div>
+      </div>
+      <div class="card" id="dailyReviewCard">
+        <div id="drBody"><div class="empty"><b>加载中</b><span>正在读取复盘…</span></div></div>
+      </div>
+    </section>
+
     <!-- ========== 投资报表 ========== -->
     <section class="screen" id="s-report">
       <div class="page-head">
@@ -2434,6 +2605,13 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <button class="btn btn-ghost" onclick="repExportCSV()">导出 CSV</button>
         </div>
         <div class="rep-range-meta" id="repRangeMeta"><span>正在读取报表…</span></div>
+      </div>
+
+      <div class="card mt14" id="dailyReviewArchive">
+        <div class="sec-head"><h3><span class="dot"></span>复盘归档</h3>
+          <span class="sub">按交易日查看历史复盘摘要与次日评估；完整复盘、操作计划与约束请进入「复盘」页面。</span>
+          <span class="side"><button class="btn btn-ghost mini" onclick="openDailyReview('')">进入复盘 →</button></span></div>
+        <div id="drArchiveList"><div class="hint">加载中…</div></div>
       </div>
 
       <div class="rep-kpi mt14" id="repKpis"></div>
@@ -2535,7 +2713,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
           <span class="sub">实时快照，按市值降序</span><span class="side" id="repHoldMeta"></span></div>
         <div class="tbl-wrap rep-scroll">
           <table class="tbl"><thead><tr>
-            <th>代码</th><th>名称</th><th class="num">持股</th><th class="num">成本</th><th class="num">现价</th><th class="num">市值</th><th class="num">浮盈</th><th class="num">浮盈率</th><th class="num">仓位占比</th><th>买入日期</th>
+            <th>代码</th><th>名称</th><th class="num">持股</th><th class="num">成本</th><th class="num">现价</th><th class="num">市值</th><th class="num">浮盈</th><th class="num">浮盈率</th><th class="num">仓位占比</th><th>买入时间</th>
           </tr></thead><tbody id="repHoldRows"></tbody></table>
         </div>
       </div>
@@ -2862,14 +3040,15 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="card">
           <div class="sec-head"><h3><span class="dot"></span>资金管理</h3>
             <span class="sub">注资计入累计投入但不参与收益排名；提现受可用现金与在途资金约束。</span></div>
-          <div class="hint" id="fundIntro" style="margin-bottom:10px;line-height:1.8">新用户注册即获得 10 万初始资金；可在此继续追加。初始资金计入累计投入，不参与收益排名。</div>
-          <div class="field"><label id="fundLabel">追加注资（单次 ≥ 1 万，累计上限 100 万）</label>
-            <input class="input num" id="fundAmt" value="10000"></div>
+          <div class="hint" id="fundIntro" style="margin-bottom:10px;line-height:1.8">新用户注册即获得 10 万初始资金；下方输入框用于继续追加注资。初始资金计入累计投入，不参与收益排名。</div>
+          <div class="field"><label id="fundLabel" for="fundAmt">追加注资金额（元，单次 ≥ 1 万，累计上限 100 万）</label>
+            <input class="input num" id="fundAmt" type="number" min="10000" step="10000" placeholder="请输入追加金额（最低 10,000 元）"></div>
           <div style="display:flex;gap:8px">
             <button class="btn btn-primary" id="fundBtn" onclick="doFund()">确认注资</button>
             <button class="btn btn-ghost" onclick="doWithdraw()">提现</button>
           </div>
           <div class="hint" style="margin-top:14px;line-height:2">
+            初始资金 <b id="stInitial">--</b><br>
             累计投入 <b id="stInvested">--</b><br>
             可用现金 <b id="stCash">--</b><br>
             注资不影响排名计算（已剔除出入金）
@@ -2880,7 +3059,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <div class="set-pane" id="set-llm">
         <div class="set-tabs llm-tabs" role="tablist" aria-label="AI 模型">
           <button type="button" id="llmTabSelect" class="on" role="tab" aria-selected="true" onclick="llmTab('select')">选择大模型</button>
-          <button type="button" id="llmTabAdd" role="tab" aria-selected="false" onclick="llmTab('add')">新增大模型</button>
+          <button type="button" id="llmTabAdd" role="tab" aria-selected="false" onclick="llmTab('add')">大模型管理</button>
         </div>
 
         <div class="llm-tab-pane on" id="llmSelectBlock">
@@ -2913,7 +3092,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
         <div class="llm-tab-pane" id="llmAddBlock">
         <div class="card">
-          <div class="sec-head"><h3><span class="dot"></span>新增大模型</h3>
+          <div class="sec-head"><h3><span class="dot"></span>大模型管理</h3>
             <span class="sub">保存自己的模型后，可在上方「选择大模型」中切换使用。</span>
             <span class="side"><button class="btn btn-ghost mini" id="llmOwnNew" onclick="newLLM()">新增模型</button></span></div>
           <div class="hint" id="llmOwnHint" style="margin-bottom:10px">正在读取我的模型配置…</div>
@@ -2932,7 +3111,10 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
               <div class="field"><label>模型</label><input class="input" id="llmModel" placeholder="请输入模型名称"></div>
               <div class="field"><label>Base URL</label><input class="input" id="llmBase" placeholder="请输入接口 Base URL"></div>
               <div class="field"><label>每日预算（USD）</label><input class="input num" id="llmBudget" placeholder="请输入每日预算"></div>
+              <div class="field"><label for="llmReasoning">推理强度</label>
+                <select class="input" id="llmReasoning"><option value="low">低（快速）</option><option value="medium">中（均衡）</option><option value="high" selected>高（最高·默认）</option></select></div>
             </div>
+            <div class="hint" style="margin-bottom:10px;line-height:1.75">默认为最高档，并自动按模型适配参数：OpenAI 推理模型走 <code>reasoning_effort</code>（GPT-5.2+ / codex-max 最高映射 <code>xhigh</code>，GPT-5 系 / o 系映射 <code>high</code>）；DeepSeek V4/Flash、GLM-5 系最高映射 <code>max</code>；Claude 走扩展思考 <code>thinking.budget_tokens</code>（最高 8192）；MiniMax-M4 走 <code>output_config.effort</code>（最高 <code>max</code>）；不支持推理强度的模型保持不传。最大输出、温度、Top P 均不配置，按大模型自身默认值执行。</div>
             <div class="field"><label>API Key</label><input class="input" id="llmKey" type="password" autocomplete="off" placeholder="请输入 API Key"></div>
             <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
               <input class="ui-check" type="checkbox" id="llmWeb"> 允许联网检索资讯</label>
@@ -3018,6 +3200,7 @@ var S = {
   preopenShownPlan: null, lastDecisionsSource: '', screen: 'home', scrollPos: {},
   aiTab: 'auto', advices: [], traces: [],
   mandate: null, autopilot: null, adviceStats: null, autoTickTimer: null,
+  paramAI: null, paramAILoading: false,
   elig: null, tradeSellOnly: false, tradeViewOnly: false, tradePickEstimate: 0,
   aiOpp: null, aiOppTab: 'all', aiOppMeta: null, aiOppLoading: false, stockNames: {}, nameReq: {},
   homeLoaded: false, homeLoading: false,
@@ -3361,6 +3544,7 @@ async function loadMe(){
   pickAvatar(u.avatar);
   setModeUI(S.mode);
   renderLLM(S.me.llm || {});
+  if($('stInitial')) $('stInitial').innerText = '¥' + fmt(S.me.account.initial_capital || S.me.account.invested_capital || 0, 0);
   $('stInvested').innerText = '¥' + fmt(S.me.account.invested_capital, 0);
   $('stCash').innerText = '¥' + fmt(S.me.account.cash, 0);
 }
@@ -3391,6 +3575,17 @@ function llmPersonalByID(llm, id){
   for(var i = 0; i < list.length; i++){ if(Number(list[i] && list[i].id) === Number(id)) return list[i]; }
   return null;
 }
+function llmSetSelectVal(el, val){
+  if(!el) return;
+  var s = (val === null || val === undefined) ? '' : String(val);
+  el.value = s;
+  if(el.value !== s && s !== ''){
+    var opt = document.createElement('option');
+    opt.value = s; opt.textContent = s + '（已保存）';
+    el.appendChild(opt);
+    el.value = s;
+  }
+}
 function llmFillOwnForm(llm, id){
   var m = id ? llmPersonalByID(llm, id) : null;
   var nameEl = $('llmName');
@@ -3399,6 +3594,7 @@ function llmFillOwnForm(llm, id){
   $('llmBase').value = m ? (m.base_url || '') : '';
   $('llmModel').value = m ? (m.model_deep || '') : '';
   $('llmBudget').value = m && m.daily_budget > 0 ? m.daily_budget : '';
+  llmSetSelectVal($('llmReasoning'), m ? (m.reasoning_effort || 'high') : 'high');
   $('llmWeb').checked = !!(m && m.web_search);
   $('llmKey').value = '';
   LLM_OWN_HAS_KEY = !!(m && m.has_key);
@@ -3981,6 +4177,7 @@ function runScreenLoaders(s){
   }
   if(s === 'logs') loadLogs();
   if(s === 'proof') loadProof();
+  if(s === 'daily') loadDailyReview();
   if(s === 'report') loadReport();
   if(s === 'interact') loadInteract();
   if(s === 'ai'){ applyRiskUI(S.riskSaved || 'balanced'); loadAdvice(); loadTraces(); loadAISourceStrip(); loadAutopilot(); }
@@ -5747,6 +5944,9 @@ function klinePeriodLabel(p){
 function klineSourceName(s){
   return {tencent:'腾讯',eastmoney:'东方财富',sina:'新浪',sohu:'搜狐'}[s] || s || '--';
 }
+function localDateStr(dt){
+  return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
+}
 function renderKlineLegend(period){
   var el = $('chartLegend');
   if(!el) return;
@@ -5810,7 +6010,14 @@ async function loadKline(code, opts){
     $('klineMeta').innerText = adjust + ' · ' + ((k.bars || []).length) + unit;
     var lat = k.latency_ms ? (Math.round(k.latency_ms) + 'ms') : '缓存';
     var ts = k.updated_at ? new Date(k.updated_at).toLocaleTimeString('zh-CN') : new Date().toLocaleTimeString('zh-CN');
-    $('klineHint').innerText = '数据源 ' + klineSourceName(k.source) + ' · ' + lat + ' · ' + ts;
+    var hintTxt = '数据源 ' + klineSourceName(k.source) + ' · ' + lat + ' · ' + ts;
+    if(period === 'minute'){
+      var trs = k.trades || [];
+      var td = localDateStr(new Date());
+      var hasToday = trs.some(function(t){ return String((t && t.time) || '').slice(0,10).replace(/\//g,'-') === td; });
+      if(trs.length && !hasToday) hintTxt += ' · 无当日成交，标注最近交易日买卖点';
+    }
+    $('klineHint').innerText = hintTxt;
     drawKline(k.bars || [], period, k.prev_close, k.trades || []);
     renderCodeTrades(k.trades || []);
   }catch(e){
@@ -5834,24 +6041,34 @@ function redrawKline(){
 
 function drawKline(bars, period, prevClose, trades){
   if(period === 'minute') return drawMinuteChart(bars, prevClose || 0, trades || []);
-  return drawCandleChart(bars);
+  return drawCandleChart(bars, period || 'day', trades || []);
 }
 
 // minuteTradeMarkers 把当日成交映射到分时柱索引（按 HH:MM 就近吸附），用于在分时图上标注买卖时间点。
 function minuteTradeMarkers(bars, trades){
   var out = [];
   if(!bars || !bars.length || !trades || !trades.length) return out;
-  var now = new Date();
-  var today = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+  var today = localDateStr(new Date());
+  var byDay = {}, latest = '';
+  trades.forEach(function(t){
+    if(!t || !t.time) return;
+    var ts = String(t.time);
+    var d = ts.length >= 16 ? ts.slice(0, 10).replace(/\//g, '-') : '';
+    if(d && d <= today && d > latest) latest = d;
+    if(!byDay[d]) byDay[d] = [];
+    byDay[d].push(t);
+  });
+  // 优先标注当日成交；当日无成交时回退到最近交易日，并在标签中明确写出日期，避免图上没有任何买卖参照。
+  var useDay = byDay[today] && byDay[today].length ? today : latest;
+  if(!useDay || !byDay[useDay] || !byDay[useDay].length) return out;
+  var isToday = useDay === today;
   var mins = bars.map(function(b){
     var s = String(b.date || '').slice(-5), p = s.split(':');
     return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
   });
-  trades.forEach(function(t){
-    if(!t || !t.time) return;
+  byDay[useDay].forEach(function(t){
     var ts = String(t.time);
-    var d = ts.slice(0, 10), hm = ts.slice(11, 16);
-    if(d && d !== today) return;
+    var hm = ts.length >= 16 ? ts.slice(11, 16) : ts.slice(0, 5);
     var p = hm.split(':');
     if(p.length < 2) return;
     var tm = (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
@@ -5861,8 +6078,9 @@ function minuteTradeMarkers(bars, trades){
       if(dd < bestD){ bestD = dd; best = i; }
     }
     if(bestD > 90) return; // 距当前分时区间超过 90 分钟不标注
-    out.push({ idx: best, side: t.side === 'sell' ? 'sell' : 'buy', time: hm, price: Number(t.price) || 0,
-      shares: Number(t.shares) || 0, pnl: Number(t.realized_pnl) || 0, reason: t.reason || '' });
+    out.push({ idx: best, side: t.side === 'sell' ? 'sell' : 'buy', time: hm,
+      label: (isToday ? '' : useDay.slice(5) + ' ') + hm,
+      price: Number(t.price) || 0, shares: Number(t.shares) || 0, pnl: Number(t.realized_pnl) || 0, reason: t.reason || '' });
   });
   return out;
 }
@@ -5902,13 +6120,13 @@ function drawMinuteChart(bars, prevClose, trades){
   for(i=0;i<=4;i++){
     var gy = padT + priceH/4*i;
     var val = mx - (mx-mn)/4*i;
-    svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W-padR) + '" y2="' + gy + '" stroke="' + cDim + '" stroke-opacity=".18" stroke-dasharray="2 4"/>';
-    svg += '<text x="' + (W-padR+6) + '" y="' + (gy+3) + '" fill="' + cDim + '" font-size="9">' + val.toFixed(2) + '</text>';
+    svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W-padR) + '" y2="' + gy + '" stroke="' + cDim + '" stroke-opacity=".26" stroke-dasharray="2 4"/>';
+    svg += '<text x="' + (W-padR+6) + '" y="' + (gy+4) + '" fill="' + cDim + '" font-size="11">' + val.toFixed(2) + '</text>';
   }
   if(prevClose > 0 && prevClose > mn && prevClose < mx){
     var py = Y(prevClose);
-    svg += '<line x1="' + padL + '" y1="' + py + '" x2="' + (W-padR) + '" y2="' + py + '" stroke="' + cBlue + '" stroke-opacity=".5" stroke-dasharray="4 4"/>';
-    svg += '<text x="' + (W-padR+6) + '" y="' + (py+3) + '" fill="' + cBlue + '" font-size="9">昨收</text>';
+    svg += '<line x1="' + padL + '" y1="' + py + '" x2="' + (W-padR) + '" y2="' + py + '" stroke="' + cBlue + '" stroke-opacity=".65" stroke-dasharray="4 4"/>';
+    svg += '<text x="' + (W-padR+6) + '" y="' + (py+4) + '" fill="' + cBlue + '" font-size="11">昨收</text>';
   }
   var pricePath = '', avgPath = '', avgStarted = false;
   bars.forEach(function(b, idx){
@@ -5937,7 +6155,7 @@ function drawMinuteChart(bars, prevClose, trades){
   markIdx.forEach(function(idx){
     var tx = X(idx), anchor = idx === 0 ? 'start' : (idx === n-1 ? 'end' : 'middle');
     var label = (bars[idx].date || '').slice(-5);
-    svg += '<text x="' + tx + '" y="' + (H-5) + '" text-anchor="' + anchor + '" fill="' + cDim + '" font-size="9">' + label + '</text>';
+    svg += '<text x="' + tx + '" y="' + (H-4) + '" text-anchor="' + anchor + '" fill="' + cDim + '" font-size="11">' + label + '</text>';
   });
   // 买卖点标注：竖向虚线定位到分钟，锚点落在成交价，标签显示方向与时间并自动避让重叠
   var marks = minuteTradeMarkers(bars, trades);
@@ -5950,13 +6168,16 @@ function drawMinuteChart(bars, prevClose, trades){
     if(py < paneTop) py = paneTop;
     if(py > paneBottom) py = paneBottom;
     var col = m.side === 'sell' ? cDown : cUp;
-    var txt = (m.side === 'sell' ? '卖 ' : '买 ') + m.time;
-    var lw = 66, lh = 20;
+    var head = (m.side === 'sell' ? '卖 ' : '买 ') + m.label;
+    var priceShown = m.price > 0 ? m.price : bars[m.idx].close;
+    var priceTxt = priceShown.toFixed(2);
+    var txt = head + ' · ' + priceTxt;
+    var lw = Math.max(108, Math.round(head.length * 7.8 + priceTxt.length * 7.6 + 26)), lh = 25;
     var cx = Math.max(padL + lw/2, Math.min(W - padR - lw/2, px));
     var cands = [], row;
     for(row = 0; row < 4; row++){
-      cands.push(py - 12 - lh - row * (lh + 4));
-      cands.push(py + 12 + row * (lh + 4));
+      cands.push(py - 14 - lh - row * (lh + 6));
+      cands.push(py + 14 + row * (lh + 6));
     }
     var ly = cands[0], okPos = false;
     for(var ci = 0; ci < cands.length; ci++){
@@ -5969,15 +6190,16 @@ function drawMinuteChart(bars, prevClose, trades){
       }
       if(!clash){ ly = cy; okPos = true; break; }
     }
-    if(!okPos){ ly = Math.max(paneTop, Math.min(paneBottom - lh, py - 12 - lh)); }
+    if(!okPos){ ly = Math.max(paneTop, Math.min(paneBottom - lh, py - 14 - lh)); }
     placed.push({ x: cx - lw/2, y: ly, w: lw, h: lh });
     var lyEdge = ly > py ? ly : ly + lh;
-    svg += '<g class="m-mark m-' + m.side + '">' +
-      '<line x1="' + px.toFixed(1) + '" y1="' + padT + '" x2="' + px.toFixed(1) + '" y2="' + (padT+priceH) + '" stroke="' + col + '" stroke-opacity=".22" stroke-dasharray="3 4"/>' +
-      '<line x1="' + px.toFixed(1) + '" y1="' + py.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + lyEdge.toFixed(1) + '" stroke="' + col + '" stroke-width="1" stroke-opacity=".8"/>' +
-      '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="4" fill="' + col + '" stroke="#0b1220" stroke-width="1.5"/>' +
-      '<rect x="' + (cx - lw/2).toFixed(1) + '" y="' + ly.toFixed(1) + '" width="' + lw + '" height="' + lh + '" rx="5" fill="#0c1626" fill-opacity=".94" stroke="' + col + '" stroke-width="1.1"/>' +
-      '<text x="' + cx.toFixed(1) + '" y="' + (ly + 14).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + col + '">' + txt + '</text>' +
+    svg += '<g class="m-mark m-' + m.side + '" style="filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))">' +
+      '<line x1="' + px.toFixed(1) + '" y1="' + padT + '" x2="' + px.toFixed(1) + '" y2="' + (padT+priceH) + '" stroke="' + col + '" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+      '<line x1="' + px.toFixed(1) + '" y1="' + py.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + lyEdge.toFixed(1) + '" stroke="' + col + '" stroke-width="2" stroke-opacity="1"/>' +
+      '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="10" fill="' + col + '" fill-opacity=".24"/>' +
+      '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5.5" fill="' + col + '" stroke="#ffffff" stroke-width="2"/>' +
+      '<rect x="' + (cx - lw/2).toFixed(1) + '" y="' + ly.toFixed(1) + '" width="' + lw + '" height="' + lh + '" rx="6" fill="#08111f" fill-opacity=".97" stroke="' + col + '" stroke-width="2"/>' +
+      '<text x="' + cx.toFixed(1) + '" y="' + (ly + 17).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="800" fill="' + col + '">' + head + ' · <tspan fill="#ffffff">' + priceTxt + '</tspan></text>' +
       '</g>';
     if(!marksByBar[m.idx]) marksByBar[m.idx] = [];
     marksByBar[m.idx].push(m);
@@ -6024,7 +6246,7 @@ function drawMinuteChart(bars, prevClose, trades){
       ms.forEach(function(m){
         var col = m.side === 'sell' ? cDown : cUp;
         var extra = (m.side === 'sell' && m.pnl !== 0) ? (' · 盈亏 <span class="' + cls(m.pnl) + '">' + (m.pnl > 0 ? '+' : '') + fmt(m.pnl, 2) + '</span>') : '';
-        html += '<br><span style="color:' + col + ';font-weight:700">' + (m.side === 'sell' ? '卖点 ' : '买点 ') + m.time + '</span> ' +
+        html += '<br><span style="color:' + col + ';font-weight:700">' + (m.side === 'sell' ? '卖点 ' : '买点 ') + m.label + '</span> ' +
           fmt(m.price, 2) + ' × ' + m.shares + '股' + extra;
       });
     }
@@ -6033,7 +6255,37 @@ function drawMinuteChart(bars, prevClose, trades){
   host.onmouseleave = function(){ g.style.display='none'; lb.style.display='none'; lt.style.display='none'; tipHide(); };
 }
 
-function drawCandleChart(bars){
+// candleTradeMarkers 把历史成交映射到日K/周K/月K柱索引：
+// 交易日落在哪根 K 线区间内就吸附到哪根柱（取首根日期 >= 交易日的柱，适配周/月线以周末或月末日期作为柱日期）。
+function candleTradeMarkers(bars, period, trades){
+  var out = [];
+  if(!bars || !bars.length || !trades || !trades.length) return out;
+  var dates = bars.map(function(b){ return String(b.date || '').slice(0, 10); });
+  var first = dates[0], last = dates[dates.length - 1];
+  var tol = period === 'month' ? 45 : 14;
+  trades.forEach(function(t){
+    if(!t || !t.time) return;
+    var ts = String(t.time), d = ts.slice(0, 10).replace(/\//g, '-');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > last) return;
+    var idx = -1;
+    for(var i = 0; i < dates.length; i++){
+      if(dates[i] >= d){ idx = i; break; }
+    }
+    if(idx < 0) return;
+    var spanDays = (new Date(dates[idx]) - new Date(d)) / 86400000;
+    if(spanDays > tol) return;
+    if(idx === 0 && d < first){
+      var preDays = (new Date(first) - new Date(d)) / 86400000;
+      if(preDays > (period === 'month' ? 40 : 10)) return;
+    }
+    out.push({ idx: idx, side: t.side === 'sell' ? 'sell' : 'buy', time: ts.slice(11, 16) || '--', date: d,
+      price: Number(t.price) || 0, shares: Number(t.shares) || 0, pnl: Number(t.realized_pnl) || 0 });
+  });
+  out.sort(function(a, b){ return a.idx - b.idx || (a.time < b.time ? -1 : 1); });
+  return out;
+}
+
+function drawCandleChart(bars, period, trades){
   var host = $('klineHost');
   if(!bars.length){ host.innerHTML = '<div class="hint">暂无数据</div>'; return; }
   var W = host.clientWidth || 640, H = host.clientHeight || 430;
@@ -6056,8 +6308,8 @@ function drawCandleChart(bars){
   for(i=0;i<=4;i++){
     var gy = padT + priceH/4*i;
     var val = mx - (mx-mn)/4*i;
-    svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W-padR) + '" y2="' + gy + '" stroke="' + cDim + '" stroke-opacity=".18" stroke-dasharray="2 4"/>';
-    svg += '<text x="' + (W-padR+6) + '" y="' + (gy+3) + '" fill="' + cDim + '" font-size="9">' + val.toFixed(2) + '</text>';
+    svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W-padR) + '" y2="' + gy + '" stroke="' + cDim + '" stroke-opacity=".26" stroke-dasharray="2 4"/>';
+    svg += '<text x="' + (W-padR+6) + '" y="' + (gy+4) + '" fill="' + cDim + '" font-size="11">' + val.toFixed(2) + '</text>';
   }
   // 蜡烛
   bars.forEach(function(b, idx){
@@ -6082,6 +6334,50 @@ function drawCandleChart(bars){
     return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1.2" opacity=".9"/>';
   }
   svg += ma(5, cGold) + ma(20, cBlue);
+  // 日K/周K/月K 买卖点标注：竖向虚线定位到交易时段，圆点锚定成交价，标签展示方向+时间(+日期)+价格
+  var marks = candleTradeMarkers(bars, period, trades || []);
+  var marksByBar = {}, placed = [], paneTop = padT + 2, paneBottom = padT + priceH - 2;
+  marks.forEach(function(m){
+    var px = X(m.idx);
+    var anchorPrice = m.price > 0 ? m.price : bars[m.idx].close;
+    var py = Y(anchorPrice);
+    if(py < paneTop) py = paneTop;
+    if(py > paneBottom) py = paneBottom;
+    var col = m.side === 'sell' ? cDown : cUp;
+    var head = (m.side === 'sell' ? '卖 ' : '买 ') + m.date.slice(5) + ' ' + m.time;
+    var priceTxt = anchorPrice.toFixed(2);
+    var lw = Math.max(118, Math.round(head.length * 7.2 + priceTxt.length * 7.6 + 26)), lh = 25;
+    var cx = Math.max(padL + lw/2, Math.min(W - padR - lw/2, px));
+    var cands = [], row;
+    for(row = 0; row < 6; row++){
+      cands.push(py - 14 - lh - row * (lh + 6));
+      cands.push(py + 14 + row * (lh + 6));
+    }
+    var ly = cands[0], okPos = false;
+    for(var ci = 0; ci < cands.length; ci++){
+      var cy = cands[ci];
+      if(cy < paneTop || cy + lh > paneBottom) continue;
+      var clash = false;
+      for(var pi = 0; pi < placed.length; pi++){
+        var r = placed[pi];
+        if(!(cx + lw/2 < r.x + 2 || cx - lw/2 > r.x + r.w - 2 || cy + lh < r.y + 2 || cy > r.y + r.h - 2)){ clash = true; break; }
+      }
+      if(!clash){ ly = cy; okPos = true; break; }
+    }
+    if(!okPos){ ly = Math.max(paneTop, Math.min(paneBottom - lh, py - 14 - lh)); }
+    placed.push({ x: cx - lw/2, y: ly, w: lw, h: lh });
+    var lyEdge = ly > py ? ly : ly + lh;
+    svg += '<g class="m-mark m-' + m.side + '" style="filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))">' +
+      '<line x1="' + px.toFixed(1) + '" y1="' + paneTop + '" x2="' + px.toFixed(1) + '" y2="' + paneBottom + '" stroke="' + col + '" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+      '<line x1="' + px.toFixed(1) + '" y1="' + py.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + lyEdge.toFixed(1) + '" stroke="' + col + '" stroke-width="2" stroke-opacity="1"/>' +
+      '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="10" fill="' + col + '" fill-opacity=".24"/>' +
+      '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5.5" fill="' + col + '" stroke="#ffffff" stroke-width="2"/>' +
+      '<rect x="' + (cx - lw/2).toFixed(1) + '" y="' + ly.toFixed(1) + '" width="' + lw + '" height="' + lh + '" rx="6" fill="#08111f" fill-opacity=".97" stroke="' + col + '" stroke-width="2"/>' +
+      '<text x="' + cx.toFixed(1) + '" y="' + (ly + 17).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="800" fill="' + col + '">' + head + ' · <tspan fill="#ffffff">' + priceTxt + '</tspan></text>' +
+      '</g>';
+    if(!marksByBar[m.idx]) marksByBar[m.idx] = [];
+    marksByBar[m.idx].push(m);
+  });
   svg += '<line x1="' + padL + '" y1="' + (padT+priceH+gap) + '" x2="' + (W-padR) + '" y2="' + (padT+priceH+gap) + '" stroke="' + cBlue + '" stroke-opacity=".28"/>';
   // 十字线（跟随鼠标，不吸附）
   svg += '<g id="kx" style="display:none">' +
@@ -6124,6 +6420,15 @@ function drawCandleChart(bars){
       '低 ' + fmt(b.low,2) + '　收 ' + fmt(b.close,2) + '<br>' +
       '涨跌 <span class="' + cls(chg) + '">' + pct(chg) + '</span><br>' +
       '量 ' + fmtShort(b.volume);
+    var ms = marksByBar[idx];
+    if(ms && ms.length){
+      ms.forEach(function(m){
+        var mc = m.side === 'sell' ? cDown : cUp;
+        var extra = (m.side === 'sell' && m.pnl !== 0) ? (' · 盈亏 <span class="' + cls(m.pnl) + '">' + (m.pnl > 0 ? '+' : '') + fmt(m.pnl, 2) + '</span>') : '';
+        html += '<br><span style="color:' + mc + ';font-weight:700">' + (m.side === 'sell' ? '卖点 ' : '买点 ') + m.date.slice(5) + ' ' + m.time + '</span> ' +
+          fmt(m.price, 2) + ' × ' + m.shares + '股' + extra;
+      });
+    }
     tipShow(html, e.clientX, e.clientY);
   };
   host.onmouseleave = function(){ g.style.display='none'; lb.style.display='none'; lt.style.display='none'; tipHide(); };
@@ -6280,6 +6585,7 @@ function renderTradePositions(){
     var pp = p.avg_cost ? (price - p.avg_cost) / p.avg_cost * 100 : 0;
     h += '<div class="pos-mini"><div class="pn">' + logEsc(p.name || q.name || p.code) + '</div>' +
       '<div class="pc">' + logEsc(p.code) + '</div>' +
+      '<div class="pv"><span>买入</span><b>' + logEsc(p.buy_time ? String(p.buy_time).slice(5,16) : (p.buy_date || '--')) + '</b></div>' +
       '<div class="pv"><span>持仓</span><b>' + p.shares + ' 股</b></div>' +
       '<div class="pv"><span>现价</span><b>' + fmt(price, 2) + '</b></div>' +
       '<div class="pp ' + cls(profit) + '">' + (profit >= 0 ? '+' : '') + fmt(profit, 0) + ' · ' + pct(pp) + '</div></div>';
@@ -6408,13 +6714,14 @@ function renderPortfolio(){
     var soMap = (S.elig && S.elig.scope && S.elig.scope.sell_only) || {};
     var sellOnly = !!soMap[p.code];
     h += '<tr><td><div>' + logEsc(p.name||q.name) + (sellOnly ? ' <span class="tag down">仅可卖出</span>' : '') + '</div><div class="code">' + logEsc(p.code) + '</div></td>' +
+      '<td class="buy-time">' + logEsc(p.buy_time ? String(p.buy_time).slice(0,16) : (p.buy_date || '--')) + '</td>' +
       '<td class="num">' + p.shares + '</td><td class="num">' + fmt(p.avg_cost,2) + '</td>' +
       '<td class="num">' + fmt(price,2) + '</td><td class="num">' + fmt(val,0) + '</td>' +
       '<td class="num ' + cls(profit) + '">' + (profit>=0?'+':'') + fmt(profit,0) + '</td>' +
       '<td><span class="chg ' + cls(pp) + '">' + pct(pp) + '</span></td>' +
       '<td><button class="btn btn-ghost mini" onclick="pickStock(\'' + p.code + '\')">' + '查看' + '</button></td></tr>';
   });
-  $('posTable').innerHTML = h || uiEmptyRow(8, '暂无持仓', '在 AI 今日优选或交易页选择标的后，这里会显示成本、现价与浮动盈亏。');
+  $('posTable').innerHTML = h || uiEmptyRow(9, '暂无持仓', '在 AI 今日优选或交易页选择标的后，这里会显示成本、现价与浮动盈亏。');
   var all = (S.trades || []);
   var th = '';
   all.slice(-30).reverse().forEach(function(t){
@@ -6722,6 +7029,12 @@ function renderAutoStatus(){
   }
   var next = rt.next_run_at ? new Date(rt.next_run_at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) : '--';
   var last = rt.last_run_at ? new Date(rt.last_run_at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) : '--';
+  var aiAlert = '';
+  var pa = S.paramAI || null;
+  if(pa && pa.status === 'need_change' && !pa.outdated && pa.changes && pa.changes.length){
+    aiAlert = '<div class="ai-param-alert"><span>● 参数AI体检：' + logEsc(pa.summary || '当前授权参数与系统现状不匹配，建议调整') + '</span>' +
+      '<button onclick="openMandate()">查看并修改</button></div>';
+  }
   host.innerHTML =
     '<span class="st ' + st + '">● ' + autoStateLabel(st) + '</span>' +
     '<span class="metric">授权 <b>' + (m ? ('v' + (m.version||1)) : '未设置') + '</b></span>' +
@@ -6729,12 +7042,22 @@ function renderAutoStatus(){
     '<span class="metric">当日盈亏 <b class="' + cls(pnl) + '">' + (pnl>=0?'+':'') + fmt(pnl,0) + '</b></span>' +
     '<span class="metric">上次 ' + last + ' · 下次 ' + next + '</span>' +
     '<span class="auto-actions">' + actions + '</span>' +
-    (rt.paused_reason ? '<div class="hint" style="flex-basis:100%;margin-top:2px;color:var(--gold)">暂停原因：' + logEsc(rt.paused_reason) + '</div>' : '');
+    (rt.paused_reason ? '<div class="hint" style="flex-basis:100%;margin-top:2px;color:var(--gold)">暂停原因：' + logEsc(rt.paused_reason) + '</div>' : '') +
+    aiAlert;
+}
+function promptParamAIOnce(){
+  var pa = S.paramAI || null;
+  if(!pa || pa.status !== 'need_change' || pa.outdated || !pa.changes || !pa.changes.length) return;
+  var key = 'agl_param_ai_prompt_' + (pa.last_analyzed_day || '');
+  try{ if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); }catch(e){}
+  setTimeout(function(){ toast('参数AI体检：当前授权参数建议修改，请打开「授权设置」查看', true); }, 500);
 }
 function applyAutopilotPayload(r){
   r = r || {};
   S.autopilot = r.runtime || null; S.mandate = r.mandate || null;
+  if(r.param_ai) S.paramAI = r.param_ai;
   if(S.aiTab === 'auto') renderAutoStatus();
+  promptParamAIOnce();
 }
 async function loadAutopilot(){
   try{ applyAutopilotPayload(await api('/api/me/autopilot')); }catch(e){}
@@ -6793,8 +7116,160 @@ async function takeoverAuto(){
   try{ await api('/api/me/autopilot',{method:'POST',body:{action:'takeover'}}); await loadMe(); await loadData(true); renderAITab(true); toast('已人工接管，当前为「AI 建议」模式'); }
   catch(e){ modalError(e); }
 }
+function fmtParamAITime(s){
+  if(!s) return '--';
+  var d = new Date(s); if(isNaN(d.getTime())) return s;
+  return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function paramAISourceLabel(dc){
+  if(!dc || !dc.source) return '';
+  if(dc.source === 'llm') return 'AI 大模型' + (dc.model ? '（' + dc.model + '）' : '');
+  return '规则模型兜底';
+}
+function paramAIPanelHTML(dc){
+  dc = dc || {};
+  var enabled = dc.enabled !== false;
+  var status = dc.status || 'never';
+  var outdated = !!dc.outdated;
+  var tagCls = outdated ? 'err' : (status === 'need_change' ? 'warn' : (status === 'ok' ? 'ok' : ''));
+  var tagText = outdated ? '建议已过期' : (status === 'need_change' ? '需调整' : (status === 'ok' ? '参数合适' : '待分析'));
+  var h = '<div class="ai-param-head"><b>参数AI自主决策</b><span class="ai-param-tag ' + tagCls + '">' + tagText + '</span>' +
+    '<label class="ai-param-switch"><input class="ui-check" type="checkbox" id="mdAIEnabled"' + (enabled ? ' checked' : '') +
+    ' onchange="toggleParamAI(this.checked)">每日自动分析</label></div>' +
+    '<div class="hint" style="margin-top:5px;line-height:1.65">AI 综合风险风格、账户与持仓、近30日胜率/盈亏、连续亏损、回撤、市场状态与最近复盘，自动决定整套授权参数；每天 08:15 自动体检一次，发现不合适会提示修改。</div>';
+  if(status === 'never' && !dc.last_analyzed_at){
+    h += '<div class="ai-param-meta">尚未分析。点击下方按钮，由 AI 根据当前系统全部相关情况生成建议参数。</div>';
+  }else{
+    h += '<div class="ai-param-summary">' + logEsc(dc.summary || '--') + '</div>';
+    h += '<div class="ai-param-meta">最近分析 ' + fmtParamAITime(dc.last_analyzed_at) + ' · 来源 ' + logEsc(paramAISourceLabel(dc) || '--') +
+      ' · 下次 ' + fmtParamAITime(dc.next_analyze_at) + '</div>';
+    if(outdated){
+      h += '<div class="preview-warn" style="margin-top:6px">当前授权已变更，这份建议基于旧版本参数；请点击“重新分析”生成最新建议后再应用。</div>';
+    }
+    var reasons = dc.reasons || [];
+    if(reasons.length){
+      h += '<ul class="ai-param-reasons">' + reasons.slice(0,6).map(function(x){ return '<li>' + logEsc(x) + '</li>'; }).join('') + '</ul>';
+    }
+    var changes = dc.changes || [];
+    if(!outdated && changes.length){
+      h += '<div class="ai-param-changes">' + changes.map(function(c){
+        return '<div class="ai-param-change"><span class="nm">' + logEsc(c.label || c.field) + '</span>' +
+          '<span class="vals"><span class="from">' + logEsc(c.current_text || '--') + '</span><span class="arrow">→</span>' +
+          '<span class="to">' + logEsc(c.suggested_text || '--') + '</span></span>' +
+          (c.reason ? '<span class="rsn">' + logEsc(c.reason) + '</span>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+  }
+  var canApply = !outdated && status === 'need_change' && dc.suggested && (dc.changes || []).length > 0;
+  h += '<div class="ai-param-actions">' +
+    '<button class="' + (canApply ? '' : 'primary') + '" onclick="analyzeParamAI()"' + (S.paramAILoading ? ' disabled' : '') + '>' +
+    (S.paramAILoading ? 'AI 分析中…' : (status === 'never' ? 'AI 分析并生成参数' : '重新分析')) + '</button>';
+  if(canApply){
+    h += '<button class="primary" onclick="applyParamAI()">应用AI建议</button>' +
+      '<button onclick="fillParamAISuggestion()">填入建议值（可微调）</button>';
+  }
+  h += '</div>';
+  return h;
+}
+function refreshParamAIPanel(){
+  var host = $('aiParamPanel');
+  if(host) host.innerHTML = paramAIPanelHTML(S.paramAI || {});
+}
+function fillMandateForm(m){
+  if(!m) return;
+  var pctv = function(v){ return Math.round((+v || 0) * 1000) / 10; };
+  var set = function(id, v){ var el = $(id); if(el) el.value = v; };
+  set('mdTotal', pctv(m.max_total_weight));
+  set('mdSingle', pctv(m.max_single_weight));
+  set('mdPos', m.max_positions || 8);
+  set('mdTrades', m.max_daily_trades || 6);
+  set('mdOrder', m.max_order_amount || 0);
+  set('mdDaily', m.max_daily_amount || 0);
+  set('mdCash', m.min_cash || 0);
+  set('mdLoss', pctv(m.daily_loss_limit_pct));
+  set('mdStop', pctv(m.stop_loss_pct));
+  set('mdTake', pctv(m.take_profit_pct));
+  set('mdCool', m.cooldown_minutes || 0);
+  set('mdInterval', m.interval_minutes || 30);
+  set('mdUniverse', (m.universe || []).join(','));
+  if($('mdFallback')) $('mdFallback').value = m.llm_fallback === 'pause' ? 'pause' : 'rules';
+  if($('mdST')) $('mdST').checked = m.exclude_st !== false;
+  if($('mdResume')) $('mdResume').checked = !!m.resume_on_restart;
+}
+async function toggleParamAI(on){
+  var prev = S.paramAI ? S.paramAI.enabled !== false : true;
+  try{
+    var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'enabled',enabled:!!on}});
+    if(r.decision) S.paramAI = r.decision;
+    refreshParamAIPanel();
+    toast(on ? '已开启每日参数AI体检' : '已关闭每日参数AI体检');
+  }catch(e){
+    var cb = $('mdAIEnabled'); if(cb) cb.checked = prev;
+    toast(e.message || '操作失败', true);
+  }
+}
+async function analyzeParamAI(){
+  if(S.paramAILoading) return;
+  S.paramAILoading = true; refreshParamAIPanel();
+  try{
+    var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'analyze'}});
+    if(r.decision) S.paramAI = r.decision;
+    S.paramAILoading = false; refreshParamAIPanel();
+    if(S.paramAI && S.paramAI.suggested) fillMandateForm(S.paramAI.suggested);
+    if(S.paramAI && S.paramAI.status === 'need_change') toast('AI 已生成参数建议，确认差异后可应用');
+    else toast('AI 分析完成：当前参数合适');
+    if(S.aiTab === 'auto') renderAutoStatus();
+  }catch(e){
+    S.paramAILoading = false; refreshParamAIPanel();
+    toast(e.message || 'AI 分析失败', true);
+  }
+}
+function fillParamAISuggestion(){
+  var dc = S.paramAI || {};
+  if(!dc.suggested){ toast('尚无 AI 建议参数，请先分析', true); return; }
+  fillMandateForm(dc.suggested);
+  toast('已填入 AI 建议值，可微调后点击「保存授权」');
+}
+async function applyParamAI(){
+  var dc = S.paramAI || {};
+  if(!dc.suggested || !(dc.changes || []).length) return;
+  if(dc.outdated){ toast('AI 建议已过期，请重新分析后再应用', true); return; }
+  var detail = (dc.changes || []).slice(0,8).map(function(c){
+    return '<span><b>' + logEsc(c.label || c.field) + '</b>' + logEsc(c.current_text || '--') + ' → ' + logEsc(c.suggested_text || '--') + '</span>';
+  }).join('') + '<span><b>生效方式</b>保存后授权版本递增；如 AI 自主原为启用状态会自动暂停，需重新确认启用</span>';
+  var ok = await uiConfirm({
+    kicker:'参数AI自主决策',
+    title:'应用 AI 建议参数？',
+    body: dc.summary || '将用 AI 建议值更新当前授权参数。',
+    detail: detail,
+    confirmText:'应用并保存',
+    icon:'AI'
+  });
+  if(!ok) return;
+  try{
+    var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'apply'}});
+    if(r.mandate) S.mandate = r.mandate;
+    if(r.decision) S.paramAI = r.decision;
+    closeModal();
+    await loadAutopilot();
+    if(S.aiTab === 'auto') renderAutoStatus();
+    toast('已应用 AI 建议参数（授权 v' + ((r.mandate && r.mandate.version) || '') + '），请重新确认启用 AI 自主');
+  }catch(e){
+    if(e && e.code === 'stale'){ toast(e.message || '建议已过期，请重新分析', true); openMandate(); }
+    else toast((e && e.message) || '应用失败', true);
+  }
+}
 function openMandate(){
-  api('/api/me/mandate').then(function(r){
+  S.paramAILoading = false;
+  Promise.all([
+    api('/api/me/mandate'),
+    api('/api/me/mandate/ai').catch(function(){ return null; })
+  ]).then(function(rs){
+    var r = rs[0] || {};
+    var paRes = rs[1];
+    var pa = (paRes && paRes.decision) || S.paramAI || null;
+    S.paramAI = pa;
+    if(r.mandate) S.mandate = r.mandate;
     var m = r.mandate || r.default || {};
     var pctv = function(v){ return Math.round((+v||0)*1000)/10; };
     var riskInfo = RISK_MODE_INFO[S.risk] || RISK_MODE_INFO.balanced;
@@ -6805,6 +7280,7 @@ function openMandate(){
     openModal('<h4><span class="dot"></span>AI 自主授权 <button class="modal-close" onclick="closeModal()">×</button></h4>' +
       '<div class="modal-body">授权是 AI 自主交易的硬边界（其中止损/止盈仅记录、不参与执行），保存后需重新启用。' +
       '<div class="hint" id="mandateRiskHint" style="margin:4px 0 8px;line-height:1.7">' + riskHint + '</div>' +
+      '<div id="aiParamPanel">' + paramAIPanelHTML(pa) + '</div>' +
       '<div class="mandate-grid" style="margin-top:8px">' +
       '<label>最大总仓位 %<input class="input" id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
       '<label>单票上限 %<input class="input" id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
@@ -6841,7 +7317,8 @@ async function saveMandate(){
     resume_on_restart: $('mdResume').checked, version: (S.mandate && S.mandate.version) || 0
   };
   try{
-    await api('/api/me/mandate',{method:'PUT',body:body});
+    var r = await api('/api/me/mandate',{method:'PUT',body:body});
+    if(r && r.mandate) S.mandate = r.mandate;
     closeModal(); await loadAutopilot(); toast('授权已保存，请重新启用 AI 自主');
   }catch(e){ modalError(e); }
 }
@@ -7333,6 +7810,7 @@ async function saveLLM(){
     var baseURL = $('llmBase').value.trim();
     var budget = +$('llmBudget').value;
     var hasKey = LLM_OWN_HAS_KEY;
+    var reasoning = ($('llmReasoning') || {}).value || 'high';
     if(!provider){ toast('请选择接口协议', true); return; }
     if(!model){ toast('请填写模型名称', true); return; }
     if(!baseURL){ toast('请填写 Base URL', true); return; }
@@ -7341,7 +7819,8 @@ async function saveLLM(){
     var r = await api('/api/me/llm/personal', {method:'POST', body:{
       id: LLM_OWN_ID || 0, name: name || model, enabled: true, provider: provider, base_url: baseURL,
       api_key: entered, model_deep: model, daily_budget: budget,
-      web_search: $('llmWeb').checked, make_active: LLM_OWN_ID === 0
+      web_search: $('llmWeb').checked, make_active: LLM_OWN_ID === 0,
+      reasoning_effort: reasoning
   }});
   $('llmKey').value = '';
   LLM_OWN_ID = Number(r.id) || LLM_OWN_ID;
@@ -8076,11 +8555,13 @@ async function submitChangePwd(){
 }
 async function doFund(){
   var amt = +$('fundAmt').value || 0;
+  if(!amt){ toast('请输入追加注资金额', true); return; }
   try{ await api('/api/fund', {method:'POST', body:{amount:amt}}); toast('追加资金成功'); await loadMe(); await loadData(true); await refreshAll(); }
   catch(e){ toast(e.message, true); }
 }
 async function doWithdraw(){
   var amt = +$('fundAmt').value || 0;
+  if(!amt){ toast('请输入提现金额', true); return; }
   try{ await api('/api/withdraw', {method:'POST', body:{amount:amt}}); toast('提现成功'); await loadMe(); await loadData(true); await refreshAll(); }
   catch(e){ toast(e.message, true); }
 }
@@ -8092,6 +8573,198 @@ function setMotion(on){
 }
 
 /* ==================== 投资报表 ==================== */
+/* ---------- 复盘 ---------- */
+var DR = {items:[], date:''};
+function drTagOf(text){
+  var s = String(text || '').trim();
+  if(/^持仓/.test(s)) return ['持仓', 'hold'];
+  if(/^前日决策/.test(s)) return ['前日决策', 'prev'];
+  if(/^T\+1/i.test(s)) return ['T+1', 't1'];
+  if(/^下一交易日/.test(s)) return ['次日', 'next'];
+  return null;
+}
+function drList(arr, emptyText, mode, listId, collapseAt){
+  arr = arr || [];
+  if(!arr.length) return '<div class="dr-empty-inline">' + repEsc(emptyText) + '</div>';
+  mode = mode || '';
+  var isNum = mode.indexOf('num') >= 0;
+  var isWarn = mode.indexOf('warn') >= 0;
+  var isDot = mode.indexOf('dot') >= 0;
+  var canCollapse = collapseAt && arr.length > collapseAt;
+  var h = '<div class="dr-list' + (isDot ? ' dr-list-2col' : '') + (canCollapse ? ' collapsed' : '') + '"' + (listId ? ' id="' + listId + '"' : '') + '>';
+  for(var i = 0; i < arr.length; i++){
+    var txt = String(arr[i] == null ? '' : arr[i]);
+    var tag = drTagOf(txt);
+    var left = '';
+    if(isNum) left = '<span class="dr-dot' + (mode.indexOf('gold') >= 0 ? ' gold' : '') + '">' + (i + 1) + '</span>';
+    else if(isWarn) left = '<span class="dr-dot warn">!</span>' + (tag ? '<span class="dr-tag ' + tag[1] + '">' + repEsc(tag[0]) + '</span>' : '');
+    else if(tag) left = '<span class="dr-tag ' + tag[1] + '">' + repEsc(tag[0]) + '</span>';
+    else if(isDot) left = '<span class="dr-dot">•</span>';
+    h += '<div class="dr-item">' + left + '<span class="dr-txt">' + repEsc(txt) + '</span></div>';
+  }
+  h += '</div>';
+  if(canCollapse) h += '<button class="dr-more" type="button" onclick="drToggleList(this,\'' + listId + '\')">展开全部 ' + arr.length + ' 条 ▾</button>';
+  return h;
+}
+function drToggleList(btn, id){
+  var el = $(id); if(!el) return;
+  var collapsed = el.classList.toggle('collapsed');
+  btn.innerText = collapsed ? ('展开全部 ' + el.children.length + ' 条 ▾') : '收起 ▴';
+}
+function drKpi(k, v, cls, sub){
+  return '<div class="dr-kpi ' + (cls || '') + '"><div class="k">' + repEsc(k) + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="s">' + repEsc(sub) + '</div>' : '') + '</div>';
+}
+function drStat(label, value, sub, cls){
+  return '<span class="dr-stat' + (cls ? ' ' + cls : '') + '"><em>' + repEsc(label) + '</em><b title="' + repEsc(value) + '">' + repEsc(value) + '</b>' + (sub ? '<small>' + repEsc(sub) + '</small>' : '') + '</span>';
+}
+function drPick(date){
+  if(!date) return;
+  DR.date = date;
+  loadDailyReview(date);
+}
+function openDailyReview(date){
+  DR.date = date || '';
+  go('daily');
+}
+async function loadReviewArchive(){
+  var host = $('drArchiveList'); if(!host) return;
+  try{
+    var d = await api('/api/daily-review?limit=8');
+    if(!d || d.ok === false) throw new Error((d && d.error) || '读取失败');
+    var items = d.items || [];
+    if(!items.length){
+      host.innerHTML = '<div class="dr-empty-inline">暂无历史复盘记录，交易日收盘后 15:35 自动生成。</div>';
+      return;
+    }
+    host.innerHTML = '<div class="dr-archive-list">' + items.map(function(x){
+      var a = x.assessment || {};
+      var biasCls = a.bias === 'bull' ? 'up' : (a.bias === 'bear' ? 'down' : 'gold');
+      var biasTxt = (a.bias_label || '--') + ((a.score === null || a.score === undefined) ? '' : (' · ' + a.score + '分'));
+      return '<button type="button" class="dr-archive-row" onclick="openDailyReview(\'' + repEsc(x.date || '') + '\')">'
+        + '<span class="dr-archive-date">' + repEsc(x.date || '--') + '</span>'
+        + '<span class="dr-archive-bias ' + biasCls + '">' + repEsc(biasTxt) + '</span>'
+        + '<span class="dr-archive-sum">' + repEsc(x.summary || '') + '</span>'
+        + '<span class="dr-archive-go">查看 →</span></button>';
+    }).join('') + '</div>';
+  }catch(e){
+    host.innerHTML = '<div class="dr-empty-inline">' + repEsc(e && e.message ? e.message : '读取失败') + '</div>';
+  }
+}
+function drRender(rv){
+  var host = $('drBody'); if(!host) return;
+  if(!rv){ host.innerHTML = '<div class="empty"><b>暂无复盘记录</b><span>交易日收盘后 15:35 自动生成，或等待次日开盘前补跑。</span></div>'; return; }
+  var a = rv.assessment || {}, t = rv.trading || {}, d = rv.decisions || {}, da = rv.data || {}, lg = rv.logs || {};
+  var biasCls = a.bias === 'bull' ? 'up' : (a.bias === 'bear' ? 'down' : 'gold');
+  var biasLabel = a.bias_label || (a.bias === 'bull' ? '偏多' : (a.bias === 'bear' ? '偏空' : '震荡'));
+  var scoreNum = Number(a.score);
+  var scoreTxt = (a.score === null || a.score === undefined) ? '--' : String(a.score);
+  var meterWidth = isFinite(scoreNum) ? Math.max(0, Math.min(100, scoreNum)) : 0;
+  var confTxt = (a.confidence === null || a.confidence === undefined) ? '--' : String(a.confidence);
+  var riskCls = a.risk_level === 'high' ? 'high' : (a.risk_level === 'medium' ? 'mid' : 'low');
+  var pnlCls = (Number(t.day_pnl) || 0) >= 0 ? 'up' : 'down';
+  var retNum = Number(t.day_ret_pct) || 0;
+  var totalAssets = Number(t.total_assets) || 0, cash = Number(t.cash) || 0;
+  var posCount = (t.position_count !== null && t.position_count !== undefined) ? Number(t.position_count) : ((t.positions || []).length);
+  var posRatio = totalAssets > 0 ? Math.max(0, Math.min(100, ((totalAssets - cash) / totalAssets) * 100)) : 0;
+
+  var ms = da.market_stats || null;
+  var chips = '';
+  if(ms && ms.up !== null && ms.up !== undefined){
+    chips += '<span class="dr-chip up">涨 <b>' + (ms.up || 0) + '</b></span>'
+      + '<span class="dr-chip down">跌 <b>' + (ms.down || 0) + '</b></span>'
+      + '<span class="dr-chip">平 <b>' + (ms.flat || 0) + '</b></span>'
+      + '<span class="dr-chip up">涨停 <b>' + (ms.limit_up || 0) + '</b></span>'
+      + '<span class="dr-chip down">跌停 <b>' + (ms.limit_down || 0) + '</b></span>'
+      + '<span class="dr-chip">炸板 <b>' + (ms.broken || 0) + '</b></span>'
+      + '<span class="dr-chip">炸板率 <b>' + (Number(ms.broken_rate_pct) || 0).toFixed(1) + '%</b></span>'
+      + '<span class="dr-chip">情绪温度 <b>' + (ms.temperature || 0) + '</b></span>';
+  } else if(da.equal_weight_count){
+    chips += '<span class="dr-chip">全市场等权 <b>' + (Number(da.equal_weight_pct) >= 0 ? '+' : '') + (Number(da.equal_weight_pct) || 0).toFixed(2) + '%</b></span>'
+      + '<span class="dr-chip">样本 <b>' + da.equal_weight_count + '</b> 只</span>';
+  } else {
+    chips += '<span class="dr-chip">市场宽度数据缺失</span>';
+  }
+  if(da.equal_weight_count && ms && ms.up !== null && ms.up !== undefined){
+    chips += '<span class="dr-chip">等权 <b>' + (Number(da.equal_weight_pct) >= 0 ? '+' : '') + (Number(da.equal_weight_pct) || 0).toFixed(2) + '%</b>（' + da.equal_weight_count + ' 只）</span>';
+  }
+  var gaps = (rv.status === 'partial' && (da.data_gaps || []).length) ? '<div class="dr-gap">数据缺口：' + repEsc(da.data_gaps.join('；')) + '</div>' : '';
+
+  var hero = '<div class="dr-hero">'
+    + '<div class="dr-panel">'
+      + '<div class="dr-eyebrow"><span>复盘交易日 ' + repEsc(rv.date || '--') + ' · 当日摘要</span><span class="dr-badge' + (rv.status === 'partial' ? ' warn' : '') + '">' + (rv.status === 'partial' ? '部分数据' : '数据完整') + '</span></div>'
+      + '<div class="dr-summary-text">' + repEsc(rv.summary || '暂无复盘摘要') + '</div>'
+      + gaps
+      + '<div class="dr-market">' + chips + '</div>'
+    + '</div>'
+    + '<div class="dr-panel dr-verdict ' + biasCls + '">'
+      + '<div class="dr-verdict-top"><span>下一交易日评估</span><span>' + (rv.next_trading_date ? ('目标交易日 ' + repEsc(rv.next_trading_date)) : '') + '</span></div>'
+      + '<div class="dr-verdict-main"><b>' + repEsc(biasLabel) + '</b><span class="dr-score"><b>' + repEsc(scoreTxt) + '</b><small>/100</small></span></div>'
+      + '<div class="dr-meter" title="综合评分 ' + repEsc(scoreTxt) + ' / 100"><i style="width:' + meterWidth + '%"></i></div>'
+      + '<div class="dr-verdict-meta"><span>置信度 <b>' + repEsc(confTxt) + '%</b></span><span>风险等级 <b class="dr-risk ' + riskCls + '">' + repEsc(a.risk_label || '--') + '</b></span></div>'
+    + '</div>'
+    + '</div>';
+
+  var kpis = '<div class="dr-kpis">'
+    + drKpi('总资产', '¥' + fmt(t.total_assets, 2), '', '现金 ¥' + fmt(t.cash, 2))
+    + drKpi('当日盈亏', repEsc(repSignedMoney(t.day_pnl)), pnlCls, (retNum >= 0 ? '+' : '') + retNum.toFixed(2) + '% · 已实现 ' + repSignedMoney(t.realized_pnl))
+    + drKpi('持仓仓位', repEsc(String(posCount)) + ' 只', '', '仓位 ' + posRatio.toFixed(1) + '% · 费用 ¥' + fmt(t.fees, 2))
+    + drKpi('当日成交', (t.trade_count || 0) + ' 笔', '', '买入 ' + (t.buy_count || 0) + ' · 卖出 ' + (t.sell_count || 0))
+    + '</div>';
+
+  var modelsTxt = (da.trace_models || []).join(' / ') || '--';
+  var ribbon = '<div class="dr-ribbon">'
+    + drStat('自主决策', (d.total || 0) + ' 条', '执行 ' + (d.executed || 0) + ' · 未执行 ' + (d.not_executed || 0))
+    + drStat('盘前计划', (d.preopen_rounds || 0) + ' 轮')
+    + drStat('AI 流水', (da.traces || 0) + ' 次')
+    + drStat('运行日志', (lg.total || 0) + ' 条', '错误 ' + (lg.errors || 0))
+    + drStat('模型', modelsTxt, '', 'dr-model')
+    + '</div>';
+
+  var keyPoints = a.key_points || [], actionPlan = a.action_plan || [], constraints = a.constraints || [], watchItems = a.watch_items || [];
+  var mainGrid = '<div class="dr-main-grid">'
+    + '<section class="dr-sec"><div class="dr-sec-h"><span class="dot"></span>关键要点<span class="cnt">' + keyPoints.length + ' 条</span></div>'
+      + drList(keyPoints, '暂无要点', 'num', 'drKeyList', 8) + '</section>'
+    + '<div class="dr-side-stack">'
+      + '<section class="dr-sec"><div class="dr-sec-h"><span class="dot gold"></span>次日操作计划<span class="cnt">' + actionPlan.length + ' 条</span></div>'
+        + drList(actionPlan, '暂无计划', 'num gold', 'drPlanList', 0) + '</section>'
+      + '<section class="dr-sec"><div class="dr-sec-h"><span class="dot warn"></span>约束条件<span class="cnt">' + constraints.length + ' 条</span></div>'
+        + drList(constraints, '暂无约束', 'warn', 'drConstraintsList', 0) + '</section>'
+    + '</div>'
+    + '</div>';
+
+  var watchSec = '<section class="dr-sec" style="margin-top:12px"><div class="dr-sec-h"><span class="dot purple"></span>关注事项<span class="cnt">' + watchItems.length + ' 条</span></div>'
+    + drList(watchItems, '暂无关注事项', 'dot', 'drWatchList', 6) + '</section>';
+
+  var trigLabel = ({auto:'自动调度', manual:'手动触发'})[rv.trigger] || rv.trigger;
+  var foot = '<div class="dr-foot"><span>复盘生成时间 ' + repEsc(rv.generated_at || '--') + '</span>' + (rv.trigger ? ('<span>触发方式 ' + repEsc(trigLabel) + '</span>') : '') + '</div>';
+
+  host.innerHTML = hero + kpis + ribbon + mainGrid + watchSec + foot;
+}
+async function loadDailyReview(date){
+  var host = $('drBody'); if(!host) return;
+  try{
+    var qs = date ? ('/api/daily-review?date=' + encodeURIComponent(date)) : '/api/daily-review?limit=15';
+    var d = await api(qs);
+    if(!d || !d.ok){ host.innerHTML = '<div class="empty"><b>暂无复盘记录</b><span>' + repEsc((d && d.error) || '交易日收盘后 15:35 自动生成') + '</span></div>'; return; }
+    if(date){ DR.date = date; drRender(d.review); return; }
+    DR.items = d.items || [];
+    var sel = $('drDateSel');
+    if(sel){
+      sel.innerHTML = DR.items.map(function(x){ return '<option value="' + repEsc(x.date) + '">' + repEsc(x.date) + ' · ' + repEsc(x.status === 'partial' ? '部分数据' : '完整') + '</option>'; }).join('');
+      if(DR.date && DR.items.some(function(x){ return x.date === DR.date; })) sel.value = DR.date;
+      else if(DR.items.length){ DR.date = DR.items[0].date; sel.value = DR.date; }
+    }
+    var rv = DR.items.length ? (d.latest || DR.items[0]) : null;
+    if(DR.date && DR.items.length && DR.date !== (rv && rv.date)){
+      var picked = DR.items.filter(function(x){ return x.date === DR.date; })[0];
+      if(picked) rv = picked;
+    }
+    drRender(rv);
+  }catch(e){
+    host.innerHTML = '<div class="empty"><b>复盘加载失败</b><span>' + repEsc(e && e.message ? e.message : '未知错误') + '</span></div>';
+  }
+}
+/* ---------- 报表其余图表 ---------- */
 var REP_RANGE_KEY = 'agl_report_range_v1';
 var REP_ACTOR_LABEL = {ai_auto:'AI 自主', ai_advice:'AI 建议', ai:'AI 建议', human:'人工', manual:'人工'};
 function repPad(n){ return (n < 10 ? '0' : '') + n; }
@@ -8145,6 +8818,7 @@ function repQuery(){
 }
 async function loadReport(){
   if(REPORT.loading){ REPORT.pending = true; return; }
+  loadReviewArchive();
   var range = REPORT.range || {preset:'30'};
   var qs;
   if(range.preset === 'all') qs = '/api/report?preset=all';
@@ -8578,7 +9252,7 @@ function repRenderHolds(list){
       repTd(p.profit, repSignedMoney(p.profit), cls(p.profit)) +
       repTd(p.profit_pct, pct(p.profit_pct), cls(p.profit_pct)) +
       repTd(p.weight_pct, Number(p.weight_pct || 0).toFixed(1) + '%') +
-      '<td>' + repEsc(p.buy_date || '--') + '</td>' +
+      '<td>' + repEsc(p.buy_time ? String(p.buy_time).slice(0, 16) : (p.buy_date || '--')) + '</td>' +
     '</tr>';
   }).join('');
 }

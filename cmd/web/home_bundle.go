@@ -171,6 +171,7 @@ func (a *app) autopilotPayload() (any, error) {
 		"ok": true, "mode": a.l.Mode(), "mandate": m, "summary": autopilot.Summary(m),
 		"runtime": rt, "running": a.autopilot.Running(a.uid),
 		"next_run_at": rt.NextRunAt, "last_run_at": rt.LastRunAt,
+		"param_ai": a.paramAIPayload(a.uid),
 	}, nil
 }
 

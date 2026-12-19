@@ -42,7 +42,7 @@ import (
 )
 
 const (
-	appVersion            = "7.18.6"
+	appVersion            = "7.24.1"
 	newUserInitialCapital = 100000
 )
 
@@ -341,6 +341,39 @@ func main() {
 		}
 		return model.RiskInfo{Name: st.Name, PE: st.PE, TotalCap: st.TotalCap, OK: true}
 	})
+	// 主力资金净占比因子：优先使用分档资金流 MainRatio；兜底字段非零时使用 MainInflowRatio（均为百分比）。
+	mgr.SetFlowProvider(func(code string) (float64, bool) {
+		snap := a.market.CachedSnapshot()
+		if snap == nil {
+			return 0, false
+		}
+		st, ok := snap.ByCode[code]
+		if !ok || st == nil {
+			return 0, false
+		}
+		if st.Flow != nil {
+			return st.Flow.MainRatio, true
+		}
+		if st.MainInflowRatio != 0 {
+			return st.MainInflowRatio, true
+		}
+		return 0, false
+	})
+	// 扩展外部分类因子：中线趋势评分（LongScore）与投机热度（SpeculationScore），均为全市场快照字段（0~100）。
+	mgr.SetScoreProvider(func(code string) (float64, float64, bool) {
+		snap := a.market.CachedSnapshot()
+		if snap == nil {
+			return 0, 0, false
+		}
+		st, ok := snap.ByCode[code]
+		if !ok || st == nil {
+			return 0, 0, false
+		}
+		if st.LongScore <= 0 && st.SpeculationScore <= 0 {
+			return 0, 0, false
+		}
+		return st.LongScore, st.SpeculationScore, true
+	})
 	// 组合风控行业归类：优先行情快照行业，缺失时回退到板块/白名单归类。
 	a.orders.SetSectorProvider(func(code string) string {
 		if snap := a.market.CachedSnapshot(); snap != nil {
@@ -351,6 +384,8 @@ func main() {
 		return sector.Name(code)
 	})
 
+	// 启动时先同步补跑上一交易日复盘，确保自动循环首轮决策就已带上复盘先导。
+	a.dailyReviewTick(ctx)
 	// 预加载所有 AI 用户（自主 + 建议），进程启动即按上一份配置恢复运行。
 	a.loadAutoLoops()
 	// 盘中自动执行调度（多用户，循环内检查各自模式与开关）；首轮立即执行，不等 1 分钟 ticker。
@@ -368,6 +403,10 @@ func main() {
 	go a.rankSettleLoop(ctx)
 	// 每日 15:30 日线/交易日历落库
 	go a.dataSyncLoop(ctx)
+	// 每日 15:35 收盘复盘（次日开盘前可补跑上一交易日）
+	go a.dailyReviewLoop(ctx)
+	// 每日 08:15 参数 AI 体检（每日一次，不合适时在授权入口提示）
+	go a.paramAILoop(ctx)
 	// 盘中每 5 分钟抽样复核行情主链（连续偏差则冷却该源）
 	go a.quoteSampleLoop(ctx)
 	// 数据来源自动健康检查（默认关闭，管理端开启后按间隔执行）
@@ -425,13 +464,14 @@ func main() {
 		"/api/watchlist", "/api/decisions", "/api/pnl", "/api/monthly",
 		"/api/behavior", "/api/backtest", "/api/backtest/portfolio", "/api/evolve", "/api/sectors",
 		"/api/momentum", "/api/me", "/api/me/llm", "/api/me/llm/select", "/api/me/llm/personal", "/api/me/mode", "/api/me/run-auto",
-		"/api/me/mandate", "/api/me/autopilot", "/api/me/autopilot/runs", "/api/rank",
+		"/api/me/mandate", "/api/me/mandate/ai", "/api/me/autopilot", "/api/me/autopilot/runs", "/api/rank",
 		"/api/advice", "/api/advice/stats", "/api/trace", "/api/logs", "/api/game",
 		"/api/me/tasks",
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review",
 		"/api/risk/portfolio", "/api/instrument/spec",
 		"/api/attribution", "/api/shadow", "/api/strategies", "/api/proof",
+		"/api/daily-review",
 		"/api/interact", "/api/interact/ask",
 	} {
 		playerMux.HandleFunc(p, a.authGuard(http.HandlerFunc(a.routeAPI(p))))
@@ -464,7 +504,7 @@ func main() {
 		"/api/admin/ops/risk",
 		"/api/admin/ops/fault", "/api/admin/ops/circuit",
 		"/api/admin/ops/attribution", "/api/admin/ops/shadow",
-		"/api/admin/ops/overview",
+		"/api/admin/ops/overview", "/api/admin/daily-reviews",
 	} {
 		adminMux.HandleFunc(p, a.adminAuthGuard(http.HandlerFunc(a.routeAPI(p))))
 	}
@@ -1282,6 +1322,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleLedger
 	case "/api/report":
 		return a.handleReport
+	case "/api/daily-review":
+		return a.handleDailyReview
 	case "/api/trades":
 		return a.handleTrades
 	case "/api/attribution":
@@ -1364,6 +1406,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleRunAuto
 	case "/api/me/mandate":
 		return a.handleMandate
+	case "/api/me/mandate/ai":
+		return a.handleMandateAI
 	case "/api/me/autopilot":
 		return a.handleAutopilot
 	case "/api/me/autopilot/runs":
@@ -1396,6 +1440,8 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleBackupDownload
 	case "/api/admin/ops/overview":
 		return a.handleAdminOpsOverview
+	case "/api/admin/daily-reviews":
+		return a.handleAdminDailyReviews
 	case "/api/admin/ops/risk":
 		return a.handleAdminOpsRisk
 	case "/api/admin/ops/fault":
@@ -1444,7 +1490,7 @@ func (a *app) handleData(w http.ResponseWriter, r *http.Request) {
 	}
 	todayPnl, todayPnlPct, baseEquity := calcTodayPnl(a.acct.TotalAssets(), prevEquity, a.acct.InvestedCapital, netFlow)
 	writeJSON(w, map[string]any{
-		"account":        a.acct,
+		"account":        a.withPositionBuyTimes(a.uid, a.acct),
 		"total_assets":   a.acct.TotalAssets(),
 		"today_pnl":      todayPnl,
 		"today_pnl_pct":  todayPnlPct,

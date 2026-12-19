@@ -4,13 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
-	"log"
-	"math"
 	"strings"
 
-	"aiguling/pkg/matching"
 	"aiguling/pkg/model"
-	"aiguling/pkg/risk"
 )
 
 // experimentVariant 返回执行择价 A/B 实验分组：limit=实验组（限价低吸）/ market=对照组（市价基准）。
@@ -61,6 +57,44 @@ func riskSnapshotJSON(d model.Decision) string {
 		snap["variant"] = d.Variant
 		snap["bucket"] = d.Bucket
 	}
+	if d.ExecPolicy != "" {
+		snap["policy_version"] = d.ExecPolicy
+		snap["tier"] = d.ExecTier
+		snap["urgency"] = d.Urgency
+		if d.ExecConfidence > 0 {
+			snap["confidence"] = d.ExecConfidence
+		} else if d.Confidence > 0 {
+			snap["confidence"] = d.Confidence
+		}
+		if d.OriginalLimit > 0 {
+			snap["original_limit"] = d.OriginalLimit
+		}
+		if d.LimitPrice > 0 {
+			snap["new_limit"] = d.LimitPrice
+		}
+		snap["step_no"] = d.StepNo
+		if d.MaxSteps > 0 {
+			snap["max_steps"] = d.MaxSteps
+		}
+		if d.ConcessionATR != 0 {
+			snap["concession_atr"] = d.ConcessionATR
+		}
+		if d.ReasonCode != "" {
+			snap["reason_code"] = d.ReasonCode
+		}
+		if d.CostBasis > 0 {
+			snap["cost_basis"] = d.CostBasis
+		}
+		if d.Target > 0 {
+			snap["target"] = d.Target
+		}
+		if d.Stop > 0 {
+			snap["stop"] = d.Stop
+		}
+		if d.QuoteTS != "" {
+			snap["quote_ts"] = d.QuoteTS
+		}
+	}
 	b, err := json.Marshal(snap)
 	if err != nil {
 		return ""
@@ -81,6 +115,19 @@ type execSnapshot struct {
 	ExperimentID string  `json:"experiment_id"`
 	Variant      string  `json:"variant"`
 	Bucket       int     `json:"bucket"`
+	// 执行策略层留痕（AI 自主操盘规范 v1.0）
+	PolicyVersion string  `json:"policy_version,omitempty"`
+	Tier          string  `json:"tier,omitempty"`
+	Urgency       int     `json:"urgency,omitempty"`
+	Confidence    float64 `json:"confidence,omitempty"`
+	OriginalLimit float64 `json:"original_limit,omitempty"`
+	NewLimit      float64 `json:"new_limit,omitempty"`
+	StepNo        int     `json:"step_no,omitempty"`
+	MaxSteps      int     `json:"max_steps,omitempty"`
+	ConcessionATR float64 `json:"concession_atr,omitempty"`
+	CostBasis     float64 `json:"cost_basis,omitempty"`
+	ReasonCode    string  `json:"reason_code,omitempty"`
+	QuoteTS       string  `json:"quote_ts,omitempty"`
 }
 
 func parseExecSnapshot(raw string) execSnapshot {
@@ -90,90 +137,4 @@ func parseExecSnapshot(raw string) execSnapshot {
 	}
 	_ = json.Unmarshal([]byte(raw), &s)
 	return s
-}
-
-// reconcilePendingBuyOrders 是盘中挂单动态管理：每轮完整决策后，对账当日 AI 限价买单。
-//   - 最新决策不再包含该标的买入信号 → 信号失效撤单；
-//   - 现价跌破下单时记录的信号止损位 → 止损失效撤单；
-//   - 最新买区/限价漂移超过 0.3×ATR（无 ATR 时按 0.5% 兜底）→ 撤旧挂新（带防抖阈值）；
-//   - 最新计划股数小于原挂单股数（仓位上限收紧）→ 撤旧，按新数量重挂。
-//
-// 仅处理延迟满足接口的订单网关（*order.Service.Cancel），测试桩不实现时为空操作。
-// 快速退出（FastExit）不调用本方法，避免只带卖单的轮次误撤有效挂单。
-func (l *Loop) reconcilePendingBuyOrders(passed []model.Decision, quotes map[string]model.Stock) {
-	getter, ok := l.store.(interface {
-		PendingOrders() ([]model.Order, error)
-	})
-	if !ok {
-		return
-	}
-	canceler, ok := l.orders.(interface {
-		Cancel(uid int64, orderID int64, reason string) error
-	})
-	if !ok {
-		return
-	}
-	pending, err := getter.PendingOrders()
-	if err != nil || len(pending) == 0 {
-		return
-	}
-	buyByCode := map[string]model.Decision{}
-	for _, d := range passed {
-		if d.Action == "buy" && d.Shares > 0 {
-			buyByCode[d.Code] = d
-		}
-	}
-	for _, o := range pending {
-		if !strings.EqualFold(o.Side, "buy") || o.Status != "submitted" || !strings.EqualFold(o.OrderType, "limit") {
-			continue
-		}
-		// 只管理 AI 自动下单的挂单；非 AI 来源不触碰。
-		if o.Actor != "" && o.Actor != "ai_auto" {
-			continue
-		}
-		reason := ""
-		d, still := buyByCode[o.Code]
-		if !still || d.Shares <= 0 {
-			reason = "信号失效撤单：最新决策不再包含该标买入信号"
-		} else {
-			snap := parseExecSnapshot(o.RiskJSON)
-			q, hasQuote := quotes[o.Code]
-			if stop := snap.Stop; stop > 0 && hasQuote && q.Price > 0 && q.Price <= stop+0.001 {
-				reason = fmt.Sprintf("跌破信号止损位%.2f撤单", stop)
-			}
-			if reason == "" {
-				oldLimit := o.LimitPrice
-				newLimit := d.LimitPrice
-				if oldLimit > 0 && newLimit > 0 {
-					atr := snap.ATR
-					tol := 0.3 * atr
-					if tol <= 0 {
-						tol = oldLimit * 0.005
-					}
-					if math.Abs(newLimit-oldLimit) > tol+1e-9 {
-						reason = fmt.Sprintf("买区漂移撤旧挂新：限价 %.2f→%.2f（阈值 %.3f）", oldLimit, newLimit, tol)
-					}
-				}
-				if reason == "" && d.Shares > 0 && o.Shares > 0 {
-					lot := matching.LotOf(o.Code)
-					if lot <= 0 {
-						lot = 100
-					}
-					newShares := d.Shares / lot * lot
-					if newShares > 0 && newShares < o.Shares {
-						reason = fmt.Sprintf("仓位上限收紧撤单：计划股数 %d→%d", o.Shares, newShares)
-					}
-				}
-			}
-		}
-		if reason == "" {
-			continue
-		}
-		if err := canceler.Cancel(l.uid, o.ID, reason); err != nil {
-			log.Printf("[挂单对账] 用户%d 撤单#%d %s 失败：%v", l.uid, o.ID, o.Code, err)
-			continue
-		}
-		log.Printf("[挂单对账] 用户%d 撤单#%d %s：%s", l.uid, o.ID, o.Code, reason)
-		l.lastRejects = append(l.lastRejects, risk.Rejection{Code: o.Code, Action: "buy", Reason: reason})
-	}
 }

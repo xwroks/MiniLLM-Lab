@@ -20,22 +20,24 @@ import (
 
 // Manager 引擎管理器
 type Manager struct {
-	mu       sync.Mutex
-	cfg      config.Config
-	gw       *gateway.Gateway
-	db       *store.DB
-	loops    map[int64]*loop.Loop
-	lastUsed map[int64]time.Time
-	pins     map[int64]int
-	now      func() time.Time
-	universe func() []string
-	industry func(string) string
-	riskInfo func(string) model.RiskInfo
-	orders   loop.OrderGateway
-	shadow   *shadow.Service
-	peakOf   func(uid int64) float64
-	stopOf   func(code string) float64
-	haltOf   func() string
+	mu        sync.Mutex
+	cfg       config.Config
+	gw        *gateway.Gateway
+	db        *store.DB
+	loops     map[int64]*loop.Loop
+	lastUsed  map[int64]time.Time
+	pins      map[int64]int
+	now       func() time.Time
+	universe  func() []string
+	industry  func(string) string
+	riskInfo  func(string) model.RiskInfo
+	flowInfo  func(string) (float64, bool)
+	scoreInfo func(string) (float64, float64, bool)
+	orders    loop.OrderGateway
+	shadow    *shadow.Service
+	peakOf    func(uid int64) float64
+	stopOf    func(code string) float64
+	haltOf    func() string
 
 	platformBudget *llm.Budget
 }
@@ -92,6 +94,34 @@ func (m *Manager) SetRiskInfoProvider(fn func(string) model.RiskInfo) {
 	m.mu.Unlock()
 	for _, l := range loops {
 		l.SetRiskInfoProvider(fn)
+	}
+}
+
+// SetFlowProvider 注入个股主力资金净占比（%），用于策略资金流因子；所有已创建和后续创建的引擎生效。
+func (m *Manager) SetFlowProvider(fn func(string) (float64, bool)) {
+	m.mu.Lock()
+	m.flowInfo = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetFlowProvider(fn)
+	}
+}
+
+// SetScoreProvider 注入全市场中线趋势评分与投机热度，用于策略扩展因子；所有已创建和后续创建的引擎生效。
+func (m *Manager) SetScoreProvider(fn func(string) (float64, float64, bool)) {
+	m.mu.Lock()
+	m.scoreInfo = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for _, l := range loops {
+		l.SetScoreProvider(fn)
 	}
 }
 
@@ -183,6 +213,8 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	universe := m.universe
 	industry := m.industry
 	riskInfo := m.riskInfo
+	flowInfo := m.flowInfo
+	scoreInfo := m.scoreInfo
 	orders := m.orders
 	shadowSvc := m.shadow
 	peakOf := m.peakOf
@@ -208,6 +240,12 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	l.SetRiskMode(riskMode)
 	if riskInfo != nil {
 		l.SetRiskInfoProvider(riskInfo)
+	}
+	if flowInfo != nil {
+		l.SetFlowProvider(flowInfo)
+	}
+	if scoreInfo != nil {
+		l.SetScoreProvider(scoreInfo)
 	}
 	if universe != nil {
 		l.SetUniverseProvider(universe)

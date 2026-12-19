@@ -199,6 +199,17 @@ func validatePersonalLLMModel(provider, baseURL, apiKey, modelDeep string, daily
 	return nil
 }
 
+// validatePersonalLLMInferenceParams 校验推理强度；留空表示按最高档自动适配模型，非法值拒绝。
+// 最大输出、温度、Top P 不再开放配置，统一由大模型默认值决定。
+func validatePersonalLLMInferenceParams(effort string) error {
+	switch effort {
+	case "", "low", "medium", "high":
+		return nil
+	default:
+		return fmt.Errorf("推理强度仅支持留空、low、medium 或 high")
+	}
+}
+
 // effectivePlatformModel 返回当前启用的平台默认模型，且要求协议、地址、Key、模型名完整可用。
 func effectivePlatformModel(cfg config.LLMConfig) (config.LLMModelConfig, bool) {
 	m, ok := cfg.DefaultPlatformModel()
@@ -225,6 +236,7 @@ func (a *app) userLLMPayload(ul model.UserLLM) map[string]any {
 			"id": m.ID, "name": m.Name, "provider": m.Provider,
 			"base_url": m.BaseURL, "model_deep": m.ModelDeep, "has_key": m.HasKey,
 			"daily_budget": m.DailyBudget, "web_search": m.WebSearch, "enabled": m.Enabled,
+			"reasoning_effort": m.ReasoningEffort,
 			"active": false,
 		})
 		if personalReady(m) {
@@ -315,7 +327,8 @@ func (a *app) userLLMPayload(ul model.UserLLM) map[string]any {
 		"enabled": ul.Enabled, "provider": ul.Provider, "base_url": ul.BaseURL,
 		"model_deep": ul.ModelDeep, "has_key": ul.HasKey,
 		"daily_budget": ul.DailyBudget, "web_search": ul.WebSearch,
-		"allow_override":    cfg.LLM.AllowUserOverride,
+		"reasoning_effort": ul.ReasoningEffort,
+		"allow_override":   cfg.LLM.AllowUserOverride,
 		"selected_model_id": selected,
 		"platform_enabled":  cfg.LLM.Enabled,
 		"default_model_id":  defaultID, "default_model_name": defaultName,

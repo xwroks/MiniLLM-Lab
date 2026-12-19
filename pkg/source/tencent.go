@@ -93,6 +93,14 @@ func (s *TencentSource) FetchQuotes(codes []string) (map[string]model.Stock, err
 			prevClose, _ := strconv.ParseFloat(fields[4], 64)
 			open, _ := strconv.ParseFloat(fields[5], 64)
 			vol, _ := strconv.ParseInt(fields[6], 10, 64)
+			bid1, _ := strconv.ParseFloat(fields[9], 64)
+			ask1, _ := strconv.ParseFloat(fields[19], 64)
+			if bid1 < 0 {
+				bid1 = 0
+			}
+			if ask1 < 0 {
+				ask1 = 0
+			}
 			high, _ := strconv.ParseFloat(fields[33], 64)
 			low, _ := strconv.ParseFloat(fields[34], 64)
 			changePct, _ := strconv.ParseFloat(fields[32], 64)
@@ -105,6 +113,8 @@ func (s *TencentSource) FetchQuotes(codes []string) (map[string]model.Stock, err
 				Volume: vol, Amount: amount * 10000, ChangePct: changePct,
 				LimitUp:   round2(prevClose * 1.1),
 				LimitDown: round2(prevClose * 0.9),
+				Bid1:      bid1,
+				Ask1:      ask1,
 				Time:      time.Now(),
 			}
 			result[fullCode] = st

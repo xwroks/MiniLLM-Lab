@@ -1,6 +1,7 @@
 package shadow
 
 import (
+	"database/sql"
 	"fmt"
 	"math"
 	"sort"
@@ -433,6 +434,55 @@ func (s *Service) RecommendStrategyFor(uid int64, configured string, snap regime
 		return fallback
 	}
 	return best
+}
+
+// AccountFor 加载指定策略的影子组合账户（按需创建），供策略内核基于影子自身持仓生成决策；
+// 这样多个候选策略可以在同一行情下独立演化，auto 策略选择不再因缺少对手样本而永远退回默认。
+func (s *Service) AccountFor(uid int64, strategyID string, initialCash float64) (*model.Account, error) {
+	pluginID := strategy.ResolvePlugin(strategyID).ID()
+	var id int64
+	var cash, initCash float64
+	err := s.db.DB().QueryRow(`SELECT id,initial_cash,cash FROM shadow_portfolios WHERE user_id=? AND strategy_id=? ORDER BY id LIMIT 1`, uid, pluginID).Scan(&id, &initCash, &cash)
+	if err == sql.ErrNoRows {
+		if initialCash < 10000 {
+			initialCash = 1000000
+		}
+		pl := strategy.ResolvePlugin(pluginID)
+		p, cerr := s.Create(uid, "基准-"+pl.Name(), pluginID, "sh000300", initialCash)
+		if cerr != nil {
+			return nil, fmt.Errorf("创建影子组合 %s: %w", pluginID, cerr)
+		}
+		id, initCash, cash = p.ID, p.InitialCash, p.Cash
+	} else if err != nil {
+		return nil, err
+	}
+	acct := &model.Account{Cash: cash, InitialCapital: initCash, Positions: []model.Position{}}
+	rows, err := s.db.DB().Query(`SELECT code,name,shares,today_buy_shares,today_buy_date,buy_date,avg_cost,current_price
+		FROM shadow_positions WHERE portfolio_id=?`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	nowDay := time.Now().Format("2006-01-02")
+	for rows.Next() {
+		var x model.Position
+		var today, buyDate string
+		if err := rows.Scan(&x.Code, &x.Name, &x.Shares, &x.TodayBuyShares, &today, &buyDate, &x.AvgCost, &x.CurrentPrice); err != nil {
+			return nil, err
+		}
+		x.TodayBuyDate = today
+		x.BuyDate = buyDate
+		if today != nowDay {
+			x.TodayBuyShares = 0
+			x.TodayBuyDate = nowDay
+		}
+		x.MarketValue = float64(x.Shares) * x.CurrentPrice
+		acct.Positions = append(acct.Positions, x)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return acct, nil
 }
 
 // Run 把同一策略的决策写入该用户的影子组合；每个组合每天只记录一次计划。

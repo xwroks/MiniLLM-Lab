@@ -16,6 +16,8 @@ type Stock struct {
 	ChangePct float64   `json:"change_pct"`
 	LimitUp   float64   `json:"limit_up"`
 	LimitDown float64   `json:"limit_down"`
+	Bid1      float64   `json:"bid1,omitempty"` // 买一价（最高买入挂单）；数据源未提供时为 0
+	Ask1      float64   `json:"ask1,omitempty"` // 卖一价（最低卖出挂单）；数据源未提供时为 0
 	Time      time.Time `json:"time"`
 }
 
@@ -50,11 +52,14 @@ type Position struct {
 	Profit            float64 `json:"profit"`
 	ProfitPct         float64 `json:"profit_pct"`
 	BuyDate           string  `json:"buy_date"`
+	BuyTime           string  `json:"buy_time,omitempty"` // 当前持仓周期首笔买入成交时间（YYYY-MM-DD HH:MM:SS）
 	TodayBuyShares    int     `json:"today_buy_shares"`
 	TodayBuyDate      string  `json:"today_buy_date"`
 	HighSinceBuy      float64 `json:"high_since_buy"`
 	PartialTPDone     bool    `json:"partial_tp_done,omitempty"` // 兼容旧数据；新逻辑使用 TakeStage
 	TakeStage         int     `json:"take_stage,omitempty"`      // 0=未止盈 1=首段已止盈 2=二段已止盈
+	AddCount          int     `json:"add_count,omitempty"`       // 本持仓周期已执行的策略加仓次数（默认最多 1 次）
+	ReduceCount       int     `json:"reduce_count,omitempty"`    // 本持仓周期已执行的趋势转弱减仓次数（默认最多 1 次）
 	StopLossTriggered bool    `json:"stop_loss_triggered"`
 }
 
@@ -190,7 +195,7 @@ type Trade struct {
 type Decision struct {
 	Code         string   `json:"code"`
 	Name         string   `json:"name"`
-	Action       string   `json:"action"` // buy / add / sell / reduce / hold
+	Action       string   `json:"action"` // buy / add / sell / reduce / hold（执行层归一为 buy/sell；kind 保存 add/reduce）
 	OrderType    string   `json:"order_type,omitempty"`
 	LimitPrice   float64  `json:"limit_price,omitempty"`
 	Shares       int      `json:"shares"`
@@ -213,6 +218,21 @@ type Decision struct {
 	ExperimentID string  `json:"experiment_id,omitempty"`
 	Variant      string  `json:"variant,omitempty"`
 	Bucket       int     `json:"bucket,omitempty"`
+	// 执行策略层（AI 自主操盘规范 v1.0）：信心/紧急度、买价阶梯与挂单重报价留痕。
+	Odds           float64 `json:"odds,omitempty"`
+	DayPos         float64 `json:"day_pos,omitempty"`
+	VWAP           float64 `json:"vwap,omitempty"`
+	CostBasis      float64 `json:"cost_basis,omitempty"`
+	ExecPolicy     string  `json:"exec_policy,omitempty"`
+	ExecTier       string  `json:"exec_tier,omitempty"`
+	Urgency        int     `json:"urgency,omitempty"`
+	ExecConfidence float64 `json:"exec_confidence,omitempty"`
+	OriginalLimit  float64 `json:"original_limit,omitempty"`
+	StepNo         int     `json:"step_no,omitempty"`
+	MaxSteps       int     `json:"max_steps,omitempty"`
+	ConcessionATR  float64 `json:"concession_atr,omitempty"`
+	ReasonCode     string  `json:"exec_reason,omitempty"`
+	QuoteTS        string  `json:"quote_ts,omitempty"`
 }
 
 // DaySummary 每日简报
