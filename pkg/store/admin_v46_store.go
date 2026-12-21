@@ -890,9 +890,9 @@ func (d *DB) AdminDecisionEffect(limit int) []map[string]any {
 		limit = 100
 	}
 	rows := d.adminRows(`SELECT d.id,d.date,d.code,d.action,d.price,d.status,d.executed,u.username,
-		(SELECT close FROM market_daily b WHERE b.code=d.code AND b.trade_date>d.trade_date ORDER BY b.trade_date LIMIT 1 OFFSET 0) AS c1,
-		(SELECT close FROM market_daily b WHERE b.code=d.code AND b.trade_date>d.trade_date ORDER BY b.trade_date LIMIT 1 OFFSET 2) AS c3,
-		(SELECT close FROM market_daily b WHERE b.code=d.code AND b.trade_date>d.trade_date ORDER BY b.trade_date LIMIT 1 OFFSET 4) AS c5
+		(SELECT close FROM market_daily b WHERE b.code=d.code AND b.trade_date>d.date ORDER BY b.trade_date LIMIT 1 OFFSET 0) AS c1,
+		(SELECT close FROM market_daily b WHERE b.code=d.code AND b.trade_date>d.date ORDER BY b.trade_date LIMIT 1 OFFSET 2) AS c3,
+		(SELECT close FROM market_daily b WHERE b.code=d.code AND b.trade_date>d.date ORDER BY b.trade_date LIMIT 1 OFFSET 4) AS c5
 		FROM decisions d LEFT JOIN users u ON u.id=d.user_id
 		WHERE d.kind='log' AND d.price>0 ORDER BY d.id DESC LIMIT ?`, limit)
 	for _, r := range rows {
@@ -1107,9 +1107,9 @@ func (d *DB) AdminRankCenter(dates ...string) map[string]any {
 		"anomalies": d.adminRows(`SELECT l.date,l.user_id,u.username,l.total_assets AS equity,l.day_return,l.rank,l.abnormal,
 			COALESCE(v.status,'pending') AS review_status,COALESCE(v.resolve_note,'') AS review_note
 			FROM ledger l LEFT JOIN users u ON u.id=l.user_id
-			LEFT JOIN events v ON v.namespace='admin' AND v.kind='rank_anomaly_review' AND v.category=l.date AND v.target_user_id=l.user_id AND v.ref_type=l.code
+			LEFT JOIN events v ON v.namespace='admin' AND v.kind='rank_anomaly_review' AND v.category=l.date AND v.target_user_id=l.user_id AND v.ref_type=''
 			WHERE l.abnormal=1 AND l.date=? AND l.rank>0 ORDER BY l.rank LIMIT 100`, date),
-		"reviews": d.adminRows(`SELECT id,category AS date,target_user_id AS user_id,target_ref AS code,status,note,approver AS reviewed_by,created_at,updated_at
+		"reviews": d.adminRows(`SELECT id,category AS date,target_user_id AS user_id,ref_type AS code,status,resolve_note AS note,approver_name AS reviewed_by,created_at,updated_at
 			FROM events WHERE namespace='admin' AND kind='rank_anomaly_review' ORDER BY id DESC LIMIT 100`),
 		"settles": d.adminRows(`SELECT id,category AS date,status,rows_affected AS rows,summary AS message,actor_name AS created_by,created_at FROM events WHERE namespace='admin' AND kind='rank_settle_run' ORDER BY id DESC LIMIT 50`),
 	}
