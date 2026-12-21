@@ -168,8 +168,8 @@ func TestAdminOpsQueriesReturnGameData(t *testing.T) {
 		"sh600000", today, 10, 12, 9.8, 12, 1000, 12000, 1, "test")
 	exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,?,?,?)`, today, `{"note":"测试交易日"}`, now.Format(time.RFC3339), now.Format(time.RFC3339))
 	exec(`INSERT INTO corporate_actions(code,ex_date,type,cash_per_share,share_ratio) VALUES(?,?,?,?,?)`, "sh600000", today, "cash", 0.1, 0)
-	exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal) VALUES(?,?,?,?,?,?,?,?,?,?)`,
-		today, u.ID, 102000, 100000, 0, 2000, 2, 1, 1, 0)
+	exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,net_flow,day_return,rank_day_pnl,trades_count,rank,abnormal) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		u.ID, today, 102000, 0, 0, 2000, 0.02, "[]", 100000, 0, 2, 2000, 1, 1, 0)
 	exec(`INSERT INTO audit_logs(user_id,"user",action,detail,created_at) VALUES(?,?,?,?,?)`,
 		u.ID, "admin", "test_action", "测试审计", now.Format("2006-01-02 15:04:05"))
 	exec(`INSERT INTO system_events(kind,user_id,category,level,source,message,created_at) VALUES('system',?,?,?,?,?,?)`,

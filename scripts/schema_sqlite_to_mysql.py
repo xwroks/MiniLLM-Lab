@@ -364,7 +364,7 @@ def main() -> None:
 
     header = (
         "package store\n\n"
-        "// Code generated from the live SQLite schema (schema_version=33) by\n"
+        "// Code generated from the live SQLite schema (schema_version=36) by\n"
         "// scripts/schema_sqlite_to_mysql.py. DO NOT EDIT BY HAND.\n"
         "var schemaMySQLStatements = []string{\n"
     )

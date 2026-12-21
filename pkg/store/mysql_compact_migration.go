@@ -16,6 +16,17 @@ type mysqlCompactColumn struct {
 // OpenMySQL 在创建依赖这些列的索引前先幂等补齐，避免旧库启动时索引 DDL 报未知列。
 var mysqlCompactOverlapColumns = []mysqlCompactColumn{
 	{"admin_2fa", "recovery_codes_json", "recovery_codes_json MEDIUMTEXT NOT NULL DEFAULT ('[]')"},
+	{"ledger", "prev_equity", "prev_equity DOUBLE NOT NULL DEFAULT 0"},
+	{"ledger", "net_flow", "net_flow DOUBLE NOT NULL DEFAULT 0"},
+	{"ledger", "day_return", "day_return DOUBLE NOT NULL DEFAULT 0"},
+	{"ledger", "rank_day_pnl", "rank_day_pnl DOUBLE NOT NULL DEFAULT 0"},
+	{"ledger", "trades_count", "trades_count BIGINT NOT NULL DEFAULT 0"},
+	{"ledger", "rank", "`rank` BIGINT NOT NULL DEFAULT 0"},
+	{"ledger", "abnormal", "abnormal BIGINT NOT NULL DEFAULT 0"},
+	{"users", "totp_secret", "totp_secret VARCHAR(191) NOT NULL DEFAULT ''"},
+	{"users", "totp_enabled", "totp_enabled BIGINT NOT NULL DEFAULT 0"},
+	{"users", "totp_updated_at", "totp_updated_at VARCHAR(32) NOT NULL DEFAULT ''"},
+	{"users", "totp_recovery_codes_json", "totp_recovery_codes_json MEDIUMTEXT NOT NULL DEFAULT ('[]')"},
 	{"auto_runs", "record_kind", "record_kind VARCHAR(191) NOT NULL DEFAULT 'run'"},
 	{"auto_runs", "plan_date", "plan_date VARCHAR(10) NOT NULL DEFAULT ''"},
 	{"auto_runs", "plan_summary", "plan_summary VARCHAR(191) NOT NULL DEFAULT ''"},

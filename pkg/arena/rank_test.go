@@ -77,6 +77,13 @@ func TestSettleThreeAccountsReconcile(t *testing.T) {
 	if adminLedger != 0 {
 		t.Fatalf("admin ledger rows=%d, want 0", adminLedger)
 	}
+	// 榜单指标应写入结算日账本同一行，历史日期结算也必须写到传入日期。
+	for _, id := range ids {
+		var rank int
+		if err := db.DB().QueryRow(`SELECT rank FROM ledger WHERE user_id=? AND date='2026-12-03'`, id).Scan(&rank); err != nil || rank <= 0 {
+			t.Fatalf("user %d ledger ranking missing: rank=%d err=%v", id, rank, err)
+		}
+	}
 	// A 10% 第一
 	if rows[0].UserID != ids[0] || !near(rows[0].DayReturn, 10) {
 		t.Fatalf("rank1=%+v", rows[0])

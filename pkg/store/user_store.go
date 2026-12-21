@@ -363,7 +363,6 @@ func (u *UserStore) clearBusinessDataTx(tx *sql.Tx, restoreCapital bool) error {
 		`DELETE FROM ai_runs WHERE user_id=?`,
 		`DELETE FROM auto_runs WHERE user_id=?`,
 		`DELETE FROM auto_state WHERE user_id=?`,
-		`DELETE FROM daily_rankings WHERE user_id=?`,
 		`DELETE FROM user_llm WHERE user_id=?`,
 		`DELETE FROM accounts WHERE user_id=?`,
 	} {

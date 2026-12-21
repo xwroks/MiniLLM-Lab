@@ -2,9 +2,9 @@ package store
 
 import (
 	"crypto/rand"
-	"encoding/json"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"strings"
 	"time"
 )
@@ -164,13 +164,13 @@ func GenerateRecoveryCodes(n int) []string {
 }
 
 type storedRecoveryCode struct {
-	Hash  string `json:"hash"`
+	Hash   string `json:"hash"`
 	UsedAt string `json:"used_at"`
 }
 
 func (d *DB) loadRecoveryCodes(uid int64) []storedRecoveryCode {
 	var raw string
-	if err := d.db.QueryRow(`SELECT COALESCE(recovery_codes_json,'[]') FROM admin_2fa WHERE user_id=?`, uid).Scan(&raw); err != nil {
+	if err := d.db.QueryRow(`SELECT COALESCE(totp_recovery_codes_json,'[]') FROM users WHERE id=?`, uid).Scan(&raw); err != nil {
 		return []storedRecoveryCode{}
 	}
 	list := []storedRecoveryCode{}
@@ -188,9 +188,8 @@ func (d *DB) saveRecoveryCodes(uid int64, list []storedRecoveryCode) error {
 		list = []storedRecoveryCode{}
 	}
 	b, _ := json.Marshal(list)
-	_, err := d.db.Exec(`INSERT INTO admin_2fa(user_id,recovery_codes_json,updated_at) VALUES(?,?,?)
-		ON CONFLICT(user_id) DO UPDATE SET recovery_codes_json=excluded.recovery_codes_json,updated_at=excluded.updated_at`,
-		uid, string(b), time.Now().Format(time.RFC3339))
+	_, err := d.db.Exec(`UPDATE users SET totp_recovery_codes_json=?, totp_updated_at=? WHERE id=?`,
+		string(b), time.Now().Format(time.RFC3339), uid)
 	return err
 }
 
@@ -237,7 +236,7 @@ func (d *DB) AdminRecoveryRemaining(uid int64) int {
 
 // ResetAdmin2FA 重置/关闭指定管理员的 2FA（清空密钥、恢复码）。
 func (d *DB) ResetAdmin2FA(uid int64) error {
-	_, err := d.db.Exec(`UPDATE admin_2fa SET enabled=0, secret='', recovery_codes_json='[]', updated_at=? WHERE user_id=?`, time.Now().Format(time.RFC3339), uid)
+	_, err := d.db.Exec(`UPDATE users SET totp_enabled=0, totp_secret='', totp_recovery_codes_json='[]', totp_updated_at=? WHERE id=?`, time.Now().Format(time.RFC3339), uid)
 	return err
 }
 
@@ -246,9 +245,8 @@ func (d *DB) EnableAdmin2FAWithRecovery(uid int64, secret, code string) ([]strin
 	if !VerifyTOTP(secret, code, time.Now()) {
 		return nil, false
 	}
-	_, err := d.db.Exec(`INSERT INTO admin_2fa(user_id,secret,enabled,updated_at) VALUES(?,?,1,?)
-		ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret, enabled=1, updated_at=excluded.updated_at`,
-		uid, secret, time.Now().Format(time.RFC3339))
+	_, err := d.db.Exec(`UPDATE users SET totp_secret=?, totp_enabled=1, totp_updated_at=? WHERE id=?`,
+		secret, time.Now().Format(time.RFC3339), uid)
 	if err != nil {
 		return nil, false
 	}

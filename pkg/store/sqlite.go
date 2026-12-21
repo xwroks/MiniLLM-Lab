@@ -2,10 +2,10 @@ package store
 
 import (
 	"aiguling/pkg/model"
-	"encoding/json"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"path/filepath"
@@ -28,7 +28,7 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "35"
+const schemaVersion = "36"
 
 // schema 建表语句（v3 多租户）
 const schema = `
@@ -66,14 +66,11 @@ CREATE TABLE IF NOT EXISTS users (
 	tier TEXT NOT NULL DEFAULT 'bronze',
 	admin_level TEXT NOT NULL DEFAULT '',
 	admin_role_updated_at TEXT NOT NULL DEFAULT '',
-	admin_role_updated_by TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS admin_2fa (
-	user_id INTEGER PRIMARY KEY,
-	secret TEXT NOT NULL DEFAULT '',
-	enabled INTEGER NOT NULL DEFAULT 0,
-	updated_at TEXT NOT NULL DEFAULT '',
-	recovery_codes_json TEXT NOT NULL DEFAULT '[]'
+	admin_role_updated_by TEXT NOT NULL DEFAULT '',
+	totp_secret TEXT NOT NULL DEFAULT '',
+	totp_enabled INTEGER NOT NULL DEFAULT 0,
+	totp_updated_at TEXT NOT NULL DEFAULT '',
+	totp_recovery_codes_json TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE IF NOT EXISTS user_states (
 	user_id INTEGER NOT NULL,
@@ -244,8 +241,16 @@ CREATE TABLE IF NOT EXISTS ledger (
 	day_profit REAL NOT NULL,
 	day_profit_pct REAL NOT NULL,
 	trades_json TEXT NOT NULL DEFAULT '[]',
+	prev_equity REAL NOT NULL DEFAULT 0,
+	net_flow REAL NOT NULL DEFAULT 0,
+	day_return REAL NOT NULL DEFAULT 0,
+	rank_day_pnl REAL NOT NULL DEFAULT 0,
+	trades_count INTEGER NOT NULL DEFAULT 0,
+	rank INTEGER NOT NULL DEFAULT 0,
+	abnormal INTEGER NOT NULL DEFAULT 0,
 	UNIQUE(user_id, date)
 );
+CREATE INDEX IF NOT EXISTS idx_ledger_rank_date ON ledger(date, rank);
 CREATE TABLE IF NOT EXISTS daily_reviews (
 	user_id INTEGER NOT NULL,
 	date TEXT NOT NULL,
@@ -424,21 +429,6 @@ CREATE INDEX IF NOT EXISTS idx_decisions_kind_ts ON decisions(kind, ts, id);
 CREATE INDEX IF NOT EXISTS idx_decisions_kind_status ON decisions(kind, user_id, status, id);
 CREATE INDEX IF NOT EXISTS idx_decisions_dedupe ON decisions(kind, dedupe_key);
 CREATE INDEX IF NOT EXISTS idx_decisions_advice ON decisions(kind, advice_id, id);
-CREATE TABLE IF NOT EXISTS daily_rankings (
-	date TEXT NOT NULL,
-	user_id INTEGER NOT NULL,
-	equity REAL NOT NULL,
-	prev_equity REAL NOT NULL,
-	net_flow REAL NOT NULL DEFAULT 0,
-	day_pnl REAL NOT NULL,
-	day_return REAL NOT NULL,
-	trades_count INTEGER NOT NULL DEFAULT 0,
-	rank INTEGER NOT NULL,
-	abnormal INTEGER NOT NULL DEFAULT 0,
-	PRIMARY KEY (date, user_id)
-);
-CREATE INDEX IF NOT EXISTS idx_daily_rankings_user_date ON daily_rankings(user_id, date DESC);
-CREATE INDEX IF NOT EXISTS idx_rank_date ON daily_rankings(date, rank);
 CREATE TABLE IF NOT EXISTS ai_runs (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	record_type TEXT NOT NULL DEFAULT 'trace',
@@ -772,102 +762,102 @@ func OpenSQLite(path string) (*DB, error) {
 	var compactSchema int
 	_ = db.QueryRow(`SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name='decisions'`).Scan(&compactSchema)
 	if compactSchema == 0 {
-	if err := d.migrateV4(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4: %w", err)
-	}
-	if err := d.migrateV5(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v5: %w", err)
-	}
-	if err := d.migrateV77Positions(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.7 positions: %w", err)
-	}
-	if err := d.migrateV724PositionCounts(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.24 position counts: %w", err)
-	}
-	if err := d.migrateV6(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v6: %w", err)
-	}
-	if err := d.migrateV46(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4.6: %w", err)
-	}
-	if err := d.migrateV48(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4.8: %w", err)
-	}
-	if err := d.migrateV48SearchGate(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4.8 search gate: %w", err)
-	}
-	if err := d.migrateV49(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4.9: %w", err)
-	}
-	if err := d.migrateV412(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4.12 eligibility: %w", err)
-	}
-	if err := d.migrateV419(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v4.19 user deletion: %w", err)
-	}
-	if err := d.migrateV53Orders(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v5.3 orders: %w", err)
-	}
-	if err := d.migrateV60Conditional(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v6.0 conditional orders: %w", err)
-	}
-	if err := d.migrateV62Attribution(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v6.2 attribution: %w", err)
-	}
-	if err := d.migrateV64Shadow(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v6.4 shadow: %w", err)
-	}
-	if err := d.migrateV65OrderEnhance(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v6.5 order enhance: %w", err)
-	}
-	if err := d.migrateV70Trace(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.0 trace: %w", err)
-	}
-	if err := d.migrateV714Cleanup(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.14 cleanup: %w", err)
-	}
-	if err := d.migrateV714NoLLMDefaults(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.14 LLM defaults: %w", err)
-	}
-	if err := d.migrateV715UserModelSelection(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.15 user model selection: %w", err)
-	}
-	if err := d.migrateV716UserPersonalModels(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.16 user personal models: %w", err)
-	}
-	if err := d.migrateV717AITraceMeta(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.17 ai_traces meta: %w", err)
-	}
-	if err := d.migrateV718Governance(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.18 governance: %w", err)
-	}
-	if err := d.migrateV720ModelParams(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("migrate v7.20 model params: %w", err)
-	}
+		if err := d.migrateV4(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v4: %w", err)
+		}
+		if err := d.migrateV5(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v5: %w", err)
+		}
+		if err := d.migrateV77Positions(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.7 positions: %w", err)
+		}
+		if err := d.migrateV724PositionCounts(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.24 position counts: %w", err)
+		}
+		if err := d.migrateV6(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v6: %w", err)
+		}
+		if err := d.migrateV46(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v4.6: %w", err)
+		}
+		if err := d.migrateV48(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v4.8: %w", err)
+		}
+		if err := d.migrateV48SearchGate(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v4.8 search gate: %w", err)
+		}
+		if err := d.migrateV49(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v4.9: %w", err)
+		}
+		if err := d.migrateV412(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v4.12 eligibility: %w", err)
+		}
+		if err := d.migrateV419(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v4.19 user deletion: %w", err)
+		}
+		if err := d.migrateV53Orders(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v5.3 orders: %w", err)
+		}
+		if err := d.migrateV60Conditional(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v6.0 conditional orders: %w", err)
+		}
+		if err := d.migrateV62Attribution(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v6.2 attribution: %w", err)
+		}
+		if err := d.migrateV64Shadow(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v6.4 shadow: %w", err)
+		}
+		if err := d.migrateV65OrderEnhance(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v6.5 order enhance: %w", err)
+		}
+		if err := d.migrateV70Trace(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.0 trace: %w", err)
+		}
+		if err := d.migrateV714Cleanup(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.14 cleanup: %w", err)
+		}
+		if err := d.migrateV714NoLLMDefaults(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.14 LLM defaults: %w", err)
+		}
+		if err := d.migrateV715UserModelSelection(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.15 user model selection: %w", err)
+		}
+		if err := d.migrateV716UserPersonalModels(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.16 user personal models: %w", err)
+		}
+		if err := d.migrateV717AITraceMeta(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.17 ai_traces meta: %w", err)
+		}
+		if err := d.migrateV718Governance(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.18 governance: %w", err)
+		}
+		if err := d.migrateV720ModelParams(); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate v7.20 model params: %w", err)
+		}
 	}
 	if n, err := d.RebuildAuditChainIfNeeded(); err != nil {
 		db.Close()
@@ -1564,7 +1554,7 @@ func (d *DB) migrateV46() error {
 	_, _ = d.db.Exec(`UPDATE user_llm SET mode='advise' WHERE mode='manual'`)
 	// 旧版异常标记按“百分数点”直接与 0.20 比较，导致 0.42% 被误判为异常。
 	// 迁移只清理历史误标，不再每次启动重算全部榜单，避免覆盖按当前配置生成的新结果。
-	_, _ = d.db.Exec(`UPDATE daily_rankings SET abnormal=0 WHERE abnormal=1 AND abs(COALESCE(day_return,0))<=20`)
+	_, _ = d.db.Exec(`UPDATE ledger SET abnormal=0 WHERE abnormal=1 AND abs(COALESCE(day_return,0))<=20`)
 	return nil
 }
 
@@ -2472,19 +2462,29 @@ func (d *DB) AccountSnapshot(uid int64) (cash float64, equity float64, positions
 
 // ---- 排行榜 ----
 
-// ReplaceRankings 覆盖某日榜单
+// ReplaceRankings 覆盖某日榜单（榜单指标合并在 ledger 中，rank=0 表示未上榜）
 func (d *DB) ReplaceRankings(date string, rows []model.RankRow) error {
 	tx, err := d.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec(`DELETE FROM daily_rankings WHERE date=?`, date); err != nil {
+	if _, err := tx.Exec(`UPDATE ledger SET prev_equity=0, net_flow=0, day_return=0, rank_day_pnl=0, trades_count=0, rank=0, abnormal=0 WHERE date=?`, date); err != nil {
 		return err
 	}
 	for _, r := range rows {
-		if _, err := tx.Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
-			VALUES(?,?,?,?,?,?,?,?,?,?)`, date, r.UserID, r.Equity, r.PrevEquity, r.NetFlow, r.DayPnL, r.DayReturn, r.Trades, r.Rank, boolInt(r.Abnormal)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,net_flow,day_return,rank_day_pnl,trades_count,rank,abnormal)
+			VALUES(?,?,?,0,0,?,?,'[]',?,?,?,?,?,?,?)
+			ON CONFLICT(user_id,date) DO UPDATE SET
+			  total_assets=excluded.total_assets,
+			  prev_equity=excluded.prev_equity,
+			  net_flow=excluded.net_flow,
+			  day_return=excluded.day_return,
+			  rank_day_pnl=excluded.rank_day_pnl,
+			  trades_count=excluded.trades_count,
+			  rank=excluded.rank,
+			  abnormal=excluded.abnormal`,
+			r.UserID, date, r.Equity, r.DayPnL, r.DayReturn/100, r.PrevEquity, r.NetFlow, r.DayReturn, r.DayPnL, r.Trades, r.Rank, boolInt(r.Abnormal)); err != nil {
 			return err
 		}
 	}
@@ -2496,9 +2496,9 @@ func (d *DB) LoadRankings(date string, limit int) []model.RankRow {
 	if limit <= 0 {
 		limit = 100
 	}
-	rows, err := d.db.Query(`SELECT r.date,r.user_id,COALESCE(u.nickname,u.username),COALESCE(u.avatar,''),r.equity,r.prev_equity,r.net_flow,r.day_pnl,r.day_return,r.trades_count,r.rank,r.abnormal
-		FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
-		WHERE r.date=? AND COALESCE(u.role,'') <> 'admin' ORDER BY r.rank LIMIT ?`, date, limit)
+	rows, err := d.db.Query(`SELECT l.date,l.user_id,COALESCE(u.nickname,u.username),COALESCE(u.avatar,''),l.total_assets,l.prev_equity,l.net_flow,l.rank_day_pnl,l.day_return,l.trades_count,l.rank,l.abnormal
+		FROM ledger l LEFT JOIN users u ON u.id=l.user_id
+		WHERE l.date=? AND l.rank>0 AND COALESCE(u.role,'') <> 'admin' ORDER BY l.rank LIMIT ?`, date, limit)
 	if err != nil {
 		return nil
 	}
@@ -2531,7 +2531,7 @@ func (d *DB) LoadUserRank(date string, uid int64) *model.RankRow {
 // LatestRankDate 最近有榜单的日期
 func (d *DB) LatestRankDate() string {
 	var date string
-	_ = d.db.QueryRow(`SELECT r.date FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id WHERE COALESCE(u.role,'') <> 'admin' ORDER BY r.date DESC LIMIT 1`).Scan(&date)
+	_ = d.db.QueryRow(`SELECT l.date FROM ledger l LEFT JOIN users u ON u.id=l.user_id WHERE l.rank>0 AND COALESCE(u.role,'') <> 'admin' ORDER BY l.date DESC LIMIT 1`).Scan(&date)
 	return date
 }
 
@@ -2540,8 +2540,8 @@ func (d *DB) UserRankHistory(uid int64, days int) []model.RankRow {
 	if days <= 0 {
 		days = 30
 	}
-	rows, err := d.db.Query(`SELECT date,user_id,'','',equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal
-		FROM daily_rankings WHERE user_id=? ORDER BY date DESC LIMIT ?`, uid, days)
+	rows, err := d.db.Query(`SELECT date,user_id,'','',total_assets,prev_equity,net_flow,rank_day_pnl,day_return,trades_count,rank,abnormal
+		FROM ledger WHERE user_id=? AND rank>0 ORDER BY date DESC LIMIT ?`, uid, days)
 	if err != nil {
 		return nil
 	}

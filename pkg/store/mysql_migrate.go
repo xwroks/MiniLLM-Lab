@@ -57,6 +57,11 @@ var mysqlSchemaMigrations = []mysqlMigration{
 		Note:  "对齐紧凑 schema 的列类型/默认值与索引，清理重复索引",
 		Apply: applyMySQLCompactSchemaAlign,
 	},
+	{
+		ID:    "20261221_09_merge_rankings_and_2fa",
+		Note:  "将 daily_rankings 合并入 ledger、admin_2fa 合并入 users，收敛为 30 表",
+		Apply: applyMySQLMergeRankingsAnd2FA,
+	},
 }
 
 // runMySQLMigrations 在静态 schema 初始化之后执行尚未应用的 MySQL 结构迁移。

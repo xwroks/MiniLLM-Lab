@@ -156,7 +156,6 @@ func main() {
 		{"trades", "amount"},
 		{"ledger", "total_assets"},
 		{"cash_ledger", "amount"},
-		{"daily_rankings", "equity"},
 		{"positions", "shares"},
 		{"position_lots", "shares"},
 		{"accounts", "cash"},

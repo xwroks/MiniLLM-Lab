@@ -98,8 +98,6 @@ func (e *Engine) Settle(date string) ([]model.RankRow, error) {
 			}
 		}
 		equity := acct.TotalAssets()
-		// 写入当日账本快照，供次日作为基准
-		_ = us.RecordDay(acct, nil)
 
 		base := prevEquity
 		flowForRet := flow
@@ -112,6 +110,12 @@ func (e *Engine) Settle(date string) ([]model.RankRow, error) {
 			flowForRet = 0
 		}
 		ret := dietzReturn(equity, base, flowForRet)
+		// 写入结算日账本快照，供次日作为基准；榜单指标随后并入同一行 ledger。
+		if date == Today() {
+			_ = us.RecordDay(acct, nil)
+		} else {
+			_ = us.RecordDayAt(acct, date, equity-base-flowForRet, ret, nil)
+		}
 		// MarkAbnormalPct 是小数收益率阈值（0.20=20%）；DayReturn 另按百分数展示。
 		abnormal := math.Abs(ret) > e.cfg.Rank.MarkAbnormalPct
 		if equity < e.cfg.Rank.MinEquityForRank {

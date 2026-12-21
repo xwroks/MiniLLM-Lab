@@ -97,12 +97,12 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		VALUES(?,'human',?,?,?,'open','limit',?,?,'submitted','',?,?)`, u.ID, "sh600000", "浦发银行", "buy", 100, 10, nowStr, nowStr); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.DB().Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
-		VALUES('2026-12-04',?,100000,100000,0,0,0,0,1,0)`, u.ID); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,rank)
+		VALUES(?,'2026-12-04',100000,0,0,0,0,'[]',100000,1)`, u.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.DB().Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
-		VALUES('2026-12-04',?,90000,90000,0,0,0,0,2,0)`, other.ID); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,rank)
+		VALUES(?,'2026-12-04',90000,0,0,0,0,'[]',90000,2)`, other.ID); err != nil {
 		t.Fatal(err)
 	}
 	pf, err := db.DB().Exec(`INSERT INTO shadow_portfolios(user_id,initial_cash,cash,created_at,updated_at) VALUES(?,100000,100000,?,?)`, u.ID, nowStr, nowStr)
@@ -157,7 +157,7 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		"users":             `SELECT COUNT(1) FROM users WHERE id=?`,
 		"accounts":          `SELECT COUNT(1) FROM accounts WHERE user_id=?`,
 		"orders":            `SELECT COUNT(1) FROM orders WHERE user_id=?`,
-		"daily_rankings":    `SELECT COUNT(1) FROM daily_rankings WHERE user_id=?`,
+		"ledger":            `SELECT COUNT(1) FROM ledger WHERE user_id=?`,
 		"shadow_portfolios": `SELECT COUNT(1) FROM shadow_portfolios WHERE user_id=?`,
 		"decisions":         `SELECT COUNT(1) FROM decisions WHERE user_id=?`,
 		"user_deletions":    `SELECT COUNT(1) FROM system_events WHERE kind='user_deletion' AND user_id=?`,
@@ -191,7 +191,7 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		}
 	}
 	var rank, neutralAudits int
-	if err := db.DB().QueryRow(`SELECT rank FROM daily_rankings WHERE date='2026-12-04' AND user_id=?`, other.ID).Scan(&rank); err != nil {
+	if err := db.DB().QueryRow(`SELECT rank FROM ledger WHERE date='2026-12-04' AND user_id=?`, other.ID).Scan(&rank); err != nil {
 		t.Fatal(err)
 	}
 	if rank != 1 {

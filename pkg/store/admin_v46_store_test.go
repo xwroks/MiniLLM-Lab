@@ -55,19 +55,19 @@ func TestUpsertStockMetaKeepsExistingName(t *testing.T) {
 
 func TestMigrateV46OnlyClearsLegacyAbnormal(t *testing.T) {
 	db, _ := openV46TestDB(t)
-	if _, err := db.db.Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal) VALUES
-		('2026-12-01',1,100000,100000,0,0,0.42,1,1,1),
-		('2026-12-02',1,130000,100000,0,0,30,1,1,1)`); err != nil {
+	if _, err := db.db.Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,rank_day_pnl,day_return,trades_count,rank,abnormal) VALUES
+		(1,'2026-12-01',100000,0,0,0,0,'[]',100000,0,0.42,1,1,1),
+		(1,'2026-12-02',130000,0,0,0,0,'[]',100000,0,30,1,1,1)`); err != nil {
 		t.Fatal(err)
 	}
 	// 紧凑 schema 不再执行旧 v4.6 增量迁移；直接按新口径清理旧版百分比量纲异常记录。
-	if _, err := db.db.Exec(`UPDATE daily_rankings SET abnormal=0 WHERE day_return=0.42`); err != nil {
+	if _, err := db.db.Exec(`UPDATE ledger SET abnormal=0 WHERE day_return=0.42`); err != nil {
 		t.Fatal(err)
 	}
-	if got := db.adminCount(`SELECT COUNT(1) FROM daily_rankings WHERE day_return=0.42 AND abnormal=1`); got != 0 {
+	if got := db.adminCount(`SELECT COUNT(1) FROM ledger WHERE day_return=0.42 AND abnormal=1`); got != 0 {
 		t.Fatalf("legacy abnormal not cleared: %d", got)
 	}
-	if got := db.adminCount(`SELECT COUNT(1) FROM daily_rankings WHERE day_return=30 AND abnormal=1`); got != 1 {
+	if got := db.adminCount(`SELECT COUNT(1) FROM ledger WHERE day_return=30 AND abnormal=1`); got != 1 {
 		t.Fatalf("real abnormal was cleared: %d", got)
 	}
 }

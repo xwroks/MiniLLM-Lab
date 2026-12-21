@@ -21,7 +21,7 @@ func TestTranslateMySQL(t *testing.T) {
 			deny: []string{"ON CONFLICT", "excluded."},
 		},
 		{
-			in:   "INSERT INTO daily_rankings(date, rank, score) VALUES(?,?,?) ON CONFLICT(date, rank) DO UPDATE SET score=excluded.score",
+			in:   "INSERT INTO ledger(user_id, date, rank, score) VALUES(?,?,?,?) ON CONFLICT(user_id, date) DO UPDATE SET rank=excluded.rank, score=excluded.score",
 			want: []string{"`rank`", "ON DUPLICATE KEY UPDATE", "score=VALUES(`score`)"},
 			deny: []string{"ON CONFLICT"},
 		},
@@ -79,7 +79,7 @@ func TestTranslateMySQL(t *testing.T) {
 			deny: []string{"AS TEXT", "datetime('now')"},
 		},
 		{
-			in:   "SELECT 'rank' AS label, a.rank FROM daily_rankings a ORDER BY a.rank DESC",
+			in:   "SELECT 'rank' AS label, a.rank FROM ledger a ORDER BY a.rank DESC",
 			want: []string{"'rank' AS label", "a.`rank`", "a.`rank` DESC"},
 		},
 	}
@@ -126,7 +126,7 @@ func TestMySQLIntegration(t *testing.T) {
 	defer d.Close()
 
 	ctx := context.Background()
-	// 1) schema 与保留字列：meta.key / daily_rankings.rank / rank_settle_runs.rows
+	// 1) schema 与保留字列：meta.key / ledger.rank
 	var version string
 	if err := d.db.QueryRowContext(ctx, "SELECT value FROM meta WHERE key='schema_version'").Scan(&version); err != nil {
 		t.Fatalf("read meta key: %v", err)
@@ -145,15 +145,15 @@ func TestMySQLIntegration(t *testing.T) {
 	if err := d.db.QueryRowContext(ctx, "SELECT value FROM meta WHERE key='compat_test'").Scan(&got); err != nil || got != "b" {
 		t.Fatalf("upsert result=%q err=%v", got, err)
 	}
-	// 3) rank 列与 ON CONFLICT(date, rank)（实际唯一键为 PK(date,user_id)）
-	if _, err := d.db.ExecContext(ctx, "INSERT INTO daily_rankings(date,user_id,equity,prev_equity,day_pnl,day_return,rank) VALUES(?,?,?,?,?,?,?) ON CONFLICT(date, rank) DO UPDATE SET equity=excluded.equity", "2026-01-05", 1, 100.0, 99.0, 1.0, 1.0, 1); err != nil {
+	// 3) rank 列与 ON CONFLICT(user_id,date)
+	if _, err := d.db.ExecContext(ctx, "INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,rank) VALUES(?,?,?,0,0,0,0,?) ON CONFLICT(user_id,date) DO UPDATE SET total_assets=excluded.total_assets", 1, "2026-01-05", 100.0, 1); err != nil {
 		t.Fatalf("insert rank 1: %v", err)
 	}
-	if _, err := d.db.ExecContext(ctx, "INSERT INTO daily_rankings(date,user_id,equity,prev_equity,day_pnl,day_return,rank) VALUES(?,?,?,?,?,?,?) ON CONFLICT(date, rank) DO UPDATE SET equity=excluded.equity", "2026-01-05", 1, 123.0, 99.0, 24.0, 2.0, 1); err != nil {
+	if _, err := d.db.ExecContext(ctx, "INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,rank) VALUES(?,?,?,0,0,0,0,?) ON CONFLICT(user_id,date) DO UPDATE SET total_assets=excluded.total_assets", 1, "2026-01-05", 123.0, 1); err != nil {
 		t.Fatalf("upsert rank: %v", err)
 	}
 	var equity float64
-	if err := d.db.QueryRowContext(ctx, "SELECT equity FROM daily_rankings WHERE date=? AND rank=?", "2026-01-05", 1).Scan(&equity); err != nil {
+	if err := d.db.QueryRowContext(ctx, "SELECT total_assets FROM ledger WHERE user_id=? AND date=? AND rank=?", 1, "2026-01-05", 1).Scan(&equity); err != nil {
 		t.Fatalf("select rank col: %v", err)
 	}
 	if equity != 123.0 {
@@ -212,7 +212,7 @@ func TestMySQLIntegration(t *testing.T) {
 	if date, rows, ok := d.MarketSectorDailyLatest("industry"); !ok || date != "2026-12-18" || len(rows) != 1 {
 		t.Fatalf("MarketSectorDailyLatest mysql date=%s rows=%+v ok=%v", date, rows, ok)
 	}
-	if cap := d.DBCapacitySnapshot(); cap.Driver != "mysql" || cap.TableCount != 32 {
+	if cap := d.DBCapacitySnapshot(); cap.Driver != "mysql" || cap.TableCount != 30 {
 		t.Fatalf("DBCapacitySnapshot mysql: %+v", cap)
 	}
 }
@@ -268,21 +268,21 @@ func TestMySQLMigrationExistingSchema(t *testing.T) {
 	if partitionCount < 2 {
 		t.Errorf("market_snapshots partitions=%d want >=2", partitionCount)
 	}
-	for _, tbl := range []string{"decisions", "ai_runs", "read_models", "source_events", "system_events", "admin_ops", "shadow_days", "user_states", "llm_budgets", "auto_state"} {
+	for _, tbl := range []string{"decisions", "ai_runs", "read_models", "source_events", "system_events", "admin_ops", "shadow_days", "user_states", "llm_budgets", "auto_state", "ledger", "users"} {
 		var n int
 		if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?`, tbl).Scan(&n); err != nil || n != 1 {
 			t.Errorf("missing compact table %s (n=%d err=%v)", tbl, n, err)
 		}
 	}
-	for _, tbl := range []string{"ai_traces", "decision_logs", "archive_batches", "market_sector_daily", "user_watchlist", "fund_flows"} {
+	for _, tbl := range []string{"ai_traces", "decision_logs", "archive_batches", "market_sector_daily", "user_watchlist", "fund_flows", "daily_rankings", "admin_2fa"} {
 		var n int
 		if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?`, tbl).Scan(&n); err != nil || n != 0 {
 			t.Errorf("legacy table %s still exists (n=%d err=%v)", tbl, n, err)
 		}
 	}
 	var totalTables int
-	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'`).Scan(&totalTables); err != nil || totalTables != 32 {
-		t.Errorf("base tables=%d want 32 (err=%v)", totalTables, err)
+	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'`).Scan(&totalTables); err != nil || totalTables != 30 {
+		t.Errorf("base tables=%d want 30 (err=%v)", totalTables, err)
 	}
 	var longTextCols int
 	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.columns WHERE table_schema=DATABASE() AND data_type='longtext'`).Scan(&longTextCols); err != nil {

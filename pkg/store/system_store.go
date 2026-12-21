@@ -53,7 +53,7 @@ func (d *DB) AdminSystemStats() map[string]any {
 		"latest_bar_date":      latestBar,
 		"latest_trade_day":     latestDay,
 		"latest_calendar_date": latestCalendar,
-		"latest_rank_date":     d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`),
+		"latest_rank_date":     d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`),
 		"missing_bars":         d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`),
 		"pending_orders":       d.adminCount(`SELECT COUNT(1) FROM orders WHERE status IN ('submitted','partial','trigger_wait')`),
 		"negative_cash":        d.adminCount(`SELECT COUNT(1) FROM accounts WHERE cash < 0`),
@@ -145,7 +145,7 @@ func (d *DB) AdminDBDiagnostics() map[string]any {
 
 	tables := []string{
 		"users", "accounts", "positions", "trades", "orders", "decisions",
-		"daily_bars", "stock_meta", "daily_rankings", "audit_logs", "system_events",
+		"daily_bars", "stock_meta", "ledger", "audit_logs", "system_events",
 		"admin_ops", "user_states", "read_models", "source_events",
 	}
 	counts := make(map[string]int, len(tables))

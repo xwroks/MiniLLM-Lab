@@ -16,7 +16,7 @@
 1. 会员删除默认走“注销（软删除）”：`users.status='deleted'`，保留 30 天回收期；注销与恢复都必须递增 `token_version` 并撤销该用户全部玩家端/管理端会话。
 2. 注销必须在同一事务内撤销待成交挂单、清空冻结资金/股份、写入当天最终资产快照（当天无快照时）、将 `auto_runtime` 置为 `disarmed`，并调用 `stopUserAutomation` 停止运行中的 AI 调度。
 3. 注销账号不得出现在会员列表、运营/交易/AI 当前统计、市场用户口径中；`ListMembers`、`CountMembers` 默认排除 `status='deleted'`，需要全量时使用 `ListMembersAll`。
-4. 彻底清除是独立高危动作：要求管理员密码、完整用户名确认和原因；事务内清理全部个人业务表与 `daily_rankings`，保留 `audit_logs` 和最小化 `user_deletions` 墓碑，不保留可识别用户名。
+4. 彻底清除是独立高危动作：要求管理员密码、完整用户名确认和原因；事务内清理全部个人业务表与 `ledger` 账本快照（含榜单行），保留 `audit_logs` 和最小化 `user_deletions` 墓碑，不保留可识别用户名。
 5. 彻底清除后必须按原 `rank` 顺序重排受影响日期的榜单名次；不得留空号。
 6. 新增带 `user_id` 的表必须登记到 `pkg/store/user_delete_store.go` 的 `userDeleteTables` 或 `userPreservedTables`；`TestUserDeleteTableCoverage` 会阻断漏登记。
 7. 管理端用户管理页的删除入口必须复用共享确认弹窗/按钮/输入框规范：注销需原因+用户名确认；彻底清除额外需管理员密码；不得使用浏览器原生 `prompt` 作为唯一确认方式。

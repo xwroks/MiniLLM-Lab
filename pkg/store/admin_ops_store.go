@@ -91,7 +91,7 @@ func (d *DB) AdminOpsDashboard(today string, now time.Time) map[string]any {
 	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
 	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='system' AND level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
-	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
+	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`)
 	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
 	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
 	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
@@ -124,7 +124,7 @@ func (d *DB) AdminOpsDashboard(today string, now time.Time) map[string]any {
 	}
 	if now.Hour() > 15 || (now.Hour() == 15 && now.Minute() >= 5) {
 		if latestRank != today {
-			alerts = append(alerts, adminAlert("warn", "今日榜单尚未结算", "已过 15:05，daily_rankings 没有今日记录"))
+			alerts = append(alerts, adminAlert("warn", "今日榜单尚未结算", "已过 15:05，每日榜单尚无今日结算记录"))
 		}
 	}
 	if len(alerts) == 0 {
@@ -320,7 +320,7 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 	}
 
 	// 数据新鲜度。
-	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
+	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`)
 	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
 	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
 	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
@@ -480,7 +480,7 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 	}
 	if now.Hour() > 15 || (now.Hour() == 15 && now.Minute() >= 5) {
 		if latestRank != today {
-			addException("warn", "rank_settlement", "今日榜单尚未结算", "已过 15:05，daily_rankings 没有今日记录", "rankings")
+			addException("warn", "rank_settlement", "今日榜单尚未结算", "已过 15:05，每日榜单尚无今日结算记录", "rankings")
 		}
 		if members > 0 && snapshotToday < members {
 			addException("warn", "snapshot_coverage", "当日资产快照覆盖不足", fmt.Sprintf("%d / %d 个会员有当日快照", snapshotToday, members), "users")
@@ -709,20 +709,20 @@ func (d *DB) AdminOpsAI(today string) map[string]any {
 
 // AdminOpsRankings 返回榜单裁判页所需的排名、异常与历史结算日。
 func (d *DB) AdminOpsRankings() map[string]any {
-	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
-	rows := d.adminRows(`SELECT r.date,r.user_id,COALESCE(u.username,'') AS username,COALESCE(u.nickname,'') AS nickname,
-		COALESCE(u.status,'') AS status,r.equity,r.prev_equity,r.net_flow,r.day_pnl,r.day_return,r.trades_count,r.rank,r.abnormal
-		FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
-		WHERE r.date=? ORDER BY r.rank LIMIT 100`, latest)
-	abnormal := d.adminRows(`SELECT r.date,r.user_id,COALESCE(u.username,'') AS username,u.nickname,COALESCE(u.status,'') AS status,r.rank,r.day_return,r.net_flow,r.abnormal
-		FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
-		WHERE r.date=? AND r.abnormal=1 ORDER BY r.rank`, latest)
+	latest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`)
+	rows := d.adminRows(`SELECT l.date,l.user_id,COALESCE(u.username,'') AS username,COALESCE(u.nickname,'') AS nickname,
+		COALESCE(u.status,'') AS status,l.total_assets AS equity,l.prev_equity,l.net_flow,l.rank_day_pnl AS day_pnl,l.day_return,l.trades_count,l.rank,l.abnormal
+		FROM ledger l LEFT JOIN users u ON u.id=l.user_id
+		WHERE l.date=? AND l.rank>0 ORDER BY l.rank LIMIT 100`, latest)
+	abnormal := d.adminRows(`SELECT l.date,l.user_id,COALESCE(u.username,'') AS username,u.nickname,COALESCE(u.status,'') AS status,l.rank,l.day_return,l.net_flow,l.abnormal
+		FROM ledger l LEFT JOIN users u ON u.id=l.user_id
+		WHERE l.date=? AND l.rank>0 AND l.abnormal=1 ORDER BY l.rank`, latest)
 	dates := d.adminRows(`SELECT date,COUNT(1) AS participants,COALESCE(SUM(abnormal),0) AS abnormal
-		FROM daily_rankings GROUP BY date ORDER BY date DESC LIMIT 12`)
+		FROM ledger WHERE rank>0 GROUP BY date ORDER BY date DESC LIMIT 12`)
 	var participants, abnormalCount int
 	var avg, best, worst float64
 	_ = d.db.QueryRow(`SELECT COUNT(1),COALESCE(AVG(day_return),0),COALESCE(MAX(day_return),0),COALESCE(MIN(day_return),0),COALESCE(SUM(abnormal),0)
-		FROM daily_rankings WHERE date=?`, latest).Scan(&participants, &avg, &best, &worst, &abnormalCount)
+		FROM ledger WHERE date=? AND rank>0`, latest).Scan(&participants, &avg, &best, &worst, &abnormalCount)
 	topUser := ""
 	if len(rows) > 0 {
 		topUser = fmt.Sprint(rows[0]["username"])

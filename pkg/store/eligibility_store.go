@@ -56,7 +56,7 @@ func (d *DB) AvgEquityDays(userID int64, n int) (float64, int) {
 	if n <= 0 {
 		n = 20
 	}
-	rows, err := d.db.Query(`SELECT equity FROM daily_rankings WHERE user_id=? ORDER BY date DESC LIMIT ?`, userID, n)
+	rows, err := d.db.Query(`SELECT total_assets FROM ledger WHERE user_id=? AND rank>0 ORDER BY date DESC LIMIT ?`, userID, n)
 	if err != nil {
 		return 0, 0
 	}
@@ -95,13 +95,13 @@ func (d *DB) EarliestTradeTime(userID int64) (time.Time, error) {
 }
 
 type entitlementData struct {
-	Status    string `json:"status"`
-	Source    string `json:"source"`
-	ValidFrom string `json:"valid_from"`
+	Status     string `json:"status"`
+	Source     string `json:"source"`
+	ValidFrom  string `json:"valid_from"`
 	ValidUntil string `json:"valid_until"`
-	Reason    string `json:"reason"`
-	Evidence  string `json:"evidence"`
-	GrantedBy int64  `json:"granted_by"`
+	Reason     string `json:"reason"`
+	Evidence   string `json:"evidence"`
+	GrantedBy  int64  `json:"granted_by"`
 }
 
 func (d *DB) loadEntitlement(userID int64, capability string) (*model.Entitlement, error) {

@@ -2,14 +2,14 @@ package store
 
 import (
 	"aiguling/pkg/model"
-	"encoding/json"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 )
 
 // userDeleteTables 是彻底清除时需要逐表清理的会员业务数据表。
-// audit_logs、daily_rankings、system_events 等由 PurgeUser 单独处理。
+// audit_logs、system_events 等由 PurgeUser 单独处理。
 var userDeleteTables = []string{
 	"accounts",
 	"positions",
@@ -30,11 +30,11 @@ var userDeleteTables = []string{
 }
 
 // userSpecialDeleteTables 是带 user_id 且需要在 PurgeUser 中按专门规则清理的表。
-var userSpecialDeleteTables = []string{"audit_logs", "daily_rankings"}
+var userSpecialDeleteTables = []string{"audit_logs"}
 
 // userPreservedTables 是带 user_id 但不属于个人业务数据的管理员专属表。
 // 新增带 user_id 的表时必须在这里、userSpecialDeleteTables 或 userDeleteTables 中登记，测试会检查覆盖。
-var userPreservedTables = []string{"admin_2fa"}
+var userPreservedTables = []string{}
 
 // UserDeleteResult 描述一次注销/清除的结果。
 type UserDeleteResult struct {
@@ -176,8 +176,8 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 	counts := map[string]int64{}
 	// 没有 user_id 的关联表，先按主表归属清理，避免留下孤儿行。
 	for label, q := range map[string]string{
-		"order_events":   `DELETE FROM system_events WHERE kind='order_event' AND ref_type='order' AND ref_id IN (SELECT id FROM orders WHERE user_id=?)`,
-		"shadow_days":    `DELETE FROM shadow_days WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
+		"order_events":    `DELETE FROM system_events WHERE kind='order_event' AND ref_type='order' AND ref_id IN (SELECT id FROM orders WHERE user_id=?)`,
+		"shadow_days":     `DELETE FROM shadow_days WHERE portfolio_id IN (SELECT id FROM shadow_portfolios WHERE user_id=?)`,
 		"admin_user_note": `DELETE FROM admin_ops WHERE kind='admin_user_note' AND target_user_id=?`,
 	} {
 		res, err := tx.Exec(q, uid)
@@ -209,18 +209,11 @@ func (d *DB) PurgeUser(uid, actorID int64, actorName, reason string) (*UserDelet
 	if err := removeUserFromCorporateAppliedTx(tx, uid); err != nil {
 		return nil, fmt.Errorf("清理 corporate_actions 应用记录: %w", err)
 	}
-	res, err := tx.Exec(`DELETE FROM daily_rankings WHERE user_id=?`, uid)
-	if err != nil {
-		return nil, fmt.Errorf("清理 daily_rankings: %w", err)
-	}
-	if n, err := res.RowsAffected(); err == nil {
-		counts["daily_rankings"] = n
-	}
 	if err := renumberRankingsTx(tx, rankDates); err != nil {
 		return nil, err
 	}
 	scope := fmt.Sprintf("user:%d", uid)
-	res, err = tx.Exec(`DELETE FROM llm_budgets WHERE scope=?`, scope)
+	res, err := tx.Exec(`DELETE FROM llm_budgets WHERE scope=?`, scope)
 	if err != nil {
 		return nil, fmt.Errorf("清理 llm_budgets: %w", err)
 	}
@@ -374,7 +367,7 @@ func rechainAuditLogsTx(tx *sql.Tx) (int, error) {
 }
 
 func rankingDatesForUserTx(tx *sql.Tx, uid int64) ([]string, error) {
-	rows, err := tx.Query(`SELECT DISTINCT date FROM daily_rankings WHERE user_id=? ORDER BY date`, uid)
+	rows, err := tx.Query(`SELECT DISTINCT date FROM ledger WHERE user_id=? AND rank>0 ORDER BY date`, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -392,7 +385,7 @@ func rankingDatesForUserTx(tx *sql.Tx, uid int64) ([]string, error) {
 
 func renumberRankingsTx(tx *sql.Tx, dates []string) error {
 	for _, date := range dates {
-		rows, err := tx.Query(`SELECT user_id FROM daily_rankings WHERE date=? ORDER BY rank,user_id`, date)
+		rows, err := tx.Query(`SELECT user_id FROM ledger WHERE date=? AND rank>0 ORDER BY rank,user_id`, date)
 		if err != nil {
 			return err
 		}
@@ -411,7 +404,7 @@ func renumberRankingsTx(tx *sql.Tx, dates []string) error {
 		}
 		rows.Close()
 		for i, id := range ids {
-			if _, err := tx.Exec(`UPDATE daily_rankings SET rank=? WHERE date=? AND user_id=?`, i+1, date, id); err != nil {
+			if _, err := tx.Exec(`UPDATE ledger SET rank=? WHERE date=? AND user_id=?`, i+1, date, id); err != nil {
 				return err
 			}
 		}

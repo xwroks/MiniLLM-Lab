@@ -418,7 +418,7 @@ func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "保存失败: " + err.Error()})
 			return
 		}
-		a.auditV46(r, a.uid, "生成2FA密钥", "admin_2fa", "warn", "ok", "", "", "管理员生成 TOTP 密钥待启用")
+		a.auditV46(r, a.uid, "生成2FA密钥", "two_factor", "warn", "ok", "", "", "管理员生成 TOTP 密钥待启用")
 		writeJSON(w, map[string]any{"ok": true, "secret": secret, "otpauth": store.TOTPProvisionURI("AI股灵", a.username, secret)})
 	case "enable":
 		secret, enabled := a.db.Admin2FAState(a.uid)
@@ -435,7 +435,7 @@ func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "动态验证码错误，请确认验证器已添加且时间同步"})
 			return
 		}
-		a.auditV46(r, a.uid, "启用2FA", "admin_2fa", "warn", "ok", "disabled", "enabled", "管理员启用 TOTP 两步验证（已生成 8 个一次性恢复码）")
+		a.auditV46(r, a.uid, "启用2FA", "two_factor", "warn", "ok", "disabled", "enabled", "管理员启用 TOTP 两步验证（已生成 8 个一次性恢复码）")
 		writeJSON(w, map[string]any{"ok": true, "recovery_codes": codes})
 	case "disable":
 		if !a.verifyAdminPassword(req.AdminPassword) {
@@ -447,7 +447,7 @@ func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_ = a.db.ResetAdmin2FA(a.uid)
-		a.auditV46(r, a.uid, "关闭2FA", "admin_2fa", "warn", "ok", "enabled", "disabled", "管理员关闭 TOTP 两步验证并清空恢复码")
+		a.auditV46(r, a.uid, "关闭2FA", "two_factor", "warn", "ok", "enabled", "disabled", "管理员关闭 TOTP 两步验证并清空恢复码")
 		writeJSON(w, map[string]any{"ok": true})
 	case "reset_other":
 		if a.adminLevel != store.AdminLevelSuper {
@@ -476,7 +476,7 @@ func (a *app) v46TwoFA(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, map[string]any{"error": "重置失败: " + err.Error()})
 			return
 		}
-		a.auditV46(r, req.UserID, "超管重置他人2FA", "admin_2fa", "danger", "ok", "enabled", "disabled", "超级管理员重置账号 "+tgt.Username+" 的两步验证")
+		a.auditV46(r, req.UserID, "超管重置他人2FA", "two_factor", "danger", "ok", "enabled", "disabled", "超级管理员重置账号 "+tgt.Username+" 的两步验证")
 		writeJSON(w, map[string]any{"ok": true})
 	default:
 		writeJSON(w, map[string]any{"error": "未知操作"})

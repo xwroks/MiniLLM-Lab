@@ -44,12 +44,12 @@ func TestMembersAndRankingsExcludeAdmin(t *testing.T) {
 	}
 
 	// 历史遗留的 admin 榜单行即使存在，也不能通过榜单读取接口暴露。
-	if _, err := db.DB().Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
-		VALUES('2026-12-04',?,200000,200000,0,0,0,0,1,0)`, admin.ID); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,rank)
+		VALUES(?,'2026-12-04',200000,0,0,0,0,'[]',200000,1)`, admin.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.DB().Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
-		VALUES('2026-12-04',?,100000,100000,0,0,0,0,2,0)`, m1.ID); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,rank)
+		VALUES(?,'2026-12-04',100000,0,0,0,0,'[]',100000,2)`, m1.ID); err != nil {
 		t.Fatal(err)
 	}
 	rows := db.LoadRankings("2026-12-04", 10)
@@ -61,8 +61,8 @@ func TestMembersAndRankingsExcludeAdmin(t *testing.T) {
 	}
 
 	// 只有 admin 行情的日期不能成为玩家可见的最新榜单日期。
-	if _, err := db.DB().Exec(`INSERT INTO daily_rankings(date,user_id,equity,prev_equity,net_flow,day_pnl,day_return,trades_count,rank,abnormal)
-		VALUES('2026-12-05',?,300000,300000,0,0,0,0,1,0)`, admin.ID); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,rank)
+		VALUES(?,'2026-12-05',300000,0,0,0,0,'[]',300000,1)`, admin.ID); err != nil {
 		t.Fatal(err)
 	}
 	if got := db.LatestRankDate(); got != "2026-12-04" {

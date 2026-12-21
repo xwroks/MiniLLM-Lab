@@ -1,11 +1,11 @@
 package store
 
 import (
-	"strconv"
 	"encoding/json"
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -1087,28 +1087,28 @@ func (d *DB) AdminRankCenter(dates ...string) map[string]any {
 		date = strings.TrimSpace(dates[0])
 	}
 	if date == "" {
-		date = d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
+		date = d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`)
 	} else if _, err := time.Parse("2006-01-02", date); err != nil {
-		date = d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`)
+		date = d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`)
 	}
 	return map[string]any{
 		"summary": map[string]any{
-			"latest_date":     d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_rankings`),
+			"latest_date":     d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`),
 			"selected_date":   date,
-			"rows":            d.adminCount(`SELECT COUNT(1) FROM daily_rankings WHERE date=?`, date),
-			"anomalies":       d.adminCount(`SELECT COUNT(1) FROM daily_rankings WHERE abnormal=1 AND date=?`, date),
+			"rows":            d.adminCount(`SELECT COUNT(1) FROM ledger WHERE date=? AND rank>0`, date),
+			"anomalies":       d.adminCount(`SELECT COUNT(1) FROM ledger WHERE abnormal=1 AND rank>0 AND date=?`, date),
 			"pending_reviews": d.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='rank_anomaly_review' AND status='pending'`),
 		},
 		"dates": d.adminRows(`SELECT date,COUNT(1) AS participants,SUM(CASE WHEN abnormal=1 THEN 1 ELSE 0 END) AS abnormal
-			FROM daily_rankings GROUP BY date ORDER BY date DESC LIMIT 60`),
-		"latest": d.adminRows(`SELECT r.date,r.user_id,u.username,r.equity,r.day_return,r.rank,r.abnormal
-			FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
-			WHERE r.date=? ORDER BY r.rank LIMIT 100`, date),
-		"anomalies": d.adminRows(`SELECT r.date,r.user_id,u.username,r.equity,r.day_return,r.rank,r.abnormal,
+			FROM ledger WHERE rank>0 GROUP BY date ORDER BY date DESC LIMIT 60`),
+		"latest": d.adminRows(`SELECT l.date,l.user_id,u.username,l.total_assets AS equity,l.day_return,l.rank,l.abnormal
+			FROM ledger l LEFT JOIN users u ON u.id=l.user_id
+			WHERE l.date=? AND l.rank>0 ORDER BY l.rank LIMIT 100`, date),
+		"anomalies": d.adminRows(`SELECT l.date,l.user_id,u.username,l.total_assets AS equity,l.day_return,l.rank,l.abnormal,
 			COALESCE(v.status,'pending') AS review_status,COALESCE(v.note,'') AS review_note
-			FROM daily_rankings r LEFT JOIN users u ON u.id=r.user_id
-			LEFT JOIN admin_ops v ON v.kind='rank_anomaly_review' AND v.category=r.date AND v.target_user_id=r.user_id AND v.target_ref=''
-			WHERE r.abnormal=1 AND r.date=? ORDER BY r.rank LIMIT 100`, date),
+			FROM ledger l LEFT JOIN users u ON u.id=l.user_id
+			LEFT JOIN admin_ops v ON v.kind='rank_anomaly_review' AND v.category=l.date AND v.target_user_id=l.user_id AND v.target_ref=''
+			WHERE l.abnormal=1 AND l.date=? AND l.rank>0 ORDER BY l.rank LIMIT 100`, date),
 		"reviews": d.adminRows(`SELECT id,category AS date,target_user_id AS user_id,target_ref AS code,status,note,approver AS reviewed_by,created_at,updated_at
 			FROM admin_ops WHERE kind='rank_anomaly_review' ORDER BY id DESC LIMIT 100`),
 		"settles": d.adminRows(`SELECT id,category AS date,status,rows_affected AS rows,message,created_by,created_at FROM admin_ops WHERE kind='rank_settle_run' ORDER BY id DESC LIMIT 50`),

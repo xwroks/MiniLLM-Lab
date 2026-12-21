@@ -17,7 +17,7 @@ import (
 // AdminTwoFAEnabled 该管理员是否已启用 TOTP。
 func (d *DB) AdminTwoFAEnabled(uid int64) bool {
 	var enabled int
-	if err := d.db.QueryRow(`SELECT enabled FROM admin_2fa WHERE user_id=?`, uid).Scan(&enabled); err != nil {
+	if err := d.db.QueryRow(`SELECT COALESCE(totp_enabled,0) FROM users WHERE id=?`, uid).Scan(&enabled); err != nil {
 		return false
 	}
 	return enabled != 0
@@ -67,7 +67,7 @@ func VerifyTOTP(secret, code string, now time.Time) bool {
 // Admin2FAState 返回当前 2FA 配置（secret 仅在启用时用于校验，不在接口中明文返回）。
 func (d *DB) Admin2FAState(uid int64) (secret string, enabled bool) {
 	var en int
-	if err := d.db.QueryRow(`SELECT secret,enabled FROM admin_2fa WHERE user_id=?`, uid).Scan(&secret, &en); err != nil {
+	if err := d.db.QueryRow(`SELECT COALESCE(totp_secret,''),COALESCE(totp_enabled,0) FROM users WHERE id=?`, uid).Scan(&secret, &en); err != nil {
 		return "", false
 	}
 	return secret, en != 0
@@ -75,9 +75,8 @@ func (d *DB) Admin2FAState(uid int64) (secret string, enabled bool) {
 
 // SaveAdmin2FASecret 保存临时/新密钥（尚未启用）。
 func (d *DB) SaveAdmin2FASecret(uid int64, secret string) error {
-	_, err := d.db.Exec(`INSERT INTO admin_2fa(user_id,secret,enabled,updated_at) VALUES(?,?,0,?)
-		ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret, enabled=0, updated_at=excluded.updated_at`,
-		uid, secret, time.Now().Format(time.RFC3339))
+	_, err := d.db.Exec(`UPDATE users SET totp_secret=?, totp_enabled=0, totp_updated_at=? WHERE id=?`,
+		secret, time.Now().Format(time.RFC3339), uid)
 	return err
 }
 
@@ -86,15 +85,14 @@ func (d *DB) EnableAdmin2FA(uid int64, secret, code string) bool {
 	if !VerifyTOTP(secret, code, time.Now()) {
 		return false
 	}
-	_, err := d.db.Exec(`INSERT INTO admin_2fa(user_id,secret,enabled,updated_at) VALUES(?,?,1,?)
-		ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret, enabled=1, updated_at=excluded.updated_at`,
-		uid, secret, time.Now().Format(time.RFC3339))
+	_, err := d.db.Exec(`UPDATE users SET totp_secret=?, totp_enabled=1, totp_updated_at=? WHERE id=?`,
+		secret, time.Now().Format(time.RFC3339), uid)
 	return err == nil
 }
 
 // DisableAdmin2FA 关闭 2FA（需先通过密码确认由上层完成）。
 func (d *DB) DisableAdmin2FA(uid int64) error {
-	_, err := d.db.Exec(`UPDATE admin_2fa SET enabled=0, updated_at=? WHERE user_id=?`, time.Now().Format(time.RFC3339), uid)
+	_, err := d.db.Exec(`UPDATE users SET totp_enabled=0, totp_updated_at=? WHERE id=?`, time.Now().Format(time.RFC3339), uid)
 	return err
 }
 
