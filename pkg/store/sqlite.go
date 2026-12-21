@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS position_lots (
 	order_id INTEGER NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_lots_user_code ON position_lots(user_id, code, id);
 CREATE TABLE IF NOT EXISTS orders (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id INTEGER NOT NULL,
@@ -332,6 +333,7 @@ CREATE TABLE IF NOT EXISTS data_sources (
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_data_sources_category ON data_sources(category, priority);
 CREATE TABLE IF NOT EXISTS source_events (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	kind TEXT NOT NULL DEFAULT 'market',
@@ -436,6 +438,7 @@ CREATE TABLE IF NOT EXISTS daily_rankings (
 	PRIMARY KEY (date, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_daily_rankings_user_date ON daily_rankings(user_id, date DESC);
+CREATE INDEX IF NOT EXISTS idx_rank_date ON daily_rankings(date, rank);
 CREATE TABLE IF NOT EXISTS ai_runs (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	record_type TEXT NOT NULL DEFAULT 'trace',

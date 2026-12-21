@@ -212,7 +212,7 @@ func TestMySQLIntegration(t *testing.T) {
 	if date, rows, ok := d.MarketSectorDailyLatest("industry"); !ok || date != "2026-12-18" || len(rows) != 1 {
 		t.Fatalf("MarketSectorDailyLatest mysql date=%s rows=%+v ok=%v", date, rows, ok)
 	}
-	if cap := d.DBCapacitySnapshot(); cap.Driver != "mysql" || cap.TableCount < 70 {
+	if cap := d.DBCapacitySnapshot(); cap.Driver != "mysql" || cap.TableCount != 32 {
 		t.Fatalf("DBCapacitySnapshot mysql: %+v", cap)
 	}
 }
@@ -249,6 +249,9 @@ func TestMySQLMigrationExistingSchema(t *testing.T) {
 		}
 	}
 	for _, ix := range mysqlOptimizationIndexes {
+		if !mysqlTableExists(d.db, ix.Table) {
+			continue // 旧表已在紧凑迁移中并入新表并下线
+		}
 		ok, err := mysqlIndexExists(d.db, ix.Table, ix.Name)
 		if err != nil {
 			t.Fatalf("check index %s: %v", ix.Name, err)
@@ -265,11 +268,21 @@ func TestMySQLMigrationExistingSchema(t *testing.T) {
 	if partitionCount < 2 {
 		t.Errorf("market_snapshots partitions=%d want >=2", partitionCount)
 	}
-	for _, tbl := range []string{"archive_batches", "market_sector_daily"} {
+	for _, tbl := range []string{"decisions", "ai_runs", "read_models", "source_events", "system_events", "admin_ops", "shadow_days", "user_states", "llm_budgets", "auto_state"} {
 		var n int
 		if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?`, tbl).Scan(&n); err != nil || n != 1 {
-			t.Errorf("missing table %s (n=%d err=%v)", tbl, n, err)
+			t.Errorf("missing compact table %s (n=%d err=%v)", tbl, n, err)
 		}
+	}
+	for _, tbl := range []string{"ai_traces", "decision_logs", "archive_batches", "market_sector_daily", "user_watchlist", "fund_flows"} {
+		var n int
+		if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?`, tbl).Scan(&n); err != nil || n != 0 {
+			t.Errorf("legacy table %s still exists (n=%d err=%v)", tbl, n, err)
+		}
+	}
+	var totalTables int
+	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'`).Scan(&totalTables); err != nil || totalTables != 32 {
+		t.Errorf("base tables=%d want 32 (err=%v)", totalTables, err)
 	}
 	var longTextCols int
 	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.columns WHERE table_schema=DATABASE() AND data_type='longtext'`).Scan(&longTextCols); err != nil {

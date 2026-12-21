@@ -52,14 +52,19 @@ var mysqlSchemaMigrations = []mysqlMigration{
 		Note:  "将 77 表历史数据搬迁合并到 32 表紧凑 schema 并下线旧表",
 		Apply: applyMySQLCompact32Migration,
 	},
+	{
+		ID:    "20261221_08_compact_schema_align",
+		Note:  "对齐紧凑 schema 的列类型/默认值与索引，清理重复索引",
+		Apply: applyMySQLCompactSchemaAlign,
+	},
 }
 
 // runMySQLMigrations 在静态 schema 初始化之后执行尚未应用的 MySQL 结构迁移。
 func runMySQLMigrations(db *sql.DB) error {
 	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
-		id VARCHAR(64) PRIMARY KEY,
+		id VARCHAR(191) PRIMARY KEY,
 		applied_at VARCHAR(32) NOT NULL,
-		note VARCHAR(255) NOT NULL DEFAULT ''
+		note VARCHAR(512) NOT NULL DEFAULT ''
 	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`)
 	if err != nil {
 		return fmt.Errorf("create schema_migrations: %w", err)
