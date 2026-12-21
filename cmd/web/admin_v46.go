@@ -858,7 +858,7 @@ func (a *app) v46SystemOverview(w http.ResponseWriter, r *http.Request) {
 
 	latestCalendar, _ := stats["latest_calendar_date"].(string)
 	if latestCalendar == "" {
-		addCheck("calendar", "交易日历", "danger", "trading_calendar 为空，自动执行与结算无法判断交易日")
+		addCheck("calendar", "交易日历", "danger", "交易日历为空，自动执行与结算无法判断交易日")
 	} else if latestCalendar < now.AddDate(0, 0, -10).Format("2006-01-02") {
 		addCheck("calendar", "交易日历", "warn", "最近日历日期 "+latestCalendar+"，建议同步")
 	} else {

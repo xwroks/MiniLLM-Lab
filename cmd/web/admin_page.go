@@ -1031,7 +1031,7 @@ td .who{font-weight:600}.code{font:12px var(--mono);color:#6886a2;margin-top:3px
       <div class="grid">
         <div class="card kpi a"><div class="k">已启用 AI</div><div class="v" id="aEnabled">--</div><div class="s">已配置 Key</div></div>
         <div class="card kpi b"><div class="k">AI 自主运行</div><div class="v" id="aAuto">--</div><div class="s">armed / running</div></div>
-        <div class="card kpi c"><div class="k">今日决策</div><div class="v" id="aDecisions">--</div><div class="s">decision_logs</div></div>
+        <div class="card kpi c"><div class="k">今日决策</div><div class="v" id="aDecisions">--</div><div class="s">decisions</div></div>
   <div class="card kpi d"><div class="k">今日降级</div><div class="v" id="aFallback">--</div><div class="s">LLM → 规则引擎</div></div>
   </div>
   <div class="card mt"><h3><span class="dot"></span>平台大模型（多模型）</h3>
