@@ -30,14 +30,14 @@ func TestQuoteUniverseNilAccount(t *testing.T) {
 	}
 }
 
-// /api/preview、/api/me/run-auto 在请求内同步执行 LLM 复核（预算 90s、重试最坏 180s），
-// 写超时必须覆盖 LLM 预算而不提前断开；当前取 150s（P0-04a，部署前若调 LLM 预算需同步）。
+// /api/preview、/api/me/run-auto 在请求内同步执行 LLM 复核（预算 240s，含工具阶段与收口），
+// 写超时必须覆盖 LLM 预算而不提前断开；当前取 360s（部署前若调 LLM 预算需同步）。
 func TestHTTPServerWriteTimeoutCoversLLMBudget(t *testing.T) {
 	srv := newHTTPServer(":0")
-	if srv.WriteTimeout != 150*time.Second {
-		t.Fatalf("WriteTimeout=%v, want 150s (LLM budget 90s + headroom)", srv.WriteTimeout)
+	if srv.WriteTimeout != 360*time.Second {
+		t.Fatalf("WriteTimeout=%v, want 360s (LLM budget 240s + headroom)", srv.WriteTimeout)
 	}
-	if srv.WriteTimeout < 90*time.Second {
-		t.Fatalf("WriteTimeout=%v 小于 LLM 预算 90s", srv.WriteTimeout)
+	if srv.WriteTimeout < 240*time.Second {
+		t.Fatalf("WriteTimeout=%v 小于 LLM 预算 240s", srv.WriteTimeout)
 	}
 }

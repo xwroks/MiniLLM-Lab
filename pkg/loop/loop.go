@@ -985,21 +985,34 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	if attempts < 1 {
 		attempts = 1
 	}
-	// 硬超时覆盖整轮（含重试）：重试共享同一预算，避免 attempts×BudgetSeconds 超过 HTTP WriteTimeout（150s）。
+	// 硬超时覆盖整轮（含工具轮次与收口）：重试共享同一预算，避免超过 HTTP WriteTimeout（360s）。
 	roundCtx := ctx
 	roundCancel := func() {}
 	if budget > 0 {
 		roundCtx, roundCancel = context.WithTimeout(ctx, budget)
 	}
 	for attempt := 0; attempt < attempts; attempt++ {
-		if attempt > 0 && roundCtx.Err() != nil {
-			break
+		if attempt > 0 {
+			if roundCtx.Err() != nil {
+				break
+			}
+			// 剩余预算不足 60s 时不再重开整轮，避免与收口/HTTP 超时冲突。
+			if budget > 0 {
+				if dl, ok := roundCtx.Deadline(); ok && time.Until(dl) < 60*time.Second {
+					break
+				}
+			}
+			// 已有部分轮次/工具结果时保留进度，不再从头重跑整轮 Agent。
+			if out != nil && (out.Rounds > 0 || len(out.ToolCalls) > 0) {
+				log.Printf("[LLM] 用户%d 已有部分进度（轮次=%d 工具=%d），不再整轮重试", uid, out.Rounds, len(out.ToolCalls))
+				break
+			}
 		}
 		out, err = agent.Run(roundCtx, input)
 		if err == nil || !llmTransient(err) {
 			break
 		}
-		log.Printf("[LLM] 用户%d 第%d次调用失败（瞬时故障）: %v", uid, attempt+1, err)
+		log.Printf("[LLM] 用户%d 第%d次调用失败（瞬时故障，轮次=%d 工具=%d）: %v", uid, attempt+1, outRounds(out), outToolCount(out), err)
 	}
 	roundCancel()
 	latency := time.Since(start).Milliseconds()
@@ -1011,15 +1024,31 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 			l.llmFailStreak = 0
 		}
 		l.mu.Unlock()
-		log.Printf("[LLM] 复核失败，直接执行量化策略草案: %v", err)
+		log.Printf("[LLM] 复核失败，直接执行量化策略草案: %v（已执行轮次=%d 工具=%d 输出tokens=%d）", err, outRounds(out), outToolCount(out), outOutTokens(out))
 		l.mu.Lock()
 		l.lastFallback = "LLM复核失败，执行量化策略草案: " + err.Error()
-		l.lastTrace = &model.AITrace{
+		trace := &model.AITrace{
 			UserID: uid, Date: time.Now().Format("2006-01-02"), Model: modelName,
 			Mode: mode, LatencyMS: latency, Fallback: err.Error(), Summary: "LLM复核失败，已执行量化策略草案",
 			PromptVersion: llmagent.PromptVersion,
 			CreatedAt:     time.Now(),
 		}
+		// 失败时也落盘已完成的轮次/工具/usage，UI 不再显示 0/0/0。
+		if out != nil {
+			trace.Rounds = out.Rounds
+			trace.ToolCalls = out.ToolCalls
+			trace.PromptChars = out.PromptChars
+			trace.OutTokens = out.Usage.CompletionTokens
+			trace.CostUSD = float64(out.Usage.PromptTokens+out.Usage.CompletionTokens) / 1000 * 0.001
+			if out.PromptVersion != "" {
+				trace.PromptVersion = out.PromptVersion
+			}
+			trace.PromptHash = out.PromptHash
+			if out.Raw != "" {
+				trace.RawJSON = truncate(out.Raw, 4000)
+			}
+		}
+		l.lastTrace = trace
 		l.mu.Unlock()
 		return nil, ""
 	}
@@ -1043,6 +1072,27 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		}
 	}
 	return out.Decisions, out.PortfolioNote
+}
+
+func outRounds(out *llmagent.Output) int {
+	if out == nil {
+		return 0
+	}
+	return out.Rounds
+}
+
+func outToolCount(out *llmagent.Output) int {
+	if out == nil {
+		return 0
+	}
+	return len(out.ToolCalls)
+}
+
+func outOutTokens(out *llmagent.Output) int {
+	if out == nil {
+		return 0
+	}
+	return out.Usage.CompletionTokens
 }
 
 // priorReviewContext 读取上一交易日复盘先导上下文。

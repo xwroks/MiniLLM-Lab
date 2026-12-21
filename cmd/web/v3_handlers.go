@@ -483,7 +483,7 @@ func (a *app) handleMeLLMPersonal(w http.ResponseWriter, r *http.Request) {
 		req.APIKey = strings.TrimSpace(req.APIKey)
 		req.ModelDeep = strings.TrimSpace(req.ModelDeep)
 		req.ReasoningEffort = strings.ToLower(strings.TrimSpace(req.ReasoningEffort))
-		if err := validatePersonalLLMInferenceParams(req.ReasoningEffort); err != nil {
+		if err := validatePersonalLLMInferenceParams(req.Provider, req.ModelDeep, req.ReasoningEffort); err != nil {
 			writeJSON(w, map[string]any{"error": err.Error()})
 			return
 		}

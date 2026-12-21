@@ -28,10 +28,10 @@ func validateLLMConfig(l config.LLMConfig) error {
 	if l.MaxToolRounds < 0 || l.MaxToolRounds > 20 {
 		return fmt.Errorf("LLM 单次最大工具轮次必须在 0–20")
 	}
-	// W1-05：单轮硬超时上限 120s（含重试共用预算），保证最坏耗时 + 落库开销 < HTTP WriteTimeout 150s，
-	// 避免手动同步执行 /api/me/run-auto 时连接被服务端提前断开。
-	if l.BudgetSeconds < 0 || l.BudgetSeconds > 120 {
-		return fmt.Errorf("LLM 单轮决策硬超时必须在 0–120 秒（须小于 HTTP 写超时 150 秒）")
+	// 单轮硬超时上限 600s（含工具轮次、重试与收口共享预算），须小于 HTTP WriteTimeout 360s 不成立时
+	// 仅做配置上限保护；线上推荐 240s，工具阶段预留 45s 收口，保证手动同步执行 /api/me/run-auto 不被提前断开。
+	if l.BudgetSeconds < 0 || l.BudgetSeconds > 600 {
+		return fmt.Errorf("LLM 单轮决策硬超时必须在 0–600 秒")
 	}
 	if l.Retry < 0 || l.Retry > 10 {
 		return fmt.Errorf("LLM 重试次数必须在 0–10")
@@ -161,6 +161,9 @@ func validateLLMModelCatalog(l config.LLMConfig) error {
 		if m.DailyBudgetUSD < 0 || math.IsNaN(m.DailyBudgetUSD) || math.IsInf(m.DailyBudgetUSD, 0) {
 			return fmt.Errorf("LLM 模型 %s 的日预算不能为负数或非法值", id)
 		}
+		if err := llm.ValidateReasoningEffort(m.Provider, m.ModelDeep, m.ReasoningEffort); err != nil {
+			return fmt.Errorf("LLM 模型 %s %v", id, err)
+		}
 		if m.Enabled {
 			if err := validateEnabledLLMModel(m); err != nil {
 				return err
@@ -199,15 +202,10 @@ func validatePersonalLLMModel(provider, baseURL, apiKey, modelDeep string, daily
 	return nil
 }
 
-// validatePersonalLLMInferenceParams 校验推理强度；留空表示按最高档自动适配模型，非法值拒绝。
-// 最大输出、温度、Top P 不再开放配置，统一由大模型默认值决定。
-func validatePersonalLLMInferenceParams(effort string) error {
-	switch effort {
-	case "", "low", "medium", "high":
-		return nil
-	default:
-		return fmt.Errorf("推理强度仅支持留空、low、medium 或 high")
-	}
+// validatePersonalLLMInferenceParams 校验推理强度是否属于当前模型支持的档位；
+// 留空表示按该模型默认推荐档位执行，非法值拒绝。最大输出、温度、Top P 统一由大模型默认值决定。
+func validatePersonalLLMInferenceParams(provider, model, effort string) error {
+	return llm.ValidateReasoningEffort(provider, model, effort)
 }
 
 // effectivePlatformModel 返回当前启用的平台默认模型，且要求协议、地址、Key、模型名完整可用。

@@ -1,108 +1,84 @@
 package llm
 
-import "strings"
+import (
+	"strings"
 
-// reasoningLevel 归一化用户选择的推理强度；留空/非法值按「最高档」处理。
-func (c *Client) reasoningLevel() string {
-	switch strings.ToLower(strings.TrimSpace(c.ReasoningEffort)) {
-	case "low", "medium", "high":
-		return strings.ToLower(strings.TrimSpace(c.ReasoningEffort))
-	default:
-		return "high"
-	}
+	"aiguling/pkg/reasoning"
+)
+
+// ReasoningProfiles 返回各模型家族支持的推理强度档位定义（供配置页动态渲染下拉框）。
+func ReasoningProfiles() []reasoning.Spec {
+	return reasoning.Profiles()
 }
 
-func modelKey(c *Client) string {
-	return strings.ToLower(strings.TrimSpace(c.Model))
+// ReasoningSpecFor 按协议与模型名称识别该模型支持的推理强度档位。
+func ReasoningSpecFor(provider, model string) reasoning.Spec {
+	return reasoning.SpecFor(provider, model)
 }
 
-// isMiniMaxM4 判断是否 MiniMax-M4（官方或经 Anthropic 兼容网关接入）：
-// M4 默认开启 thinking 且无法关闭，用 output_config.effort 控制档位（low/medium/high/xhigh/max），
-// 不识别 Anthropic 的 thinking.budget_tokens，也不接受 reasoning_effort。
+// ValidateReasoningEffort 校验推理强度是否为当前模型支持的档位。
+func ValidateReasoningEffort(provider, model, effort string) error {
+	return reasoning.Validate(provider, model, effort)
+}
+
+func (c *Client) modelSpec() reasoning.Spec {
+	return reasoning.SpecFor(c.Provider, c.Model)
+}
+
 func (c *Client) isMiniMaxM4() bool {
-	m := modelKey(c)
-	return strings.Contains(m, "minimax") && strings.Contains(m, "m4")
+	return c.modelSpec().Key == "minimax-m4"
 }
 
-// isClaudeThinkingModel 判断是否为支持扩展思考的 Claude 模型（3.7 及 4 系以后）。
 func (c *Client) isClaudeThinkingModel() bool {
-	m := modelKey(c)
-	if !strings.Contains(m, "claude") {
-		return false
-	}
-	for _, old := range []string{"claude-3-", "claude-2", "claude-instant", "claude-1"} {
-		if strings.Contains(m, old) {
-			return false
-		}
-	}
-	return true
+	return c.modelSpec().Key == "claude"
 }
 
-// isDeepSeekEffortModel DeepSeek V4 / Flash 系支持 reasoning_effort：none/low/high/max（high 为常规默认，max 为最高档）。
 func (c *Client) isDeepSeekEffortModel() bool {
-	m := modelKey(c)
-	return strings.Contains(m, "deepseek") && (strings.Contains(m, "v4") || strings.Contains(m, "flash"))
+	return c.modelSpec().Key == "deepseek"
 }
 
-// isGLMEffortModel GLM-5 系支持 reasoning_effort：low/high/max。
 func (c *Client) isGLMEffortModel() bool {
-	m := modelKey(c)
-	return strings.Contains(m, "glm-5") || strings.Contains(m, "glm5")
+	return c.modelSpec().Key == "glm5"
 }
 
-// isOpenAIReasoningModel 判断 OpenAI 推理模型及其支持的最高档位。
-// o 系与 GPT-5/5.1 支持到 high；GPT-5.2+ / codex-max 支持到 xhigh；GPT-6/5.6 的 max 仅 Responses API 可用，此处仍用 xhigh。
 func (c *Client) isOpenAIReasoningModel() (bool, string) {
-	m := modelKey(c)
-	switch {
-	case strings.Contains(m, "gpt-5.2") || strings.Contains(m, "gpt-5.4") || strings.Contains(m, "gpt-5.5") ||
-		strings.Contains(m, "gpt-5.6") || strings.Contains(m, "gpt-6") || strings.Contains(m, "codex-max"):
-		return true, "xhigh"
-	case strings.Contains(m, "gpt-5"):
-		return true, "high"
-	case strings.Contains(m, "o1") || strings.Contains(m, "o3") || strings.Contains(m, "o4"):
-		return true, "high"
-	default:
-		return false, ""
+	spec := c.modelSpec()
+	if spec.Key == "openai-xhigh" || spec.Key == "openai-high" {
+		return true, spec.Default
 	}
+	return false, ""
 }
 
-// openAIReasoningEffort 返回 OpenAI 兼容协议实际下发的 reasoning_effort；
-// 空串表示该模型不支持/未识别此参数，保持不传，避免触发 400。
-func (c *Client) openAIReasoningEffort() string {
-	level := c.reasoningLevel()
-	if c.isDeepSeekEffortModel() || c.isGLMEffortModel() {
-		switch level {
-		case "low":
-			return "low"
-		case "medium":
-			return "high"
-		default:
-			return "max"
-		}
+// reasoningLevel 返回当前模型实际生效的推理强度档位。
+// 留空或历史非法值回退到该模型的默认推荐档位（最高档）。
+func (c *Client) reasoningLevel() string {
+	spec := reasoning.SpecFor(c.Provider, c.Model)
+	v := strings.ToLower(strings.TrimSpace(c.ReasoningEffort))
+	if v == "" {
+		return spec.Default
 	}
-	if ok, highest := c.isOpenAIReasoningModel(); ok {
-		if level == "high" {
-			return highest
-		}
-		return level
+	if reasoning.HasOption(spec, v) {
+		return v
+	}
+	return spec.Default
+}
+
+// openAIReasoningEffort 返回 OpenAI 兼容接口的 reasoning_effort 值。
+// DeepSeek / GLM / OpenAI 推理模型分别使用各自实际支持的档位值。
+func (c *Client) openAIReasoningEffort() string {
+	switch c.modelSpec().Key {
+	case "deepseek", "glm5", "openai-xhigh", "openai-high":
+		return c.reasoningLevel()
 	}
 	return ""
 }
 
-// miniMaxEffort 返回 MiniMax-M4 的 output_config.effort；最高档为 max。
+// miniMaxEffort 返回 MiniMax-M4 的 output_config.effort 值。
 func (c *Client) miniMaxEffort() string {
-	switch c.reasoningLevel() {
-	case "low":
-		return "low"
-	case "medium":
-		return "medium"
-	default:
-		return "max"
-	}
+	return c.reasoningLevel()
 }
 
-// anthropicThinkingBudget 返回 Claude 扩展思考预算；默认最高档 high。
+// anthropicThinkingBudget 返回 Claude 扩展思考预算（tokens）。
 func (c *Client) anthropicThinkingBudget() int {
 	switch c.reasoningLevel() {
 	case "low":

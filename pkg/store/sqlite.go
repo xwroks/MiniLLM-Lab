@@ -768,6 +768,10 @@ func OpenSQLite(path string) (*DB, error) {
 			return nil, fmt.Errorf("migrate v7.20 model params: %w", err)
 		}
 	}
+	if err := d.migrateReasoningEffortV2(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate reasoning effort v2: %w", err)
+	}
 	if n, err := d.RebuildAuditChainIfNeeded(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.19 audit chain backfill: %w", err)

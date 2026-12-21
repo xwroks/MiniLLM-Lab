@@ -14,16 +14,17 @@ const (
 // LLMModelConfig 平台模型目录中的单个模型配置。
 // 凭据与模型标识字段默认全部为空，仅由管理员在配置页显式输入并写入 config.json。
 type LLMModelConfig struct {
-	ID             string  `json:"id"`
-	Name           string  `json:"name,omitempty"`
-	Note           string  `json:"note,omitempty"`
-	Provider       string  `json:"provider"` // openai-compat / anthropic
-	BaseURL        string  `json:"base_url"`
-	APIKey         string  `json:"api_key"`
-	ModelDeep      string  `json:"model_deep"`
-	Enabled        bool    `json:"enabled"`
-	UserSelectable bool    `json:"user_selectable"`
-	DailyBudgetUSD float64 `json:"daily_budget_usd,omitempty"`
+	ID              string  `json:"id"`
+	Name            string  `json:"name,omitempty"`
+	Note            string  `json:"note,omitempty"`
+	Provider        string  `json:"provider"` // openai-compat / anthropic
+	BaseURL         string  `json:"base_url"`
+	APIKey          string  `json:"api_key"`
+	ModelDeep       string  `json:"model_deep"`
+	ReasoningEffort string  `json:"reasoning_effort,omitempty"`
+	Enabled         bool    `json:"enabled"`
+	UserSelectable  bool    `json:"user_selectable"`
+	DailyBudgetUSD  float64 `json:"daily_budget_usd,omitempty"`
 }
 
 // DisplayName 返回后台配置的展示名；未填写时退回模型标识或稳定 id，不在代码中预置名称。

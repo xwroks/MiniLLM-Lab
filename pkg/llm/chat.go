@@ -1,12 +1,16 @@
 package llm
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"aiguling/pkg/netguard"
 )
@@ -296,7 +300,7 @@ func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Messa
 		}
 	}
 	maxTokens, thinking := c.anthropicRequestLimits()
-	body := map[string]any{"model": c.Model, "system": system, "max_tokens": maxTokens, "messages": conv}
+	body := map[string]any{"model": c.Model, "system": system, "max_tokens": maxTokens, "messages": conv, "stream": true}
 	c.applyAnthropicParams(body, thinking)
 	if len(tools) > 0 {
 		defs := make([]map[string]any, 0, len(tools))
@@ -314,15 +318,20 @@ func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Messa
 	req.Header.Set("x-api-key", c.APIKey)
 	req.Header.Set("anthropic-version", "2023-06-01")
 	c.applyProviderHeaders(req)
-	resp, err := c.doRetry(req, data)
+	// 长推理 + 工具轮次常超过普通请求超时，默认走 SSE 流式；仍兼容网关返回非流式 JSON。
+	resp, err := c.doStreamRetry(req, data)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	raw, _ := netguard.ReadBody(resp.Body, netguard.MaxBody)
 	if resp.StatusCode != 200 {
+		raw, _ := netguard.ReadBody(resp.Body, netguard.MaxBody)
 		return nil, fmt.Errorf("Anthropic API %d: %s", resp.StatusCode, truncate(string(raw), 300))
 	}
+	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "text/event-stream") {
+		return c.readAnthropicSSE(ctx, resp.Body)
+	}
+	raw, _ := netguard.ReadBody(resp.Body, netguard.MaxBody)
 	var parsed struct {
 		Content []struct {
 			Type  string          `json:"type"`
@@ -351,6 +360,207 @@ func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Messa
 	}
 	r.Usage = Usage{PromptTokens: parsed.Usage.InputTokens, CompletionTokens: parsed.Usage.OutputTokens}
 	return r, nil
+}
+
+// readAnthropicSSE 解析 Anthropic Messages 流式事件（MiniMax-M4 支持 message_start /
+// content_block_start / content_block_delta / content_block_stop / message_delta / message_stop）。
+// 超时策略：整通请求由调用方 ctx 预算约束，流内连续无数据超过 StreamIdleTimeout 才中止。
+func (c *Client) readAnthropicSSE(ctx context.Context, body io.ReadCloser) (*ChatResult, error) {
+	idle := c.StreamIdleTimeout
+	if idle <= 0 {
+		idle = defaultStreamIdleTimeout
+	}
+	_, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var idleFired int32
+	timer := time.AfterFunc(idle, func() {
+		atomic.StoreInt32(&idleFired, 1)
+		cancel()
+	})
+	defer timer.Stop()
+	scanner := bufio.NewScanner(&idleResetReader{r: body, timer: timer, idle: idle})
+	scanner.Buffer(make([]byte, 64*1024), 2*1024*1024)
+
+	type sseBlock struct {
+		typ     string
+		id      string
+		name    string
+		initial string
+		text    strings.Builder
+		partial strings.Builder
+	}
+	blocks := map[int]*sseBlock{}
+	var order []int
+	var content strings.Builder
+	var usage Usage
+	var stopReason string
+	finished := false
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if !strings.HasPrefix(line, "data:") {
+			continue
+		}
+		payload := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+		if payload == "" || payload == "[DONE]" {
+			continue
+		}
+		var ev struct {
+			Type    string `json:"type"`
+			Index   int    `json:"index"`
+			Message *struct {
+				Usage struct {
+					InputTokens  int `json:"input_tokens"`
+					OutputTokens int `json:"output_tokens"`
+				} `json:"usage"`
+			} `json:"message"`
+			ContentBlock *struct {
+				Type  string          `json:"type"`
+				Text  string          `json:"text"`
+				ID    string          `json:"id"`
+				Name  string          `json:"name"`
+				Input json.RawMessage `json:"input"`
+			} `json:"content_block"`
+			Delta *struct {
+				Type        string `json:"type"`
+				Text        string `json:"text"`
+				PartialJSON string `json:"partial_json"`
+				StopReason  string `json:"stop_reason"`
+			} `json:"delta"`
+			Usage *struct {
+				InputTokens  int `json:"input_tokens"`
+				OutputTokens int `json:"output_tokens"`
+			} `json:"usage"`
+			Error *struct {
+				Type    string `json:"type"`
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		if err := json.Unmarshal([]byte(payload), &ev); err != nil {
+			// ping 或未知事件不阻塞主流程
+			continue
+		}
+		switch ev.Type {
+		case "message_start":
+			if ev.Message != nil {
+				if ev.Message.Usage.InputTokens > 0 {
+					usage.PromptTokens = ev.Message.Usage.InputTokens
+				}
+				if ev.Message.Usage.OutputTokens > 0 {
+					usage.CompletionTokens = ev.Message.Usage.OutputTokens
+				}
+			}
+		case "content_block_start":
+			b := &sseBlock{}
+			if ev.ContentBlock != nil {
+				b.typ = ev.ContentBlock.Type
+				b.id = ev.ContentBlock.ID
+				b.name = ev.ContentBlock.Name
+				b.initial = string(ev.ContentBlock.Input)
+				if ev.ContentBlock.Text != "" {
+					b.text.WriteString(ev.ContentBlock.Text)
+				}
+			}
+			if _, ok := blocks[ev.Index]; !ok {
+				order = append(order, ev.Index)
+			}
+			blocks[ev.Index] = b
+		case "content_block_delta":
+			b := blocks[ev.Index]
+			if b == nil || ev.Delta == nil {
+				continue
+			}
+			switch ev.Delta.Type {
+			case "text_delta":
+				b.text.WriteString(ev.Delta.Text)
+			case "input_json_delta":
+				b.partial.WriteString(ev.Delta.PartialJSON)
+			case "thinking_delta", "signature_delta":
+				// 思维链不进入最终决策 JSON；usage 已由事件单独返回
+			}
+		case "message_delta":
+			if ev.Delta != nil && ev.Delta.StopReason != "" {
+				stopReason = ev.Delta.StopReason
+			}
+			if ev.Usage != nil {
+				if ev.Usage.InputTokens > 0 {
+					usage.PromptTokens = ev.Usage.InputTokens
+				}
+				if ev.Usage.OutputTokens > 0 {
+					usage.CompletionTokens = ev.Usage.OutputTokens
+				}
+			}
+		case "message_stop":
+			finished = true
+		case "error":
+			msg := "unknown error"
+			if ev.Error != nil {
+				if ev.Error.Type != "" {
+					msg = ev.Error.Type + ": " + ev.Error.Message
+				} else {
+					msg = ev.Error.Message
+				}
+			}
+			return nil, fmt.Errorf("Anthropic 流式错误: %s", msg)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		if atomic.LoadInt32(&idleFired) == 1 {
+			return nil, fmt.Errorf("Anthropic 流式响应空闲超时（%s 无新数据）", idle)
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, err
+	}
+	if !finished && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	r := &ChatResult{StopReason: stopReason, Usage: usage}
+	for _, idx := range order {
+		b := blocks[idx]
+		if b == nil {
+			continue
+		}
+		switch b.typ {
+		case "text":
+			content.WriteString(b.text.String())
+		case "tool_use":
+			args := strings.TrimSpace(b.partial.String())
+			if args == "" {
+				args = strings.TrimSpace(b.initial)
+			}
+			if args == "" {
+				args = "{}"
+			}
+			r.ToolCalls = append(r.ToolCalls, ToolCall{ID: b.id, Name: b.name, Arguments: args})
+		}
+	}
+	r.Content = content.String()
+	if r.Content == "" && len(r.ToolCalls) == 0 {
+		return nil, fmt.Errorf("Anthropic 流式响应为空（未收到文本或工具调用）")
+	}
+	if r.Content != "" {
+		r.Raw = r.Content
+	} else if len(r.ToolCalls) > 0 {
+		if b, err := json.Marshal(r.ToolCalls); err == nil {
+			r.Raw = string(b)
+		}
+	}
+	return r, nil
+}
+
+type idleResetReader struct {
+	r     io.Reader
+	timer *time.Timer
+	idle  time.Duration
+}
+
+func (x *idleResetReader) Read(p []byte) (int, error) {
+	n, err := x.r.Read(p)
+	if n > 0 {
+		x.timer.Reset(x.idle)
+	}
+	return n, err
 }
 
 func truncate(s string, n int) string {

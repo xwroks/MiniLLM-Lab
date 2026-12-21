@@ -21,9 +21,9 @@ func TestMiniMaxM4UsesOutputConfigEffort(t *testing.T) {
 	if _, ok := body["thinking"]; ok {
 		t.Fatalf("MiniMax-M4 不应发送 thinking 字段: %+v", body)
 	}
-	// 显式配置 low/medium 时按配置下发；high（最高档）映射为 max。
+	// 显式配置各档位时按实际档位下发；留空或非法值回退默认最高档 max。
 	for _, tc := range []struct{ in, want string }{
-		{"low", "low"}, {"medium", "medium"}, {"high", "max"}, {"", "max"},
+		{"low", "low"}, {"medium", "medium"}, {"high", "high"}, {"xhigh", "xhigh"}, {"max", "max"}, {"", "max"}, {"bad", "max"},
 	} {
 		c.ReasoningEffort = tc.in
 		body = map[string]any{}

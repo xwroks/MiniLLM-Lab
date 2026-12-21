@@ -3196,9 +3196,10 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
               <div class="field"><label>Base URL</label><input class="input" id="llmBase" placeholder="请输入接口 Base URL"></div>
               <div class="field"><label>每日预算（USD）</label><input class="input num" id="llmBudget" placeholder="请输入每日预算"></div>
               <div class="field"><label for="llmReasoning">推理强度</label>
-                <select class="input" id="llmReasoning"><option value="low">低（快速）</option><option value="medium">中（均衡）</option><option value="high" selected>高（最高·默认）</option></select></div>
+                <select class="input" id="llmReasoning" disabled><option value="">填写模型后自动识别</option></select>
+                <div class="hint" id="llmReasoningHint" style="margin-top:4px">系统按当前模型自动识别可选推理强度档位。</div></div>
             </div>
-            <div class="hint" style="margin-bottom:10px;line-height:1.75">默认为最高档，并自动按模型适配参数：OpenAI 推理模型走 <code>reasoning_effort</code>（GPT-5.2+ / codex-max 最高映射 <code>xhigh</code>，GPT-5 系 / o 系映射 <code>high</code>）；DeepSeek V4/Flash、GLM-5 系最高映射 <code>max</code>；Claude 走扩展思考 <code>thinking.budget_tokens</code>（最高 8192）；MiniMax-M4 走 <code>output_config.effort</code>（最高 <code>max</code>）；不支持推理强度的模型保持不传。最大输出、温度、Top P 均不配置，按大模型自身默认值执行。</div>
+            <div class="hint" style="margin-bottom:10px;line-height:1.75">推理强度下拉框会按模型自动识别：同一平台不同模型的支持档位不同（如 MiniMax-M4 支持 low/medium/high/xhigh/max，DeepSeek V4/Flash 支持 none/low/high/max，GLM-5 支持 low/high/max，GPT-5.2+/codex-max 支持 low/medium/high/xhigh，Claude 使用 thinking.budget_tokens）；默认档位为各模型最高档。不支持推理强度的模型保持不传。最大输出、温度、Top P 均不配置，按大模型自身默认值执行。</div>
             <div class="field"><label>API Key</label><input class="input" id="llmKey" type="password" autocomplete="off" placeholder="请输入 API Key"></div>
             <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
               <input class="ui-check" type="checkbox" id="llmWeb"> 允许联网检索资讯</label>
@@ -3674,11 +3675,15 @@ function llmFillOwnForm(llm, id){
   var m = id ? llmPersonalByID(llm, id) : null;
   var nameEl = $('llmName');
   if(nameEl) nameEl.value = m ? (m.name || '') : '';
-  $('llmProvider').value = m ? (m.provider || '') : '';
+  var prov = m ? (m.provider || '') : '';
+  var modelName = m ? (m.model_deep || '') : '';
+  $('llmProvider').value = prov;
   $('llmBase').value = m ? (m.base_url || '') : '';
-  $('llmModel').value = m ? (m.model_deep || '') : '';
+  $('llmModel').value = modelName;
   $('llmBudget').value = m && m.daily_budget > 0 ? m.daily_budget : '';
-  llmSetSelectVal($('llmReasoning'), m ? (m.reasoning_effort || 'high') : 'high');
+  if(typeof llmReasoningRenderSelect === 'function'){
+    llmReasoningRenderSelect($('llmReasoning'), prov, modelName, m ? (m.reasoning_effort || '') : '', $('llmReasoningHint'));
+  }
   $('llmWeb').checked = !!(m && m.web_search);
   $('llmKey').value = '';
   LLM_OWN_HAS_KEY = !!(m && m.has_key);
@@ -3690,6 +3695,16 @@ function llmFillOwnForm(llm, id){
     $('llmOwnDelete').style.display = m ? '' : 'none';
   }
 }
+function llmReasoningInputsChanged(){
+  var p = $('llmProvider'), m = $('llmModel'), r = $('llmReasoning'), h = $('llmReasoningHint');
+  if(typeof llmReasoningRenderSelect !== 'function') return;
+  llmReasoningRenderSelect(r, p ? p.value : '', m ? m.value.trim() : '', r ? r.value : '', h);
+}
+(function(){
+  var p = $('llmProvider'), m = $('llmModel');
+  if(p) p.addEventListener('change', llmReasoningInputsChanged);
+  if(m) m.addEventListener('input', llmReasoningInputsChanged);
+})();
 function llmProviderLabel(p){
   if(p === 'openai-compat') return 'OpenAI 兼容';
   if(p === 'anthropic') return 'Anthropic';
@@ -7611,7 +7626,7 @@ async function setRiskMode(r){
 async function askAI(){
   try{
     toast('AI 正在分析行情与资讯…');
-    var r = await api('/api/preview', {method:'POST', body:{}, timeoutMs:240000});
+    var r = await api('/api/preview', {method:'POST', body:{}, timeoutMs:330000});
     var m = r.mode || S.mode;
     var d = S.aiData[m] || (S.aiData[m] = {summary:'', decisions:[], meta:''});
     d.summary = r.summary || '';
@@ -7641,7 +7656,7 @@ async function runAuto(){
   if(!canTrade()){ toast('非交易时段，仅可查看行情与分析，不能执行 AI 自主交易', true); return; }
   try{
     toast('AI 正在决策并下单…');
-    var r = await api('/api/me/run-auto', {method:'POST', body:{}, timeoutMs:240000});
+    var r = await api('/api/me/run-auto', {method:'POST', body:{}, timeoutMs:330000});
     toast(r.summary || '执行完成');
     var d = S.aiData.auto;
     d.summary = r.summary || 'AI 自主执行完成';
@@ -8025,7 +8040,16 @@ async function saveLLM(){
     var baseURL = $('llmBase').value.trim();
     var budget = +$('llmBudget').value;
     var hasKey = LLM_OWN_HAS_KEY;
-    var reasoning = ($('llmReasoning') || {}).value || 'high';
+    var reasoning = ($('llmReasoning') || {}).value || '';
+    var rSpec = (typeof llmReasoningSpecFor === 'function') ? llmReasoningSpecFor(provider, model) : null;
+    var rOpts = (rSpec && Array.isArray(rSpec.options)) ? rSpec.options : [];
+    if(rOpts.length){
+      var rValid = false;
+      for(var ri = 0; ri < rOpts.length; ri++){ if(String(rOpts[ri].value) === String(reasoning)){ rValid = true; break; } }
+      if(!rValid) reasoning = String(rSpec.default || rOpts[0].value || '');
+    }else{
+      reasoning = '';
+    }
     if(!provider){ toast('请选择接口协议', true); return; }
     if(!model){ toast('请填写模型名称', true); return; }
     if(!baseURL){ toast('请填写 Base URL', true); return; }

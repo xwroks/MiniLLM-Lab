@@ -202,6 +202,10 @@ func OpenMySQL(dsn string) (*DB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("search source gate: %w", err)
 	}
+	if err := d.migrateReasoningEffortV2(); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate reasoning effort v2: %w", err)
+	}
 	if _, err := db.Exec("INSERT INTO meta(`key`,value) VALUES('schema_version',?) ON DUPLICATE KEY UPDATE value=VALUES(value)", schemaVersion); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("write schema_version: %w", err)

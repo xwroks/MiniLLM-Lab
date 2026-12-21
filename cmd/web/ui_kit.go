@@ -1368,4 +1368,7 @@ const uiKitJS = `
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+/* ===== LLM 推理强度按模型识别（玩家端/管理端共用） ===== */
+{{LLM_REASONING_JS}}
 `

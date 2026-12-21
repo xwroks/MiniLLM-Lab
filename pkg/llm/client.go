@@ -27,9 +27,18 @@ type Client struct {
 	// 温度、Top P 也不再下发，全部交由大模型自身默认值决定。推理强度仍通过 ReasoningEffort 下发。
 	ReasoningEffort string
 	client          *http.Client
-	budget          *Budget
-	SessionID       string
+	// streamClient 专用于 SSE 流式调用：不设整段响应超时（长推理/工具流会超过普通请求超时），
+	// 仅限制首包等待时间；流内空闲超时由 readAnthropicSSE 的空闲计时器负责。
+	streamClient      *http.Client
+	StreamIdleTimeout time.Duration
+	budget            *Budget
+	SessionID         string
 }
+
+const (
+	defaultStreamHeaderTimeout = 45 * time.Second
+	defaultStreamIdleTimeout   = 20 * time.Second
+)
 
 func newSessionID() string {
 	b := make([]byte, 16)
@@ -70,19 +79,36 @@ func NewClient(provider, baseURL, apiKey, model string, timeoutSec int, budget *
 		TLSHandshakeTimeout:   12 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
 	}
+	streamTransport := transport.Clone()
+	streamTransport.ResponseHeaderTimeout = defaultStreamHeaderTimeout
 	return &Client{
 		Provider: provider, BaseURL: baseURL, APIKey: apiKey, Model: model,
-		Timeout:   time.Duration(timeoutSec) * time.Second,
-		MaxTokens: 8192,
-		client:    &http.Client{Timeout: time.Duration(timeoutSec) * time.Second, Transport: transport},
-		budget:    budget,
-		SessionID: newSessionID(),
+		Timeout:           time.Duration(timeoutSec) * time.Second,
+		MaxTokens:         8192,
+		client:            &http.Client{Timeout: time.Duration(timeoutSec) * time.Second, Transport: transport},
+		streamClient:      &http.Client{Transport: streamTransport},
+		StreamIdleTimeout: defaultStreamIdleTimeout,
+		budget:            budget,
+		SessionID:         newSessionID(),
 	}
 }
 
 // doRetry 对幂等的 LLM HTTP 调用做一次瞬时网络错误重试。
 // TLS 握手超时、连接重置和短时超时常见于跨境线路，不应直接触发规则引擎降级。
 func (c *Client) doRetry(req *http.Request, body []byte) (*http.Response, error) {
+	return c.doRetryWith(c.client, req, body)
+}
+
+// doStreamRetry 与 doRetry 相同，但使用无整段超时的 streamClient（首包由 Transport 限制）。
+func (c *Client) doStreamRetry(req *http.Request, body []byte) (*http.Response, error) {
+	client := c.streamClient
+	if client == nil {
+		client = c.client
+	}
+	return c.doRetryWith(client, req, body)
+}
+
+func (c *Client) doRetryWith(client *http.Client, req *http.Request, body []byte) (*http.Response, error) {
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		r := req.Clone(req.Context())
@@ -90,7 +116,7 @@ func (c *Client) doRetry(req *http.Request, body []byte) (*http.Response, error)
 		r.GetBody = func() (io.ReadCloser, error) {
 			return io.NopCloser(bytes.NewReader(body)), nil
 		}
-		resp, err := c.client.Do(r)
+		resp, err := client.Do(r)
 		if err == nil {
 			return resp, nil
 		}

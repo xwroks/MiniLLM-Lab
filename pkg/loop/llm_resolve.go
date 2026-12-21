@@ -65,7 +65,9 @@ func newLLMClient(cfg config.LLMConfig, provider, baseURL, apiKey, modelDeep str
 
 // newPlatformClient 按平台模型配置构造客户端（含独立/共享预算作用域）。
 func newPlatformClient(cfg config.LLMConfig, m config.LLMModelConfig, platformBudget *llm.Budget) *llm.Client {
-	return newLLMClient(cfg, m.Provider, m.BaseURL, m.APIKey, m.ModelDeep, platformModelBudget(m, platformBudget, cfg.DailyBudgetUSD))
+	c := newLLMClient(cfg, m.Provider, m.BaseURL, m.APIKey, m.ModelDeep, platformModelBudget(m, platformBudget, cfg.DailyBudgetUSD))
+	c.ReasoningEffort = strings.ToLower(strings.TrimSpace(m.ReasoningEffort))
+	return c
 }
 
 // newPersonalClient 按会员自建模型配置构造客户端（用户预算作用域）。

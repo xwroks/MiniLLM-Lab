@@ -11,6 +11,7 @@ import (
 	"aiguling/pkg/engine"
 	"aiguling/pkg/f10"
 	"aiguling/pkg/gateway"
+	"aiguling/pkg/llm"
 	"aiguling/pkg/loop"
 	"aiguling/pkg/marketboard"
 	"aiguling/pkg/model"
@@ -42,7 +43,7 @@ import (
 )
 
 const (
-	appVersion            = "7.28.0"
+	appVersion            = "7.29.0"
 	newUserInitialCapital = 100000
 )
 
@@ -573,10 +574,10 @@ func newHTTPServer(addr string) *http.Server {
 		Addr:              addr,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		// /api/preview 与 /api/me/run-auto 在请求内同步执行 LLM 复核（预算 90s，
-		// 现场实测可达 ~79s）；60s 写超时会让后端已执行但前端收不到响应。
-		// 150s 覆盖 LLM 预算 + 行情/落库开销。
-		WriteTimeout: 150 * time.Second,
+		// /api/preview 与 /api/me/run-auto 在请求内同步执行 LLM 复核（预算 240s，
+		// 含工具阶段与无工具收口；实测 MiniMax-M4 高推理可达 80–180s）；60s 写超时会让后端已执行但前端收不到响应。
+		// 360s 覆盖 LLM 预算 + 行情/落库开销。
+		WriteTimeout: 360 * time.Second,
 		IdleTimeout:  90 * time.Second,
 	}
 }
@@ -717,10 +718,89 @@ func mergeConfigSecrets(old, nc config.Config) config.Config {
 	return nc
 }
 
+func llmReasoningJS() string {
+	b, _ := json.Marshal(llm.ReasoningProfiles())
+	profiles := strings.ReplaceAll(string(b), "</", "<\\/")
+	return `var LLM_REASONING_PROFILES = ` + profiles + `;
+function llmReasoningSpecFor(provider, model){
+  var m = String(model == null ? '' : model).trim().toLowerCase();
+  var list = (typeof LLM_REASONING_PROFILES !== 'undefined' && Array.isArray(LLM_REASONING_PROFILES)) ? LLM_REASONING_PROFILES : [];
+  if(m){
+    for(var i=0;i<list.length;i++){
+      var p = list[i] || {};
+      var all = Array.isArray(p.match_all) ? p.match_all : [];
+      var any = Array.isArray(p.match_any) ? p.match_any : [];
+      var ex = Array.isArray(p.exclude_any) ? p.exclude_any : [];
+      var ok = true, k = 0, t = '';
+      for(k=0;k<all.length;k++){ t=String(all[k]).toLowerCase(); if(m.indexOf(t)<0){ok=false;break;} }
+      if(!ok) continue;
+      if(any.length){
+        ok=false;
+        for(k=0;k<any.length;k++){ t=String(any[k]).toLowerCase(); if(m.indexOf(t)>=0){ok=true;break;} }
+        if(!ok) continue;
+      }
+      for(k=0;k<ex.length;k++){ t=String(ex[k]).toLowerCase(); if(m.indexOf(t)>=0){ok=false;break;} }
+      if(!ok) continue;
+      return p;
+    }
+  }
+  return {key:'unsupported',label:'未识别模型',param:'',default:'',options:[],hint:'未识别到该模型支持推理强度参数，调用时保持不传，由大模型默认执行。'};
+}
+function llmReasoningEsc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function llmReasoningOptionLabel(spec, opt){
+  var label = String((opt && opt.label) || (opt && opt.value) || '');
+  var val = String((opt && opt.value) || '');
+  if((opt && opt.recommended) || (spec && String(spec.default || '') === val && val !== '')) label += ' · 默认推荐';
+  return label;
+}
+function llmReasoningSelectOptionsHTML(provider, model, selected){
+  var spec = llmReasoningSpecFor(provider, model);
+  var opts = Array.isArray(spec.options) ? spec.options : [];
+  if(!opts.length) return '<option value="">默认（该模型不启用推理强度参数）</option>';
+  var want = String(selected == null ? '' : selected), has = false, i = 0;
+  for(i=0;i<opts.length;i++){ if(String(opts[i].value) === want){ has = true; break; } }
+  if(!has) want = String(spec.default || opts[0].value || '');
+  var html = '';
+  for(i=0;i<opts.length;i++){
+    var o = opts[i] || {}, val = String(o.value || '');
+    html += '<option value="' + llmReasoningEsc(val) + '"' + (val === want ? ' selected' : '') + '>' + llmReasoningEsc(llmReasoningOptionLabel(spec, o)) + '</option>';
+  }
+  return html;
+}
+function llmReasoningRenderSelect(sel, provider, model, selected, hintEl){
+  if(!sel) return;
+  var spec = llmReasoningSpecFor(provider, model);
+  var opts = Array.isArray(spec.options) ? spec.options : [];
+  sel.innerHTML = '';
+  if(!opts.length){
+    var empty = document.createElement('option');
+    empty.value = ''; empty.textContent = '默认（该模型不启用推理强度参数）';
+    sel.appendChild(empty); sel.value = ''; sel.disabled = true;
+    if(hintEl) hintEl.textContent = String(spec.hint || '');
+    return;
+  }
+  var want = String(selected == null ? '' : selected), has = false, i = 0;
+  for(i=0;i<opts.length;i++){ if(String(opts[i].value) === want){ has = true; break; } }
+  if(!has) want = String(spec.default || opts[0].value || '');
+  for(i=0;i<opts.length;i++){
+    var o = opts[i] || {}, opt = document.createElement('option');
+    opt.value = String(o.value || ''); opt.textContent = llmReasoningOptionLabel(spec, o);
+    sel.appendChild(opt);
+  }
+  sel.disabled = false;
+  sel.value = want;
+  if(hintEl) hintEl.textContent = String(spec.hint || '');
+}`
+}
+
 func renderPageTemplate(tpl string) string {
 	html := strings.ReplaceAll(tpl, "{{VERSION}}", appVersion)
 	html = strings.ReplaceAll(html, "{{UIKIT_CSS}}", uiKitCSS+pageLoaderCSS)
-	html = strings.ReplaceAll(html, "{{UIKIT_JS}}", uiKitJS)
+	html = strings.ReplaceAll(html, "{{UIKIT_JS}}", strings.ReplaceAll(uiKitJS, "{{LLM_REASONING_JS}}", llmReasoningJS()))
 	html = strings.ReplaceAll(html, "{{PAGELOADER_JS}}", pageLoaderJS)
 	html = strings.ReplaceAll(html, "{{MARKET_CSS}}", marketCSS)
 	html = strings.ReplaceAll(html, "{{MARKET_HTML}}", marketHTML)

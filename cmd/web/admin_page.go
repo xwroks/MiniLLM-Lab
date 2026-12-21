@@ -2359,26 +2359,38 @@ function sysCfgLLMDefaultOptionsHTML(models,selected){
 function sysCfgLLMModelHTML(m){
  m=m||{};
  var v=function(k){return m[k]==null?'':m[k]};
- var prov=String(v('provider')),idAttr=esc(v('id'));
+ var prov=String(v('provider')),idAttr=esc(v('id')),modelName=String(v('model_deep'));
  var provHTML='<option value=""'+(prov?'':' selected')+'>请选择协议</option>'
   +'<option value="openai-compat"'+(prov==='openai-compat'?' selected':'')+'>OpenAI 兼容</option>'
   +'<option value="anthropic"'+(prov==='anthropic'?' selected':'')+'>Anthropic</option>';
+ var rSpec=typeof llmReasoningSpecFor==='function'?llmReasoningSpecFor(prov,modelName):{options:[],hint:''};
+ var rOpts=Array.isArray(rSpec.options)?rSpec.options:[];
+ var rHTML=typeof llmReasoningSelectOptionsHTML==='function'?llmReasoningSelectOptionsHTML(prov,modelName,v('reasoning_effort')):'<option value=""></option>';
+ var rDisabled=rOpts.length?'':' disabled';
  return '<div class="sys-cfg-llm-model" data-llm-model>'
   +'<div class="sys-cfg-llm-model-head"><span class="sys-cfg-llm-model-title">平台模型</span><button type="button" class="btn mini danger" onclick="sysCfgLLMRemoveModel(this)">删除</button></div>'
   +'<div class="sys-cfg-llm-grid">'
   +'<div class="sys-cfg-field"><label>模型 id</label><input class="input" type="text" data-llm-field="id" value="'+idAttr+'" data-llm-prev-id="'+idAttr+'" oninput="sysCfgLLMIdInput(this)" autocomplete="off"><div class="hint">稳定标识，必填；仅允许字母、数字、下划线、连字符，且不能为 self。id 修改后用户已选旧 id 会失效并回退默认；原 API Key 不随 id 迁移，需重新填写。</div></div>'
   +'<div class="sys-cfg-field"><label>展示名称</label><input class="input" type="text" data-llm-field="name" value="'+esc(v('name'))+'" oninput="sysCfgLLMRefreshDefault()" autocomplete="off"><div class="hint">玩家端显示的名称；建议填写，留空时回退到模型名称或 id。</div></div>'
   +'<div class="sys-cfg-field"><label>备注/说明</label><input class="input" type="text" data-llm-field="note" value="'+esc(v('note'))+'" autocomplete="off"><div class="hint">可空；玩家在设置页可看到该说明。</div></div>'
-  +'<div class="sys-cfg-field"><label>接口协议</label><select class="input" data-llm-field="provider">'+provHTML+'</select><div class="hint">由管理员显式选择，页面不预置协议。</div></div>'
+  +'<div class="sys-cfg-field"><label>接口协议</label><select class="input" data-llm-field="provider" onchange="sysCfgLLMReasoningChanged(this)">'+provHTML+'</select><div class="hint">由管理员显式选择，页面不预置协议。</div></div>'
   +'<div class="sys-cfg-field"><label>Base URL</label><input class="input" type="text" data-llm-field="base_url" value="'+esc(v('base_url'))+'" autocomplete="off"></div>'
   +'<div class="sys-cfg-field wide"><label>API Key</label><input class="input" type="password" data-llm-field="api_key" value="'+esc(v('api_key'))+'" placeholder="留空或保持 ****** 不覆盖已保存密钥" autocomplete="new-password"><div class="hint">仅展示服务端掩码；输入新密钥才会覆盖，保持 ****** 或留空由后端保留已保存密钥。</div></div>'
-  +'<div class="sys-cfg-field"><label>模型名称</label><input class="input" type="text" data-llm-field="model_deep" value="'+esc(v('model_deep'))+'" autocomplete="off"><div class="hint">内部模型标识，按服务商文档填写。</div></div>'
+  +'<div class="sys-cfg-field"><label>模型名称</label><input class="input" type="text" data-llm-field="model_deep" value="'+esc(modelName)+'" oninput="sysCfgLLMReasoningChanged(this)" autocomplete="off"><div class="hint">内部模型标识，按服务商文档填写；推理强度档位会按模型名称自动识别。</div></div>'
+  +'<div class="sys-cfg-field"><label>推理强度</label><select class="input" data-llm-field="reasoning_effort"'+rDisabled+'>'+rHTML+'</select><div class="hint" data-llm-reasoning-hint>'+esc(rSpec.hint||'')+'</div></div>'
   +'<div class="sys-cfg-field"><label>每日独立预算 USD</label><input class="input" type="number" data-llm-field="daily_budget_usd" min="0" step="0.1" value="'+esc(v('daily_budget_usd'))+'" autocomplete="off"><div class="hint">0/留空表示使用平台共享日预算。</div></div>'
   +'<div class="sys-cfg-llm-checks">'
   +'<div class="sys-cfg-field"><label class="sys-cfg-check"><input class="ui-check" type="checkbox" data-llm-field="enabled" onchange="sysCfgLLMRefreshDefault()"'+(m.enabled?' checked':'')+'> 启用</label><div class="hint">未启用的模型不参与平台默认模型与玩家可选列表。</div></div>'
   +'<div class="sys-cfg-field"><label class="sys-cfg-check"><input class="ui-check" type="checkbox" data-llm-field="user_selectable"'+(m.user_selectable?' checked':'')+'> 允许玩家选择</label><div class="hint">仅启用且勾选本项的模型会出现在玩家设置页。</div></div>'
   +'</div>'
   +'</div></div>';
+}
+function sysCfgLLMReasoningChanged(el){
+ var row=el&&el.closest?el.closest('.sys-cfg-llm-model'):null;if(!row)return;
+ var pEl=row.querySelector('[data-llm-field="provider"]'),mEl=row.querySelector('[data-llm-field="model_deep"]');
+ var rEl=row.querySelector('[data-llm-field="reasoning_effort"]'),hEl=row.querySelector('[data-llm-reasoning-hint]');
+ if(typeof llmReasoningRenderSelect!=='function')return;
+ llmReasoningRenderSelect(rEl,pEl?pEl.value:'',mEl?String(mEl.value||'').trim():'',rEl?rEl.value:'',hEl);
 }
 function sysCfgLLMModelsHTML(c){
  var llm=(c&&c.llm)||{},models=Array.isArray(llm.models)?llm.models:[];
@@ -2438,7 +2450,7 @@ function sysCfgReadLLMModels(d){
   var enabledEl=field('enabled'),selectableEl=field('user_selectable');
   models.push({
    id:text('id'),name:text('name'),note:text('note'),provider:text('provider'),base_url:text('base_url'),
-   api_key:text('api_key'),model_deep:text('model_deep'),daily_budget_usd:budget,
+   api_key:text('api_key'),model_deep:text('model_deep'),reasoning_effort:text('reasoning_effort'),daily_budget_usd:budget,
    enabled:!!(enabledEl&&enabledEl.checked),user_selectable:!!(selectableEl&&selectableEl.checked)
   });
  });
