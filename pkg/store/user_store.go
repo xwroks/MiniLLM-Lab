@@ -355,7 +355,7 @@ func (u *UserStore) clearBusinessDataTx(tx *sql.Tx, restoreCapital bool) error {
 	for _, q := range []string{
 		`DELETE FROM positions WHERE user_id=?`,
 		`DELETE FROM trades WHERE user_id=?`,
-		`DELETE FROM system_events WHERE user_id=? OR (kind='order_event' AND ref_type='order' AND ref_id IN (SELECT id FROM orders WHERE user_id=?))`,
+		`DELETE FROM events WHERE user_id=? OR (namespace='system' AND kind='order_event' AND ref_type='order' AND ref_id IN (SELECT id FROM orders WHERE user_id=?))`,
 		`DELETE FROM orders WHERE user_id=?`,
 		`DELETE FROM ledger WHERE user_id=?`,
 		`DELETE FROM cash_ledger WHERE user_id=?`,
@@ -367,7 +367,7 @@ func (u *UserStore) clearBusinessDataTx(tx *sql.Tx, restoreCapital bool) error {
 		`DELETE FROM accounts WHERE user_id=?`,
 	} {
 		args := []any{u.uid}
-		if strings.Contains(q, "system_events") {
+		if strings.Contains(q, "events WHERE user_id") {
 			args = append(args, u.uid)
 		}
 		if _, err := tx.Exec(q, args...); err != nil {
@@ -464,7 +464,7 @@ func (d *DB) PurgeAdminGameData() error {
 		if err := u.clearBusinessDataTx(tx, false); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(`DELETE FROM user_states WHERE user_id=? AND domain='watchlist'`, id); err != nil {
+		if _, err := tx.Exec(`DELETE FROM app_state WHERE owner_id=? AND namespace='watchlist' AND bucket_date='1000-01-01'`, id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(`UPDATE users SET watchlist_initialized=0 WHERE id=?`, id); err != nil {
@@ -702,7 +702,7 @@ func (u *UserStore) MarkPreopenPlanExecuted(id int64) error {
 func (u *UserStore) AppendNotifyLog(l *model.NotifyLog) error {
 	ts := l.CreatedAt.Format(time.RFC3339)
 	_, err := u.db.db.Exec(
-		`INSERT INTO system_events (kind, user_id, channel, title, content, status, detail, created_at, updated_at) VALUES ('notify', ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO events (namespace, kind, user_id, category, title, summary, status, detail, created_at, updated_at) VALUES ('system', 'notify', ?, ?, ?, ?, ?, ?, ?, ?)`,
 		u.uid, l.Channel, l.Title, l.Content, l.Status, l.Detail, ts, ts)
 	return err
 }
@@ -710,7 +710,7 @@ func (u *UserStore) AppendNotifyLog(l *model.NotifyLog) error {
 // LoadNotifyLogs 返回最近 n 条推送记录（倒序）
 func (u *UserStore) LoadNotifyLogs(n int) []model.NotifyLog {
 	rows, err := u.db.db.Query(
-		`SELECT id, channel, title, content, status, detail, created_at FROM system_events WHERE kind='notify' AND user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, category AS channel, title, summary AS content, status, detail, created_at FROM events WHERE namespace='system' AND kind='notify' AND user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("notify query: %v", err)
 		return []model.NotifyLog{}
@@ -806,7 +806,7 @@ func (u *UserStore) AppendEvolveLog(l *model.EvolveLog) error {
 	data, _ := json.Marshal(map[string]int{"accepted": l.Accepted, "applied": l.Applied})
 	ts := l.CreatedAt.Format(time.RFC3339)
 	_, err := u.db.db.Exec(
-		`INSERT INTO system_events (kind, user_id, biz_date, message, data_json, created_at, updated_at) VALUES ('evolve', ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO events (namespace, kind, user_id, biz_date, summary, payload_json, created_at, updated_at) VALUES ('system', 'evolve', ?, ?, ?, ?, ?, ?)`,
 		u.uid, l.Date, l.Summary, string(data), ts, ts)
 	return err
 }
@@ -814,7 +814,7 @@ func (u *UserStore) AppendEvolveLog(l *model.EvolveLog) error {
 // LoadEvolveLogs 返回最近 n 条进化记录（倒序）
 func (u *UserStore) LoadEvolveLogs(n int) []model.EvolveLog {
 	rows, err := u.db.db.Query(
-		`SELECT id, biz_date, message, data_json, created_at FROM system_events WHERE kind='evolve' AND user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
+		`SELECT id, biz_date, summary AS message, payload_json AS data_json, created_at FROM events WHERE namespace='system' AND kind='evolve' AND user_id=? ORDER BY id DESC LIMIT ?`, u.uid, n)
 	if err != nil {
 		log.Printf("evolve query: %v", err)
 		return []model.EvolveLog{}

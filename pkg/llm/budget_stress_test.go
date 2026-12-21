@@ -591,9 +591,9 @@ func TestStressSharedBudgetExpiredReservationReuse(t *testing.T) {
 // expiredAt>0 时仅统计 expires_at <= expiredAt 的过期预留。
 func storedReservationCount(t *testing.T, db *store.DB, scope string, expiredAt int64) int {
 	t.Helper()
-	rows, err := db.DB().Query(`SELECT reservations_json FROM llm_budgets WHERE scope=?`, scope)
+	rows, err := db.DB().Query(`SELECT json_extract(data_json,'$.reservations') FROM app_state WHERE namespace='llm_budget' AND owner_id=0 AND ref_key=? AND item_key=''`, scope)
 	if err != nil {
-		t.Fatalf("query llm_budgets: %v", err)
+		t.Fatalf("query llm_budget app_state: %v", err)
 	}
 	defer rows.Close()
 	count := 0

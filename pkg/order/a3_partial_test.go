@@ -111,7 +111,7 @@ func TestPartialMarketSellResumesInWorker(t *testing.T) {
 		t.Fatalf("清仓后批次剩余应为 0: %d", remainLots)
 	}
 	// 订单事件：创建→首次成交(partial)→续撮成交(filled)。
-	rows, err := db.DB().Query(`SELECT COALESCE(json_extract(data_json,'$.from'),''), COALESCE(json_extract(data_json,'$.to'),status) FROM system_events WHERE kind='order_event' AND ref_id=? ORDER BY id ASC`, first.ID)
+	rows, err := db.DB().Query(`SELECT COALESCE(json_extract(payload_json,'$.from'),''), COALESCE(json_extract(payload_json,'$.to'),status) FROM events WHERE namespace='system' AND kind='order_event' AND ref_id=? ORDER BY id ASC`, first.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

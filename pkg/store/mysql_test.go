@@ -212,7 +212,7 @@ func TestMySQLIntegration(t *testing.T) {
 	if date, rows, ok := d.MarketSectorDailyLatest("industry"); !ok || date != "2026-12-18" || len(rows) != 1 {
 		t.Fatalf("MarketSectorDailyLatest mysql date=%s rows=%+v ok=%v", date, rows, ok)
 	}
-	if cap := d.DBCapacitySnapshot(); cap.Driver != "mysql" || cap.TableCount != 30 {
+	if cap := d.DBCapacitySnapshot(); cap.Driver != "mysql" || cap.TableCount != 23 {
 		t.Fatalf("DBCapacitySnapshot mysql: %+v", cap)
 	}
 }
@@ -231,11 +231,11 @@ func TestMySQLMigrationExistingSchema(t *testing.T) {
 	defer d.Close()
 
 	var applied int
-	if err := d.db.QueryRow(`SELECT COUNT(1) FROM schema_migrations`).Scan(&applied); err != nil {
-		t.Fatalf("count schema_migrations: %v", err)
+	if err := d.db.QueryRow("SELECT COUNT(1) FROM meta WHERE `key` LIKE 'migration:%'").Scan(&applied); err != nil {
+		t.Fatalf("count meta migrations: %v", err)
 	}
 	if applied < len(mysqlSchemaMigrations) {
-		t.Fatalf("schema_migrations=%d want >=%d", applied, len(mysqlSchemaMigrations))
+		t.Fatalf("meta migrations=%d want >=%d", applied, len(mysqlSchemaMigrations))
 	}
 	for _, group := range mysqlSchemaAlterGroups {
 		cur, err := mysqlTableColumnTypes(d.db, group.Table)
@@ -260,29 +260,21 @@ func TestMySQLMigrationExistingSchema(t *testing.T) {
 			t.Errorf("missing index %s on %s", ix.Name, ix.Table)
 		}
 	}
-	var partitionCount int
-	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.partitions
-		WHERE table_schema=DATABASE() AND table_name='market_snapshots' AND partition_name IS NOT NULL`).Scan(&partitionCount); err != nil {
-		t.Fatalf("count market_snapshots partitions: %v", err)
-	}
-	if partitionCount < 2 {
-		t.Errorf("market_snapshots partitions=%d want >=2", partitionCount)
-	}
-	for _, tbl := range []string{"decisions", "ai_runs", "read_models", "source_events", "system_events", "admin_ops", "shadow_days", "user_states", "llm_budgets", "auto_state", "ledger", "users"} {
+	for _, tbl := range []string{"decisions", "ai_runs", "app_state", "events", "market_daily", "shadow_days", "auto_state", "ledger", "users", "meta"} {
 		var n int
 		if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?`, tbl).Scan(&n); err != nil || n != 1 {
 			t.Errorf("missing compact table %s (n=%d err=%v)", tbl, n, err)
 		}
 	}
-	for _, tbl := range []string{"ai_traces", "decision_logs", "archive_batches", "market_sector_daily", "user_watchlist", "fund_flows", "daily_rankings", "admin_2fa"} {
+	for _, tbl := range []string{"ai_traces", "decision_logs", "archive_batches", "market_sector_daily", "user_watchlist", "fund_flows", "daily_rankings", "admin_2fa", "schema_migrations", "read_models", "source_events", "system_events", "admin_ops", "user_states", "llm_budgets", "daily_bars", "market_snapshots", "daily_reviews"} {
 		var n int
 		if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?`, tbl).Scan(&n); err != nil || n != 0 {
 			t.Errorf("legacy table %s still exists (n=%d err=%v)", tbl, n, err)
 		}
 	}
 	var totalTables int
-	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'`).Scan(&totalTables); err != nil || totalTables != 30 {
-		t.Errorf("base tables=%d want 30 (err=%v)", totalTables, err)
+	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'`).Scan(&totalTables); err != nil || totalTables != 23 {
+		t.Errorf("base tables=%d want 23 (err=%v)", totalTables, err)
 	}
 	var longTextCols int
 	if err := d.db.QueryRow(`SELECT COUNT(1) FROM information_schema.columns WHERE table_schema=DATABASE() AND data_type='longtext'`).Scan(&longTextCols); err != nil {

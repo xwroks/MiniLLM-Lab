@@ -19,7 +19,7 @@ func (d *DB) MarkWatchlistInitialized(uid int64) error {
 
 // LoadWatchlist 返回用户自选股；没有记录时返回 nil（由上层决定是否使用默认列表）。
 func (d *DB) LoadWatchlist(uid int64) []string {
-	rows, err := d.db.Query(`SELECT item_key FROM user_states WHERE user_id=? AND domain='watchlist' ORDER BY created_at, item_key`, uid)
+	rows, err := d.db.Query(`SELECT item_key FROM app_state WHERE owner_id=? AND namespace='watchlist' AND bucket_date='1000-01-01' ORDER BY created_at, item_key`, uid)
 	if err != nil {
 		return nil
 	}
@@ -40,7 +40,7 @@ func (d *DB) ReplaceWatchlist(uid int64, codes []string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM user_states WHERE user_id=? AND domain='watchlist'`, uid); err != nil {
+	if _, err := tx.Exec(`DELETE FROM app_state WHERE owner_id=? AND namespace='watchlist' AND bucket_date='1000-01-01'`, uid); err != nil {
 		tx.Rollback()
 		return err
 	}
@@ -49,7 +49,7 @@ func (d *DB) ReplaceWatchlist(uid int64, codes []string) error {
 		if code == "" {
 			continue
 		}
-		if _, err := tx.Exec(`INSERT OR IGNORE INTO user_states(user_id,domain,group_key,item_key,data_json,created_at,updated_at) VALUES(?,'watchlist','',?,'{}',?,?)`, uid, code, now, now); err != nil {
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at) VALUES('watchlist',?,'1000-01-01','',?,'{}',?,?)`, uid, code, now, now); err != nil {
 			tx.Rollback()
 			return err
 		}

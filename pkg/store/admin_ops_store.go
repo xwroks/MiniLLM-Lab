@@ -90,11 +90,11 @@ func (d *DB) AdminOpsDashboard(today string, now time.Time) map[string]any {
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`)
 	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
-	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='system' AND level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	errorLogs := d.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='system' AND kind='system' AND level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
 	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`)
-	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
-	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
+	latestBar := d.adminString(`SELECT COALESCE(MAX(trade_date),'') FROM market_daily`)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(bucket_date),'') FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND flag=1 AND bucket_date<=?`, today)
+	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM market_daily b WHERE b.code=m.code)`)
 	negativeCash := d.adminCount(`SELECT COUNT(1) FROM accounts a JOIN users u ON u.id=a.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND a.cash < 0`)
 	modeRows := d.adminRows(`SELECT COALESCE(l.mode,'advise') AS mode, COUNT(1) AS n
@@ -220,16 +220,16 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 	todayAmount := d.adminFloat(`SELECT COALESCE(SUM(t.amount),0) FROM trades t JOIN users u ON u.id=t.user_id WHERE u.role='member' AND u.status<>'deleted' AND t.time>=? AND t.time<?`, today, todayEnd)
 	todayDecisions := d.adminCount(`SELECT COUNT(1) FROM decisions x JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted' AND x.date=?`, today)
 	todayExecuted := d.adminCount(`SELECT COUNT(1) FROM decisions x JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted' AND x.date=? AND x.executed=1`, today)
-	loginToday := d.adminCount(`SELECT COUNT(DISTINCT e.user_id) FROM system_events e JOIN users u ON u.id=e.user_id WHERE e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted' AND e.created_at>=? AND e.created_at<?`, today, todayEnd)
+	loginToday := d.adminCount(`SELECT COUNT(DISTINCT e.user_id) FROM events e JOIN users u ON u.id=e.user_id WHERE e.namespace='system' AND e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted' AND e.created_at>=? AND e.created_at<?`, today, todayEnd)
 	pending := d.adminCount(`SELECT COUNT(1) FROM orders o JOIN users u ON u.id=o.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND o.status IN ('trigger_wait','submitted','partial')`)
 	autoRunning := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status IN ('armed','running')`)
 	autoPaused := d.adminCount(`SELECT COUNT(1) FROM auto_state r JOIN users u ON u.id=r.user_id
 		WHERE u.role='member' AND u.status<>'deleted' AND r.status='paused'`)
-	openAlerts := d.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='admin_alert' AND status='open'`)
-	errorLogs := d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='system' AND level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
-	jobFailed := d.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='admin_job' AND status='failed' AND COALESCE(completed_at,updated_at,created_at)>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	openAlerts := d.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='admin' AND kind='admin_alert' AND status='open'`)
+	errorLogs := d.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='system' AND kind='system' AND level='error' AND created_at>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
+	jobFailed := d.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='admin' AND kind='admin_job' AND status='failed' AND COALESCE(closed_at,updated_at,created_at)>=?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
 	pendingOld := d.adminCount(`SELECT COUNT(1) FROM orders WHERE status IN ('trigger_wait','submitted','partial') AND created_at<?`, now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"))
 
 	// 范围活跃：登录、成交、决策任一发生即算活跃；同一用户去重。
@@ -238,7 +238,7 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 		UNION ALL
 		SELECT date AS d,user_id FROM decisions WHERE kind='log' AND date>=? AND date<=?
 		UNION ALL
-		SELECT substr(created_at,1,10) AS d,user_id FROM system_events WHERE kind='login' AND status='success' AND created_at>=? AND created_at<?
+		SELECT substr(created_at,1,10) AS d,user_id FROM events WHERE namespace='system' AND kind='login' AND status='success' AND created_at>=? AND created_at<?
 	) act WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted')`
 	activeToday := d.adminCount(activeSQL, today, todayEnd, today, today, today, todayEnd)
 	rangeActive := d.adminCount(activeSQL, start, todayEnd, start, today, start, todayEnd)
@@ -258,7 +258,7 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 		FROM decisions x JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.role='member' AND u.status<>'deleted'
 		AND x.date>=? AND x.date<=? GROUP BY date`, start, today)
 	loginRows := d.adminRows(`SELECT substr(e.created_at,1,10) AS date, COUNT(DISTINCT e.user_id) AS login_users
-		FROM system_events e JOIN users u ON u.id=e.user_id WHERE e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted'
+		FROM events e JOIN users u ON u.id=e.user_id WHERE e.namespace='system' AND e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted'
 		AND e.created_at>=? AND e.created_at<?
 		GROUP BY substr(e.created_at,1,10)`, start, todayEnd)
 	activeRows := d.adminRows(`SELECT d AS date, COUNT(DISTINCT user_id) AS daily_active FROM (
@@ -266,7 +266,7 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 		UNION ALL
 		SELECT date AS d,user_id FROM decisions WHERE kind='log' AND date>=? AND date<=?
 		UNION ALL
-		SELECT substr(created_at,1,10) AS d,user_id FROM system_events WHERE kind='login' AND status='success'
+		SELECT substr(created_at,1,10) AS d,user_id FROM events WHERE namespace='system' AND kind='login' AND status='success'
 			AND created_at>=? AND created_at<?
 	) act WHERE user_id IN (SELECT id FROM users WHERE role='member' AND status<>'deleted') GROUP BY d`, start, todayEnd, start, today, start, todayEnd)
 
@@ -321,9 +321,9 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 
 	// 数据新鲜度。
 	latestRank := d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`)
-	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
-	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`)
+	latestBar := d.adminString(`SELECT COALESCE(MAX(trade_date),'') FROM market_daily`)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(bucket_date),'') FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND flag=1 AND bucket_date<=?`, today)
+	missingBars := d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM market_daily b WHERE b.code=m.code)`)
 	snapshotToday := d.adminCount(`SELECT COUNT(DISTINCT l.user_id) FROM ledger l JOIN users u ON u.id=l.user_id WHERE u.role='member' AND u.status<>'deleted' AND l.date=?`, today)
 	snapshotPct := 0.0
 	if members > 0 {
@@ -350,8 +350,8 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 	// 时间解析放在 Go 中完成，兼容 SQLite 与 MySQL。
 	heatSince := active30Start
 	heatTimes := []string{}
-	if lr, err := d.db.Query(`SELECT e.created_at FROM system_events e JOIN users u ON u.id=e.user_id
-		WHERE e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted' AND e.created_at>=?`, heatSince); err == nil {
+	if lr, err := d.db.Query(`SELECT e.created_at FROM events e JOIN users u ON u.id=e.user_id
+		WHERE e.namespace='system' AND e.kind='login' AND e.status='success' AND u.role='member' AND u.status<>'deleted' AND e.created_at>=?`, heatSince); err == nil {
 		for lr.Next() {
 			var ts string
 			if lr.Scan(&ts) == nil && len(ts) >= 19 {
@@ -551,21 +551,21 @@ func (d *DB) AdminOpsOverview(rangeKey string, days int, today string, now time.
 // AdminOpsMarket 返回行情数据裁判页所需的数据新鲜度、候选池与公司行为。
 func (d *DB) AdminOpsMarket() map[string]any {
 	codes, bars := d.CountDailyBars()
-	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, time.Now().Format("2006-01-02"))
+	latestBar := d.adminString(`SELECT COALESCE(MAX(trade_date),'') FROM market_daily`)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(bucket_date),'') FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND flag=1 AND bucket_date<=?`, time.Now().Format("2006-01-02"))
 	sources := d.adminRows(`SELECT source, COUNT(1) AS bars, COUNT(DISTINCT code) AS codes,
-		MIN(date) AS first_date, MAX(date) AS last_date
-		FROM daily_bars GROUP BY source ORDER BY bars DESC`)
+		MIN(trade_date) AS first_date, MAX(trade_date) AS last_date
+		FROM market_daily GROUP BY source ORDER BY bars DESC`)
 	stocks := d.adminRows(`SELECT m.code,m.name,m.board,m.limit_pct,m.is_st,m.status,
-		COALESCE((SELECT COUNT(1) FROM daily_bars b WHERE b.code=m.code),0) AS bars,
-		COALESCE((SELECT MAX(b.date) FROM daily_bars b WHERE b.code=m.code),'') AS latest_date
+		COALESCE((SELECT COUNT(1) FROM market_daily b WHERE b.code=m.code),0) AS bars,
+		COALESCE((SELECT MAX(b.trade_date) FROM market_daily b WHERE b.code=m.code),'') AS latest_date
 		FROM stock_meta m ORDER BY m.code`)
-	issues := d.adminRows(`SELECT m.code,m.name,COALESCE(COUNT(b.code),0) AS bars,COALESCE(MAX(b.date),'') AS latest_date
-		FROM stock_meta m LEFT JOIN daily_bars b ON b.code=m.code
+	issues := d.adminRows(`SELECT m.code,m.name,COALESCE(COUNT(b.code),0) AS bars,COALESCE(MAX(b.trade_date),'') AS latest_date
+		FROM stock_meta m LEFT JOIN market_daily b ON b.code=m.code
 		GROUP BY m.code,m.name
-		HAVING COUNT(b.code)=0 OR COALESCE(MAX(b.date),'') <> ?
+		HAVING COUNT(b.code)=0 OR COALESCE(MAX(b.trade_date),'') <> ?
 		ORDER BY bars ASC, m.code`, latestBar)
-	calendar := d.adminRows(`SELECT date,flag AS is_open,COALESCE(data_json,'{}') AS note FROM read_models WHERE scope='calendar' ORDER BY date DESC LIMIT 20`)
+	calendar := d.adminRows(`SELECT bucket_date AS date,flag AS is_open,COALESCE(data_json,'{}') AS note FROM app_state WHERE namespace='read.calendar' AND owner_id=0 ORDER BY bucket_date DESC LIMIT 20`)
 	for _, row := range calendar {
 		if raw, ok := row["note"].(string); ok {
 			var m struct {
@@ -587,12 +587,12 @@ func (d *DB) AdminOpsMarket() map[string]any {
 	if len(issues) > 0 {
 		alerts = append(alerts, adminAlert("warn", "候选池K线覆盖不完整", fmt.Sprintf("%d 只标的缺少最新日线", len(issues))))
 	}
-	snapLatest := d.adminString(`SELECT COALESCE(MAX(date),'') FROM market_snapshots`)
-	snapDays := d.adminCount(`SELECT COUNT(DISTINCT date) FROM market_snapshots`)
+	snapLatest := d.adminString(`SELECT COALESCE(MAX(trade_date),'') FROM market_daily WHERE (prev_close<>0 OR total_cap<>0 OR float_cap<>0 OR turnover<>0 OR pe<>0 OR industry<>'')`)
+	snapDays := d.adminCount(`SELECT COUNT(DISTINCT trade_date) FROM market_daily WHERE (prev_close<>0 OR total_cap<>0 OR float_cap<>0 OR turnover<>0 OR pe<>0 OR industry<>'')`)
 	auditCodes := 0
 	auditRows := 0
 	if snapLatest != "" {
-		snapRows := d.adminCount(`SELECT COUNT(1) FROM market_snapshots WHERE date=?`, snapLatest)
+		snapRows := d.adminCount(`SELECT COUNT(1) FROM market_daily WHERE trade_date=? AND (prev_close<>0 OR total_cap<>0 OR float_cap<>0 OR turnover<>0 OR pe<>0 OR industry<>'')`, snapLatest)
 		auditRows, auditCodes, _ = d.SourceAuditSummary(snapLatest)
 		if snapLatest < latestDay {
 			alerts = append(alerts, adminAlert("warn", "收盘快照落后", "快照最新 "+snapLatest+"，交易日历 "+latestDay))

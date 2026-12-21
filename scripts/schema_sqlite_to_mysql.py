@@ -98,6 +98,8 @@ def mysql_type_for(tname: str, col: str, raw_type: str, is_key: bool) -> str:
     if raw_type != "TEXT":
         return raw_type
     c = col.lower()
+    if tname == "app_state" and c in ("namespace", "ref_key", "item_key"):
+        return "VARCHAR(64)"
     if is_timestamp_col(c):
         # 历史数据同时存在 19 位与 RFC3339 25 位格式，保持字符串语义但收紧长度。
         return "VARCHAR(32)"
@@ -364,7 +366,7 @@ def main() -> None:
 
     header = (
         "package store\n\n"
-        "// Code generated from the live SQLite schema (schema_version=36) by\n"
+        "// Code generated from the live SQLite schema (schema_version=37) by\n"
         "// scripts/schema_sqlite_to_mysql.py. DO NOT EDIT BY HAND.\n"
         "var schemaMySQLStatements = []string{\n"
     )

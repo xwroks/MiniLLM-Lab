@@ -62,52 +62,75 @@ var mysqlSchemaMigrations = []mysqlMigration{
 		Note:  "将 daily_rankings 合并入 ledger、admin_2fa 合并入 users，收敛为 30 表",
 		Apply: applyMySQLMergeRankingsAnd2FA,
 	},
+	{
+		ID:    "20261221_10_rebuild_23_tables",
+		Note:  "全量收敛为 23 表：合并 app_state/market_daily/events 与 meta 迁移记录，下线旧表",
+		Apply: applyMySQLRebuild23Tables,
+	},
 }
 
 // runMySQLMigrations 在静态 schema 初始化之后执行尚未应用的 MySQL 结构迁移。
+// v7.28 起迁移记录统一保存在 meta(`migration:<id>`)，旧 schema_migrations 会导入后删除；
+// 历史 01-09 迁移已并入当前静态 schema，在新库上仅登记为已收敛，不再重复执行。
 func runMySQLMigrations(db *sql.DB) error {
-	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
-		id VARCHAR(191) PRIMARY KEY,
-		applied_at VARCHAR(32) NOT NULL,
-		note VARCHAR(512) NOT NULL DEFAULT ''
-	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`)
-	if err != nil {
-		return fmt.Errorf("create schema_migrations: %w", err)
+	now := time.Now().Format(time.RFC3339)
+	applied := map[string]bool{}
+	if mysqlTableExists(db, "schema_migrations") {
+		rows, err := db.Query(`SELECT id,applied_at FROM schema_migrations`)
+		if err != nil {
+			return fmt.Errorf("read schema_migrations: %w", err)
+		}
+		type marker struct{ id, at string }
+		var markers []marker
+		for rows.Next() {
+			var m marker
+			var at sql.NullString
+			if err := rows.Scan(&m.id, &at); err != nil {
+				_ = rows.Close()
+				return err
+			}
+			m.at = at.String
+			markers = append(markers, m)
+		}
+		_ = rows.Close()
+		for _, m := range markers {
+			if _, err := db.Exec("INSERT INTO meta(`key`,value,updated_at) VALUES(?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value),updated_at=VALUES(updated_at)",
+				"migration:"+m.id, m.at, m.at); err != nil {
+				return fmt.Errorf("import migration marker %s: %w", m.id, err)
+			}
+			applied[m.id] = true
+		}
 	}
-	applied := make(map[string]bool)
-	rows, err := db.Query(`SELECT id FROM schema_migrations`)
+	rows, err := db.Query("SELECT `key` FROM meta WHERE `key` LIKE 'migration:%'")
 	if err != nil {
-		return fmt.Errorf("read schema_migrations: %w", err)
+		return fmt.Errorf("read meta migrations: %w", err)
 	}
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+		var key string
+		if err := rows.Scan(&key); err != nil {
 			_ = rows.Close()
-			return fmt.Errorf("scan schema_migrations: %w", err)
+			return err
 		}
-		applied[id] = true
-	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return fmt.Errorf("iterate schema_migrations: %w", err)
+		applied[strings.TrimPrefix(key, "migration:")] = true
 	}
 	_ = rows.Close()
-
 	for _, m := range mysqlSchemaMigrations {
 		if applied[m.ID] {
 			continue
 		}
-		if err := m.Apply(db); err != nil {
-			return fmt.Errorf("mysql migration %s: %w", m.ID, err)
+		if m.ID == "20261221_10_rebuild_23_tables" {
+			if err := m.Apply(db); err != nil {
+				return fmt.Errorf("mysql migration %s: %w", m.ID, err)
+			}
+			log.Printf("[迁移] MySQL 已应用 %s：%s", m.ID, m.Note)
 		}
-		if _, err := db.Exec(
-			`INSERT INTO schema_migrations(id,applied_at,note) VALUES(?,?,?) ON DUPLICATE KEY UPDATE applied_at=VALUES(applied_at),note=VALUES(note)`,
-			m.ID, time.Now().Format(time.RFC3339), m.Note,
-		); err != nil {
+		if _, err := db.Exec("INSERT INTO meta(`key`,value,updated_at) VALUES(?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value),updated_at=VALUES(updated_at)",
+			"migration:"+m.ID, now, now); err != nil {
 			return fmt.Errorf("record mysql migration %s: %w", m.ID, err)
 		}
-		log.Printf("[迁移] MySQL 已应用 %s：%s", m.ID, m.Note)
 	}
+	_, _ = db.Exec(`DROP TABLE IF EXISTS schema_migrations`)
+	_, _ = db.Exec("INSERT INTO meta(`key`,value,updated_at) VALUES('schema_version','37',?) ON DUPLICATE KEY UPDATE value='37',updated_at=VALUES(updated_at)", now)
 	return nil
 }
 

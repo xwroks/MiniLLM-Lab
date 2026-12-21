@@ -124,10 +124,10 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		t.Fatal(err)
 	}
 	recID, _ := rec.LastInsertId()
-	if _, err := db.DB().Exec(`INSERT INTO llm_budgets(scope,day,spent_usd,reservations_json,updated_at) VALUES(?,?,?,'[]',?)`, "user:"+itoa(u.ID), "2026-12-04", 0.5, nowStr); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at) VALUES('llm_budget',0,?,?,'',?,?,?)`, "2026-12-04", "user:"+itoa(u.ID), `{"spent_usd":0.5,"reservations":[]}`, nowStr, nowStr); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.DB().Exec(`INSERT INTO system_events(kind,user_id,title,status,detail,created_at) VALUES('user_deletion',?,?,'soft','',?)`, u.ID, "qa_delete", nowStr); err != nil {
+	if _, err := db.DB().Exec(`INSERT INTO events(namespace,kind,user_id,title,status,detail,created_at) VALUES('system','user_deletion',?,?,'soft','',?)`, u.ID, "qa_delete", nowStr); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.User(u.ID).AppendAudit(&model.AuditLog{User: "qa_delete", Action: "login", Detail: "登录成功", CreatedAt: time.Now()}); err != nil {
@@ -160,10 +160,10 @@ func TestSoftDeletePurgesAllData(t *testing.T) {
 		"ledger":            `SELECT COUNT(1) FROM ledger WHERE user_id=?`,
 		"shadow_portfolios": `SELECT COUNT(1) FROM shadow_portfolios WHERE user_id=?`,
 		"decisions":         `SELECT COUNT(1) FROM decisions WHERE user_id=?`,
-		"user_deletions":    `SELECT COUNT(1) FROM system_events WHERE kind='user_deletion' AND user_id=?`,
+		"user_deletions":    `SELECT COUNT(1) FROM events WHERE namespace='system' AND kind='user_deletion' AND user_id=?`,
 		"audit_user":        `SELECT COUNT(1) FROM audit_logs WHERE user_id=?`,
 		"audit_target":      `SELECT COUNT(1) FROM audit_logs WHERE target_user_id=?`,
-		"llm_budgets":       `SELECT COUNT(1) FROM llm_budgets WHERE scope='user:'||?`,
+		"llm_budgets":       `SELECT COUNT(1) FROM app_state WHERE namespace='llm_budget' AND owner_id=0 AND ref_key='user:'||?`,
 	}
 	for name, q := range checks {
 		var n int

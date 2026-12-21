@@ -305,7 +305,7 @@ func (a *app) fillSnapshotFallback(in *insight.Input) {
 		Amount      float64 `json:"amount"`
 	}
 	var days []dayAmt
-	rows, err := db.Query(`SELECT date,COALESCE(data_json,'{}') FROM read_models WHERE scope='market_daily' ORDER BY date DESC LIMIT 2`)
+	rows, err := db.Query(`SELECT bucket_date,COALESCE(data_json,'{}') FROM app_state WHERE namespace='read.market_daily' AND owner_id=0 AND ref_key='' AND item_key='' ORDER BY bucket_date DESC LIMIT 2`)
 	if err == nil {
 		for rows.Next() {
 			var date, raw string
@@ -318,7 +318,7 @@ func (a *app) fillSnapshotFallback(in *insight.Input) {
 		_ = rows.Close()
 	}
 	if len(days) == 0 {
-		rows, err = db.Query(`SELECT date, COALESCE(SUM(amount),0) FROM market_snapshots GROUP BY date ORDER BY date DESC LIMIT 2`)
+		rows, err = db.Query(`SELECT trade_date, COALESCE(SUM(amount),0) FROM market_daily GROUP BY trade_date ORDER BY trade_date DESC LIMIT 2`)
 		if err == nil {
 			for rows.Next() {
 				var d dayAmt
@@ -348,7 +348,7 @@ func (a *app) fillSnapshotFallback(in *insight.Input) {
 		if up.Int64+down.Int64+flat.Int64 == 0 {
 			statErr = db.QueryRow(`SELECT SUM(CASE WHEN pct>0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<0 THEN 1 ELSE 0 END),
 				SUM(CASE WHEN pct=0 THEN 1 ELSE 0 END), SUM(CASE WHEN pct>=9.8 THEN 1 ELSE 0 END), SUM(CASE WHEN pct<=-9.8 THEN 1 ELSE 0 END)
-				FROM market_snapshots WHERE date=?`, days[0].date).Scan(&up, &down, &flat, &lu, &ld)
+				FROM market_daily WHERE trade_date=?`, days[0].date).Scan(&up, &down, &flat, &lu, &ld)
 		}
 		if statErr == nil {
 			in.Breadth.Up, in.Breadth.Down, in.Breadth.Flat = int(up.Int64), int(down.Int64), int(flat.Int64)

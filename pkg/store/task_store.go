@@ -20,7 +20,7 @@ type taskStateData struct {
 // TaskDone 判断某天某任务是否已发放过奖励。
 func (d *DB) TaskDone(uid int64, day, key string) bool {
 	var n int
-	_ = d.db.QueryRow(`SELECT COUNT(*) FROM user_states WHERE user_id=? AND domain='task_daily' AND group_key=? AND item_key=?`, uid, day, key).Scan(&n)
+	_ = d.db.QueryRow(`SELECT COUNT(*) FROM app_state WHERE owner_id=? AND namespace='task_daily' AND bucket_date='1000-01-01' AND ref_key=? AND item_key=?`, uid, day, key).Scan(&n)
 	return n > 0
 }
 
@@ -32,7 +32,7 @@ func (d *DB) AwardTask(uid int64, day, key string, xp int) (bool, error) {
 	}
 	defer tx.Rollback()
 	var n int
-	if err := tx.QueryRow(`SELECT COUNT(*) FROM user_states WHERE user_id=? AND domain='task_daily' AND group_key=? AND item_key=?`, uid, day, key).Scan(&n); err != nil {
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM app_state WHERE owner_id=? AND namespace='task_daily' AND bucket_date='1000-01-01' AND ref_key=? AND item_key=?`, uid, day, key).Scan(&n); err != nil {
 		return false, err
 	}
 	if n > 0 {
@@ -40,8 +40,8 @@ func (d *DB) AwardTask(uid int64, day, key string, xp int) (bool, error) {
 	}
 	now := time.Now().Format("2006-01-02 15:04:05")
 	raw, _ := json.Marshal(taskStateData{Day: day, Task: key, XP: xp, DoneAt: now})
-	if _, err := tx.Exec(`INSERT INTO user_states(user_id,domain,group_key,item_key,data_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?)`,
-		uid, "task_daily", day, key, string(raw), now, now); err != nil {
+	if _, err := tx.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at) VALUES('task_daily',?,'1000-01-01',?,?,?,?,?)`,
+		uid, day, key, string(raw), now, now); err != nil {
 		return false, err
 	}
 	if _, err := tx.Exec(`UPDATE users SET xp=xp+? WHERE id=?`, xp, uid); err != nil {
@@ -83,7 +83,7 @@ func (d *DB) CountDeposits(uid int64) int {
 
 // TaskAwardedXP 返回某天任务已发放的 XP 合计。
 func (d *DB) TaskAwardedXP(uid int64, day string) int {
-	rows, err := d.db.Query(`SELECT data_json FROM user_states WHERE user_id=? AND domain='task_daily' AND group_key=?`, uid, day)
+	rows, err := d.db.Query(`SELECT data_json FROM app_state WHERE owner_id=? AND namespace='task_daily' AND bucket_date='1000-01-01' AND ref_key=?`, uid, day)
 	if err != nil {
 		return 0
 	}

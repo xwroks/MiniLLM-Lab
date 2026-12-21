@@ -361,7 +361,7 @@ func (s *Service) informationRatio(code, since string, points []EquityPoint) flo
 		return 0
 	}
 	bars := map[string]float64{}
-	rows, err := s.db.DB().Query(`SELECT date,close FROM daily_bars WHERE code=? AND date>=? ORDER BY date`, code, since[:10])
+	rows, err := s.db.DB().Query(`SELECT trade_date,close FROM market_daily WHERE code=? AND trade_date>=? ORDER BY trade_date`, code, since[:10])
 	if err != nil {
 		return 0
 	}
@@ -418,8 +418,8 @@ func (s *Service) benchmarkReturn(code, since string) float64 {
 	}
 	day := time.Now().Format("2006-01-02")
 	var start, end float64
-	_ = s.db.DB().QueryRow(`SELECT close FROM daily_bars WHERE code=? AND date>=? ORDER BY date ASC LIMIT 1`, code, since[:10]).Scan(&start)
-	_ = s.db.DB().QueryRow(`SELECT close FROM daily_bars WHERE code=? AND date<=? ORDER BY date DESC LIMIT 1`, code, day).Scan(&end)
+	_ = s.db.DB().QueryRow(`SELECT close FROM market_daily WHERE code=? AND trade_date>=? ORDER BY trade_date ASC LIMIT 1`, code, since[:10]).Scan(&start)
+	_ = s.db.DB().QueryRow(`SELECT close FROM market_daily WHERE code=? AND trade_date<=? ORDER BY trade_date DESC LIMIT 1`, code, day).Scan(&end)
 	if start <= 0 || end <= 0 {
 		return 0
 	}

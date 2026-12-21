@@ -32,8 +32,8 @@ type AdminApproval struct {
 // CreateAdminApproval 新建待审批单。
 func (d *DB) CreateAdminApproval(a *AdminApproval) (int64, error) {
 	now := time.Now().Format(time.RFC3339)
-	res, err := d.db.Exec(`INSERT INTO admin_ops(kind,endpoint,body_json,summary,reason,requester_id,requester,status,created_at,updated_at)
-		VALUES('admin_approval',?,?,?,?,?,?,'pending',?,?)`, a.Endpoint, a.BodyJSON, a.Summary, a.Reason, a.RequesterID, a.Requester, now, now)
+	res, err := d.db.Exec(`INSERT INTO events(namespace,kind,endpoint,body_json,summary,reason,actor_id,actor_name,status,created_at,updated_at)
+		VALUES('admin','admin_approval',?,?,?,?,?,?,'pending',?,?)`, a.Endpoint, a.BodyJSON, a.Summary, a.Reason, a.RequesterID, a.Requester, now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -41,8 +41,8 @@ func (d *DB) CreateAdminApproval(a *AdminApproval) (int64, error) {
 }
 
 const approvalSelect = `SELECT id,COALESCE(endpoint,''),COALESCE(body_json,'{}'),COALESCE(summary,''),COALESCE(reason,''),
-	COALESCE(requester_id,0),COALESCE(requester,''),COALESCE(status,''),COALESCE(approver_id,0),COALESCE(approver,''),
-	COALESCE(result,''),COALESCE(note,''),COALESCE(created_at,''),COALESCE(decided_at,'') FROM admin_ops WHERE kind='admin_approval'`
+	COALESCE(actor_id,0),COALESCE(actor_name,''),COALESCE(status,''),COALESCE(approver_id,0),COALESCE(approver_name,''),
+	COALESCE(result,''),COALESCE(resolve_note,''),COALESCE(created_at,''),COALESCE(decided_at,'') FROM events WHERE namespace='admin' AND kind='admin_approval'`
 
 func scanApproval(sc interface{ Scan(...any) error }) (AdminApproval, error) {
 	var a AdminApproval
@@ -78,8 +78,8 @@ func (d *DB) GetAdminApproval(id int64) *AdminApproval {
 
 // DecideAdminApproval 仅允许将 pending 单据更新为终态，返回是否成功抢占。
 func (d *DB) DecideAdminApproval(id int64, status string, approverID int64, approver, result, note string) bool {
-	res, err := d.db.Exec(`UPDATE admin_ops SET status=?, approver_id=?, approver=?, result=?, note=?, decided_at=?, updated_at=?
-		WHERE id=? AND kind='admin_approval' AND status='pending'`, status, approverID, approver, result, note, time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339), id)
+	res, err := d.db.Exec(`UPDATE events SET status=?, approver_id=?, approver_name=?, result=?, resolve_note=?, decided_at=?, updated_at=?
+		WHERE namespace='admin' AND id=? AND kind='admin_approval' AND status='pending'`, status, approverID, approver, result, note, time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339), id)
 	if err != nil {
 		return false
 	}

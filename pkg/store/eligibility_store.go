@@ -106,7 +106,7 @@ type entitlementData struct {
 
 func (d *DB) loadEntitlement(userID int64, capability string) (*model.Entitlement, error) {
 	var raw, created, updated string
-	err := d.db.QueryRow(`SELECT data_json,created_at,updated_at FROM user_states WHERE user_id=? AND domain='entitlement' AND group_key=? AND item_key=''`, userID, capability).Scan(&raw, &created, &updated)
+	err := d.db.QueryRow(`SELECT data_json,created_at,updated_at FROM app_state WHERE namespace='entitlement' AND owner_id=? AND bucket_date='1000-01-01' AND ref_key=? AND item_key=''`, userID, capability).Scan(&raw, &created, &updated)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -145,8 +145,8 @@ func (d *DB) UpsertEntitlement(e model.Entitlement) (before string, err error) {
 	e.UpdatedAt = now
 	raw, _ := json.Marshal(entitlementData{Status: e.Status, Source: e.Source, ValidFrom: e.ValidFrom,
 		ValidUntil: e.ValidUntil, Reason: e.Reason, Evidence: e.Evidence, GrantedBy: e.GrantedBy})
-	_, err = d.db.Exec(`INSERT INTO user_states(user_id,domain,group_key,item_key,data_json,created_at,updated_at) VALUES(?,'entitlement',?,'',?,?,?)
-		ON CONFLICT(user_id,domain,group_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+	_, err = d.db.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at) VALUES('entitlement',?,'1000-01-01',?,'',?,?,?)
+		ON CONFLICT(namespace,owner_id,bucket_date,ref_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
 		e.UserID, e.Capability, string(raw), e.CreatedAt, e.UpdatedAt)
 	return before, err
 }
@@ -167,8 +167,8 @@ func (d *DB) AppendEligibilityEvent(ev model.EligibilityEvent) error {
 	}
 	raw, _ := json.Marshal(eligibilityEventData{Capability: ev.Capability, BeforeStatus: ev.BeforeStatus,
 		AfterStatus: ev.AfterStatus, Reason: ev.Reason, Operator: ev.Operator, SnapshotJSON: ev.SnapshotJSON})
-	_, err := d.db.Exec(`INSERT INTO system_events(kind,user_id,category,action,status,detail,data_json,created_at)
-		VALUES('eligibility',?,?,?,?,?,?,?)`,
+	_, err := d.db.Exec(`INSERT INTO events(namespace,kind,user_id,category,status,detail,payload_json,created_at,updated_at)
+		VALUES('system','eligibility',?,?,?,?,?,?,?)`,
 		ev.UserID, ev.Capability, ev.Action, ev.AfterStatus, ev.Reason, string(raw), ev.CreatedAt)
 	return err
 }
@@ -200,8 +200,8 @@ func (d *DB) EligibilityEvents(userID int64, limit int) ([]model.EligibilityEven
 	if limit <= 0 {
 		limit = 50
 	}
-	return d.queryEligibilityEvents(`SELECT id,user_id,action,status,detail,data_json,created_at
-		FROM system_events WHERE kind='eligibility' AND user_id=? ORDER BY id DESC LIMIT ?`, userID, limit)
+	return d.queryEligibilityEvents(`SELECT id,user_id,category AS action,status,detail,payload_json AS data_json,created_at
+		FROM events WHERE namespace='system' AND kind='eligibility' AND user_id=? ORDER BY id DESC LIMIT ?`, userID, limit)
 }
 
 // EligibilityEventsGlobal 管理端全局资格流水。
@@ -209,8 +209,8 @@ func (d *DB) EligibilityEventsGlobal(limit int) ([]model.EligibilityEvent, error
 	if limit <= 0 {
 		limit = 100
 	}
-	return d.queryEligibilityEvents(`SELECT id,user_id,action,status,detail,data_json,created_at
-		FROM system_events WHERE kind='eligibility' ORDER BY id DESC LIMIT ?`, limit)
+	return d.queryEligibilityEvents(`SELECT id,user_id,category AS action,status,detail,payload_json AS data_json,created_at
+		FROM events WHERE namespace='system' AND kind='eligibility' ORDER BY id DESC LIMIT ?`, limit)
 }
 
 // EligibilityFingerprint 计算用户资格指纹，用于前端提示资格是否变更。

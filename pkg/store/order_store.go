@@ -46,8 +46,8 @@ func (u *UserStore) insertOrderRow(exec sqlExecer, o *model.Order, now time.Time
 func insertOrderEventRow(exec sqlExecer, orderID int64, from, to, detail string, at time.Time) error {
 	data, _ := json.Marshal(map[string]string{"from": from, "to": to, "detail": detail})
 	ts := at.Format(time.RFC3339)
-	_, err := exec.Exec(`INSERT INTO system_events(kind,ref_type,ref_id,status,title,message,detail,data_json,created_at,updated_at)
-		VALUES('order_event','order',?,?,?,?,?,?,?,?)`,
+	_, err := exec.Exec(`INSERT INTO events(namespace,kind,ref_type,ref_id,status,title,summary,detail,payload_json,created_at,updated_at)
+		VALUES('system','order_event','order',?,?,?,?,?,?,?,?)`,
 		orderID, to, to, detail, detail, string(data), ts, ts)
 	return err
 }

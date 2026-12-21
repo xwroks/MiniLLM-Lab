@@ -68,8 +68,8 @@ func (d *DB) ArchiveMarketSnapshotsBefore(cutoff, archiveDir string) (ArchiveRes
 	}
 	res := ArchiveResult{TableName: "market_snapshots", Cutoff: cutoff, Status: "empty"}
 
-	rows, err := d.db.Query(`SELECT date,code,name,close,prev_close,pct,amount,total_cap,float_cap,turnover,pe,industry
-		FROM market_snapshots WHERE date<? ORDER BY date, code`, cutoff)
+	rows, err := d.db.Query(`SELECT trade_date,code,name,close,prev_close,pct,amount,total_cap,float_cap,turnover,pe,industry
+		FROM market_daily WHERE trade_date<? AND (prev_close<>0 OR total_cap<>0 OR float_cap<>0 OR turnover<>0 OR pe<>0 OR industry<>'') ORDER BY trade_date, code`, cutoff)
 	if err != nil {
 		return res, err
 	}
@@ -145,8 +145,8 @@ func (d *DB) ArchiveMarketSnapshotsBefore(cutoff, archiveDir string) (ArchiveRes
 	batch := ArchiveBatch{TableName: "market_snapshots", Cutoff: cutoff, FilePath: relPath, Rows: count, Bytes: info.Size(),
 		SHA256: digest, Status: "exported", CreatedAt: createdAt}
 	batchJSON, _ := json.Marshal(batch)
-	ins, err := d.db.Exec(`INSERT INTO admin_ops(kind,status,title,target_ref,detail,rows_affected,data_json,created_at,updated_at)
-		VALUES('archive_batch','exported',?,?,?,?,?,?,?)`,
+	ins, err := d.db.Exec(`INSERT INTO events(namespace,kind,status,title,ref_type,detail,rows_affected,payload_json,created_at,updated_at)
+		VALUES('admin','archive_batch','exported',?,?,?,?,?,?,?)`,
 		batch.TableName, cutoff, relPath, count, string(batchJSON), createdAt, createdAt)
 	if err != nil {
 		_ = os.Remove(finalPath)
@@ -154,7 +154,7 @@ func (d *DB) ArchiveMarketSnapshotsBefore(cutoff, archiveDir string) (ArchiveRes
 	}
 	batchID, _ := ins.LastInsertId()
 
-	delRes, err := d.db.Exec(`DELETE FROM market_snapshots WHERE date<?`, cutoff)
+	delRes, err := d.db.Exec(`DELETE FROM market_daily WHERE trade_date<? AND (prev_close<>0 OR total_cap<>0 OR float_cap<>0 OR turnover<>0 OR pe<>0 OR industry<>'')`, cutoff)
 	if err != nil {
 		return res, fmt.Errorf("archive saved but hot delete failed: %w", err)
 	}
@@ -165,7 +165,7 @@ func (d *DB) ArchiveMarketSnapshotsBefore(cutoff, archiveDir string) (ArchiveRes
 	batch.Rows = deleted
 	batch.CompletedAt = completedAt
 	batchJSON, _ = json.Marshal(batch)
-	_, _ = d.db.Exec(`UPDATE admin_ops SET status='deleted', completed_at=?, updated_at=?, rows_affected=?, data_json=? WHERE id=? AND kind='archive_batch'`,
+	_, _ = d.db.Exec(`UPDATE events SET status='deleted', closed_at=?, updated_at=?, rows_affected=?, payload_json=? WHERE namespace='admin' AND id=? AND kind='archive_batch'`,
 		completedAt, completedAt, deleted, string(batchJSON), batchID)
 	return ArchiveResult{
 		TableName: "market_snapshots", Cutoff: cutoff, FilePath: relPath,
@@ -178,8 +178,8 @@ func (d *DB) RecentArchiveBatches(limit int) []ArchiveBatch {
 	if limit <= 0 || limit > 100 {
 		limit = 10
 	}
-	rows, err := d.db.Query(`SELECT id,status,COALESCE(created_at,''),COALESCE(completed_at,''),COALESCE(data_json,'{}')
-		FROM admin_ops WHERE kind='archive_batch' ORDER BY id DESC LIMIT ?`, limit)
+	rows, err := d.db.Query(`SELECT id,status,COALESCE(created_at,''),COALESCE(closed_at,''),COALESCE(payload_json,'{}')
+		FROM events WHERE namespace='admin' AND kind='archive_batch' ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil
 	}

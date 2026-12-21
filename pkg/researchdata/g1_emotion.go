@@ -407,7 +407,7 @@ func BuildEmotion(ctx context.Context, opt EmotionOptions) (*EmotionSummary, err
 	prodBase := map[string]map[string]any{}
 	if b, err := os.ReadFile(opt.BaselineDB); err == nil && len(b) > 0 {
 		if bdb, err := OpenReadOnlySnapshot(opt.BaselineDB); err == nil {
-			q, qerr := bdb.Query(`SELECT date,COALESCE(data_json,'{}') FROM read_models WHERE scope='market_daily' AND date IN ('2026-12-09','2026-12-15')`)
+			q, qerr := bdb.Query(`SELECT bucket_date,COALESCE(data_json,'{}') FROM app_state WHERE namespace='read.market_daily' AND owner_id=0 AND bucket_date IN ('2026-12-09','2026-12-15')`)
 			if qerr == nil {
 				for q.Next() {
 					var d, raw string

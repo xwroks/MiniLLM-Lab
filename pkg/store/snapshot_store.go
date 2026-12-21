@@ -35,10 +35,10 @@ func (d *DB) SaveMarketSnapshot(date string, rows []MarketSnapshotRow) (int, err
 	}
 	defer tx.Rollback()
 
-	stmt, err := tx.Prepare(`INSERT INTO market_snapshots
-		(date,code,name,close,prev_close,pct,amount,total_cap,float_cap,turnover,pe,industry)
+	stmt, err := tx.Prepare(`INSERT INTO market_daily
+		(trade_date,code,name,close,prev_close,pct,amount,total_cap,float_cap,turnover,pe,industry)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-		ON CONFLICT(date,code) DO UPDATE SET
+		ON CONFLICT(trade_date,code) DO UPDATE SET
 		name=excluded.name, close=excluded.close, prev_close=excluded.prev_close,
 		pct=excluded.pct, amount=excluded.amount, total_cap=excluded.total_cap,
 		float_cap=excluded.float_cap, turnover=excluded.turnover, pe=excluded.pe,
@@ -68,7 +68,7 @@ func (d *DB) SaveMarketSnapshot(date string, rows []MarketSnapshotRow) (int, err
 // MarketSnapshot 读取某日全市场快照。
 func (d *DB) MarketSnapshot(date string) ([]MarketSnapshotRow, error) {
 	rows, err := d.db.Query(`SELECT code,name,close,prev_close,pct,amount,total_cap,float_cap,turnover,pe,industry
-		FROM market_snapshots WHERE date=? ORDER BY code`, date)
+		FROM market_daily WHERE trade_date=? ORDER BY code`, date)
 	if err != nil {
 		return nil, err
 	}
@@ -89,13 +89,13 @@ func (d *DB) MarketSnapshot(date string) ([]MarketSnapshotRow, error) {
 // MarketSnapshotCount 返回某日快照条数，用于健康检查。
 func (d *DB) MarketSnapshotCount(date string) (int, error) {
 	var n int
-	err := d.db.QueryRow(`SELECT COUNT(1) FROM market_snapshots WHERE date=?`, date).Scan(&n)
+	err := d.db.QueryRow(`SELECT COUNT(1) FROM market_daily WHERE trade_date=?`, date).Scan(&n)
 	return n, err
 }
 
 // PruneMarketSnapshots 删除 before 之前（不含）的快照，返回删除行数。
 func (d *DB) PruneMarketSnapshots(before string) (int, error) {
-	res, err := d.db.Exec(`DELETE FROM market_snapshots WHERE date < ?`, before)
+	res, err := d.db.Exec(`DELETE FROM market_daily WHERE trade_date < ?`, before)
 	if err != nil {
 		return 0, err
 	}
@@ -127,12 +127,12 @@ func (d *DB) SaveSourceAudit(rows []SourceAuditRow) (int, error) {
 	n := 0
 	for _, r := range rows {
 		key := r.Code + "|" + r.Field
-		if _, err := tx.Exec(`DELETE FROM source_events WHERE kind='audit' AND observed_date=? AND biz_key=?`, r.Date, key); err != nil {
+		if _, err := tx.Exec(`DELETE FROM events WHERE namespace='source' AND kind='audit' AND biz_date=? AND dedupe_key=?`, r.Date, key); err != nil {
 			return n, err
 		}
 		data, _ := json.Marshal(map[string]any{"code": r.Code, "field": r.Field, "ours": r.Ours, "theirs": r.Theirs, "diff": r.Diff})
-		if _, err := tx.Exec(`INSERT INTO source_events(kind,observed_date,biz_key,data_json,created_at) VALUES('audit',?,?,?,?)`,
-			r.Date, key, string(data), now); err != nil {
+		if _, err := tx.Exec(`INSERT INTO events(namespace,kind,biz_date,dedupe_key,payload_json,created_at,updated_at) VALUES('source','audit',?,?,?,?,?)`,
+			r.Date, key, string(data), now, now); err != nil {
 			return n, err
 		}
 		n++
@@ -145,7 +145,7 @@ func (d *DB) SaveSourceAudit(rows []SourceAuditRow) (int, error) {
 
 // SourceAuditSummary 返回某日对账概况：差异条数与涉及标的数。
 func (d *DB) SourceAuditSummary(date string) (rows int, codes int, err error) {
-	qrows, err := d.db.Query(`SELECT COALESCE(data_json,'{}') FROM source_events WHERE kind='audit' AND observed_date=?`, date)
+	qrows, err := d.db.Query(`SELECT COALESCE(payload_json,'{}') FROM events WHERE namespace='source' AND kind='audit' AND biz_date=?`, date)
 	if err != nil {
 		return 0, 0, err
 	}

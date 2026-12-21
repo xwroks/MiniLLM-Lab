@@ -15,6 +15,7 @@ type mysqlCompactColumn struct {
 // 32 表紧凑 schema 相比旧 77 表库，在重叠表上新增的列。
 // OpenMySQL 在创建依赖这些列的索引前先幂等补齐，避免旧库启动时索引 DDL 报未知列。
 var mysqlCompactOverlapColumns = []mysqlCompactColumn{
+	{"meta", "updated_at", "updated_at VARCHAR(32) NOT NULL DEFAULT ''"},
 	{"admin_2fa", "recovery_codes_json", "recovery_codes_json MEDIUMTEXT NOT NULL DEFAULT ('[]')"},
 	{"ledger", "prev_equity", "prev_equity DOUBLE NOT NULL DEFAULT 0"},
 	{"ledger", "net_flow", "net_flow DOUBLE NOT NULL DEFAULT 0"},

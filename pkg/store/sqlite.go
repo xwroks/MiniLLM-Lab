@@ -28,19 +28,31 @@ type DB struct {
 }
 
 // schemaVersion 当前结构版本
-const schemaVersion = "36"
+const schemaVersion = "37"
 
 // schema 建表语句（v3 多租户）
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (
 	key TEXT PRIMARY KEY,
-	value TEXT NOT NULL DEFAULT ''
+	value TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS schema_migrations (
-	id TEXT PRIMARY KEY,
-	applied_at TEXT NOT NULL,
-	note TEXT NOT NULL DEFAULT ''
+CREATE TABLE IF NOT EXISTS app_state (
+	namespace TEXT NOT NULL,
+	owner_id INTEGER NOT NULL DEFAULT 0,
+	bucket_date TEXT NOT NULL DEFAULT '1000-01-01',
+	ref_key TEXT NOT NULL DEFAULT '',
+	item_key TEXT NOT NULL DEFAULT '',
+	flag INTEGER NOT NULL DEFAULT 0,
+	priority INTEGER NOT NULL DEFAULT 0,
+	enabled INTEGER NOT NULL DEFAULT 1,
+	data_json TEXT NOT NULL DEFAULT '{}',
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY(namespace, owner_id, bucket_date, ref_key, item_key)
 );
+CREATE INDEX IF NOT EXISTS idx_app_state_owner ON app_state(namespace, owner_id, bucket_date, ref_key);
+CREATE INDEX IF NOT EXISTS idx_app_state_bucket ON app_state(namespace, bucket_date, ref_key);
 CREATE TABLE IF NOT EXISTS users (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	username TEXT NOT NULL UNIQUE,
@@ -72,19 +84,6 @@ CREATE TABLE IF NOT EXISTS users (
 	totp_updated_at TEXT NOT NULL DEFAULT '',
 	totp_recovery_codes_json TEXT NOT NULL DEFAULT '[]'
 );
-CREATE TABLE IF NOT EXISTS user_states (
-	user_id INTEGER NOT NULL,
-	domain TEXT NOT NULL,
-	group_key TEXT NOT NULL DEFAULT '',
-	item_key TEXT NOT NULL DEFAULT '',
-	data_json TEXT NOT NULL DEFAULT '{}',
-	priority INTEGER NOT NULL DEFAULT 0,
-	enabled INTEGER NOT NULL DEFAULT 1,
-	created_at TEXT NOT NULL DEFAULT '',
-	updated_at TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY(user_id, domain, group_key, item_key)
-);
-CREATE INDEX IF NOT EXISTS idx_user_states_domain ON user_states(user_id, domain, group_key);
 CREATE TABLE IF NOT EXISTS user_llm (
 	user_id INTEGER PRIMARY KEY,
 	enabled INTEGER NOT NULL DEFAULT 0,
@@ -251,25 +250,6 @@ CREATE TABLE IF NOT EXISTS ledger (
 	UNIQUE(user_id, date)
 );
 CREATE INDEX IF NOT EXISTS idx_ledger_rank_date ON ledger(date, rank);
-CREATE TABLE IF NOT EXISTS daily_reviews (
-	user_id INTEGER NOT NULL,
-	date TEXT NOT NULL,
-	next_trading_date TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'complete',
-	summary TEXT NOT NULL DEFAULT '',
-	trading_json TEXT NOT NULL DEFAULT '{}',
-	decisions_json TEXT NOT NULL DEFAULT '{}',
-	data_json TEXT NOT NULL DEFAULT '{}',
-	logs_json TEXT NOT NULL DEFAULT '{}',
-	assessment_json TEXT NOT NULL DEFAULT '{}',
-	prior_context TEXT NOT NULL DEFAULT '',
-	trigger TEXT NOT NULL DEFAULT '',
-	generated_at TEXT NOT NULL,
-	created_at TEXT NOT NULL,
-	updated_at TEXT NOT NULL,
-	PRIMARY KEY(user_id, date)
-);
-CREATE INDEX IF NOT EXISTS idx_daily_reviews_date ON daily_reviews(date DESC);
 CREATE TABLE IF NOT EXISTS stock_meta (
 	code TEXT PRIMARY KEY,
 	name TEXT NOT NULL DEFAULT '',
@@ -279,20 +259,6 @@ CREATE TABLE IF NOT EXISTS stock_meta (
 	status TEXT NOT NULL DEFAULT 'normal',
 	f10_json TEXT NOT NULL DEFAULT '{}'
 );
-CREATE TABLE IF NOT EXISTS daily_bars (
-	code TEXT NOT NULL,
-	date TEXT NOT NULL,
-	open REAL NOT NULL DEFAULT 0,
-	high REAL NOT NULL DEFAULT 0,
-	low REAL NOT NULL DEFAULT 0,
-	close REAL NOT NULL DEFAULT 0,
-	volume REAL NOT NULL DEFAULT 0,
-	amount REAL NOT NULL DEFAULT 0,
-	adj_factor REAL NOT NULL DEFAULT 1,
-	source TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY (code, date)
-);
-CREATE INDEX IF NOT EXISTS idx_daily_bars_date ON daily_bars(date, code);
 CREATE TABLE IF NOT EXISTS corporate_actions (
 	code TEXT NOT NULL,
 	ex_date TEXT NOT NULL,
@@ -302,22 +268,6 @@ CREATE TABLE IF NOT EXISTS corporate_actions (
 	applied_users_json TEXT NOT NULL DEFAULT '[]',
 	PRIMARY KEY (code, ex_date, type)
 );
-CREATE TABLE IF NOT EXISTS market_snapshots (
-	date TEXT NOT NULL,
-	code TEXT NOT NULL,
-	name TEXT NOT NULL DEFAULT '',
-	close REAL NOT NULL DEFAULT 0,
-	prev_close REAL NOT NULL DEFAULT 0,
-	pct REAL NOT NULL DEFAULT 0,
-	amount REAL NOT NULL DEFAULT 0,
-	total_cap REAL NOT NULL DEFAULT 0,
-	float_cap REAL NOT NULL DEFAULT 0,
-	turnover REAL NOT NULL DEFAULT 0,
-	pe REAL NOT NULL DEFAULT 0,
-	industry TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY(date, code)
-);
-CREATE INDEX IF NOT EXISTS idx_market_snapshots_date ON market_snapshots(date);
 CREATE TABLE IF NOT EXISTS data_sources (
 	id TEXT PRIMARY KEY,
 	category TEXT NOT NULL,
@@ -339,44 +289,77 @@ CREATE TABLE IF NOT EXISTS data_sources (
 	updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_data_sources_category ON data_sources(category, priority);
-CREATE TABLE IF NOT EXISTS source_events (
+CREATE TABLE IF NOT EXISTS market_daily (
+	trade_date TEXT NOT NULL,
+	code TEXT NOT NULL,
+	name TEXT NOT NULL DEFAULT '',
+	open REAL NOT NULL DEFAULT 0,
+	high REAL NOT NULL DEFAULT 0,
+	low REAL NOT NULL DEFAULT 0,
+	close REAL NOT NULL DEFAULT 0,
+	prev_close REAL NOT NULL DEFAULT 0,
+	pct REAL NOT NULL DEFAULT 0,
+	volume REAL NOT NULL DEFAULT 0,
+	amount REAL NOT NULL DEFAULT 0,
+	adj_factor REAL NOT NULL DEFAULT 1,
+	source TEXT NOT NULL DEFAULT '',
+	total_cap REAL NOT NULL DEFAULT 0,
+	float_cap REAL NOT NULL DEFAULT 0,
+	turnover REAL NOT NULL DEFAULT 0,
+	pe REAL NOT NULL DEFAULT 0,
+	industry TEXT NOT NULL DEFAULT '',
+	PRIMARY KEY (trade_date, code)
+);
+CREATE INDEX IF NOT EXISTS idx_market_daily_code_date ON market_daily(code, trade_date);
+CREATE TABLE IF NOT EXISTS events (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	kind TEXT NOT NULL DEFAULT 'market',
+	namespace TEXT NOT NULL DEFAULT 'system',
+	kind TEXT NOT NULL DEFAULT '',
+	category TEXT NOT NULL DEFAULT '',
+	level TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT '',
+	user_id INTEGER NOT NULL DEFAULT 0,
+	target_user_id INTEGER NOT NULL DEFAULT 0,
 	source_id TEXT NOT NULL DEFAULT '',
-	observed_at TEXT NOT NULL DEFAULT '',
-	observed_date TEXT NOT NULL DEFAULT '',
-	biz_key TEXT NOT NULL DEFAULT '',
-	snapshot_id TEXT NOT NULL DEFAULT '',
-	session TEXT NOT NULL DEFAULT '',
-	primary_source TEXT NOT NULL DEFAULT '',
+	ref_type TEXT NOT NULL DEFAULT '',
+	ref_id INTEGER NOT NULL DEFAULT 0,
+	dedupe_key TEXT NOT NULL DEFAULT '',
+	biz_date TEXT NOT NULL DEFAULT '',
+	title TEXT NOT NULL DEFAULT '',
+	summary TEXT NOT NULL DEFAULT '',
+	detail TEXT NOT NULL DEFAULT '',
+	reason TEXT NOT NULL DEFAULT '',
+	endpoint TEXT NOT NULL DEFAULT '',
+	body_json TEXT NOT NULL DEFAULT '{}',
+	payload_json TEXT NOT NULL DEFAULT '{}',
+	progress INTEGER NOT NULL DEFAULT 0,
+	total INTEGER NOT NULL DEFAULT 0,
+	rows_affected INTEGER NOT NULL DEFAULT 0,
+	actor_id INTEGER NOT NULL DEFAULT 0,
+	actor_name TEXT NOT NULL DEFAULT '',
+	approver_id INTEGER NOT NULL DEFAULT 0,
+	approver_name TEXT NOT NULL DEFAULT '',
+	result TEXT NOT NULL DEFAULT '',
+	resolve_note TEXT NOT NULL DEFAULT '',
 	fallback INTEGER NOT NULL DEFAULT 0,
 	flag_ok INTEGER NOT NULL DEFAULT 1,
 	universe INTEGER NOT NULL DEFAULT 0,
 	expected INTEGER NOT NULL DEFAULT 0,
 	completeness REAL NOT NULL DEFAULT 0,
 	status_code INTEGER NOT NULL DEFAULT 0,
-	trigger_type TEXT NOT NULL DEFAULT '',
-	health TEXT NOT NULL DEFAULT '',
 	latency_ms INTEGER NOT NULL DEFAULT 0,
-	error TEXT NOT NULL DEFAULT '',
-	data_json TEXT NOT NULL DEFAULT '{}',
-	created_at TEXT NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_source_events_kind_time ON source_events(kind, observed_at, id);
-CREATE INDEX IF NOT EXISTS idx_source_events_source_time ON source_events(source_id, observed_at, id);
-CREATE INDEX IF NOT EXISTS idx_source_events_biz ON source_events(kind, biz_key);
-CREATE TABLE IF NOT EXISTS read_models (
-	scope TEXT NOT NULL,
-	date TEXT NOT NULL DEFAULT '',
-	ref_key TEXT NOT NULL DEFAULT '',
-	flag INTEGER NOT NULL DEFAULT 0,
-	data_json TEXT NOT NULL DEFAULT '{}',
 	created_at TEXT NOT NULL DEFAULT '',
 	updated_at TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY(scope, date, ref_key)
+	decided_at TEXT NOT NULL DEFAULT '',
+	closed_at TEXT NOT NULL DEFAULT ''
 );
-CREATE INDEX IF NOT EXISTS idx_read_models_ref ON read_models(scope, ref_key, date);
-CREATE INDEX IF NOT EXISTS idx_read_models_scope_date ON read_models(scope, date);
+CREATE INDEX IF NOT EXISTS idx_events_ns_kind_time ON events(namespace, kind, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_events_kind_time ON events(kind, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_events_user_time ON events(user_id, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_events_ref ON events(namespace, kind, ref_type, ref_id);
+CREATE INDEX IF NOT EXISTS idx_events_dedupe ON events(namespace, kind, dedupe_key);
+CREATE INDEX IF NOT EXISTS idx_events_source_time ON events(source_id, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_events_biz ON events(namespace, kind, biz_date);
 CREATE TABLE IF NOT EXISTS decisions (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	kind TEXT NOT NULL DEFAULT 'record',
@@ -462,14 +445,6 @@ CREATE TABLE IF NOT EXISTS ai_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_ai_runs_type_user_date ON ai_runs(record_type, user_id, date, id);
 CREATE INDEX IF NOT EXISTS idx_ai_runs_created ON ai_runs(created_at, id);
-CREATE TABLE IF NOT EXISTS llm_budgets (
-	scope TEXT NOT NULL,
-	day TEXT NOT NULL,
-	spent_usd REAL NOT NULL DEFAULT 0,
-	reservations_json TEXT NOT NULL DEFAULT '[]',
-	updated_at TEXT NOT NULL DEFAULT '',
-	PRIMARY KEY(scope, day)
-);
 CREATE TABLE IF NOT EXISTS auto_state (
 	user_id INTEGER PRIMARY KEY,
 	max_total_weight REAL NOT NULL DEFAULT 0.8,
@@ -558,39 +533,6 @@ CREATE TABLE IF NOT EXISTS shadow_days (
 	updated_at TEXT NOT NULL DEFAULT '',
 	PRIMARY KEY(portfolio_id, date)
 );
-CREATE TABLE IF NOT EXISTS system_events (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	kind TEXT NOT NULL DEFAULT '',
-	user_id INTEGER NOT NULL DEFAULT 0,
-	biz_date TEXT NOT NULL DEFAULT '',
-	category TEXT NOT NULL DEFAULT '',
-	level TEXT NOT NULL DEFAULT '',
-	source TEXT NOT NULL DEFAULT '',
-	channel TEXT NOT NULL DEFAULT '',
-	title TEXT NOT NULL DEFAULT '',
-	message TEXT NOT NULL DEFAULT '',
-	content TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT '',
-	detail TEXT NOT NULL DEFAULT '',
-	ref_type TEXT NOT NULL DEFAULT '',
-	ref_id INTEGER NOT NULL DEFAULT 0,
-	dedupe_key TEXT NOT NULL DEFAULT '',
-	result TEXT NOT NULL DEFAULT '',
-	severity TEXT NOT NULL DEFAULT '',
-	action TEXT NOT NULL DEFAULT '',
-	target_type TEXT NOT NULL DEFAULT '',
-	target_id INTEGER NOT NULL DEFAULT 0,
-	data_json TEXT NOT NULL DEFAULT '{}',
-	created_at TEXT NOT NULL DEFAULT '',
-	updated_at TEXT NOT NULL DEFAULT '',
-	resolved_at TEXT NOT NULL DEFAULT '',
-	resolved_by TEXT NOT NULL DEFAULT '',
-	resolve_note TEXT NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_system_events_kind_time ON system_events(kind, created_at, id);
-CREATE INDEX IF NOT EXISTS idx_system_events_user_time ON system_events(user_id, created_at, id);
-CREATE INDEX IF NOT EXISTS idx_system_events_ref ON system_events(kind, ref_type, ref_id);
-CREATE INDEX IF NOT EXISTS idx_system_events_dedupe ON system_events(kind, dedupe_key);
 CREATE TABLE IF NOT EXISTS audit_logs (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id INTEGER NOT NULL DEFAULT 0,
@@ -614,39 +556,6 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_logs(target_user_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_time ON audit_logs(created_at, id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action_time ON audit_logs(action, created_at);
-CREATE TABLE IF NOT EXISTS admin_ops (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	kind TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT '',
-	level TEXT NOT NULL DEFAULT '',
-	category TEXT NOT NULL DEFAULT '',
-	title TEXT NOT NULL DEFAULT '',
-	summary TEXT NOT NULL DEFAULT '',
-	detail TEXT NOT NULL DEFAULT '',
-	reason TEXT NOT NULL DEFAULT '',
-	endpoint TEXT NOT NULL DEFAULT '',
-	body_json TEXT NOT NULL DEFAULT '{}',
-	target_user_id INTEGER NOT NULL DEFAULT 0,
-	target_ref TEXT NOT NULL DEFAULT '',
-	requester_id INTEGER NOT NULL DEFAULT 0,
-	requester TEXT NOT NULL DEFAULT '',
-	approver_id INTEGER NOT NULL DEFAULT 0,
-	approver TEXT NOT NULL DEFAULT '',
-	result TEXT NOT NULL DEFAULT '',
-	note TEXT NOT NULL DEFAULT '',
-	progress INTEGER NOT NULL DEFAULT 0,
-	total INTEGER NOT NULL DEFAULT 0,
-	rows_affected INTEGER NOT NULL DEFAULT 0,
-	message TEXT NOT NULL DEFAULT '',
-	created_by TEXT NOT NULL DEFAULT '',
-	created_at TEXT NOT NULL DEFAULT '',
-	updated_at TEXT NOT NULL DEFAULT '',
-	decided_at TEXT NOT NULL DEFAULT '',
-	completed_at TEXT NOT NULL DEFAULT '',
-	data_json TEXT NOT NULL DEFAULT '{}'
-);
-CREATE INDEX IF NOT EXISTS idx_admin_ops_kind_status ON admin_ops(kind, status, id DESC);
-CREATE INDEX IF NOT EXISTS idx_admin_ops_target ON admin_ops(kind, target_user_id, id DESC);
 `
 
 // v2 表名（迁移用）
@@ -865,7 +774,7 @@ func OpenSQLite(path string) (*DB, error) {
 	} else if n > 0 {
 		log.Printf("[迁移] 审计哈希链历史回填完成，共重算 %d 条", n)
 	}
-	_, _ = db.Exec(`INSERT INTO meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, schemaVersion)
+	_, _ = db.Exec(`INSERT INTO meta(key,value,updated_at) VALUES('schema_version',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at`, schemaVersion, nowText())
 	return d, nil
 }
 
@@ -2622,9 +2531,9 @@ func (d *DB) UpsertDailyBars(bars []model.DailyBar) error {
 		if b.AdjFactor <= 0 {
 			b.AdjFactor = 1
 		}
-		if _, err := tx.Exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,adj_factor,source)
+		if _, err := tx.Exec(`INSERT INTO market_daily(code,trade_date,open,high,low,close,volume,amount,adj_factor,source)
 			VALUES(?,?,?,?,?,?,?,?,?,?)
-			ON CONFLICT(code,date) DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,
+			ON CONFLICT(code,trade_date) DO UPDATE SET open=excluded.open,high=excluded.high,low=excluded.low,
 			close=excluded.close,volume=excluded.volume,amount=excluded.amount,adj_factor=excluded.adj_factor,source=excluded.source`,
 			b.Code, b.Date, b.Open, b.High, b.Low, b.Close, b.Volume, b.Amount, b.AdjFactor, b.Source); err != nil {
 			return err
@@ -2638,9 +2547,9 @@ func (d *DB) LoadDailyBars(code string, limit int) []model.DailyBar {
 	if limit <= 0 {
 		limit = 250
 	}
-	rows, err := d.db.Query(`SELECT code,date,open,high,low,close,volume,amount,adj_factor,source FROM (
-		SELECT code,date,open,high,low,close,volume,amount,adj_factor,source FROM daily_bars WHERE code=? ORDER BY date DESC LIMIT ?
-	) bars ORDER BY date ASC`, code, limit)
+	rows, err := d.db.Query(`SELECT code,trade_date AS date,open,high,low,close,volume,amount,adj_factor,source FROM (
+		SELECT code,trade_date,open,high,low,close,volume,amount,adj_factor,source FROM market_daily WHERE code=? ORDER BY trade_date DESC LIMIT ?
+	) bars ORDER BY trade_date ASC`, code, limit)
 	if err != nil {
 		return nil
 	}
@@ -2658,7 +2567,7 @@ func (d *DB) LoadDailyBars(code string, limit int) []model.DailyBar {
 
 // CountDailyBars 统计覆盖
 func (d *DB) CountDailyBars() (codes int, bars int) {
-	_ = d.db.QueryRow(`SELECT COUNT(DISTINCT code), COUNT(1) FROM daily_bars`).Scan(&codes, &bars)
+	_ = d.db.QueryRow(`SELECT COUNT(DISTINCT code), COUNT(1) FROM market_daily`).Scan(&codes, &bars)
 	return
 }
 
@@ -2670,7 +2579,7 @@ func (d *DB) CountCorporateActions() (n int) {
 
 // CountCalendar 交易日历天数
 func (d *DB) CountCalendar() (n int) {
-	_ = d.db.QueryRow(`SELECT COUNT(1) FROM read_models WHERE scope='calendar' AND flag=1`).Scan(&n)
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND flag=1`).Scan(&n)
 	return
 }
 
@@ -2678,8 +2587,8 @@ func (d *DB) CountCalendar() (n int) {
 func (d *DB) SetCalendar(date string, open bool, note string) error {
 	now := time.Now().Format(time.RFC3339)
 	payload, _ := json.Marshal(map[string]string{"note": note})
-	_, err := d.db.Exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',?,?,?,?)
-		ON CONFLICT(scope,date,ref_key) DO UPDATE SET flag=excluded.flag,data_json=excluded.data_json,updated_at=excluded.updated_at`,
+	_, err := d.db.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,flag,data_json,created_at,updated_at) VALUES('read.calendar',0,?,'','',?,?,?,?)
+		ON CONFLICT(namespace,owner_id,bucket_date,ref_key,item_key) DO UPDATE SET flag=excluded.flag,data_json=excluded.data_json,updated_at=excluded.updated_at`,
 		date, boolInt(open), string(payload), now, now)
 	return err
 }
@@ -2687,7 +2596,7 @@ func (d *DB) SetCalendar(date string, open bool, note string) error {
 // IsTradingDay 查询交易日（无记录时按周一~周五）
 func (d *DB) IsTradingDay(date string) bool {
 	var open int
-	err := d.db.QueryRow(`SELECT flag FROM read_models WHERE scope='calendar' AND date=? AND ref_key=''`, date).Scan(&open)
+	err := d.db.QueryRow(`SELECT flag FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND bucket_date=? AND ref_key='' AND item_key=''`, date).Scan(&open)
 	if err == nil {
 		return open == 1
 	}

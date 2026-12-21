@@ -216,8 +216,8 @@ func (d *DB) AppendModeEvent(e *model.ModeEvent) error {
 	}
 	ts := e.CreatedAt.Format(time.RFC3339)
 	data, _ := json.Marshal(map[string]string{"from_mode": e.FromMode, "to_mode": e.ToMode, "reason": e.Reason})
-	_, err := d.db.Exec(`INSERT INTO system_events(kind,user_id,source,status,message,data_json,created_at,updated_at)
-		VALUES('mode',?,?,?,?,?,?,?)`,
+	_, err := d.db.Exec(`INSERT INTO events(namespace,kind,user_id,source_id,status,summary,payload_json,created_at,updated_at)
+		VALUES('system','mode',?,?,?,?,?,?,?)`,
 		e.UserID, e.FromMode, e.ToMode, e.Reason, string(data), ts, ts)
 	return err
 }
@@ -227,8 +227,8 @@ func (d *DB) LoadModeEvents(uid int64, limit int) []model.ModeEvent {
 	if limit <= 0 {
 		limit = 20
 	}
-	rows, err := d.db.Query(`SELECT id,user_id,source,status,message,data_json,created_at FROM system_events
-		WHERE kind='mode' AND user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
+	rows, err := d.db.Query(`SELECT id,user_id,source_id AS source,status,summary AS message,payload_json AS data_json,created_at FROM events
+		WHERE namespace='system' AND kind='mode' AND user_id=? ORDER BY id DESC LIMIT ?`, uid, limit)
 	if err != nil {
 		return nil
 	}

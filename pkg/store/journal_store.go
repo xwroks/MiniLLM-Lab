@@ -29,9 +29,9 @@ func (u *UserStore) AppendJournal(entries []model.JournalEntry) error {
 		e.UserID = u.uid
 		raw, _ := json.Marshal(e)
 		refKey := fmt.Sprintf("%s%d-%d", prefix, time.Now().UnixNano(), i)
-		if _, err := tx.Exec(`INSERT INTO read_models(scope,date,ref_key,data_json,created_at,updated_at)
-			VALUES('trade_journal',?,?,?,?,?)
-			ON CONFLICT(scope,date,ref_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+		if _, err := tx.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at)
+			VALUES('read.trade_journal',0,?,?,'',?,?,?)
+			ON CONFLICT(namespace,owner_id,bucket_date,ref_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
 			e.Date, refKey, string(raw), e.CreatedAt.Format(time.RFC3339), e.CreatedAt.Format(time.RFC3339)); err != nil {
 			return err
 		}
@@ -45,7 +45,7 @@ func (u *UserStore) ListJournal(limit int) ([]model.JournalEntry, error) {
 		limit = 100
 	}
 	prefix := fmt.Sprintf("%d|", u.uid)
-	rows, err := u.db.db.Query(`SELECT ref_key,data_json FROM read_models WHERE scope='trade_journal' AND ref_key LIKE ? ORDER BY updated_at DESC LIMIT ?`, prefix+"%", limit)
+	rows, err := u.db.db.Query(`SELECT ref_key,data_json FROM app_state WHERE namespace='read.trade_journal' AND owner_id=0 AND ref_key LIKE ? ORDER BY updated_at DESC LIMIT ?`, prefix+"%", limit)
 	if err != nil {
 		return nil, err
 	}

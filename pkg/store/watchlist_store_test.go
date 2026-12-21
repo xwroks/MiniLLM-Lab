@@ -65,7 +65,7 @@ func TestSchemaVersionTen(t *testing.T) {
 		t.Fatalf("schema_version=%s", v)
 	}
 	var name string
-	for _, table := range []string{"user_states", "read_models", "decisions", "system_events", "admin_ops", "ai_runs", "llm_budgets"} {
+	for _, table := range []string{"app_state", "decisions", "events", "ai_runs"} {
 		if err := db.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, table).Scan(&name); err != nil {
 			t.Fatalf("%s missing: %v", table, err)
 		}

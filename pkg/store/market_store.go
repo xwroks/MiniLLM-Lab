@@ -20,7 +20,7 @@ type MarketDailyStat struct {
 
 func (d *DB) loadMarketDaily(date string) (MarketDailyStat, bool) {
 	var raw string
-	err := d.db.QueryRow(`SELECT data_json FROM read_models WHERE scope='market_daily' AND date=? AND ref_key=''`, date).Scan(&raw)
+	err := d.db.QueryRow(`SELECT data_json FROM app_state WHERE namespace='read.market_daily' AND owner_id=0 AND bucket_date=? AND ref_key=''`, date).Scan(&raw)
 	if err != nil {
 		return MarketDailyStat{}, false
 	}
@@ -37,9 +37,9 @@ func (d *DB) loadMarketDaily(date string) (MarketDailyStat, bool) {
 func (d *DB) saveMarketDailyJSON(s MarketDailyStat, now string) error {
 	s.Date = stringsTrim(s.Date)
 	raw, _ := json.Marshal(s)
-	_, err := d.db.Exec(`INSERT INTO read_models(scope,date,ref_key,data_json,created_at,updated_at)
-		VALUES('market_daily',?,'',?,?,?)
-		ON CONFLICT(scope,date,ref_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+	_, err := d.db.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at)
+		VALUES('read.market_daily',0,?,'','',?,?,?)
+		ON CONFLICT(namespace,owner_id,bucket_date,ref_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
 		s.Date, string(raw), now, now)
 	return err
 }
@@ -63,7 +63,7 @@ func (d *DB) SaveMarketDaily(s MarketDailyStat) error {
 func (d *DB) PreviousMarketDaily() (MarketDailyStat, bool) {
 	today := time.Now().Format("2006-01-02")
 	var date string
-	if err := d.db.QueryRow(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='market_daily' AND date<?`, today).Scan(&date); err != nil || date == "" {
+	if err := d.db.QueryRow(`SELECT COALESCE(MAX(bucket_date),'') FROM app_state WHERE namespace='read.market_daily' AND owner_id=0 AND bucket_date<?`, today).Scan(&date); err != nil || date == "" {
 		return MarketDailyStat{}, false
 	}
 	return d.loadMarketDaily(date)

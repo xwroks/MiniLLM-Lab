@@ -148,19 +148,21 @@ func loadLLMBudgetRow(ctx context.Context, q interface {
 }, scope, day string) (llmBudgetRow, bool, error) {
 	row := llmBudgetRow{Scope: scope, Day: day, Reservations: []llmReservation{}}
 	var raw sql.NullString
-	var spent sql.NullFloat64
-	err := q.QueryRowContext(ctx, `SELECT spent_usd,reservations_json,updated_at FROM llm_budgets WHERE scope=? AND day=?`, scope, day).Scan(&spent, &raw, &row.UpdatedAt)
+	err := q.QueryRowContext(ctx, `SELECT data_json,updated_at FROM app_state WHERE namespace='llm_budget' AND owner_id=0 AND bucket_date=? AND ref_key=? AND item_key=''`, day, scope).Scan(&raw, &row.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return row, false, nil
 	}
 	if err != nil {
 		return row, false, err
 	}
-	if spent.Valid {
-		row.SpentUSD = spent.Float64
-	}
 	if raw.Valid && strings.TrimSpace(raw.String) != "" {
-		_ = json.Unmarshal([]byte(raw.String), &row.Reservations)
+		var doc struct {
+			SpentUSD     float64          `json:"spent_usd"`
+			Reservations []llmReservation `json:"reservations"`
+		}
+		_ = json.Unmarshal([]byte(raw.String), &doc)
+		row.SpentUSD = doc.SpentUSD
+		row.Reservations = doc.Reservations
 	}
 	if row.Reservations == nil {
 		row.Reservations = []llmReservation{}
@@ -172,17 +174,21 @@ func saveLLMBudgetRow(ctx context.Context, conn *sql.Conn, row llmBudgetRow, now
 	if row.Reservations == nil {
 		row.Reservations = []llmReservation{}
 	}
-	b, _ := json.Marshal(row.Reservations)
-	_, err := conn.ExecContext(ctx, `INSERT INTO llm_budgets(scope,day,spent_usd,reservations_json,updated_at) VALUES(?,?,?,?,?)
-		ON CONFLICT(scope,day) DO UPDATE SET spent_usd=excluded.spent_usd,reservations_json=excluded.reservations_json,updated_at=excluded.updated_at`,
-		row.Scope, row.Day, row.SpentUSD, string(b), now.Format(time.RFC3339))
+	var b []byte
+	b, _ = json.Marshal(struct {
+		SpentUSD     float64          `json:"spent_usd"`
+		Reservations []llmReservation `json:"reservations"`
+	}{row.SpentUSD, row.Reservations})
+	_, err := conn.ExecContext(ctx, `INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at) VALUES('llm_budget',0,?,?,'',?,?,?)
+		ON CONFLICT(namespace,owner_id,bucket_date,ref_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+		row.Day, row.Scope, string(b), now.Format(time.RFC3339), now.Format(time.RFC3339))
 	return err
 }
 
 func loadLLMBudgetRows(ctx context.Context, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }, scope string) ([]llmBudgetRow, error) {
-	rows, err := q.QueryContext(ctx, `SELECT scope,day,spent_usd,reservations_json,updated_at FROM llm_budgets WHERE scope=? ORDER BY day`, scope)
+	rows, err := q.QueryContext(ctx, `SELECT ref_key,bucket_date,data_json,updated_at FROM app_state WHERE namespace='llm_budget' AND owner_id=0 AND ref_key=? AND item_key='' ORDER BY bucket_date`, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -191,15 +197,17 @@ func loadLLMBudgetRows(ctx context.Context, q interface {
 	for rows.Next() {
 		var r llmBudgetRow
 		var raw sql.NullString
-		var spent sql.NullFloat64
-		if err := rows.Scan(&r.Scope, &r.Day, &spent, &raw, &r.UpdatedAt); err != nil {
+		if err := rows.Scan(&r.Scope, &r.Day, &raw, &r.UpdatedAt); err != nil {
 			return nil, err
 		}
-		if spent.Valid {
-			r.SpentUSD = spent.Float64
-		}
 		if raw.Valid && strings.TrimSpace(raw.String) != "" {
-			_ = json.Unmarshal([]byte(raw.String), &r.Reservations)
+			var doc struct {
+				SpentUSD     float64          `json:"spent_usd"`
+				Reservations []llmReservation `json:"reservations"`
+			}
+			_ = json.Unmarshal([]byte(raw.String), &doc)
+			r.SpentUSD = doc.SpentUSD
+			r.Reservations = doc.Reservations
 		}
 		if r.Reservations == nil {
 			r.Reservations = []llmReservation{}
@@ -396,7 +404,7 @@ func (d *DB) ReleaseLLM(scope, id string) error {
 	ctx, cancel := llmBudgetCtx()
 	defer cancel()
 	return d.withLLMBudgetTx(ctx, func(conn *sql.Conn) error {
-		rows, err := conn.QueryContext(ctx, `SELECT scope,day FROM llm_budgets WHERE scope=?`, scope)
+		rows, err := conn.QueryContext(ctx, `SELECT ref_key,bucket_date FROM app_state WHERE namespace='llm_budget' AND owner_id=0 AND ref_key=? AND item_key=''`, scope)
 		if err != nil {
 			return err
 		}
@@ -442,8 +450,14 @@ func (d *DB) AddLLMSpend(scope, day string, usd float64, now time.Time) error {
 		return nil
 	}
 	now = normalizeBudgetDayTime(now)
-	_, err := d.db.Exec(`INSERT INTO llm_budgets(scope,day,spent_usd,reservations_json,updated_at) VALUES(?,?,?,'[]',?)
-		ON CONFLICT(scope,day) DO UPDATE SET spent_usd=spent_usd+excluded.spent_usd,updated_at=excluded.updated_at`,
-		scope, day, usd, now.Format(time.RFC3339))
-	return err
+	ctx, cancel := llmBudgetCtx()
+	defer cancel()
+	return d.withLLMBudgetTx(ctx, func(conn *sql.Conn) error {
+		row, _, err := loadLLMBudgetRow(ctx, conn, scope, day)
+		if err != nil {
+			return err
+		}
+		row.SpentUSD += usd
+		return saveLLMBudgetRow(ctx, conn, row, now)
+	})
 }

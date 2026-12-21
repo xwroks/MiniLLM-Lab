@@ -24,7 +24,7 @@ func TestArchiveMarketSnapshotsBefore(t *testing.T) {
 		{"2024-01-02", "sz000001", -0.5},
 		{"2026-12-18", "sh600519", 2.0},
 	} {
-		if _, err := db.db.Exec(`INSERT INTO market_snapshots(date,code,name,close,prev_close,pct,amount,industry) VALUES(?,?,?,?,?,?,?,?)`,
+		if _, err := db.db.Exec(`INSERT INTO market_daily(trade_date,code,name,close,prev_close,pct,amount,industry) VALUES(?,?,?,?,?,?,?,?)`,
 			row.date, row.code, "测试", 10, 9, row.pct, 1000, "银行"); err != nil {
 			t.Fatalf("seed snapshot: %v", err)
 		}
@@ -130,7 +130,7 @@ func TestDBCapacitySnapshotAndEvaluate(t *testing.T) {
 	if len(findings) != 1 || findings[0].Level != "warn" || findings[0].Title != "数据库容量预警" {
 		t.Fatalf("findings=%+v", findings)
 	}
-	if _, err := db.db.Exec(`INSERT INTO admin_ops(kind,level,category,title,detail,status,created_at) VALUES('admin_alert','info','test','x','y','open',?)`, time.Now().Format(time.RFC3339)); err != nil {
+	if _, err := db.db.Exec(`INSERT INTO events(namespace,kind,level,category,title,detail,status,created_at) VALUES('admin','admin_alert','info','test','x','y','open',?)`, time.Now().Format(time.RFC3339)); err != nil {
 		t.Fatalf("alert table not ready: %v", err)
 	}
 }

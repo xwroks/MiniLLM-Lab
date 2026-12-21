@@ -40,14 +40,14 @@ func TestAdminOpsOverviewAggregatesRangeAndCoverage(t *testing.T) {
 	}
 	exec(`INSERT INTO decisions(kind,user_id,date,code,name,action,shares,price,score,mode,executed,status,reason,created_at) VALUES('log',?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.ID, today, "sh600000", "浦发银行", "buy", 1000, 10, 0.8, "advise", 1, "ok", "测试决策", now.Format("2006-01-02 15:04:05"))
-	exec(`INSERT INTO system_events(kind,user_id,title,status,source,detail,message,created_at) VALUES('login',?,?,'success',?,'','',?)`,
+	exec(`INSERT INTO events(namespace,kind,user_id,title,status,source_id,detail,summary,created_at) VALUES('system','login',?,?,'success',?,'','',?)`,
 		u.ID, u.Username, "127.0.0.1", now.Format("2006-01-02 15:04:05"))
 	exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json) VALUES(?,?,?,?,?,?,?,?)`,
 		u.ID, today, 102000, 90000, 1, 2000, 2, "[]")
 	exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)`, "sh600000", "浦发银行", "main", 0.1, 0, "normal")
-	exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,adj_factor,source) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+	exec(`INSERT INTO market_daily(code,trade_date,open,high,low,close,volume,amount,adj_factor,source) VALUES(?,?,?,?,?,?,?,?,?,?)`,
 		"sh600000", today, 10, 12, 9.8, 12, 1000, 12000, 1, "test")
-	exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,?,?,?)`, today, `{"note":"测试交易日"}`, now.Format(time.RFC3339), now.Format(time.RFC3339))
+	exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,flag,data_json,created_at,updated_at) VALUES('read.calendar',0,?,'','',1,?,?,?)`, today, `{"note":"测试交易日"}`, now.Format(time.RFC3339), now.Format(time.RFC3339))
 
 	overview := db.AdminOpsOverview("7d", 7, today, now)
 	kpis, ok := overview["kpis"].(map[string]any)
@@ -164,15 +164,15 @@ func TestAdminOpsQueriesReturnGameData(t *testing.T) {
 		u.ID, today, "test-model", "advise", 2, 1200, 300, 0.01, 800, "", "测试调用", now.Format("2006-01-02 15:04:05"))
 	exec(`INSERT INTO auto_state(user_id,status,updated_at) VALUES(?,?,?)`, u.ID, "armed", now.Format("2006-01-02 15:04:05"))
 	exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES(?,?,?,?,?,?)`, "sh600000", "浦发银行", "main", 0.1, 0, "normal")
-	exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,adj_factor,source) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+	exec(`INSERT INTO market_daily(code,trade_date,open,high,low,close,volume,amount,adj_factor,source) VALUES(?,?,?,?,?,?,?,?,?,?)`,
 		"sh600000", today, 10, 12, 9.8, 12, 1000, 12000, 1, "test")
-	exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,?,?,?)`, today, `{"note":"测试交易日"}`, now.Format(time.RFC3339), now.Format(time.RFC3339))
+	exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,flag,data_json,created_at,updated_at) VALUES('read.calendar',0,?,'','',1,?,?,?)`, today, `{"note":"测试交易日"}`, now.Format(time.RFC3339), now.Format(time.RFC3339))
 	exec(`INSERT INTO corporate_actions(code,ex_date,type,cash_per_share,share_ratio) VALUES(?,?,?,?,?)`, "sh600000", today, "cash", 0.1, 0)
 	exec(`INSERT INTO ledger(user_id,date,total_assets,cash,positions,day_profit,day_profit_pct,trades_json,prev_equity,net_flow,day_return,rank_day_pnl,trades_count,rank,abnormal) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		u.ID, today, 102000, 0, 0, 2000, 0.02, "[]", 100000, 0, 2, 2000, 1, 1, 0)
 	exec(`INSERT INTO audit_logs(user_id,"user",action,detail,created_at) VALUES(?,?,?,?,?)`,
 		u.ID, "admin", "test_action", "测试审计", now.Format("2006-01-02 15:04:05"))
-	exec(`INSERT INTO system_events(kind,user_id,category,level,source,message,created_at) VALUES('system',?,?,?,?,?,?)`,
+	exec(`INSERT INTO events(namespace,kind,user_id,category,level,source_id,summary,created_at) VALUES('system','system',?,?,?,?,?,?)`,
 		0, "system", "error", "test", "测试错误", now.Format("2006-01-02 15:04:05"))
 
 	dash := db.AdminOpsDashboard(today, now)

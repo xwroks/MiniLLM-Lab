@@ -63,7 +63,7 @@ func TestBuildDailyReviewFull(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw := db.DB()
-	if _, err := raw.Exec(`INSERT INTO system_events(kind,user_id,category,level,source,message,detail,created_at) VALUES('system',?,?,?,?,?,?,?)`,
+	if _, err := raw.Exec(`INSERT INTO events(namespace,kind,user_id,category,level,source_id,summary,detail,created_at) VALUES('system','system',?,?,?,?,?,?,?)`,
 		uid, "system", "error", "loop", "测试错误日志", "", "2026-12-17 10:00:00"); err != nil {
 		t.Fatal(err)
 	}
@@ -80,11 +80,11 @@ func TestBuildDailyReviewFull(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := raw.Exec(`INSERT INTO market_snapshots(date,code,name,close,prev_close,pct,amount) VALUES(?,?,?,?,?,?,?)`,
+	if _, err := raw.Exec(`INSERT INTO market_daily(trade_date,code,name,close,prev_close,pct,amount) VALUES(?,?,?,?,?,?,?)`,
 		date, "sh600036", "招商银行", 20, 19.8, 1.0, 1e9); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := raw.Exec(`INSERT INTO market_snapshots(date,code,name,close,prev_close,pct,amount) VALUES(?,?,?,?,?,?,?)`,
+	if _, err := raw.Exec(`INSERT INTO market_daily(trade_date,code,name,close,prev_close,pct,amount) VALUES(?,?,?,?,?,?,?)`,
 		date, "sz000001", "平安银行", 11, 10.95, 0.5, 1e9); err != nil {
 		t.Fatal(err)
 	}

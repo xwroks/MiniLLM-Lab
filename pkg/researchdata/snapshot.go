@@ -104,13 +104,13 @@ func ReadSnapshot(path string) (*SnapshotData, error) {
 	defer db.Close()
 
 	var latest string
-	if err := db.QueryRow(`SELECT COALESCE(MAX(date),'') FROM market_snapshots`).Scan(&latest); err != nil {
+	if err := db.QueryRow(`SELECT COALESCE(MAX(trade_date),'') FROM market_daily`).Scan(&latest); err != nil {
 		return nil, fmt.Errorf("snapshot latest date: %w", err)
 	}
 	if latest == "" {
 		return nil, fmt.Errorf("snapshot: market_snapshots 为空")
 	}
-	rows, err := db.Query(`SELECT code, name FROM market_snapshots WHERE date=? ORDER BY code`, latest)
+	rows, err := db.Query(`SELECT code, name FROM market_daily WHERE trade_date=? ORDER BY code`, latest)
 	if err != nil {
 		return nil, fmt.Errorf("snapshot rows: %w", err)
 	}

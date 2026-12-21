@@ -26,9 +26,9 @@ func makeTestSnapshot(t *testing.T) string {
 	}
 	defer db.Close()
 	_, err = db.Exec(`
-CREATE TABLE market_snapshots(date TEXT NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL, close REAL NOT NULL DEFAULT 0, PRIMARY KEY(date,code));
+CREATE TABLE market_daily(trade_date TEXT NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', close REAL NOT NULL DEFAULT 0, PRIMARY KEY(trade_date,code));
 CREATE TABLE stock_meta(code TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '');
-INSERT INTO market_snapshots(date,code,name,close) VALUES
+INSERT INTO market_daily(trade_date,code,name,close) VALUES
  ('2026-12-15','sh600519','贵州茅台',1525.0),
  ('2026-12-15','sh600053','*ST九鼎',10.0),
  ('2026-12-15','sh688001','华兴源创',30.0),

@@ -24,7 +24,7 @@ func seed(t *testing.T, s *Service) {
 	db := s.db.DB()
 	dates := []string{"2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-08"}
 	for _, d := range dates {
-		if _, err := db.Exec(`INSERT OR REPLACE INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,'{\"note\":\"test\"}','','')`, d); err != nil {
+		if _, err := db.Exec(`INSERT OR REPLACE INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,flag,data_json,created_at,updated_at) VALUES('read.calendar',0,?,'','',1,'{\"note\":\"test\"}','','')`, d); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -33,7 +33,7 @@ func seed(t *testing.T, s *Service) {
 		"2026-12-01": 10, "2026-12-02": 10.5, "2026-12-03": 11, "2026-12-04": 11.5, "2026-12-05": 12, "2026-12-08": 12.5,
 	}
 	for _, d := range dates {
-		if _, err := db.Exec(`INSERT OR REPLACE INTO market_snapshots(date,code,name,close,prev_close,pct) VALUES(?,?,?,?,?,?)`,
+		if _, err := db.Exec(`INSERT OR REPLACE INTO market_daily(trade_date,code,name,close,prev_close,pct) VALUES(?,?,?,?,?,?)`,
 			d, "sh600000", "浦发银行", prices[d], prices[d], 0.0); err != nil {
 			t.Fatal(err)
 		}

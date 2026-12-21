@@ -80,12 +80,12 @@ func (d *DB) AddSystemLog(uid int64, category, level, source, message, detail, d
 func (d *DB) addSystemLogAt(uid int64, category, level, source, message, detail, dedupe, createdAt string) error {
 	if strings.TrimSpace(dedupe) != "" {
 		var n int
-		if err := d.db.QueryRow(`SELECT COUNT(1) FROM system_events WHERE kind='system' AND dedupe_key=?`, dedupe).Scan(&n); err == nil && n > 0 {
+		if err := d.db.QueryRow(`SELECT COUNT(1) FROM events WHERE namespace='system' AND kind='system' AND dedupe_key=?`, dedupe).Scan(&n); err == nil && n > 0 {
 			return nil
 		}
 	}
-	_, err := d.db.Exec(`INSERT INTO system_events(kind,user_id,category,level,source,message,detail,dedupe_key,created_at,updated_at)
-		VALUES('system',?,?,?,?,?,?,?,?,?)`,
+	_, err := d.db.Exec(`INSERT INTO events(namespace,kind,user_id,category,level,source_id,summary,detail,dedupe_key,created_at,updated_at)
+		VALUES('system','system',?,?,?,?,?,?,?,?,?)`,
 		uid, category, level, source, truncateRunes(message, 500), truncateRunes(detail, 4000), dedupe, createdAt, createdAt)
 	return err
 }
@@ -95,7 +95,7 @@ func (d *DB) ListSystemLogs(uid int64, all bool, category string, limit int) []m
 	if limit <= 0 || limit > 500 {
 		limit = 200
 	}
-	where := []string{"kind='system'"}
+	where := []string{"namespace='system'", "kind='system'"}
 	args := []any{}
 	if !all {
 		where = append(where, "user_id=?")
@@ -106,7 +106,7 @@ func (d *DB) ListSystemLogs(uid int64, all bool, category string, limit int) []m
 		args = append(args, category)
 	}
 	args = append(args, limit)
-	q := `SELECT id,user_id,category,level,source,message,detail,created_at FROM system_events WHERE ` +
+	q := `SELECT id,user_id,category,level,source_id AS source,summary AS message,detail,created_at FROM events WHERE ` +
 		strings.Join(where, " AND ") + ` ORDER BY id DESC LIMIT ?`
 	rows, err := d.db.Query(q, args...)
 	if err != nil {
@@ -126,13 +126,13 @@ func (d *DB) ListSystemLogs(uid int64, all bool, category string, limit int) []m
 
 // SystemLogStats 分类计数
 func (d *DB) SystemLogStats(uid int64, all bool) map[string]int {
-	where := "kind='system'"
+	where := "namespace='system' AND kind='system'"
 	args := []any{}
 	if !all {
-		where = "user_id=?"
+		where = "namespace='system' AND kind='system' AND user_id=?"
 		args = append(args, uid)
 	}
-	rows, err := d.db.Query(`SELECT category,COUNT(1) FROM system_events WHERE `+where+` GROUP BY category`, args...)
+	rows, err := d.db.Query(`SELECT category,COUNT(1) FROM events WHERE `+where+` GROUP BY category`, args...)
 	if err != nil {
 		return map[string]int{}
 	}

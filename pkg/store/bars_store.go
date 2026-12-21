@@ -11,7 +11,7 @@ func (d *DB) LoadBarsForCodes(codes []string, count int) map[string][]model.Bar 
 		count = 400
 	}
 	for _, code := range codes {
-		rows, err := d.db.Query(`SELECT date,open,high,low,close,volume FROM daily_bars WHERE code=? ORDER BY date DESC LIMIT ?`, code, count)
+		rows, err := d.db.Query(`SELECT trade_date,open,high,low,close,volume FROM market_daily WHERE code=? ORDER BY trade_date DESC LIMIT ?`, code, count)
 		if err != nil {
 			continue
 		}

@@ -38,7 +38,7 @@ func (d *DB) SaveMarketSectorDaily(date, kind string, rows []MarketSectorRow) er
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM read_models WHERE scope='sector' AND date=? AND ref_key LIKE ?`, date, kind+"|%"); err != nil {
+	if _, err := tx.Exec(`DELETE FROM app_state WHERE namespace='read.sector' AND owner_id=0 AND bucket_date=? AND ref_key LIKE ?`, date, kind+"|%"); err != nil {
 		_ = tx.Rollback()
 		return err
 	}
@@ -49,9 +49,9 @@ func (d *DB) SaveMarketSectorDaily(date, kind string, rows []MarketSectorRow) er
 		}
 		r.Date, r.Kind = date, kind
 		raw, _ := json.Marshal(r)
-		if _, err := tx.Exec(`INSERT INTO read_models(scope,date,ref_key,data_json,created_at,updated_at)
-			VALUES('sector',?,?,?,?,?)
-			ON CONFLICT(scope,date,ref_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+		if _, err := tx.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at)
+				VALUES('read.sector',0,?,?,'',?,?,?)
+				ON CONFLICT(namespace,owner_id,bucket_date,ref_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
 			date, kind+"|"+r.Name, string(raw), now, now); err != nil {
 			_ = tx.Rollback()
 			return err
@@ -66,10 +66,10 @@ func (d *DB) MarketSectorDailyLatest(kind string) (string, []MarketSectorRow, bo
 		kind = "industry"
 	}
 	var date sql.NullString
-	if err := d.db.QueryRow(`SELECT MAX(date) FROM read_models WHERE scope='sector' AND ref_key LIKE ?`, kind+"|%").Scan(&date); err != nil || !date.Valid || date.String == "" {
+	if err := d.db.QueryRow(`SELECT MAX(bucket_date) FROM app_state WHERE namespace='read.sector' AND owner_id=0 AND ref_key LIKE ?`, kind+"|%").Scan(&date); err != nil || !date.Valid || date.String == "" {
 		return "", nil, false
 	}
-	rows, err := d.db.Query(`SELECT data_json FROM read_models WHERE scope='sector' AND date=? AND ref_key LIKE ?`, date.String, kind+"|%")
+	rows, err := d.db.Query(`SELECT data_json FROM app_state WHERE namespace='read.sector' AND owner_id=0 AND bucket_date=? AND ref_key LIKE ?`, date.String, kind+"|%")
 	if err != nil {
 		return "", nil, false
 	}

@@ -10,7 +10,7 @@ import (
 	"aiguling/pkg/model"
 )
 
-func TestMergedSchemaHas30TablesAndNoLegacyTables(t *testing.T) {
+func TestMergedSchemaHas23TablesAndNoLegacyTables(t *testing.T) {
 	db, err := OpenSQLite(filepath.Join(t.TempDir(), "schema30.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -21,10 +21,10 @@ func TestMergedSchemaHas30TablesAndNoLegacyTables(t *testing.T) {
 	if err := db.DB().QueryRow(`SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'`).Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if tables != 30 {
-		t.Fatalf("tables=%d want 30", tables)
+	if tables != 23 {
+		t.Fatalf("tables=%d want 23", tables)
 	}
-	for _, legacy := range []string{"daily_rankings", "admin_2fa"} {
+	for _, legacy := range []string{"daily_rankings", "admin_2fa", "daily_bars", "market_snapshots", "system_events", "admin_ops", "source_events", "user_states", "read_models", "daily_reviews", "llm_budgets", "schema_migrations"} {
 		var n int
 		if err := db.DB().QueryRow(`SELECT COUNT(1) FROM sqlite_master WHERE type='table' AND name=?`, legacy).Scan(&n); err != nil {
 			t.Fatal(err)

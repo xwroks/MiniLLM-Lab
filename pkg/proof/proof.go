@@ -377,7 +377,7 @@ func (s *Service) Evaluate(limit int) (int, error) {
 			}
 			// 评估日必须已有全市场快照，否则基准无从谈起，宁可留作待评估。
 			var benchCount int
-			if err := s.db.DB().QueryRow(`SELECT COUNT(1) FROM market_snapshots WHERE date=?`, evalDate).Scan(&benchCount); err != nil || benchCount == 0 {
+			if err := s.db.DB().QueryRow(`SELECT COUNT(1) FROM market_daily WHERE trade_date=?`, evalDate).Scan(&benchCount); err != nil || benchCount == 0 {
 				continue
 			}
 			ret := (p/base - 1) * 100
@@ -427,7 +427,7 @@ func (s *Service) benchReturn(dates []string, cache map[string]float64) float64 
 		v, ok := cache[d]
 		if !ok {
 			var avg sql.NullFloat64
-			_ = s.db.DB().QueryRow(`SELECT AVG(pct) FROM market_snapshots WHERE date=?`, d).Scan(&avg)
+			_ = s.db.DB().QueryRow(`SELECT AVG(pct) FROM market_daily WHERE trade_date=?`, d).Scan(&avg)
 			v = 0
 			if avg.Valid {
 				v = avg.Float64
@@ -441,13 +441,13 @@ func (s *Service) benchReturn(dates []string, cache map[string]float64) float64 
 
 // tradingDaysSince 返回按升序排列的交易日；优先真实日历，缺失时回退工作日。
 func (s *Service) tradingDaysSince(from string, limit int) []string {
-	q := `SELECT date FROM read_models WHERE scope='calendar' AND flag=1`
+	q := `SELECT bucket_date FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND flag=1`
 	args := []any{}
 	if from != "" {
-		q += ` AND date>=?`
+		q += ` AND bucket_date>=?`
 		args = append(args, from)
 	}
-	q += ` ORDER BY date`
+	q += ` ORDER BY bucket_date`
 	rows, err := s.db.DB().Query(q, args...)
 	var out []string
 	if err == nil {
@@ -478,11 +478,11 @@ func (s *Service) tradingDaysSince(from string, limit int) []string {
 
 func (s *Service) closeOn(code, date string) float64 {
 	var p float64
-	_ = s.db.DB().QueryRow(`SELECT close FROM market_snapshots WHERE date=? AND code=?`, date, code).Scan(&p)
+	_ = s.db.DB().QueryRow(`SELECT close FROM market_daily WHERE trade_date=? AND code=?`, date, code).Scan(&p)
 	if p > 0 {
 		return p
 	}
-	_ = s.db.DB().QueryRow(`SELECT close FROM daily_bars WHERE code=? AND date=?`, code, date).Scan(&p)
+	_ = s.db.DB().QueryRow(`SELECT close FROM market_daily WHERE code=? AND trade_date=?`, code, date).Scan(&p)
 	return p
 }
 

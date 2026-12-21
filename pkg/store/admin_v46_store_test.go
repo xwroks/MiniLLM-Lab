@@ -138,24 +138,24 @@ func TestDeleteUserNoteScopedToUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	var id int64
-	if err := db.db.QueryRow(`SELECT id FROM admin_ops WHERE kind='admin_user_note' AND target_user_id=?`, other.ID).Scan(&id); err != nil {
+	if err := db.db.QueryRow(`SELECT id FROM events WHERE namespace='admin' AND kind='admin_user_note' AND target_user_id=?`, other.ID).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.DeleteUserNote(st.uid, id); err == nil {
 		t.Fatal("cross-user delete accepted")
 	}
-	if got := db.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='admin_user_note' AND id=?`, id); got != 1 {
+	if got := db.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='admin' AND kind='admin_user_note' AND id=?`, id); got != 1 {
 		t.Fatalf("other note deleted: %d", got)
 	}
 }
 
 func TestResolveAlertOnlyOpen(t *testing.T) {
 	db, _ := openV46TestDB(t)
-	if _, err := db.db.Exec(`INSERT INTO admin_ops(kind,level,category,title,detail,status,created_at) VALUES('admin_alert','warn','test','告警','详情','open',?)`, time.Now().Format(time.RFC3339)); err != nil {
+	if _, err := db.db.Exec(`INSERT INTO events(namespace,kind,level,category,title,detail,status,created_at) VALUES('admin','admin_alert','warn','test','告警','详情','open',?)`, time.Now().Format(time.RFC3339)); err != nil {
 		t.Fatal(err)
 	}
 	var id int64
-	if err := db.db.QueryRow(`SELECT id FROM admin_ops WHERE kind='admin_alert' LIMIT 1`).Scan(&id); err != nil {
+	if err := db.db.QueryRow(`SELECT id FROM events WHERE namespace='admin' AND kind='admin_alert' LIMIT 1`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.ResolveAlert(id, "admin", "已处理"); err != nil {
@@ -250,7 +250,7 @@ func TestAppendDecisionsAndLinkTrades(t *testing.T) {
 func TestAdminMarketPoolHealthAndDelete(t *testing.T) {
 	db, _ := openV46TestDB(t)
 	today := time.Now().Format("2006-01-02")
-	if _, err := db.db.Exec(`INSERT INTO read_models(scope,date,ref_key,flag,data_json,created_at,updated_at) VALUES('calendar',?,'',1,'{\"note\":\"\"}','','')`, today); err != nil {
+	if _, err := db.db.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,flag,data_json,created_at,updated_at) VALUES('read.calendar',0,?,'','',1,'{\"note\":\"\"}','','')`, today); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.db.Exec(`INSERT INTO stock_meta(code,name,board,limit_pct,is_st,status) VALUES
@@ -258,7 +258,7 @@ func TestAdminMarketPoolHealthAndDelete(t *testing.T) {
 		('sz000001','平安银行','main',0.10,0,'normal')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.db.Exec(`INSERT INTO daily_bars(code,date,open,high,low,close,volume,amount,source)
+	if _, err := db.db.Exec(`INSERT INTO market_daily(code,trade_date,open,high,low,close,volume,amount,source)
 		VALUES('sh600000',?,10,10,10,10,100,1000,'test')`, today); err != nil {
 		t.Fatal(err)
 	}
@@ -290,7 +290,7 @@ func TestAdminMarketPoolHealthAndDelete(t *testing.T) {
 	if err := db.AdminAddStockMeta("sh600519", "贵州茅台", "main", "normal", 0.10, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.db.Exec(`INSERT INTO user_states(user_id,domain,group_key,item_key,data_json,created_at,updated_at) VALUES(?, 'watchlist','',?,'{}',?,?)`, 1, "sh600519", time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339)); err != nil {
+	if _, err := db.db.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at) VALUES('watchlist',?,'1000-01-01','',?,'{}',?,?)`, 1, "sh600519", time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339)); err != nil {
 		t.Fatal(err)
 	}
 	removed, err := db.AdminDeleteStockMeta("sh600519")
@@ -300,7 +300,7 @@ func TestAdminMarketPoolHealthAndDelete(t *testing.T) {
 	if removed != 1 {
 		t.Fatalf("watchlist removed=%d want 1", removed)
 	}
-	if db.adminCount(`SELECT COUNT(1) FROM user_states WHERE domain='watchlist' AND item_key='sh600519'`) != 0 {
+	if db.adminCount(`SELECT COUNT(1) FROM app_state WHERE namespace='watchlist' AND bucket_date='1000-01-01' AND item_key='sh600519'`) != 0 {
 		t.Fatal("watchlist not cleaned")
 	}
 }

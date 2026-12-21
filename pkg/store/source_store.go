@@ -248,13 +248,13 @@ func (d *DB) DeleteDataSource(id string) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec(`DELETE FROM user_states WHERE domain='source_pref' AND item_key=?`, id); err != nil {
+	if _, err := tx.Exec(`DELETE FROM app_state WHERE namespace='source_pref' AND bucket_date='1000-01-01' AND item_key=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM source_events WHERE kind='health' AND source_id=?`, id); err != nil {
+	if _, err := tx.Exec(`DELETE FROM events WHERE namespace='source' AND kind='health' AND source_id=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM read_models WHERE scope='source_usage' AND ref_key LIKE ?`, "%|"+id); err != nil {
+	if _, err := tx.Exec(`DELETE FROM app_state WHERE namespace='read.source_usage' AND owner_id=0 AND ref_key LIKE ?`, "%|"+id); err != nil {
 		return err
 	}
 	res, err := tx.Exec(`DELETE FROM data_sources WHERE id=?`, id)
@@ -314,10 +314,10 @@ func (d *DB) AddSourceHealthCheck(c SourceHealthCheck) error {
 	if c.CheckedAt == "" {
 		c.CheckedAt = nowText()
 	}
-	_, err := d.db.Exec(`INSERT INTO source_events
-		(kind,source_id,observed_at,observed_date,trigger_type,health,status_code,latency_ms,error,data_json,created_at)
-		VALUES('health',?,?,?,?,?,?,?,?,'{}',?)`,
-		strings.TrimSpace(c.SourceID), c.CheckedAt, c.CheckedAt, c.TriggerType, c.Health, c.StatusCode, c.LatencyMS, c.Error, c.CheckedAt)
+	_, err := d.db.Exec(`INSERT INTO events
+		(namespace,kind,source_id,biz_date,category,level,status_code,latency_ms,detail,payload_json,created_at,updated_at)
+		VALUES('source','health',?,?,?,?,?,?,?,'{}',?,?)`,
+		strings.TrimSpace(c.SourceID), c.CheckedAt[:minInt(10, len(c.CheckedAt))], c.TriggerType, c.Health, c.StatusCode, c.LatencyMS, c.Error, c.CheckedAt, c.CheckedAt)
 	return err
 }
 
@@ -327,8 +327,8 @@ func (d *DB) PruneSourceHealthChecks(max int) error {
 		max = 100
 	}
 	// 派生表包一层，兼容 MySQL 对 IN 子查询使用 LIMIT 的限制。
-	_, err := d.db.Exec(`DELETE FROM source_events WHERE kind='health' AND id NOT IN (
-		SELECT id FROM (SELECT id FROM source_events WHERE kind='health' ORDER BY id DESC LIMIT ?) recent)`, max)
+	_, err := d.db.Exec(`DELETE FROM events WHERE namespace='source' AND kind='health' AND id NOT IN (
+		SELECT id FROM (SELECT id FROM events WHERE namespace='source' AND kind='health' ORDER BY id DESC LIMIT ?) recent)`, max)
 	return err
 }
 
@@ -337,8 +337,8 @@ func (d *DB) ListSourceHealthChecks(limit int) []SourceHealthCheck {
 	if limit <= 0 || limit > 200 {
 		limit = 20
 	}
-	rows, err := d.db.Query(`SELECT id,source_id,trigger_type,health,status_code,latency_ms,error,observed_at
-		FROM source_events WHERE kind='health' ORDER BY id DESC LIMIT ?`, limit)
+	rows, err := d.db.Query(`SELECT id,source_id,category AS trigger_type,level AS health,status_code,latency_ms,detail AS error,created_at AS observed_at
+		FROM events WHERE namespace='source' AND kind='health' ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil
 	}
@@ -401,13 +401,13 @@ func (d *DB) UpdateDataSourceHealth(id, health string, latencyMS int, lastOK, la
 
 // ListUserSourcePrefs 返回用户在某类来源下的个人选择；category 为空时返回全部。
 func (d *DB) ListUserSourcePrefs(uid int64, category string) []UserSourcePref {
-	query := `SELECT user_id,group_key,item_key,priority,enabled,updated_at FROM user_states WHERE user_id=? AND domain='source_pref'`
+	query := `SELECT owner_id,ref_key,item_key,priority,enabled,updated_at FROM app_state WHERE owner_id=? AND namespace='source_pref' AND bucket_date='1000-01-01'`
 	args := []any{uid}
 	if strings.TrimSpace(category) != "" {
-		query += ` AND group_key=?`
+		query += ` AND ref_key=?`
 		args = append(args, strings.TrimSpace(category))
 	}
-	query += ` ORDER BY group_key, priority, item_key`
+	query += ` ORDER BY ref_key, priority, item_key`
 	rows, err := d.db.Query(query, args...)
 	if err != nil {
 		return nil
@@ -434,7 +434,7 @@ func (d *DB) SaveUserSourcePrefs(uid int64, category string, sourceIDs []string)
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec(`DELETE FROM user_states WHERE user_id=? AND domain='source_pref' AND group_key=?`, uid, category); err != nil {
+	if _, err := tx.Exec(`DELETE FROM app_state WHERE owner_id=? AND namespace='source_pref' AND bucket_date='1000-01-01' AND ref_key=?`, uid, category); err != nil {
 		return err
 	}
 	seen := map[string]bool{}
@@ -447,7 +447,7 @@ func (d *DB) SaveUserSourcePrefs(uid int64, category string, sourceIDs []string)
 		}
 		seen[id] = true
 		priority++
-		if _, err := tx.Exec(`INSERT INTO user_states(user_id,domain,group_key,item_key,data_json,priority,enabled,created_at,updated_at) VALUES(?,'source_pref',?,?,'{}',?,1,?,?)`,
+		if _, err := tx.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,priority,enabled,created_at,updated_at) VALUES('source_pref',?,'1000-01-01',?,?,'{}',?,1,?,?)`,
 			uid, category, id, priority, now, now); err != nil {
 			return err
 		}
@@ -488,7 +488,7 @@ func (d *DB) AddSourceUsage(uid int64, sourceID string, calls, failures int, cos
 		Cost      float64 `json:"cost"`
 		LatencyMS int     `json:"latency_ms"`
 	}
-	err = tx.QueryRow(`SELECT data_json FROM read_models WHERE scope='source_usage' AND date=? AND ref_key=?`, today, refKey).Scan(&raw)
+	err = tx.QueryRow(`SELECT data_json FROM app_state WHERE namespace='read.source_usage' AND owner_id=0 AND bucket_date=? AND ref_key=?`, today, refKey).Scan(&raw)
 	if err == nil {
 		_ = json.Unmarshal([]byte(raw), &typ)
 	}
@@ -505,8 +505,8 @@ func (d *DB) AddSourceUsage(uid int64, sourceID string, calls, failures int, cos
 	}
 	b, _ := json.Marshal(typ)
 	now := nowText()
-	if _, err := tx.Exec(`INSERT INTO read_models(scope,date,ref_key,data_json,created_at,updated_at) VALUES('source_usage',?,?,?,?,?)
-		ON CONFLICT(scope,date,ref_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
+	if _, err := tx.Exec(`INSERT INTO app_state(namespace,owner_id,bucket_date,ref_key,item_key,data_json,created_at,updated_at) VALUES('read.source_usage',0,?,?,'',?,?,?)
+		ON CONFLICT(namespace,owner_id,bucket_date,ref_key,item_key) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`,
 		today, refKey, string(b), now, now); err != nil {
 		return err
 	}
@@ -517,7 +517,7 @@ func (d *DB) AddSourceUsage(uid int64, sourceID string, calls, failures int, cos
 func (d *DB) SourceUsageSummary(uid int64) map[string]any {
 	today := time.Now().Format("2006-01-02")
 	prefix := strconv.FormatInt(uid, 10) + "|"
-	rows, err := d.db.Query(`SELECT ref_key,data_json FROM read_models WHERE scope='source_usage' AND date=? AND ref_key LIKE ?`, today, prefix+"%")
+	rows, err := d.db.Query(`SELECT ref_key,data_json FROM app_state WHERE namespace='read.source_usage' AND owner_id=0 AND bucket_date=? AND ref_key LIKE ?`, today, prefix+"%")
 	items := make([]map[string]any, 0, 8)
 	totalCalls, totalFailures := 0, 0
 	totalCost := 0.0
@@ -576,7 +576,7 @@ func (d *DB) SourceUsageSummary(uid int64) map[string]any {
 // AdminSourceQuality 返回日线来源覆盖与质量摘要。
 func (d *DB) AdminSourceQuality() map[string]any {
 	rows := d.adminRows(`SELECT COALESCE(NULLIF(source,''),'未标记') AS source,COUNT(1) AS bars,COUNT(DISTINCT code) AS codes,
-		MIN(date) AS first_date,MAX(date) AS last_date FROM daily_bars GROUP BY source ORDER BY bars DESC`)
+		MIN(trade_date) AS first_date,MAX(trade_date) AS last_date FROM market_daily GROUP BY source ORDER BY bars DESC`)
 	var totalBars int
 	var latest string
 	for _, r := range rows {
@@ -592,7 +592,7 @@ func (d *DB) AdminSourceQuality() map[string]any {
 	counts := d.adminRows(`SELECT category,COUNT(1) AS total,SUM(CASE WHEN published=1 THEN 1 ELSE 0 END) AS published
 		FROM data_sources WHERE category IN ('market','news','search') GROUP BY category ORDER BY category`)
 	var missing int
-	_ = d.db.QueryRow(`SELECT COUNT(1) FROM stock_meta s WHERE NOT EXISTS (SELECT 1 FROM daily_bars b WHERE b.code=s.code)`).Scan(&missing)
+	_ = d.db.QueryRow(`SELECT COUNT(1) FROM stock_meta s WHERE NOT EXISTS (SELECT 1 FROM market_daily b WHERE b.code=s.code)`).Scan(&missing)
 	return map[string]any{
 		"items": rows, "total_bars": totalBars, "latest_date": latest,
 		"categories": counts, "missing_codes": missing,
@@ -628,3 +628,6 @@ func nullableText(v string) any {
 	}
 	return strings.TrimSpace(v)
 }
+
+func minInt(a, b int) int { if a < b { return a }; return b }
+

@@ -33,14 +33,14 @@ func (d *DB) AdminSystemStats() map[string]any {
 	today := time.Now().Format("2006-01-02")
 	todayEnd := nextDayKey(today)
 	codes, bars := d.CountDailyBars()
-	latestBar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM daily_bars`)
-	latestDay := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar' AND flag=1 AND date<=?`, today)
-	latestCalendar := d.adminString(`SELECT COALESCE(MAX(date),'') FROM read_models WHERE scope='calendar'`)
-	lastSync := d.adminString(`SELECT COALESCE(MAX(COALESCE(completed_at,updated_at,created_at)),'') FROM admin_ops WHERE kind='admin_job' AND category='market_sync' AND status='success'`)
-	lastJob := d.adminString(`SELECT COALESCE(MAX(COALESCE(completed_at,updated_at,created_at)),'') FROM admin_ops WHERE kind='admin_job'`)
-	configVersions := d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='config_version'`)
-	configVersion := d.adminCount(`SELECT COALESCE(MAX(ref_id),0) FROM system_events WHERE kind='config_version'`)
-	configVersionAt := d.adminString(`SELECT COALESCE(MAX(created_at),'') FROM system_events WHERE kind='config_version'`)
+	latestBar := d.adminString(`SELECT COALESCE(MAX(trade_date),'') FROM market_daily`)
+	latestDay := d.adminString(`SELECT COALESCE(MAX(bucket_date),'') FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND flag=1 AND bucket_date<=?`, today)
+	latestCalendar := d.adminString(`SELECT COALESCE(MAX(bucket_date),'') FROM app_state WHERE namespace='read.calendar' AND owner_id=0`)
+	lastSync := d.adminString(`SELECT COALESCE(MAX(COALESCE(closed_at,updated_at,created_at)),'') FROM events WHERE namespace='admin' AND kind='admin_job' AND category='market_sync' AND status='success'`)
+	lastJob := d.adminString(`SELECT COALESCE(MAX(COALESCE(closed_at,updated_at,created_at)),'') FROM events WHERE namespace='admin' AND kind='admin_job'`)
+	configVersions := d.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='system' AND kind='config_version'`)
+	configVersion := d.adminCount(`SELECT COALESCE(MAX(ref_id),0) FROM events WHERE namespace='system' AND kind='config_version'`)
+	configVersionAt := d.adminString(`SELECT COALESCE(MAX(created_at),'') FROM events WHERE namespace='system' AND kind='config_version'`)
 
 	return map[string]any{
 		"schema_version":       d.adminString(`SELECT value FROM meta WHERE key='schema_version'`),
@@ -54,19 +54,19 @@ func (d *DB) AdminSystemStats() map[string]any {
 		"latest_trade_day":     latestDay,
 		"latest_calendar_date": latestCalendar,
 		"latest_rank_date":     d.adminString(`SELECT COALESCE(MAX(date),'') FROM ledger WHERE rank>0`),
-		"missing_bars":         d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM daily_bars b WHERE b.code=m.code)`),
+		"missing_bars":         d.adminCount(`SELECT COUNT(1) FROM stock_meta m WHERE NOT EXISTS(SELECT 1 FROM market_daily b WHERE b.code=m.code)`),
 		"pending_orders":       d.adminCount(`SELECT COUNT(1) FROM orders WHERE status IN ('submitted','partial','trigger_wait')`),
 		"negative_cash":        d.adminCount(`SELECT COUNT(1) FROM accounts WHERE cash < 0`),
 		"today_trades":         d.adminCount(`SELECT COUNT(1) FROM trades WHERE time>=? AND time<?`, today, todayEnd),
 		"today_decisions":      d.adminCount(`SELECT COUNT(1) FROM decisions WHERE kind='log' AND date=?`, today),
-		"open_alerts":          d.adminCount(`SELECT COUNT(1) FROM admin_ops WHERE kind='admin_alert' AND status='open'`),
+		"open_alerts":          d.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='admin' AND kind='admin_alert' AND status='open'`),
 		"last_sync_at":         lastSync,
 		"last_job_at":          lastJob,
 		"config_versions":      configVersions,
 		"config_version":       configVersion,
 		"config_version_at":    configVersionAt,
 		"audit_logs":           d.adminCount(`SELECT COUNT(1) FROM audit_logs`),
-		"system_logs":          d.adminCount(`SELECT COUNT(1) FROM system_events WHERE kind='system'`),
+		"system_logs":          d.adminCount(`SELECT COUNT(1) FROM events WHERE namespace='system' AND kind='system'`),
 		"trades":               d.adminCount(`SELECT COUNT(1) FROM trades`),
 		"decisions":            d.adminCount(`SELECT COUNT(1) FROM decisions WHERE kind='log'`),
 	}
@@ -129,8 +129,8 @@ func (d *DB) AdminDBDiagnostics() map[string]any {
 		"pending_orders_without_user": d.adminCount(`SELECT COUNT(1) FROM orders o LEFT JOIN users u ON u.id=o.user_id WHERE u.id IS NULL`),
 		"trades_without_user":         d.adminCount(`SELECT COUNT(1) FROM trades t LEFT JOIN users u ON u.id=t.user_id WHERE u.id IS NULL`),
 		"decisions_without_user":      d.adminCount(`SELECT COUNT(1) FROM decisions x LEFT JOIN users u ON u.id=x.user_id WHERE x.kind='log' AND u.id IS NULL`),
-		"bars_without_stock_meta":     d.adminCount(`SELECT COUNT(1) FROM daily_bars b LEFT JOIN stock_meta m ON m.code=b.code WHERE m.code IS NULL`),
-		"watchlist_without_user":      d.adminCount(`SELECT COUNT(1) FROM user_states w LEFT JOIN users u ON u.id=w.user_id WHERE w.domain='watchlist' AND u.id IS NULL`),
+		"bars_without_stock_meta":     d.adminCount(`SELECT COUNT(1) FROM market_daily b LEFT JOIN stock_meta m ON m.code=b.code WHERE m.code IS NULL`),
+		"watchlist_without_user":      d.adminCount(`SELECT COUNT(1) FROM app_state w LEFT JOIN users u ON u.id=w.owner_id WHERE w.namespace='watchlist' AND w.bucket_date='1000-01-01' AND u.id IS NULL`),
 		"fund_flows_without_account":  d.adminCount(`SELECT COUNT(1) FROM cash_ledger f LEFT JOIN accounts a ON a.user_id=f.user_id WHERE f.ref_type='fund' AND a.user_id IS NULL`),
 	}
 	orphanTotal := 0
@@ -145,8 +145,8 @@ func (d *DB) AdminDBDiagnostics() map[string]any {
 
 	tables := []string{
 		"users", "accounts", "positions", "trades", "orders", "decisions",
-		"daily_bars", "stock_meta", "ledger", "audit_logs", "system_events",
-		"admin_ops", "user_states", "read_models", "source_events",
+		"market_daily", "stock_meta", "ledger", "audit_logs", "events",
+		"app_state",
 	}
 	counts := make(map[string]int, len(tables))
 	for _, t := range tables {
