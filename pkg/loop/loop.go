@@ -626,7 +626,19 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	}
 
 	l.mu.Lock()
+	pricesChanged := false
+	for i := range l.acct.Positions {
+		if q, ok := quotes[l.acct.Positions[i].Code]; ok && q.Price > 0 && math.Abs(q.Price-l.acct.Positions[i].CurrentPrice) > 0.0001 {
+			pricesChanged = true
+			break
+		}
+	}
 	l.matcher.UpdatePrices(l.acct, quotes)
+	if pricesChanged {
+		if err := l.store.SaveAccount(l.acct); err != nil {
+			log.Printf("[账户缓存] 用户%d 预览刷新现价落库失败: %v", l.uid, err)
+		}
+	}
 	acct := cloneAccount(l.acct)
 	l.lastFallback = ""
 	l.lastSummary = ""
