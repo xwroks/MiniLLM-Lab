@@ -42,6 +42,23 @@ func TestPlayerPageParamAIPanelCopy(t *testing.T) {
 		`高级设置（金额上限、执行节奏、股票池、容错）`,
 		`.mandate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}`,
 		`.mandate-advanced summary::after{content:'展开'`,
+		`data-mandate-tip="total"`,
+		`data-mandate-tip="single"`,
+		`data-mandate-tip="positions"`,
+		`data-mandate-tip="trades"`,
+		`data-mandate-tip="cash"`,
+		`data-mandate-tip="loss"`,
+		`data-mandate-tip="order"`,
+		`data-mandate-tip="daily"`,
+		`data-mandate-tip="stop"`,
+		`data-mandate-tip="take"`,
+		`data-mandate-tip="cool"`,
+		`data-mandate-tip="interval"`,
+		`data-mandate-tip="universe"`,
+		`data-mandate-tip="fallback"`,
+		`data-mandate-tip="exclude_st"`,
+		`data-mandate-tip="resume"`,
+		`function mandateTipHTML(el)`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("玩家端缺少参数AI决策界面元素 %q", want)

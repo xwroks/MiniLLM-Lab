@@ -3358,16 +3358,21 @@ function tipHide(){ var t=$('tip'); if(t){t.style.display = 'none'; t.innerHTML=
 var chartTipActive=null;
 function chartTipFromEvent(e){
   var n=e.target;
-  return (n&&n.closest)?n.closest('[data-chart-tip]'):null;
+  if(!n||!n.closest) return null;
+  return n.closest('[data-chart-tip]')||n.closest('[data-mandate-tip]');
+}
+function chartTipHTML(el){
+  if(el.hasAttribute && el.hasAttribute('data-mandate-tip') && typeof mandateTipHTML === 'function') return mandateTipHTML(el);
+  return el.getAttribute('data-chart-tip')||'';
 }
 document.addEventListener('mouseover', function(e){
   var el=chartTipFromEvent(e); if(!el) return;
-  chartTipActive=el; tipShow(el.getAttribute('data-chart-tip')||'', e.clientX, e.clientY);
+  chartTipActive=el; tipShow(chartTipHTML(el), e.clientX, e.clientY);
 });
 document.addEventListener('mousemove', function(e){
   if(!chartTipActive) return;
   if(!document.body.contains(chartTipActive)){ tipHide(); return; }
-  tipShow(chartTipActive.getAttribute('data-chart-tip')||'', e.clientX, e.clientY);
+  tipShow(chartTipHTML(chartTipActive), e.clientX, e.clientY);
 });
 document.addEventListener('mouseout', function(e){
   var el=chartTipFromEvent(e); if(!el) return;
@@ -7478,6 +7483,37 @@ async function analyzeParamAI(){
     toast(e.message || 'AI 分析失败', true);
   }
 }
+function mandateTipField(id){
+  var el=$(id); return el ? String(el.value||'').trim() : '';
+}
+function mandateTipNum(id){
+  var raw=mandateTipField(id); if(raw==='') return null;
+  var n=+raw; return isFinite(n) ? n : null;
+}
+function mandateTipLine(title, cur, desc, sub){
+  return '<b>'+title+'</b>' + (cur ? '<br>当前值：'+logEsc(cur) : '') + '<br>' + desc + (sub ? '<br><span class="tv-sub">'+sub+'</span>' : '');
+}
+function mandateTipHTML(el){
+  var key=el.getAttribute('data-mandate-tip')||'';
+  var n, cur, raw, codes, on;
+  if(key==='total'){ n=mandateTipNum('mdTotal'); cur=n===null?'未填写':n+'%'; return mandateTipLine('最大总仓位', cur, '全部持仓市值合计最多可占账户总资产的比例，当前设置 '+cur+'。', '与单票上限、最低现金等约束同时生效，实际取更严格者。'); }
+  if(key==='single'){ n=mandateTipNum('mdSingle'); cur=n===null?'未填写':n+'%'; return mandateTipLine('单票上限', cur, '单只股票持仓市值最多可占账户总资产的比例，当前设置 '+cur+'。', '与总仓位上限、单笔金额上限同时生效，买入按更严格上限缩量。'); }
+  if(key==='positions'){ n=mandateTipNum('mdPos'); cur=n===null?'未填写':n+' 只'; return mandateTipLine('最大持仓数', cur, '同时最多持有的股票数量，当前设置 '+cur+'。', '达到上限后不再新开仓，卖出不受此限制。'); }
+  if(key==='trades'){ n=mandateTipNum('mdTrades'); cur=n===null?'未填写':n+' 笔'; return mandateTipLine('每日最大笔数', cur, '每个交易日 AI 自主交易最多成交的笔数，当前设置 '+cur+'。', '达到上限后当日不再执行新的自动成交。'); }
+  if(key==='cash'){ n=mandateTipNum('mdCash'); cur=n===null?'未填写':n+' 元'; return mandateTipLine('最低现金', cur, n!==null&&n<=0?'当前 0 元：不额外保留最低现金，买入仍受总仓位、单票和可用资金限制。':'买入后账户现金余额不得低于 '+cur+'，避免资金打满。', '0 表示不额外保留现金。'); }
+  if(key==='loss'){ n=mandateTipNum('mdLoss'); cur=n===null?'未填写':n+'%'; return mandateTipLine('当日亏损上限', cur, '当日亏损达到当日初始净值的 '+cur+' 时，当日停止新的自动交易。', '按当日初始净值计算；比例用百分数填写。'); }
+  if(key==='order'){ n=mandateTipNum('mdOrder'); cur=n===null?'未填写':n+' 元'; return mandateTipLine('单笔最大金额', cur, n!==null&&n<=0?'当前 0 元：不额外限制单笔买入金额，仍受单票、总仓位、现金和每日金额约束。':'单笔买入委托金额不得超过 '+cur+'。', '0 表示不额外限制。'); }
+  if(key==='daily'){ n=mandateTipNum('mdDaily'); cur=n===null?'未填写':n+' 元'; return mandateTipLine('每日最大金额', cur, n!==null&&n<=0?'当前 0 元：不额外限制每日自动买入总额，仍受笔数与仓位约束。':'每个交易日自动买入成交总额不得超过 '+cur+'。', '0 表示不额外限制。'); }
+  if(key==='stop'){ n=mandateTipNum('mdStop'); cur=n===null?'未填写':n+'%'; return mandateTipLine('止损（仅记录）', cur, '当前记录 '+cur+'：仅记录，不参与执行；实际止损由策略 ATR/R 规则决定（1.6×ATR 初始止损、10 个自然日时间止损）。', '该字段仅随授权保存，不用于实际下单。'); }
+  if(key==='take'){ n=mandateTipNum('mdTake'); cur=n===null?'未填写':n+'%'; return mandateTipLine('止盈（仅记录）', cur, '当前记录 '+cur+'：仅记录，不参与执行；实际止盈由策略 ATR/R 规则决定（1.0R/1.8R/2.8R 分段止盈）。', '该字段仅随授权保存，不用于实际下单。'); }
+  if(key==='cool'){ n=mandateTipNum('mdCool'); cur=n===null?'未填写':n+' 分钟'; return mandateTipLine('冷却分钟', cur, '连续 3 轮净值下降后暂停自动交易的冷却时长，当前设置 '+cur+'。', '0 表示不启用冷却暂停。'); }
+  if(key==='interval'){ n=mandateTipNum('mdInterval'); cur=n===null?'未填写':n+' 分钟'; return mandateTipLine('执行间隔', cur, '盘中自动决策与执行轮次的间隔，当前设置 '+cur+'。', '下一轮从本轮结束后开始计时，最小 5 分钟。'); }
+  if(key==='universe'){ raw=mandateTipField('mdUniverse'); codes=raw?raw.split(',').map(function(x){return x.trim();}).filter(Boolean):[]; cur=raw===''?'留空（全市场）':codes.length+' 只'; return mandateTipLine('股票池', cur, raw===''?'使用全市场股票池，仍受排除 ST、持仓数等约束。':'仅从股票池内选择标的：'+logEsc(codes.slice(0,6).join('、'))+(codes.length>6?' 等 '+codes.length+' 只':'')+'。', '逗号分隔；留空=全市场。'); }
+  if(key==='fallback'){ raw=mandateTipField('mdFallback')==='pause'?'pause':'rules'; cur=raw==='pause'?'立即暂停':'降级规则引擎'; return mandateTipLine('模型失败策略', cur, raw==='pause'?'大模型调用失败时立即暂停自动交易，等待人工处理。':'大模型调用失败时改用规则引擎继续决策，不中断自动交易。', '仅在大模型不可用或返回异常时触发。'); }
+  if(key==='exclude_st'){ on=!!($('mdST')&&$('mdST').checked); return mandateTipLine('排除 ST / *ST', on?'已勾选':'未勾选', on?'自动交易排除 ST / *ST 风险警示股。':'允许自动交易买入 ST / *ST 风险警示股，风险相对更高。'); }
+  if(key==='resume'){ on=!!($('mdResume')&&$('mdResume').checked); return mandateTipLine('服务重启后自动恢复', on?'已勾选':'未勾选', on?'服务重启后，如重启前处于已启用状态，将自动恢复自动交易。':'服务重启后不会自动恢复自动交易，需要手动重新启用。'); }
+  return '';
+}
 function openMandate(){
   S.paramAILoading = false;
   Promise.all([
@@ -7501,27 +7537,27 @@ function openMandate(){
       '<div id="aiParamPanel">' + paramAIPanelHTML(pa) + '</div>' +
       '<div class="mandate-section-title">核心授权边界</div>' +
       '<div class="mandate-grid">' +
-      '<label>最大总仓位 %<input class="input" id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
-      '<label>单票上限 %<input class="input" id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
-      '<label>最大持仓数<input class="input" id="mdPos" type="number" min="1" max="30" value="' + (m.max_positions||8) + '"></label>' +
-      '<label>每日最大笔数<input class="input" id="mdTrades" type="number" min="1" max="100" value="' + (m.max_daily_trades||6) + '"></label>' +
-      '<label>最低现金 ¥<input class="input" id="mdCash" type="number" min="0" value="' + (m.min_cash||0) + '"></label>' +
-      '<label>当日亏损上限 %<input class="input" id="mdLoss" type="number" min="0.5" max="100" step="0.5" value="' + pctv(m.daily_loss_limit_pct) + '"></label>' +
+      '<label data-mandate-tip="total">最大总仓位 %<input class="input" id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
+      '<label data-mandate-tip="single">单票上限 %<input class="input" id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
+      '<label data-mandate-tip="positions">最大持仓数<input class="input" id="mdPos" type="number" min="1" max="30" value="' + (m.max_positions||8) + '"></label>' +
+      '<label data-mandate-tip="trades">每日最大笔数<input class="input" id="mdTrades" type="number" min="1" max="100" value="' + (m.max_daily_trades||6) + '"></label>' +
+      '<label data-mandate-tip="cash">最低现金 ¥<input class="input" id="mdCash" type="number" min="0" value="' + (m.min_cash||0) + '"></label>' +
+      '<label data-mandate-tip="loss">当日亏损上限 %<input class="input" id="mdLoss" type="number" min="0.5" max="100" step="0.5" value="' + pctv(m.daily_loss_limit_pct) + '"></label>' +
       '</div>' +
       '<details class="mandate-advanced" id="mandateAdvanced"><summary>高级设置（金额上限、执行节奏、股票池、容错）</summary>' +
       '<div class="mandate-advanced-body">' +
       '<div class="mandate-grid">' +
-      '<label>单笔最大金额 ¥<input class="input" id="mdOrder" type="number" min="0" value="' + (m.max_order_amount||0) + '"></label>' +
-      '<label>每日最大金额 ¥<input class="input" id="mdDaily" type="number" min="0" value="' + (m.max_daily_amount||0) + '"></label>' +
-      '<label>止损 %（仅记录）<input class="input" id="mdStop" type="number" min="0.5" max="50" step="0.5" title="仅记录，不参与执行；实际止损由策略 ATR/R 规则决定" value="' + pctv(m.stop_loss_pct) + '"></label>' +
-      '<label>止盈 %（仅记录）<input class="input" id="mdTake" type="number" min="0.5" max="200" step="0.5" title="仅记录，不参与执行；实际止盈由策略 ATR/R 规则决定" value="' + pctv(m.take_profit_pct) + '"></label>' +
-      '<label>冷却分钟<input class="input" id="mdCool" type="number" min="0" value="' + (m.cooldown_minutes||0) + '"></label>' +
-      '<label>执行间隔 分钟<input class="input" id="mdInterval" type="number" min="5" value="' + (m.interval_minutes||30) + '"></label>' +
-      '<label class="full">股票池（逗号分隔，留空=全市场）<input class="input" id="mdUniverse" data-stock-suggest="multi" placeholder="输入代码或名称，选中后继续追加" value="' + logEsc((m.universe||[]).join(',')) + '"></label>' +
-      '<label>模型失败策略<select class="input" id="mdFallback"><option value="rules"' + (m.llm_fallback==='rules'?' selected':'') + '>降级规则引擎</option><option value="pause"' + (m.llm_fallback==='pause'?' selected':'') + '>立即暂停</option></select></label>' +
+      '<label data-mandate-tip="order">单笔最大金额 ¥<input class="input" id="mdOrder" type="number" min="0" value="' + (m.max_order_amount||0) + '"></label>' +
+      '<label data-mandate-tip="daily">每日最大金额 ¥<input class="input" id="mdDaily" type="number" min="0" value="' + (m.max_daily_amount||0) + '"></label>' +
+      '<label data-mandate-tip="stop">止损 %（仅记录）<input class="input" id="mdStop" type="number" min="0.5" max="50" step="0.5" value="' + pctv(m.stop_loss_pct) + '"></label>' +
+      '<label data-mandate-tip="take">止盈 %（仅记录）<input class="input" id="mdTake" type="number" min="0.5" max="200" step="0.5" value="' + pctv(m.take_profit_pct) + '"></label>' +
+      '<label data-mandate-tip="cool">冷却分钟<input class="input" id="mdCool" type="number" min="0" value="' + (m.cooldown_minutes||0) + '"></label>' +
+      '<label data-mandate-tip="interval">执行间隔 分钟<input class="input" id="mdInterval" type="number" min="5" value="' + (m.interval_minutes||30) + '"></label>' +
+      '<label class="full" data-mandate-tip="universe">股票池（逗号分隔，留空=全市场）<input class="input" id="mdUniverse" data-stock-suggest="multi" placeholder="输入代码或名称，选中后继续追加" value="' + logEsc((m.universe||[]).join(',')) + '"></label>' +
+      '<label data-mandate-tip="fallback">模型失败策略<select class="input" id="mdFallback"><option value="rules"' + (m.llm_fallback==='rules'?' selected':'') + '>降级规则引擎</option><option value="pause"' + (m.llm_fallback==='pause'?' selected':'') + '>立即暂停</option></select></label>' +
       '</div>' +
-      '<label class="check-line"><input class="ui-check" id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
-      '<label class="check-line"><input class="ui-check" id="mdResume" type="checkbox"' + (m.resume_on_restart ? ' checked' : '') + '>服务重启后自动恢复（仅在当前处于已启用状态时生效）</label>' +
+      '<label class="check-line" data-mandate-tip="exclude_st"><input class="ui-check" id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
+      '<label class="check-line" data-mandate-tip="resume"><input class="ui-check" id="mdResume" type="checkbox"' + (m.resume_on_restart ? ' checked' : '') + '>服务重启后自动恢复（仅在当前处于已启用状态时生效）</label>' +
       '<div class="hint" id="mandateStopTakeNote" style="margin-top:8px;line-height:1.7">止损 / 止盈仅记录、不参与执行（仍随授权保存以兼容旧数据）；实际止损/止盈由策略 ATR/R 规则决定：1.6×ATR 初始止损、1.0R/1.8R/2.8R 分段止盈、10 个自然日时间止损；&lt;200 股不参与分段止盈。</div>' +
       '</div></details>' +
       '<div class="hint" id="mandateRiskHint" style="margin:8px 0 0;line-height:1.65">' + riskHint + '</div>' +
