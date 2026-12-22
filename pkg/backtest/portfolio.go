@@ -221,6 +221,33 @@ func applyStrategyOverrides(dst, ov strategy.Config) strategy.Config {
 	if ov.MaxLiquidityPct > 0 {
 		dst.MaxLiquidityPct = ov.MaxLiquidityPct
 	}
+	if ov.MinEV2Pct > 0 {
+		dst.MinEV2Pct = ov.MinEV2Pct
+	}
+	if ov.MinRR2 > 0 {
+		dst.MinRR2 = ov.MinRR2
+	}
+	if ov.MinStopPct > 0 {
+		dst.MinStopPct = ov.MinStopPct
+	}
+	if ov.T2FailPct > 0 {
+		dst.T2FailPct = ov.T2FailPct
+	}
+	if ov.HoldMinScore > 0 {
+		dst.HoldMinScore = ov.HoldMinScore
+	}
+	if ov.HoldMinUpsidePct > 0 {
+		dst.HoldMinUpsidePct = ov.HoldMinUpsidePct
+	}
+	if ov.MaxHoldDays > 0 {
+		dst.MaxHoldDays = ov.MaxHoldDays
+	}
+	if ov.SwingTargetPct > 0 {
+		dst.SwingTargetPct = ov.SwingTargetPct
+	}
+	if ov.ReserveSlots > 0 {
+		dst.ReserveSlots = ov.ReserveSlots
+	}
 	// 研究实验开关（零值=默认行为）；整组覆盖，便于预注册变体显式启用。
 	dst.Experiment = ov.Experiment
 	return dst
@@ -299,10 +326,10 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 							}
 						}
 					}
-					if strings.Contains(d.Reason, "分批止盈") {
+					if strings.Contains(d.Reason, "分批止盈") || strings.Contains(d.Reason, "轮动锁利") {
 						stage := 0
 						switch {
-						case strings.Contains(d.Reason, "①"):
+						case strings.Contains(d.Reason, "①"), strings.Contains(d.Reason, "轮动锁利"):
 							stage = 1
 						case strings.Contains(d.Reason, "②"), strings.Contains(d.Reason, "③"):
 							stage = 2

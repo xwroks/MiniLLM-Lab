@@ -26,7 +26,7 @@ import (
 
 const (
 	generatorName    = "cmd/backtest"
-	generatorVersion = "7.14.0" // 与 cmd/web 的 appVersion 保持一致；回测工具随主程序版本发布
+	generatorVersion = "7.32.0" // 与 cmd/web 的 appVersion 保持一致；回测工具随主程序版本发布
 	defaultOutDir    = "docs/backtests"
 )
 
@@ -47,13 +47,19 @@ type options struct {
 	Snapshot     string
 	Observations []string
 
-	Risk     float64
-	MinScore float64
-	MaxPos   int
-	ATRStop  float64
-	ATRTrail float64
-	TPR      float64
-	TimeStop int
+	Risk        float64
+	MinScore    float64
+	MaxPos      int
+	ATRStop     float64
+	ATRTrail    float64
+	TPR         float64
+	TimeStop    int
+	MinEV2      float64
+	MinRR       float64
+	SwingTarget float64
+	T2Fail      float64
+	MaxHold     int
+	HoldScore   float64
 }
 
 // stringList 是可重复传入的字符串 flag（如多个 -observation）。
@@ -94,6 +100,12 @@ func parseOptions(args []string, stderr io.Writer) (*options, error) {
 	fs.Float64Var(&o.ATRTrail, "atr-trail", 0, "覆盖移动止损 ATR 倍数（仅 >0 生效）")
 	fs.Float64Var(&o.TPR, "tp-r", 0, "覆盖最终止盈 R 倍数（同时覆盖 take_profit_r 与 run_winner_r；仅 >0 生效）")
 	fs.IntVar(&o.TimeStop, "time-stop", 0, "覆盖时间止损天数（如 60；仅 >0 生效）")
+	fs.Float64Var(&o.MinEV2, "min-ev2", 0, "覆盖 T+1 轮动 2 日期望收益下限（如 0.015；仅 >0 生效）")
+	fs.Float64Var(&o.MinRR, "min-rr", 0, "覆盖 T+1 轮动 2 日盈亏比下限（如 2.0；仅 >0 生效）")
+	fs.Float64Var(&o.SwingTarget, "swing-target", 0, "覆盖 T+1 轮动 2 日目标空间（如 0.08；仅 >0 生效）")
+	fs.Float64Var(&o.T2Fail, "t2-fail", 0, "覆盖 T+2 未达预期退出阈值（如 0.005；仅 >0 生效）")
+	fs.IntVar(&o.MaxHold, "max-hold", 0, "覆盖轮动仓最长持有交易日（仅 >0 生效）")
+	fs.Float64Var(&o.HoldScore, "hold-score", 0, "覆盖强势保留最低 HoldScore（仅 >0 生效）")
 	if err := fs.Parse(args); err != nil {
 		return nil, err
 	}
@@ -105,7 +117,7 @@ func parseOptions(args []string, stderr io.Writer) (*options, error) {
 
 // buildOverrides 将显式 >0 的 CLI flag 转为策略覆盖项；未传入或 <=0 的 flag 不形成覆盖。
 func buildOverrides(o *options) (*strategy.Config, []overrideEntry, error) {
-	if o.Risk < 0 || o.MinScore < 0 || o.MaxPos < 0 || o.ATRStop < 0 || o.ATRTrail < 0 || o.TPR < 0 || o.TimeStop < 0 {
+	if o.Risk < 0 || o.MinScore < 0 || o.MaxPos < 0 || o.ATRStop < 0 || o.ATRTrail < 0 || o.TPR < 0 || o.TimeStop < 0 || o.MinEV2 < 0 || o.MinRR < 0 {
 		return nil, nil, fmt.Errorf("覆盖参数不能为负数")
 	}
 	if o.Risk > 0 && o.Risk > 0.05 {
@@ -147,6 +159,30 @@ func buildOverrides(o *options) (*strategy.Config, []overrideEntry, error) {
 		ov.TimeStopDays = o.TimeStop
 		entries = append(entries, overrideEntry{Flag: "-time-stop", Field: "time_stop_days", Value: o.TimeStop})
 	}
+	if o.MinEV2 > 0 {
+		ov.MinEV2Pct = o.MinEV2
+		entries = append(entries, overrideEntry{Flag: "-min-ev2", Field: "min_ev2_pct", Value: o.MinEV2})
+	}
+	if o.MinRR > 0 {
+		ov.MinRR2 = o.MinRR
+		entries = append(entries, overrideEntry{Flag: "-min-rr", Field: "min_rr2", Value: o.MinRR})
+	}
+	if o.SwingTarget > 0 {
+		ov.SwingTargetPct = o.SwingTarget
+		entries = append(entries, overrideEntry{Flag: "-swing-target", Field: "swing_target_pct", Value: o.SwingTarget})
+	}
+	if o.T2Fail > 0 {
+		ov.T2FailPct = o.T2Fail
+		entries = append(entries, overrideEntry{Flag: "-t2-fail", Field: "t2_fail_pct", Value: o.T2Fail})
+	}
+	if o.MaxHold > 0 {
+		ov.MaxHoldDays = o.MaxHold
+		entries = append(entries, overrideEntry{Flag: "-max-hold", Field: "max_hold_days", Value: o.MaxHold})
+	}
+	if o.HoldScore > 0 {
+		ov.HoldMinScore = o.HoldScore
+		entries = append(entries, overrideEntry{Flag: "-hold-score", Field: "hold_min_score", Value: o.HoldScore})
+	}
 	if len(entries) == 0 {
 		return nil, entries, nil
 	}
@@ -176,6 +212,8 @@ func resolveStrategyID(flagVal, cfgVal string) (id, source, requested string, er
 type barData struct {
 	Bars        map[string][]model.Bar
 	Index       []model.Bar
+	Names       map[string]string
+	Sectors     map[string]string
 	CacheSHA256 string
 	CacheBytes  int64
 	Reused      bool
@@ -198,8 +236,10 @@ func loadBars(o *options, cfg config.Config, codes []string, stdout io.Writer) (
 			return nil, fmt.Errorf("读取日线缓存 %s 失败: %w", o.CachePath, err)
 		}
 		var cached struct {
-			Bars  map[string][]model.Bar `json:"bars"`
-			Index []model.Bar            `json:"index"`
+			Bars    map[string][]model.Bar `json:"bars"`
+			Index   []model.Bar            `json:"index"`
+			Names   map[string]string      `json:"names"`
+			Sectors map[string]string      `json:"sectors"`
 		}
 		if err := json.Unmarshal(raw, &cached); err != nil {
 			return nil, fmt.Errorf("解析日线缓存 %s 失败: %w", o.CachePath, err)
@@ -209,7 +249,7 @@ func loadBars(o *options, cfg config.Config, codes []string, stdout io.Writer) (
 		}
 		sha := sha256Hex(raw)
 		fmt.Fprintf(stdout, "复用日线缓存：%s（%d 只 + %s，%d 字节，SHA-256 %s）\n", o.CachePath, len(cached.Bars), indexCode, len(raw), sha)
-		return &barData{Bars: cached.Bars, Index: cached.Index, CacheSHA256: sha, CacheBytes: int64(len(raw)), Reused: true}, nil
+		return &barData{Bars: cached.Bars, Index: cached.Index, Names: cached.Names, Sectors: cached.Sectors, CacheSHA256: sha, CacheBytes: int64(len(raw)), Reused: true}, nil
 	}
 
 	gw := gateway.New()
@@ -324,9 +364,20 @@ func run(args []string, stdout, stderr io.Writer) error {
 	}
 	sort.Strings(validCodes)
 
+	names := map[string]string{}
+	for k, v := range config.DefaultNames {
+		names[k] = v
+	}
+	for k, v := range data.Names {
+		names[k] = v
+	}
+	sectors := data.Sectors
+	if len(sectors) == 0 {
+		sectors = sectorsOf(validCodes)
+	}
 	ds := backtest.Dataset{
-		Codes: validCodes, Names: config.DefaultNames, Bars: data.Bars,
-		Index: data.Index, Sectors: sectorsOf(validCodes),
+		Codes: validCodes, Names: names, Bars: data.Bars,
+		Index: data.Index, Sectors: sectors,
 	}
 	execCfg := cfg.EffectiveExecution()
 	pcfg := backtest.PortfolioConfig{

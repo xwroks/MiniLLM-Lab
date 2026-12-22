@@ -1316,7 +1316,7 @@ func urgentExitDecisions(in []model.Decision) []model.Decision {
 // partialTakeStage 返回分批止盈所处阶段：①=1、②=2，③与其它退出返回 0。
 func partialTakeStage(reason string) int {
 	switch {
-	case strings.Contains(reason, "分批止盈①"):
+	case strings.Contains(reason, "分批止盈①"), strings.Contains(reason, "轮动锁利"):
 		return 1
 	case strings.Contains(reason, "分批止盈②"):
 		return 2
@@ -1530,9 +1530,9 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 		}
 		stage := 0
 		if o.FilledShares >= d.Shares {
-			if strings.HasPrefix(d.Reason, "分批止盈") {
+			if strings.HasPrefix(d.Reason, "分批止盈") || strings.Contains(d.Reason, "轮动锁利") {
 				switch {
-				case strings.Contains(d.Reason, "①"):
+				case strings.Contains(d.Reason, "①"), strings.Contains(d.Reason, "轮动锁利"):
 					stage = 1
 				case strings.Contains(d.Reason, "②"):
 					stage = 2

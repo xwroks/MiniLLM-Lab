@@ -99,7 +99,7 @@ func TestRotationEvictionReplacesWeakHolding(t *testing.T) {
 		"sh600010": {Code: "sh600010", Name: "弱持仓", Price: 10.0},
 		"sh600020": {Code: "sh600020", Name: "强候选", Price: 10.0},
 	}
-	ranked := []Candidate{{Code: "sh600020", Name: "强候选", Price: 10.0, Score: 78, EV2: 0.035, RR2: 2.3, DayPos: 60}}
+	ranked := []Candidate{{Code: "sh600020", Name: "强候选", Price: 10.0, Score: 78, EV2: 0.05, RR2: 2.3, DayPos: 60}}
 	ev := rotationEviction(p, acct, quotes, ranked, cfg, now)
 	if ev == nil || ev.Side != "sell" || ev.Kind != "rotate" || ev.Code != "sh600010" {
 		t.Fatalf("应触发机会成本换股卖出弱持仓，实际=%+v", ev)

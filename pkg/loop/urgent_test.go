@@ -26,6 +26,7 @@ func TestPartialTakeStage(t *testing.T) {
 		"分批止盈①：达到1.0R": 1,
 		"分批止盈②：达到1.8R": 2,
 		"分批止盈③：达到2.8R": 0,
+		"轮动锁利：达到1.0R":  1,
 		"策略止损":         0,
 	}
 	for reason, want := range cases {

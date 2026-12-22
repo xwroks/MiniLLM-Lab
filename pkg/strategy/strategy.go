@@ -107,7 +107,7 @@ type Config struct {
 	// 以未来 1–2 个交易日获利空间的期望收益为核心，支持 T+1 快打、T+2 不涨即卖、强势保留与机会成本换股。
 	EnableT1Rotation  bool
 	HorizonDays       int     // 决策视野（交易日，默认 2）
-	MinEV2Pct         float64 // 2日期望收益下限（小数，0.008=0.8%）
+	MinEV2Pct         float64 // 2日期望收益下限（小数，0.04=4%）
 	MinRR2            float64 // 2日盈亏比下限
 	TacticalTargetPct float64 // 快打仓 2日目标空间
 	SwingTargetPct    float64 // 主仓 2日目标空间
@@ -267,7 +267,7 @@ func (c Config) normalized() Config {
 			c.HorizonDays = 2
 		}
 		if c.MinEV2Pct <= 0 {
-			c.MinEV2Pct = 0.008
+			c.MinEV2Pct = 0.04
 		}
 		if c.MinRR2 <= 0 {
 			c.MinRR2 = 1.8
@@ -276,7 +276,7 @@ func (c Config) normalized() Config {
 			c.TacticalTargetPct = 0.035
 		}
 		if c.SwingTargetPct <= 0 {
-			c.SwingTargetPct = 0.055
+			c.SwingTargetPct = 0.10
 		}
 		if c.MinStopPct <= 0 || c.MinStopPct > 0.10 {
 			c.MinStopPct = 0.02

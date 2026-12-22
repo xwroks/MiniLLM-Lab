@@ -209,10 +209,10 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.TacticalMaxWeight = 0.25
 	base.TacticalRiskScale = 0.65
 	base.HorizonDays = 2
-	base.MinEV2Pct = 0.008
+	base.MinEV2Pct = 0.04
 	base.MinRR2 = 1.8
 	base.TacticalTargetPct = 0.035
-	base.SwingTargetPct = 0.055
+	base.SwingTargetPct = 0.10
 	base.MinStopPct = 0.02
 	base.T2FailPct = 0.015
 	base.HoldMinScore = 70
