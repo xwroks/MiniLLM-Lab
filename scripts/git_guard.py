@@ -37,7 +37,9 @@ def main() -> int:
     if len(sys.argv) < 2:
         return fail("missing commit message file")
     message_file = Path(sys.argv[1])
-    message = message_file.read_text(encoding="utf-8", errors="replace") if message_file.exists() else ""
+    message = (
+        message_file.read_text(encoding="utf-8", errors="replace") if message_file.exists() else ""
+    )
     identities = [git("var", "GIT_AUTHOR_IDENT"), git("var", "GIT_COMMITTER_IDENT")]
     expected_prefix = f"{EXPECTED_NAME} <{EXPECTED_EMAIL}>"
     for ident in identities:

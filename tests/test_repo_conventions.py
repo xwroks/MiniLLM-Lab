@@ -34,7 +34,9 @@ def test_license_file_exists_and_declares_mitnc():
     assert license_file.is_file(), "仓库缺少 LICENSE 文件"
     text = license_file.read_text(encoding="utf-8")
     assert "SPDX-License-Identifier: LicenseRef-MITNC-1.0" in text, "LICENSE 缺少 SPDX 标识"
-    assert "2. NO " in text and "EXCLUSION AND RESERVATION OF RIGHTS." in text, "LICENSE 缺少第 2 条排除与权利保留条款"
+    assert "2. NO " in text and "EXCLUSION AND RESERVATION OF RIGHTS." in text, (
+        "LICENSE 缺少第 2 条排除与权利保留条款"
+    )
     assert "Excluded Party" in text and "Excluded Uses" in text, "LICENSE 未声明排除对象与排除用途"
     assert "text and data mining" in text, "LICENSE 缺少文本与数据挖掘退出声明"
     assert "Copyright (c) 2026 pengtao (MiniLLM-Lab)" in text, "LICENSE 版权行未替换为本项目作者"

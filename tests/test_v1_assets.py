@@ -59,12 +59,16 @@ def test_v1_site_assets_match_sources():
             if name == "demos" and src.suffix == ".html":
                 # 构建时会为站点 demo 的 CSS/JS 引用追加内容哈希（?v=...）以规避缓存，
                 # 去掉查询串后再与源文件逐字比较。
-                strip_version = lambda text: re.sub(r"\?v=[0-9a-f]{10}", "", text)
+                def strip_version(text: str) -> str:
+                    return re.sub(r"\?v=[0-9a-f]{10}", "", text)
+
                 assert strip_version(dst.read_text(encoding="utf-8")) == strip_version(
                     src.read_text(encoding="utf-8")
                 ), f"V1 站点素材过期: {dst.relative_to(V1)}"
             else:
-                assert dst.read_bytes() == src.read_bytes(), f"V1 站点素材过期: {dst.relative_to(V1)}"
+                assert dst.read_bytes() == src.read_bytes(), (
+                    f"V1 站点素材过期: {dst.relative_to(V1)}"
+                )
 
 
 def test_v1_chart_data_has_snapshot_per_registered_chart():

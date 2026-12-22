@@ -89,7 +89,12 @@ def test_stream_usage_chunk_is_opt_in_and_totals_tokens():
     )
     assert with_usage.status_code == 200
     chunks = _sse_payloads(with_usage.text)
-    assert "".join(chunk["choices"][0]["delta"].get("content", "") for chunk in chunks if chunk["choices"]) == "你好"
+    assert (
+        "".join(
+            chunk["choices"][0]["delta"].get("content", "") for chunk in chunks if chunk["choices"]
+        )
+        == "你好"
+    )
     usage_chunk = chunks[-1]
     assert usage_chunk["choices"] == []
     assert usage_chunk["usage"] == {

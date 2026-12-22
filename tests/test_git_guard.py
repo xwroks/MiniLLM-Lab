@@ -45,6 +45,8 @@ def test_guard_rejects_prohibited_marker_in_message(tmp_path: Path):
 
 
 def test_guard_rejects_unexpected_identity(tmp_path: Path):
-    result = _run_guard(tmp_path, "chore: normal change", name="other-user", email="other@example.com")
+    result = _run_guard(
+        tmp_path, "chore: normal change", name="other-user", email="other@example.com"
+    )
     assert result.returncode != 0
     assert "commit blocked" in result.stderr
