@@ -3,9 +3,9 @@ id: ch6
 order: 6
 number: '07'
 section: Neural Networks
-title: A Single Neuron
+title: "A Neuron: Weighted Sum & Activation"
 nav_title: A Single Neuron
-subtitle: How weighted voting becomes a starting point for intelligence
+subtitle: How weighted sum, bias, and activation start a neural network
 level: Core
 path: Main track
 math_level: 2

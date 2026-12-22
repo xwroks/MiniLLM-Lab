@@ -3,7 +3,7 @@ id: ch7
 order: 7
 number: '08'
 section: 神经网络
-title: 激活函数（Activation）：为什么需要非线性
+title: 激活函数（Activation Function）：为什么需要非线性
 nav_title: 激活函数：非线性
 subtitle: Sigmoid、ReLU 等函数让深层网络有意义
 level: 核心

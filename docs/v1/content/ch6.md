@@ -3,9 +3,9 @@ id: ch6
 order: 6
 number: '07'
 section: 神经网络
-title: 人工神经元（Neuron）：加权求和怎样做判断
-nav_title: 人工神经元
-subtitle: 从一个加权求和，理解神经网络起点
+title: 神经元（Neuron）：加权求和与激活
+nav_title: 神经元：加权与激活
+subtitle: 从加权求和、偏置与激活，理解神经网络起点
 level: 核心
 path: 主线
 math_level: 2

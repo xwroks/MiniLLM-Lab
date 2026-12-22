@@ -3,7 +3,7 @@ id: ch8
 order: 8
 number: '09'
 section: 神经网络
-title: 损失函数（Loss）：用数字衡量预测有多差
+title: 损失函数（Loss Function）：用数字衡量预测有多差
 nav_title: 损失函数：衡量差距
 subtitle: 用 MSE 与交叉熵衡量错得多离谱
 level: 核心
