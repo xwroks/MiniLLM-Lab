@@ -3285,7 +3285,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
 
 <div id="tip"></div>
 <div id="toast"></div>
-<div id="aglModal" class="modal-mask" onclick="if(event.target===this)closeModal()">
+<div id="aglModal" class="modal-mask" onclick="if(event.target===this&&this.dataset.lockClose!=='1')closeModal()">
   <div class="modal-card" id="aglModalCard"></div>
 </div>
 
@@ -3379,13 +3379,14 @@ document.addEventListener('mouseout', function(e){
   if(e.relatedTarget && el.contains && el.contains(e.relatedTarget)) return;
   tipHide();
 });
-function openModal(html, cls){
+function openModal(html, cls, lockClose){
   var m = $('aglModal'); if(!m) return;
   var pending = S.confirmResolve;
   if(pending){ S.confirmResolve = null; pending(false); }
   var card = $('aglModalCard');
   card.className = 'modal-card' + (cls ? ' ' + cls : '');
   card.innerHTML = html;
+  m.dataset.lockClose = lockClose ? '1' : '0';
   m.classList.add('on');
 }
 function closeModal(){
@@ -3428,7 +3429,7 @@ function uiConfirm(opt){
 document.addEventListener('keydown', function(e){
   if(e.key === 'Escape'){
     var m=$('aglModal');
-    if(m && m.classList.contains('on')) closeModal();
+    if(m && m.classList.contains('on') && m.dataset.lockClose!=='1') closeModal();
   }
 });
 function modalError(e){ closeModal(); toast(e && e.message ? e.message : '操作失败', true); }
@@ -7562,7 +7563,7 @@ function openMandate(){
       '</div></details>' +
       '<div class="hint" id="mandateRiskHint" style="margin:8px 0 0;line-height:1.65">' + riskHint + '</div>' +
       '<div class="hint" style="margin-top:4px;line-height:1.65">卖出止损不受单票仓位限制；所有买入仍受现金、总仓位、单票和每日金额约束。</div></div>' +
-      '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>');
+      '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>', '', true);
   }).catch(modalError);
 }
 async function saveMandate(){

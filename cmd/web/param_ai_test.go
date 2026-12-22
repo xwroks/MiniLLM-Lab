@@ -59,6 +59,11 @@ func TestPlayerPageParamAIPanelCopy(t *testing.T) {
 		`data-mandate-tip="exclude_st"`,
 		`data-mandate-tip="resume"`,
 		`function mandateTipHTML(el)`,
+		`function openModal(html, cls, lockClose)`,
+		`this.dataset.lockClose!=='1'`,
+		`m.dataset.lockClose = lockClose ? '1' : '0'`,
+		`m.dataset.lockClose!=='1'`,
+		`<button class="primary" onclick="saveMandate()">保存授权</button></div>', '', true);`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("玩家端缺少参数AI决策界面元素 %q", want)
