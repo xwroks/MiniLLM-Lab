@@ -239,6 +239,11 @@ type Decision struct {
 	EV2         float64 `json:"ev2,omitempty"`
 	RR2         float64 `json:"rr2,omitempty"`
 	HorizonDays int     `json:"horizon_days,omitempty"`
+	// 非交易时段参考计划：仅作下一交易日观察与任务条件参考，不是固定执行指令。
+	ReferenceOnly bool   `json:"reference_only,omitempty"`
+	RefOrder      int    `json:"ref_order,omitempty"`
+	RefPhase      string `json:"ref_phase,omitempty"`
+	RefCondition  string `json:"ref_condition,omitempty"`
 }
 
 // DaySummary 每日简报

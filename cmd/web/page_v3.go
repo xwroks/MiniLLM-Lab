@@ -1192,6 +1192,12 @@ body[class*="theme-"] .ai-param-actions button.primary{background:var(--accent-g
 .decision .conf{margin-left:auto;font-size:12px;color:var(--gold)}
 .decision .reason{font-size:12px;color:var(--muted);line-height:1.7;margin-top:7px}
 .decision .risk{font-size:12px;color:#ff9f9f;margin-top:5px}
+.decision.ref-only{border-color:rgba(167,139,250,.26);background:rgba(167,139,250,.035)}
+.ref-group-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 7px;font-size:12px;font-weight:600;color:var(--text)}
+.ref-group-title:first-child{margin-top:0}
+.ref-group-title span{font-size:11px;font-weight:400;color:var(--muted)}
+.ref-task{font-size:11px;color:var(--cyan);border:1px solid rgba(55,226,255,.24);background:rgba(55,226,255,.06);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.ref-foot{font-size:11px;color:var(--muted);line-height:1.6;margin-top:7px;padding-top:6px;border-top:1px dashed var(--line)}
 .decision .dsec{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:start;margin-top:7px}
 .decision .dsec .lb{font-size:12px;line-height:1.7;text-align:center;border-radius:4px;padding:1px 3px;
   color:var(--cyan);border:1px solid rgba(55,226,255,.2);background:rgba(55,226,255,.06);white-space:nowrap}
@@ -4044,16 +4050,16 @@ function clockHM(iso){
   try{ return new Date(iso).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}); }catch(e){ return '--'; }
 }
 
-// 盘前分析结果落到 AI 自主 tab 与全局摘要，开盘前可直接看到 AI 的上一版计划。
+// 非交易时段参考分析结果落到 AI 自主 tab 与全局摘要：展示下一交易日观察清单与任务参考条件，不是固定指令。
 function applyPreopenStatus(p){
   if(!p || !p.decisions || !p.decisions.length) return;
-  // 同一份盘前计划不重复覆盖；但新一轮计划到达时必须刷新摘要与计划卡。
+  // 同一份盘前参考不重复覆盖；但新一轮参考到达时必须刷新摘要与参考卡。
   var shown = p.plan_id ? String(p.plan_id) : (p.last_at || '');
   if(shown && S.preopenShownPlan === shown) return;
   if(shown) S.preopenShownPlan = shown;
   var round = p.round || p.rounds_today || 1;
-  var meta = '盘前分析第 ' + round + ' 轮' + (p.last_at ? ' · ' + clockHM(p.last_at) : '') + ' · 开盘后结合最新行情执行';
-  if(p.latest_failed) meta += ' · 最新一轮无有效决策，显示上一版计划';
+  var meta = '盘前参考分析第 ' + round + ' 轮' + (p.last_at ? ' · ' + clockHM(p.last_at) : '') + ' · 仅作下一交易日观察与条件参考，开盘后结合当日行情与资讯重新决策';
+  if(p.latest_failed) meta += ' · 最新一轮无有效参考，显示上一版参考';
   S.aiData.auto.summary = p.summary || '';
   S.aiData.auto.decisions = p.decisions || [];
   S.aiData.auto.meta = meta;
@@ -6883,14 +6889,26 @@ function renderTradeAI(){
   var summary = S.lastSummary || '';
   $('tradeAiSummary').innerHTML = summary ? adviceHtml(summary) : '尚未生成 AI 建议。点击下方按钮生成，或进入决策中心查看完整分析。';
   var ds = S.lastDecisions || [];
+  var refMode = S.lastDecisionsSource === 'preopen' || !canTrade() || ds.some(function(x){ return x && x.reference_only; });
   var h = '';
   ds.slice(0, 4).forEach(function(d){
+    if(refMode){
+      var cond = d.ref_condition || '开盘后结合当日行情与资讯重新验证';
+      h += '<div class="trade-ai-item"><div class="tai">' +
+        '<span class="tag ' + (d.action === 'buy' ? 'up' : 'down') + '">' + (d.action === 'buy' ? '买观察' : '卖关注') + '</span>' +
+        '<b>' + logEsc(d.name || d.code) + '</b><span>信心 ' + Math.round((d.confidence || 0.6) * 100) + '%</span></div>' +
+        '<p>' + logEsc(d.reason || d.llm_reason || '') + '</p>' +
+        '<p style="color:var(--muted);font-size:11px">参考条件：' + logEsc(cond) + '</p></div>';
+      return;
+    }
     h += '<div class="trade-ai-item"><div class="tai">' +
       '<span class="tag ' + (d.action === 'buy' ? 'up' : 'down') + '">' + (d.action === 'buy' ? '买入' : '卖出') + '</span>' +
       '<b>' + logEsc(d.name || d.code) + '</b><span>信心 ' + Math.round((d.confidence || 0.6) * 100) + '%</span></div>' +
       '<p>' + logEsc(d.reason || d.llm_reason || '') + '</p></div>';
   });
-  $('tradeAiDecisions').innerHTML = h || uiEmpty('暂无待执行决策', '点击「生成建议」，AI 的买卖计划会在这里列出。');
+  $('tradeAiDecisions').innerHTML = h || (refMode
+    ? uiEmpty('暂无下一交易日参考', '非交易时段会分析潜力买入与持仓卖出关注；开盘后结合最新行情重新决策。')
+    : uiEmpty('暂无待执行决策', '点击「生成建议」，AI 的买卖计划会在这里列出。'));
 }
 
 function setTradeDock(name){
@@ -6922,8 +6940,8 @@ function renderTradingGate(){
   var closedText = '行情、K线、资讯与 AI 分析正常可用；买入、卖出、执行决策、采纳建议已暂停';
   if(p.active){
     closedText = p.rounds_today
-      ? ('AI 盘前分析已运行 ' + p.rounds_today + ' 轮' + (p.last_at ? ' · 最近 ' + clockHM(p.last_at) : '') + '；开盘后自动结合盘前计划与最新分析执行')
-      : 'AI 盘前分析已启动，等待首轮结果；开盘后自动结合计划与最新分析执行';
+      ? ('AI 盘前参考分析已运行 ' + p.rounds_today + ' 轮' + (p.last_at ? ' · 最近 ' + clockHM(p.last_at) : '') + '；仅提供下一交易日观察与任务参考条件，开盘后结合当日行情与资讯重新分析决策')
+      : 'AI 盘前参考分析已启动，等待首轮下一交易日观察与条件参考；开盘后结合当日行情与资讯重新分析决策';
   }
   var gate = $('marketGate');
   if(gate){
@@ -7664,7 +7682,7 @@ async function askAI(){
     d.summary = r.summary || '';
     d.decisions = r.decisions || [];
     d.meta = '市场状态：' + (r.market_state||'--') + ' · 模式：' + modeName(m) +
-      (r.trading_open === false ? ' · 非交易时段（仅供分析，不可执行）' : '') +
+      (r.trading_open === false ? ' · 非交易时段（下一交易日观察与条件参考，非执行指令）' : '') +
       (r.fallback ? ' · 降级：' + r.fallback : '');
     S.lastSummary = d.summary;
     S.lastSummaryAt = Date.now();
@@ -7680,7 +7698,7 @@ async function askAI(){
     }
     renderTradeAI();
     try{ await loadTraces(true); }catch(e){}
-    toast('已生成 ' + (r.decisions||[]).length + ' 条决策' + (r.preopen_saved ? '，已存为盘前计划' : ''));
+    toast('已生成 ' + (r.decisions||[]).length + (r.trading_open === false ? ' 条下一交易日参考' : ' 条决策') + (r.preopen_saved ? '，已存为盘前参考' : ''));
   }catch(e){ toast(e.message, true); }
 }
 
@@ -7727,22 +7745,57 @@ function decisionText(d){
   return {reason: reason, extra: extra, risk: risk, invalid: invalid};
 }
 
-function decisionsHtml(ds){
-  if(!ds || !ds.length) return '<div class="hint">当前无操作建议（可能已满仓或行情不适合）。</div>';
-  var h = '';
-  ds.forEach(function(d, i){
+function decisionsHtml(ds, opts){
+  opts = opts || {};
+  var ref = !!opts.referenceOnly;
+  if(!ds || !ds.length) return ref
+    ? '<div class="hint">下一交易日暂无高信心买入观察或持仓卖出关注。</div>'
+    : '<div class="hint">当前无操作建议（可能已满仓或行情不适合）。</div>';
+  if(!ref){
+    var h0 = '';
+    ds.forEach(function(d, i){
+      var f = decisionText(d);
+      h0 += '<div class="decision"><div class="head">' +
+        '<span class="tag ' + (d.action==='buy'?'up':'down') + '">' + (d.action==='buy'?'买入':'卖出') + '</span>' +
+        '<b>' + logEsc(d.name||d.code) + '</b><span class="muted">' + logEsc(d.code) + '</span>' +
+        '<span class="conf">信心 ' + Math.round((d.confidence||0.6)*100) + '%</span></div>' +
+        '<div class="dsec"><span class="lb">决策依据</span><div class="reason">' + logEsc(f.reason || '—') + '</div></div>' +
+        (f.extra ? '<div class="dsec"><span class="lb ai">AI 补充</span><div class="reason">' + logEsc(f.extra) + '</div></div>' : '') +
+        (f.risk ? '<div class="dsec"><span class="lb risk">风险</span><div class="risk">' + logEsc(f.risk) + '</div></div>' : '') +
+        (f.invalid ? '<div class="dsec"><span class="lb invalid">失效条件</span><div class="invalid">' + logEsc(f.invalid) + '</div></div>' : '') +
+        '<div class="hint" style="margin-top:7px">' + d.shares + ' 股 @ ' + fmt(d.price||0,2) + '</div>' +
+        '</div>';
+    });
+    return h0;
+  }
+  function refCard(d){
     var f = decisionText(d);
-    h += '<div class="decision"><div class="head">' +
-      '<span class="tag ' + (d.action==='buy'?'up':'down') + '">' + (d.action==='buy'?'买入':'卖出') + '</span>' +
+    var phase = String(d.ref_phase || '开盘后验证');
+    var cond = String(d.ref_condition || '开盘后结合实时行情、资讯与量化信号重新验证');
+    return '<div class="decision ref-only"><div class="head">' +
+      (d.ref_order ? '<span class="ref-task">参考任务 ' + d.ref_order + '</span>' : '') +
+      '<span class="tag ' + (d.action==='buy'?'up':'down') + '">' + (d.action==='buy'?'买入观察':'卖出关注') + '</span>' +
       '<b>' + logEsc(d.name||d.code) + '</b><span class="muted">' + logEsc(d.code) + '</span>' +
       '<span class="conf">信心 ' + Math.round((d.confidence||0.6)*100) + '%</span></div>' +
-      '<div class="dsec"><span class="lb">决策依据</span><div class="reason">' + logEsc(f.reason || '—') + '</div></div>' +
-      (f.extra ? '<div class="dsec"><span class="lb ai">AI 补充</span><div class="reason">' + logEsc(f.extra) + '</div></div>' : '') +
+      '<div class="dsec"><span class="lb">观察依据</span><div class="reason">' + logEsc(f.reason || '—') + '</div></div>' +
+      '<div class="dsec"><span class="lb">参考条件</span><div class="reason">' + logEsc(phase) + '：' + logEsc(cond) + '</div></div>' +
       (f.risk ? '<div class="dsec"><span class="lb risk">风险</span><div class="risk">' + logEsc(f.risk) + '</div></div>' : '') +
       (f.invalid ? '<div class="dsec"><span class="lb invalid">失效条件</span><div class="invalid">' + logEsc(f.invalid) + '</div></div>' : '') +
-      '<div class="hint" style="margin-top:7px">' + d.shares + ' 股 @ ' + fmt(d.price||0,2) + '</div>' +
+      '<div class="ref-foot">非固定指令，仅供下一交易日观察参考；开盘后结合当日行情与多渠资讯重新决策，不直接执行。</div>' +
       '</div>';
-  });
+  }
+  var buys = ds.filter(function(d){ return d && d.action === 'buy'; });
+  var sells = ds.filter(function(d){ return d && d.action === 'sell'; });
+  if(!buys.length && !sells.length) return '<div class="hint">下一交易日暂无高信心买入观察或持仓卖出关注。</div>';
+  var h = '';
+  if(buys.length){
+    h += '<div class="ref-group-title">下一交易日买入观察<span>按信心与潜力排序 · 仅作观察参考</span></div>';
+    buys.forEach(function(d){ h += refCard(d); });
+  }
+  if(sells.length){
+    h += '<div class="ref-group-title">持仓卖出观察<span>下一交易日重点验证 · 不直接执行</span></div>';
+    sells.forEach(function(d){ h += refCard(d); });
+  }
   return h;
 }
 
@@ -7874,10 +7927,12 @@ function renderAITab(resetScroll){
     var hasData = !!(d.summary || (d.decisions && d.decisions.length));
     $('aiTabSummary').innerHTML = (d.summary ? adviceHtml(d.summary) : '<span class="hint">暂无分析摘要。</span>') +
       (d.meta ? '<div class="hint" style="margin-top:6px">' + d.meta + '</div>' : '');
-    $('aiTabDecisions').innerHTML = decisionsHtml(d.decisions || []);
-    window.__decisions = d.decisions || [];
-    S.lastDecisions = d.decisions || [];
-    S.lastDecisionsSource = tab;
+    var ds = d.decisions || [];
+    var refMode = !canTrade() || ds.some(function(x){ return x && x.reference_only; });
+    $('aiTabDecisions').innerHTML = decisionsHtml(ds, {referenceOnly: refMode});
+    window.__decisions = ds;
+    S.lastDecisions = ds;
+    S.lastDecisionsSource = refMode ? 'preopen' : tab;
     try{ renderTradeAI(); }catch(e){}
   }
   $('aiTabTraces').innerHTML = tracesHtml(S.traces, tab);
@@ -8985,7 +9040,7 @@ function drRender(rv){
   var modelsTxt = (da.trace_models || []).join(' / ') || '--';
   var ribbon = '<div class="dr-ribbon">'
     + drStat('自主决策', (d.total || 0) + ' 条', '执行 ' + (d.executed || 0) + ' · 未执行 ' + (d.not_executed || 0))
-    + drStat('盘前计划', (d.preopen_rounds || 0) + ' 轮')
+    + drStat('盘前参考', (d.preopen_rounds || 0) + ' 轮')
     + drStat('AI 流水', (da.traces || 0) + ' 次')
     + drStat('运行日志', (lg.total || 0) + ' 条', '错误 ' + (lg.errors || 0))
     + drStat('模型', modelsTxt, '', 'dr-model')

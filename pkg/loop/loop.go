@@ -600,8 +600,8 @@ func (l *Loop) Preview(ctx context.Context, prior ...[]model.Decision) ([]model.
 	return l.preview(ctx, false, prior...)
 }
 
-// PreviewPlan 生成盘前计划（不执行）：计划面向下一交易日，不套用当日 T+1；
-// 资金、持仓、权重、涨跌停等约束仍保留，真正执行时由 Execute 再完整校验。
+// PreviewPlan 生成非交易时段的下一交易日参考分析（不执行）：输出买入观察与持仓卖出关注及任务参考条件；
+// 不套用当日 T+1，资金、持仓、权重、涨跌停等约束仍保留；下一交易日开盘后由 Preview 重新结合最新行情分析决策。
 func (l *Loop) PreviewPlan(ctx context.Context, prior ...[]model.Decision) ([]model.Decision, string, error) {
 	return l.preview(ctx, true, prior...)
 }
@@ -680,6 +680,9 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.mu.Unlock()
 	var reviewRejects []model.ReviewRejection
 	decisions, reviewRejects = mergeStrategyReviewAudit(acct, decisions, review, reviewLimitsFromConfig(llmCfg), portfolioNote)
+	if planMode {
+		decisions = enrichPreopenReferences(decisions, review)
+	}
 	l.mu.Lock()
 	if l.lastTrace != nil && len(reviewRejects) > 0 {
 		l.lastTrace.ReviewRejects = reviewRejects
@@ -697,6 +700,7 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	var rejected []risk.Rejection
 	if planMode {
 		passed, rejected = l.gate.FilterPlan(l.acct, quotes, decisions)
+		passed = orderPreopenReferences(passed)
 	} else {
 		passed, rejected = l.gate.Filter(l.acct, quotes, decisions, l.boughtToday())
 	}

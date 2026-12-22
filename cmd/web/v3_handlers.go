@@ -1441,7 +1441,7 @@ func (a *app) preopenTick(ctx context.Context, iv int) {
 	}
 }
 
-// preopenAnalyzeUser 一轮盘前分析：读取上一版计划作为思考条件，生成并存储新计划。
+// preopenAnalyzeUser 一轮非交易时段参考分析：读取上一版参考任务，生成并存储下一交易日观察与条件参考。
 func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld bool) {
 	if slotHeld {
 		defer releaseHeavyPlanSlot()
@@ -1481,11 +1481,11 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld boo
 	a.recordCandidateEvidence(l.UID(), "auto", "preopen", l.StrategyName(), state, l.LastCandidates())
 	a.recordDecisionEvidence(l.UID(), 0, l.TraceID(), "auto", "preopen", l.StrategyName(), state, decisions, nil, nil)
 	a.savePreopenPlan(l.UID(), decisions, state, l.LastSummary())
-	log.Printf("[盘前分析] 用户%d 市场=%s 生成%d条 已存储，等待开盘", l.UID(), state, len(decisions))
+	log.Printf("[盘前参考] 用户%d 市场=%s 生成%d条下一交易日观察与条件参考，已存储", l.UID(), state, len(decisions))
 }
 
-// savePreopenPlan 保存盘前分析与决策日志（executed=false），供下一轮和开盘决策使用。
-// 返回计划 ID 与创建时间，供前端把“已展示的计划”与后台最新计划对齐。
+// savePreopenPlan 保存非交易时段参考分析与决策日志（executed=false），供下一轮参考和下一交易日开盘时作为非固定先导。
+// 返回计划 ID 与创建时间，供前端把“已展示的参考”与后台最新参考对齐。
 func (a *app) savePreopenPlan(uid int64, decisions []model.Decision, state, summary string) (int64, time.Time) {
 	now := time.Now()
 	us := a.db.User(uid)
@@ -1494,7 +1494,7 @@ func (a *app) savePreopenPlan(uid int64, decisions []model.Decision, state, summ
 		MarketState: state, Summary: summary, Decisions: decisions, CreatedAt: now,
 	}
 	if err := us.AppendPreopenPlan(p); err != nil {
-		log.Printf("[盘前分析] 用户%d 保存计划失败: %v", uid, err)
+		log.Printf("[盘前参考] 用户%d 保存参考分析失败: %v", uid, err)
 		return 0, now
 	}
 	if len(decisions) == 0 {
@@ -1504,7 +1504,7 @@ func (a *app) savePreopenPlan(uid int64, decisions []model.Decision, state, summ
 	for _, d := range decisions {
 		reason := d.Reason
 		if reason != "" {
-			reason = "盘前分析 · " + reason
+			reason = "盘前参考 · " + reason
 		}
 		logs = append(logs, model.DecisionLog{
 			Date: now.In(chinaTZ).Format("2006-01-02"), Code: d.Code, Name: d.Name, Action: d.Action,
@@ -1513,7 +1513,7 @@ func (a *app) savePreopenPlan(uid int64, decisions []model.Decision, state, summ
 		})
 	}
 	if err := us.AppendDecisions(logs); err != nil {
-		log.Printf("[盘前分析] 用户%d 保存决策日志失败: %v", uid, err)
+		log.Printf("[盘前参考] 用户%d 保存参考决策日志失败: %v", uid, err)
 	}
 	return p.ID, now
 }
@@ -1552,9 +1552,13 @@ func (a *app) preopenStatus(uid int64) map[string]any {
 	out["market_state"] = p.MarketState
 	out["executed"] = p.Executed
 	out["plan_id"] = p.ID
+	out["reference_only"] = true
 	// 当前计划自身的轮次（含历史同日计划），与顶部“今日总轮数”分开。
 	out["round"] = us.CountPreopenPlansUntil(p.Date, p.ID)
 	if !p.Executed {
+		for i := range p.Decisions {
+			p.Decisions[i].ReferenceOnly = true
+		}
 		out["decisions"] = p.Decisions
 	}
 	return out

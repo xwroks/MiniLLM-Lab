@@ -175,11 +175,60 @@ func TestContextTextIncludesPriorPreopenPlan(t *testing.T) {
 			Confidence: 0.66, Reason: "盘前突破MA20", Risk: "大盘回落", Invalidation: "跌破40",
 		}},
 	})
-	if !strings.Contains(txt, "【盘前分析计划】") {
+	if !strings.Contains(txt, "【上一交易日参考计划｜仅供复核，不是固定指令】") {
 		t.Fatalf("prior plan section missing: %s", txt)
 	}
-	if !strings.Contains(txt, "盘前突破MA20") || !strings.Contains(txt, "不要机械照搬") {
+	if !strings.Contains(txt, "盘前突破MA20") || !strings.Contains(txt, "不要机械照搬") || !strings.Contains(txt, "参考条件") {
 		t.Fatalf("prior plan content missing: %s", txt)
+	}
+}
+
+func TestPlanModeReferencePromptAndParse(t *testing.T) {
+	cfg := config.DefaultConfig()
+	ag := &Agent{cfg: cfg, dp: fakeProvider{}}
+	ag.cur = Input{
+		Cfg:           cfg,
+		Mode:          "auto",
+		PlanMode:      true,
+		StrategyBrief: "市场状态=sideways",
+		ReviewContext: "复盘交易日：2026-12-17",
+	}
+	prompt := ag.systemPrompt()
+	for _, want := range []string{"下一交易日参考分析官", "不产生今日交易任务或决策", "最有信心、最有潜力", "ref_phase", "ref_condition", "不是恒定不变", "重新分析", "上一交易日复盘"} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("PlanMode 提示词缺少 %q", want)
+		}
+	}
+	ag.cur.StrategyBrief = ""
+	autoPrompt := ag.systemPrompt()
+	if !strings.Contains(autoPrompt, "下一交易日参考分析引擎") || !strings.Contains(autoPrompt, "不执行任何交易") {
+		t.Fatalf("PlanMode 自主提示词缺少参考语义: %s", autoPrompt)
+	}
+	retry := ag.retrySystemPrompt()
+	if !strings.Contains(retry, "参考分析") || !strings.Contains(retry, "ref_condition") {
+		t.Fatalf("PlanMode 重试提示词缺少参考字段: %s", retry)
+	}
+	content := `{"market_view":"下一交易日偏多","decisions":[{"code":"sh600036","action":"buy","shares":0,"confidence":0.72,"reference_only":true,"ref_phase":"盘中回踩","ref_condition":"回踩40.5不破且量能配合","thesis":"均线多头","risks":"大盘回落","invalidation":"跌破40"}],"portfolio_note":"等待开盘验证"}`
+	dec, _, err := parseDecisions(content)
+	if err != nil || len(dec) != 1 {
+		t.Fatalf("parse reference decisions: dec=%+v err=%v", dec, err)
+	}
+	if !dec[0].ReferenceOnly || dec[0].RefPhase != "盘中回踩" || dec[0].RefCondition == "" {
+		t.Fatalf("参考字段未解析: %+v", dec[0])
+	}
+}
+
+func TestNonPlanPromptMentionsPriorReferenceRecheck(t *testing.T) {
+	cfg := config.DefaultConfig()
+	ag := &Agent{cfg: cfg, dp: fakeProvider{}}
+	ag.cur = Input{Cfg: cfg, Mode: "auto", StrategyBrief: "市场状态=sideways"}
+	segs := []string{ag.systemPrompt(), ag.retrySystemPrompt()}
+	joined := strings.Join(segs, "\n")
+	if !strings.Contains(ag.contextText(Input{Cfg: cfg, Acct: &model.Account{Positions: []model.Position{}}, PriorPlan: []model.Decision{{Code: "sh600036", Action: "buy"}}}), "不是固定指令") {
+		t.Fatal("开盘决策上下文必须声明上一交易日参考计划不是固定指令")
+	}
+	if !strings.Contains(joined, "逐项验证") && !strings.Contains(joined, "重新分析") {
+		t.Fatal("开盘提示词必须要求对上一交易日参考条件重新分析验证")
 	}
 }
 
