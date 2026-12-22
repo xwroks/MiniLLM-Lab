@@ -251,6 +251,28 @@ def test_v1_chapter_pages_have_learning_scaffolds(tmp_path):
             assert "<strong>概念解释</strong>" in text, f"{page.name} 未使用概念解释标题"
 
 
+def test_every_v1_page_has_repository_footer(tmp_path):
+    """V1 中英文所有生成页面与交互演示都要有开源主页入口。"""
+    build = load_build()
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+    pages = sorted(site.glob("*.html")) + sorted((site / "en").glob("*.html"))
+    assert len(pages) == 112
+    repo_url = "https://github.com/xwroks/MiniLLM-Lab"
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        assert '<footer class="footer">' in text, f"{page.name} 缺少页脚"
+        assert repo_url in text, f"{page.name} 页脚缺少开源主页链接"
+        assert 'rel="noopener noreferrer"' in text, f"{page.name} 外链缺少安全属性"
+    for page in sorted(site.glob("demos/*.html")) + sorted((site / "en" / "demos").glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        assert '<footer class="demo-footer">' in text, f"{page.name} 缺少演示页页脚"
+        assert repo_url in text, f"{page.name} 演示页页脚缺少开源主页链接"
+    for name in ("demos/demo.css", "en/demos/demo.css"):
+        css = (site / name).read_text(encoding="utf-8")
+        assert ".demo-footer" in css, f"{name} 缺少演示页页脚样式"
+
+
 def test_ch1_has_25_minutes_and_eight_error_rows(tmp_path):
     build = load_build()
     site = tmp_path / "site"

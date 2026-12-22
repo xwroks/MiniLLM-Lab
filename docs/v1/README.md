@@ -2,6 +2,8 @@
 
 > 🌐 语言 / Language: **简体中文** · [English](README.en.md)
 
+> **🚀 在线教程展示**：[https://minillm.playdemo.cn](https://minillm.playdemo.cn)
+
 V1 是当前维护的教程版：**单一内容源生成 HTML、Markdown、练习索引与速查页面**。V1 与共享代码（`labs/`、`experiments/`、`pipeline/`）同仓演进，教程版号（`VERSION`）与代码版号（`pyproject.toml`）相互独立。
 
 ## 当前状态

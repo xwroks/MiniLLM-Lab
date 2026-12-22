@@ -2,6 +2,8 @@
 
 > 🌐 Language / 语言: [简体中文](README.md) · **English**
 
+> **🚀 Live tutorial**: [https://minillm.playdemo.cn](https://minillm.playdemo.cn)
+
 V1 is the currently maintained tutorial edition: **a single content source generates HTML, Markdown, the exercise index, and quick-reference pages**. V1 evolves in the same repository as the shared code (`labs/`, `experiments/`, `pipeline/`); the tutorial version (`VERSION`) and the code version (`pyproject.toml`) are independent.
 
 ## Current Status

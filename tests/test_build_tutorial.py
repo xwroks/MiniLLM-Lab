@@ -203,6 +203,10 @@ def test_site_supports_day_night_theme():
         assert "minillm-theme" in text, f"{page.name} 缺少主题初始化"
         assert 'class="theme-toggle"' in text, f"{page.name} 缺少主题切换按钮"
         assert "data-label-dark=" in text, f"{page.name} 缺少主题按钮文案"
+        assert '<footer class="foot">' in text, f"{page.name} 缺少页脚"
+        assert "https://github.com/xwroks/MiniLLM-Lab" in text, (
+            f"{page.name} 页脚缺少开源主页链接"
+        )
 
 
 def test_english_course_mirrors_chapter_structure():

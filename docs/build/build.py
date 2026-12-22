@@ -365,7 +365,9 @@ LOCALES: dict[str, "Locale"] = {
         nav_start="从第 1 步开始",
         steps_summary="共 {count} 步 · 每步 {span} 分钟",
         footer_html=(
-            '从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立'
+            '从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · '
+            '<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">'
+            "开源主页：https://github.com/xwroks/MiniLLM-Lab</a>"
         ),
         objectives_label="本章目标",
         kicker_format="第 {id} 步 · {duration} 分钟",
@@ -406,7 +408,9 @@ LOCALES: dict[str, "Locale"] = {
         steps_summary="{count} steps · {span} min each",
         footer_html=(
             "Building MiniLLM-Lab from Scratch · independent from the "
-            '<a href="../../../v1/site/en/index.html">AI tutorial</a>'
+            '<a href="../../../v1/site/en/index.html">AI tutorial</a> · '
+            '<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">'
+            "Open-source home: https://github.com/xwroks/MiniLLM-Lab</a>"
         ),
         objectives_label="Chapter objectives",
         kicker_format="Step {id} · {duration} min",

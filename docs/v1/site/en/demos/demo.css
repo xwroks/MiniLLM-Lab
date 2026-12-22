@@ -396,3 +396,24 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
 }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Shared demo footer: repository home link */
+.demo-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  max-width: 960px;
+  margin: 28px auto 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.demo-footer a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.demo-footer a:hover { color: var(--accent-hover); text-decoration: underline; }
+@media (max-width: 620px) {
+  .demo-footer { justify-content: flex-start; }
+}

@@ -440,3 +440,31 @@ body {
     box-shadow: var(--shadow-sm);
   }
 }
+
+/* Shared footer: repository home link (semantic colors for light / dark themes). */
+.tut-content > .footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 56px;
+  padding: 24px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+.tut-content > .footer a {
+  color: var(--accent);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tut-content > .footer a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .tut-content > .footer {
+    justify-content: flex-start;
+  }
+}

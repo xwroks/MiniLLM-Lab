@@ -92,6 +92,8 @@ CODE_VERSION_MATCH = re.search(
 if not CODE_VERSION_MATCH:
     raise ValueError("pyproject.toml 缺少 project.version")
 CODE_VERSION = CODE_VERSION_MATCH.group(1)
+# 所有教程页面的统一页脚：开源项目主页（中英文与交互演示共用）。
+REPO_URL = "https://github.com/xwroks/MiniLLM-Lab"
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
 
 LOCALE_SOURCES: dict[str, dict[str, Path]] = {
@@ -133,6 +135,10 @@ L10N = {
         "html_lang": "zh-CN",
         "site_title": "MiniLLM-Lab 教程",
         "version_line": f'<span class="tut-version-line">教程版：{SITE_VERSION} · 代码版：{CODE_VERSION}</span>',
+        "footer_html": (
+            "<span>MiniLLM-Lab · V1 教程</span>"
+            f'<span>开源主页：<a href="{REPO_URL}" target="_blank" rel="noopener noreferrer">{REPO_URL}</a></span>'
+        ),
         "menu_label": "☰ 目录",
         "copy_done": "已复制",
         "label_when_dark": "浅色",
@@ -172,6 +178,10 @@ L10N = {
         "html_lang": "en",
         "site_title": "MiniLLM-Lab",
         "version_line": f'<span class="tut-version-line">Tutorial v{SITE_VERSION} · Code v{CODE_VERSION}</span>',
+        "footer_html": (
+            "<span>MiniLLM-Lab · V1 Tutorial</span>"
+            f'<span>Open-source home: <a href="{REPO_URL}" target="_blank" rel="noopener noreferrer">{REPO_URL}</a></span>'
+        ),
         "menu_label": "☰ Contents",
         "copy_done": "Copied",
         "label_when_dark": "Light",
@@ -550,6 +560,7 @@ def page_shell(
 <main class="tut-main">
 <div class="tut-content">
 {content}
+<footer class="footer">{t["footer_html"]}</footer>
 </div>
 </main>
 </div>
@@ -1868,6 +1879,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; d
   <h1>MiniLLM-Lab 教程</h1>
   <p><a href="site/index.html">如果没有自动跳转，请点击这里</a></p>
   <p class="alt"><a href="../build/site/index.html">工程课：从零构建 MiniLLM-Lab</a></p>
+  <p class="alt"><a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></p>
 </div>
 </body>
 </html>

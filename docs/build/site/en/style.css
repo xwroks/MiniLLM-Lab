@@ -348,7 +348,7 @@ summary { cursor: pointer; font-weight: 600; }
 .toc strong { display: block; font-size: 16.5px; margin: 3px 0; }
 .toc .sub { display: block; color: var(--muted); font-size: 13.5px; }
 
-.foot { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.foot { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 
 /* 图表卡片：与正文同宽，窄屏可横向滚动；深色主题下把浅底 SVG 图表整体映射为深色纸面。 */
 .figure {

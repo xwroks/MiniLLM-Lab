@@ -151,6 +151,20 @@ def test_v1_readme_chapter_counts_match_repository():
     )
 
 
+def test_readmes_link_live_tutorial():
+    """项目与教程相关的 README（中英）都要给出在线教程展示主页。"""
+    for rel in (
+        "README.md",
+        "README.en.md",
+        "docs/v1/README.md",
+        "docs/v1/README.en.md",
+        "docs/build/README.md",
+        "docs/build/README.en.md",
+    ):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert "https://minillm.playdemo.cn" in text, f"{rel} 缺少在线教程展示主页"
+
+
 def test_every_chapter_has_exercises():
     """49 个章节源都必须带练习（含基础卷），避免出现"没有自检的内容"。"""
     missing = [

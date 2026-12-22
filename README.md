@@ -2,6 +2,8 @@
 
 > 🌐 语言 / Language: **简体中文** · [English](README.en.md)
 
+> **🚀 在线教程展示**：[https://minillm.playdemo.cn](https://minillm.playdemo.cn)
+
 > 一个面向零基础学生的大模型学习项目
 > 不需要深度学习基础，跟着步骤来，你就能理解大模型是怎么训练出来的。
 

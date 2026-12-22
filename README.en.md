@@ -2,6 +2,8 @@
 
 > 🌐 Language / 语言: [简体中文](README.md) · **English**
 
+> **🚀 Live tutorial**: [https://minillm.playdemo.cn](https://minillm.playdemo.cn)
+
 > A large language model learning project for students starting from zero.
 > No deep learning background is required: follow the steps and you will understand how large language models are trained.
 
