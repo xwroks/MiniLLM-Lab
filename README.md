@@ -345,11 +345,11 @@ MiniLLM-Lab/
 
 ## 📄 License
 
-本项目采用 **MIT + NO CLAUDE License 1.0**（MITNC-1.0，SPDX: `LicenseRef-MITNC-1.0`），完整条款见根目录 [LICENSE](LICENSE)；协议主页：[github.com/the-shop/mitnc](https://github.com/the-shop/mitnc)。
+本项目采用 **MITNC-1.0**（SPDX: `LicenseRef-MITNC-1.0`），完整条款见根目录 [LICENSE](LICENSE)；协议主页：[github.com/the-shop/mitnc](https://github.com/the-shop/mitnc)。
 
-- **MIT 式宽松授权**：在遵守许可条件的前提下，允许任何个人或组织免费使用、复制、修改、合并、发布、分发、再许可和销售本项目及其衍生作品；再分发时须保留版权与许可声明，并继续适用第 2 条排除条款。
-- **排除 Anthropic**：Anthropic, PBC 及其关联方、代表其行事的人员，以及由其拥有、运营或控制的爬虫、模型、产品和服务（包括 Claude、Claude Code、ClaudeBot 等）属于排除对象，不获得任何授权；对其保留全部权利，并包含针对文本与数据挖掘的明确选择退出声明。
-- **性质说明**：MITNC-1.0 是基于 MIT 的源码可用（source-available）许可，因排除特定主体而不属于 OSI 认证的开源许可。
+- **MIT 式宽松授权**：在遵守许可条件的前提下，允许任何个人或组织免费使用、复制、修改、合并、发布、分发、再许可和销售本项目及其衍生作品；再分发时须保留版权与许可声明，并继续适用第 2 条限制条款。
+- **特定主体限制**：协议第 2 条对特定排除主体不授予任何许可或权利，并保留全部权利及文本与数据挖掘的明确选择退出声明。
+- **性质说明**：MITNC-1.0 是基于 MIT 的源码可用（source-available）许可，因存在特定主体限制而不属于 OSI 认证的开源许可。
 
 第三方组件与致谢：
 

@@ -1504,7 +1504,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
   <a class="tut-card" href="advanced.html"><strong>◇ Elective topics</strong><span>Distributed training, multimodality, reasoning models, structured output, agent memory, and SLOs</span></a>
 </div>
 {"".join(cards)}
-<p class="tut-note tut-note-banner">MiniLLM-Lab · V1 Tutorial · AI large language model development tutorial for beginners<span class="tut-note-meta">Author: Peng Tao</span><span class="tut-note-meta">Version: {SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="MIT + NO CLAUDE License 1.0 (MITNC-1.0); source-available, not OSI-approved open-source; excludes Anthropic, PBC">License: MITNC-1.0</span></p>
+<p class="tut-note tut-note-banner">MiniLLM-Lab · V1 Tutorial · AI large language model development tutorial for beginners<span class="tut-note-meta">Author: Peng Tao</span><span class="tut-note-meta">Version: {SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="MITNC-1.0 (SPDX: LicenseRef-MITNC-1.0); source-available license">License: MITNC-1.0</span></p>
 """
         return page_shell("Tutorial home", chapters, None, content, locale="en", page="index.html")
     content = f"""
@@ -1528,7 +1528,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
   <a class="tut-card" href="advanced.html"><strong>◇ 选修专题</strong><span>分布式、多模态、推理模型、结构化输出、Agent 记忆与 SLO</span></a>
 </div>
 {"".join(cards)}
-<p class="tut-note tut-note-banner">MiniLLM-Lab 系统 · V1 教程版 · 零基础 AI 大模型开发学习教程<span class="tut-note-meta">作者：彭涛</span><span class="tut-note-meta">版本：{SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="MIT + NO CLAUDE License 1.0（MITNC-1.0）；源码可用许可，非 OSI 认证开源许可，排除 Anthropic, PBC">授权协议：MITNC-1.0</span></p>
+<p class="tut-note tut-note-banner">MiniLLM-Lab 系统 · V1 教程版 · 零基础 AI 大模型开发学习教程<span class="tut-note-meta">作者：彭涛</span><span class="tut-note-meta">版本：{SITE_VERSION}</span><span class="tut-note-meta tut-license-meta" title="MITNC-1.0（SPDX: LicenseRef-MITNC-1.0）；源码可用许可">授权协议：MITNC-1.0</span></p>
 """
     return page_shell("教程首页", chapters, None, content)
 

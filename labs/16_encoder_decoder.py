@@ -50,7 +50,7 @@ def main():
         row = "".join("●" if not mask[i, j] else "○" for j in range(seq_len))
         print(f"    位置{i}: {row}  (●=可见, ○=被掩码)")
     print()
-    print("  代表模型：GPT、LLaMA、Claude")
+    print("  代表模型：GPT、LLaMA、Gemini")
     print()
 
     # [3] 为什么 GPT 只用解码器
@@ -115,7 +115,7 @@ def main():
     print("  2019: GPT-2（更大的解码器-only）")
     print("  2020: GPT-3（175B 参数，展示规模扩展带来的能力提升）")
     print("  2022: ChatGPT（GPT-3.5 + RLHF）")
-    print("  2023: GPT-4、LLaMA、Claude（decoder-only 在通用生成式模型中更常见）")
+    print("  2023: GPT-4、LLaMA、Gemini（decoder-only 在通用生成式模型中更常见）")
     print()
     print("  趋势：decoder-only 在通用生成式大模型里更常见，但不是唯一选择。")
     print()

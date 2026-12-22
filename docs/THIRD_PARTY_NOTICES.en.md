@@ -6,7 +6,7 @@ This file applies to the front-end static assets distributed with the Python whe
 
 - Python dependencies (PyTorch, FastAPI, Pydantic, etc.) are fetched separately by the package manager at install time, and their licenses ship with their respective distributions.
 - The complete list of open-source projects and their purposes is in [`ACKNOWLEDGEMENTS.en.md`](ACKNOWLEDGEMENTS.en.md).
-- The project's own code is licensed under the MIT + NO CLAUDE License 1.0 (MITNC-1.0, SPDX: `LicenseRef-MITNC-1.0`, source-available); see [`LICENSE`](../LICENSE); license homepage: [github.com/the-shop/mitnc](https://github.com/the-shop/mitnc).
+- The project's own code is licensed under MITNC-1.0 (SPDX: `LicenseRef-MITNC-1.0`, source-available); see [`LICENSE`](../LICENSE); license homepage: [github.com/the-shop/mitnc](https://github.com/the-shop/mitnc).
 
 ## 1. Components distributed with the package
 

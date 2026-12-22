@@ -174,7 +174,7 @@ def main():
     print("=" * 60)
     print()
     print("这就是大模型训练的完整流水线，虽然模型很小、文本不太通顺，")
-    print("但原理和 GPT、Claude 等大模型是一样的。")
+    print("但原理和 GPT、Gemini 等大模型是一样的。")
     print()
     print("下一步：")
     print("  1. 打开 docs/v1/site/index.html（或先读 docs/v1/content/ch0.md）系统学习")

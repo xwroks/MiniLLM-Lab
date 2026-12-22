@@ -80,7 +80,7 @@ From largest to smallest, these concepts are not parallel; they contain one anot
   <text x="870" y="278" text-anchor="middle" font-size="14" fill="#64748B">Other architectures</text>
   <rect x="790" y="414" width="160" height="110" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
   <text x="870" y="435" text-anchor="middle" font-size="16" font-weight="700" fill="#C2410C"><tspan x="870" dy="0">Large Language</tspan><tspan x="870" dy="18">Model (LLM)</tspan></text>
-  <text x="870" y="475" text-anchor="middle" font-size="14" fill="#475569">GPT / Claude</text>
+  <text x="870" y="475" text-anchor="middle" font-size="14" fill="#475569">GPT / Gemini</text>
 <text x="870" y="494" text-anchor="middle" font-size="14" fill="#475569">DeepSeek / GLM</text>
   <text x="870" y="512" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">What you're learning</text>
   <polyline points="220,192 247,192 247,135 272,135" fill="none" stroke="#64748B" stroke-width="1.8" data-fixed="true" marker-end="url(#family-arrow)"/>
@@ -122,7 +122,7 @@ From largest to smallest, these concepts are not parallel; they contain one anot
   <text x="155" y="525" font-size="14" fill="#64748B">Other architectures</text>
   <rect x="140" y="560" width="180" height="100" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>
   <text x="155" y="578" font-size="16" font-weight="700" fill="#C2410C"><tspan x="155" dy="0">Large Language</tspan><tspan x="155" dy="18">Model (LLM)</tspan></text>
-  <text x="155" y="614" font-size="14" fill="#475569">GPT / Claude</text>
+  <text x="155" y="614" font-size="14" fill="#475569">GPT / Gemini</text>
   <text x="155" y="631" font-size="14" fill="#475569">DeepSeek / GLM / Kimi</text>
   <text x="155" y="649" font-size="14" font-weight="700" fill="#C2410C">What you're learning</text>
   <line x1="40" y1="130" x2="40" y2="262" stroke="#94A3B8" stroke-width="1.6"/>

@@ -100,7 +100,7 @@ def main():
     configure_console_output()
     torch.manual_seed(0)
     banner("Lab 14: Transformer 拆解")
-    print("GPT、Claude、LLaMA 都是 Transformer。")
+    print("GPT、Gemini、LLaMA 都是 Transformer。")
     print("把 Transformer 拆开，你会发现它就是几个组件的堆叠。")
     print()
 
