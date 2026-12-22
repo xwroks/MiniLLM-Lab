@@ -2,6 +2,8 @@ package autopilot
 
 import (
 	"fmt"
+	"log"
+	"math"
 	"strings"
 	"time"
 
@@ -42,6 +44,7 @@ func CheckRuntime(m *model.Mandate, r *model.AutoRuntime, now time.Time, trading
 }
 
 // FilterDecisions 在既有硬风控之前，按授权收紧买入；卖出默认放行以支持止损。
+// 买入金额/仓位/现金类上限采用“整手缩量”而非整单拒绝；仅股票池/ST/持仓只数/日笔数等不可缩量项才拒绝。
 func FilterDecisions(m *model.Mandate, r *model.AutoRuntime, acct *model.Account, quotes map[string]model.Stock, in []model.Decision) ([]model.Decision, []risk.Rejection) {
 	if m == nil || acct == nil {
 		return nil, []risk.Rejection{{Reason: "授权或账户不可用"}}
@@ -92,14 +95,6 @@ func FilterDecisions(m *model.Mandate, r *model.AutoRuntime, acct *model.Account
 				continue
 			}
 		}
-		if m.MaxOrderAmount > 0 && amount > m.MaxOrderAmount {
-			rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: fmt.Sprintf("单笔金额超过授权上限 %.0f", m.MaxOrderAmount)})
-			continue
-		}
-		if m.MaxDailyAmount > 0 && dayAmount+amount > m.MaxDailyAmount {
-			rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: fmt.Sprintf("今日成交额将超过授权上限 %.0f", m.MaxDailyAmount)})
-			continue
-		}
 		if m.MaxDailyTrades > 0 && dayTrades+1 > m.MaxDailyTrades {
 			rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: fmt.Sprintf("今日成交笔数将超过授权上限 %d", m.MaxDailyTrades)})
 			continue
@@ -109,29 +104,72 @@ func FilterDecisions(m *model.Mandate, r *model.AutoRuntime, acct *model.Account
 			rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: fmt.Sprintf("持仓数量已达授权上限 %d 只", m.MaxPositions)})
 			continue
 		}
-		if m.MaxSingleWeight > 0 {
-			after := amount
-			if held != nil {
-				after += float64(held.Shares) * quotePrice(held, quotes)
+		// 先按单笔/当日额度、单票权重、总仓位、最低现金依次计算可买股数；任何一项超限只缩量，不整单丢弃。
+		price := d.Price
+		if q, ok := quotes[code]; ok && q.Price > 0 {
+			price = q.Price
+		}
+		if price <= 0 {
+			rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: "无有效行情"})
+			continue
+		}
+		origShares := d.Shares
+		maxShares := origShares
+		var shrinkNotes []string
+		applyCap := func(budget float64, label string) {
+			if budget <= 0 {
+				maxShares = 0
+				shrinkNotes = append(shrinkNotes, label+"额度已用尽")
+				return
 			}
-			if equity > 0 && after/equity > m.MaxSingleWeight+1e-9 {
-				rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: fmt.Sprintf("买入后单票权重将超过授权上限 %.0f%%", m.MaxSingleWeight*100)})
-				continue
+			allowed := int(math.Floor((budget + 1e-6) / price))
+			allowed = risk.Normalize(code, allowed, "buy")
+			if allowed < maxShares {
+				maxShares = allowed
+				shrinkNotes = append(shrinkNotes, fmt.Sprintf("%s→%d股", label, allowed))
 			}
 		}
-		if m.MaxTotalWeight > 0 {
-			after := amount
-			for _, p := range sim.Positions {
-				after += float64(p.Shares) * quotePrice(&p, quotes)
+		if m.MaxOrderAmount > 0 && amount > m.MaxOrderAmount {
+			applyCap(m.MaxOrderAmount, "单笔上限")
+		}
+		if m.MaxDailyAmount > 0 && dayAmount+amount > m.MaxDailyAmount {
+			applyCap(m.MaxDailyAmount-dayAmount, "当日额度")
+		}
+		if m.MaxSingleWeight > 0 && equity > 0 {
+			heldValue := 0.0
+			if held != nil {
+				heldValue = float64(held.Shares) * quotePrice(held, quotes)
 			}
-			if equity > 0 && after/equity > m.MaxTotalWeight+1e-9 {
-				rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: fmt.Sprintf("买入后总仓位将超过授权上限 %.0f%%", m.MaxTotalWeight*100)})
-				continue
+			if heldValue+amount > equity*m.MaxSingleWeight {
+				applyCap(equity*m.MaxSingleWeight-heldValue, fmt.Sprintf("单票上限%.0f%%", m.MaxSingleWeight*100))
+			}
+		}
+		if m.MaxTotalWeight > 0 && equity > 0 {
+			totalValue := 0.0
+			for _, p := range sim.Positions {
+				totalValue += float64(p.Shares) * quotePrice(&p, quotes)
+			}
+			if totalValue+amount > equity*m.MaxTotalWeight {
+				applyCap(equity*m.MaxTotalWeight-totalValue, fmt.Sprintf("总仓位%.0f%%", m.MaxTotalWeight*100))
 			}
 		}
 		if m.MinCash > 0 && sim.Cash-amount < m.MinCash {
-			rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: fmt.Sprintf("买入后现金将低于保留线 %.0f", m.MinCash)})
+			applyCap(sim.Cash-m.MinCash, "最低现金")
+		}
+		if maxShares <= 0 {
+			rejected = append(rejected, risk.Rejection{Code: code, Action: "buy", Reason: "授权缩量后不足一手：" + strings.Join(shrinkNotes, "，")})
 			continue
+		}
+		if maxShares < origShares {
+			d.Shares = maxShares
+			amount = float64(maxShares) * price
+			note := fmt.Sprintf("授权缩量 %d→%d股（%s）", origShares, maxShares, strings.Join(shrinkNotes, "，"))
+			if d.Reason != "" {
+				d.Reason += "；" + note
+			} else {
+				d.Reason = note
+			}
+			log.Printf("[授权] %s 买入 %d→%d 股：%s", code, origShares, maxShares, strings.Join(shrinkNotes, "，"))
 		}
 		// 逐条应用本轮已通过的买入，后续决策看到累计后的现金/持仓/额度。
 		sim.Cash -= amount

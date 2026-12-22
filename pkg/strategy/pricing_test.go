@@ -92,12 +92,18 @@ func TestTimingFiltersRejectHighDayPosAndSmallTicket(t *testing.T) {
 
 func TestEntryZoneAndBearDipEligibility(t *testing.T) {
 	c := Candidate{Price: 10, ATR: 0.3}
-	entry, low := entryZone(c, 1.6*0.3, 0)
+	entry, low := entryZone(c, 1.6*0.3, 0, 0.5)
 	if entry <= 0 || entry >= c.Price || entry <= c.Price-1.6*0.3 {
 		t.Fatalf("bad entry %.2f low %.2f", entry, low)
 	}
 	if low >= entry {
 		t.Fatalf("low %.2f must be below entry %.2f", low, entry)
+	}
+	// 弱势分时应比强势分时要求更深回踩（或至少不更浅）；高波动买区更深。
+	entryStrong, _ := entryZone(c, 1.6*0.3, 9.9, 0.8)
+	entryWeak, _ := entryZone(c, 1.6*0.3, 9.9, 0.15)
+	if entryStrong < entryWeak {
+		t.Fatalf("strong intraday zone %.2f should not be deeper than weak %.2f", entryStrong, entryWeak)
 	}
 	m := Metrics{RSI: 28, MA20: 10.3, ATR: 0.3, Price: 9.5, Ret5: -0.06, VolRatio: 0.8}
 	q := model.Stock{Price: 9.5, High: 9.6, Low: 9.3, Amount: 9.5e8, Volume: 1e8}
@@ -109,6 +115,11 @@ func TestEntryZoneAndBearDipEligibility(t *testing.T) {
 	}
 	if bearDipEligible(m, q, 0.5, 9.8) {
 		t.Fatal("price below intraday VWAP must not be eligible")
+	}
+	// 打分制：6项仅满足3项（RSI/缩量/5日跌幅不达标）应拒绝
+	weak := Metrics{RSI: 38, MA20: 10.3, ATR: 0.3, Price: 9.8, Ret5: -0.14, VolRatio: 1.3}
+	if bearDipEligible(weak, q, 0.5, 9.4) {
+		t.Fatal("only 3/6 conditions met should not be eligible")
 	}
 }
 

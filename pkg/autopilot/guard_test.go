@@ -1,6 +1,7 @@
 package autopilot
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -80,8 +81,35 @@ func TestFilterDecisionsAccumulatesCash(t *testing.T) {
 		{Code: "sz000001", Action: "buy", Shares: 400, Price: 10},
 	}
 	passed, rejected := FilterDecisions(m, &model.AutoRuntime{}, acct, quotes, in)
-	if len(passed) != 1 || len(rejected) != 1 {
-		t.Fatalf("第二笔应因累计现金不足被拒: passed=%d rejected=%v", len(passed), rejected)
+	if len(passed) != 2 || len(rejected) != 0 {
+		t.Fatalf("现金不足应缩量而非拒单: passed=%d rejected=%v", len(passed), rejected)
+	}
+	if passed[1].Shares != 200 {
+		t.Fatalf("第二笔应缩量到200股，实际=%d", passed[1].Shares)
+	}
+}
+
+func TestFilterDecisionsShrinksSingleWeight(t *testing.T) {
+	m := DefaultMandate(1)
+	m.MaxSingleWeight = 0.15
+	m.MaxTotalWeight = 0.58
+	m.MaxPositions = 5
+	m.MinCash = 16000
+	acct := &model.Account{Cash: 93514, Positions: []model.Position{{Code: "sh600103", Shares: 1800, AvgCost: 3.63}}}
+	quotes := map[string]model.Stock{
+		"sh601318": {Code: "sh601318", Name: "中国平安", Price: 53.86},
+		"sh600103": {Code: "sh600103", Name: "青山纸业", Price: 3.55},
+	}
+	in := []model.Decision{{Code: "sh601318", Action: "buy", Shares: 300, Price: 53.86, Reason: "低吸"}}
+	passed, rejected := FilterDecisions(m, &model.AutoRuntime{}, acct, quotes, in)
+	if len(rejected) != 0 || len(passed) != 1 {
+		t.Fatalf("单票超限应缩量通过: passed=%v rejected=%v", passed, rejected)
+	}
+	if passed[0].Shares != 200 {
+		t.Fatalf("300股@53.86 超过15%%单票上限，应缩量到200股，实际=%d", passed[0].Shares)
+	}
+	if !strings.Contains(passed[0].Reason, "授权缩量") {
+		t.Fatalf("缩量原因应写入决策理由: %q", passed[0].Reason)
 	}
 }
 

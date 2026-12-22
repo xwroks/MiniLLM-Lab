@@ -90,6 +90,7 @@ type Loop struct {
 	peakOf func() float64       // 权益峰值（回撤熔断）
 	stopOf func(string) float64 // 按代码的止损距离（ATR 口径）
 	haltOf func() string        // 人工熔断原因（非空即禁止新开仓）
+	mandateOf func() *model.Mandate // AI 自主授权提供者：策略 sizing 与授权上限保持一致
 }
 
 // OrderGateway 是 AI/风控退出共用的订单网关（由 pkg/order 实现）。
@@ -127,6 +128,13 @@ func (l *Loop) SetRiskMode(mode string) {
 	l.riskMode = m
 	l.mu.Unlock()
 	l.prov.SetRiskMode(m)
+}
+
+// SetMandateProvider 注入 AI 自主授权读取函数，使策略单票上限/持仓只数与授权保持一致。
+func (l *Loop) SetMandateProvider(fn func() *model.Mandate) {
+	l.mu.Lock()
+	l.mandateOf = fn
+	l.mu.Unlock()
 }
 
 // RiskMode 返回当前风险风格；空值按平衡模式处理。
@@ -666,6 +674,7 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	riskMode := l.riskMode
 	industry := l.industry
 	shadowSvc := l.shadow
+	mandateFn := l.mandateOf
 	l.mu.Unlock()
 
 	codes := make([]string, 0, 16)
@@ -727,6 +736,19 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	expID := strings.TrimSpace(cfg.AI.ExecExperiment)
 	expVariant, expBucket := experimentVariant(l.uid, expID, cfg.AI.ExecExperimentPct)
 	sc := strategyConfigFor(cfg, riskMode, strategyID, expVariant)
+	// 策略 sizing 与 AI 自主授权同源：单票上限/最大持仓只数不得超过授权，避免“策略按18%、授权按15%”脱节。
+	if mandateFn != nil {
+		if m := mandateFn(); m != nil {
+			if m.MaxSingleWeight > 0 && m.MaxSingleWeight < sc.MaxSingleWeight {
+				sc.MaxSingleWeight = m.MaxSingleWeight
+			}
+			if m.MaxPositions > 0 && m.MaxPositions < sc.MaxPositions {
+				sc.MaxPositions = m.MaxPositions
+			}
+		}
+	}
+	// regime 真正接入策略风险预算：空头允许小仓试探（0.65×），震荡 0.90×，强势维持基准。
+	applyRegimeRiskScale(&sc, string(snap.State))
 	var plan *strategy.Plan
 	var sig *strategy.Signals
 	now := time.Now()
@@ -767,6 +789,23 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 			l.uid, pluginID, legacyRegime(plan.Regime), len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
 	}
 	return plan
+}
+
+// applyRegimeRiskScale 按行情状态缩放策略风险预算：不再把 bear 一刀切禁买，而是
+// 允许受控试探仓（配合 bearDip 4/6 打分）参与超跌修复；sideways 小幅收缩，bull 保持满额。
+func applyRegimeRiskScale(sc *strategy.Config, state string) {
+	if sc == nil {
+		return
+	}
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "bear":
+		sc.RiskPerTradePct *= 0.65
+		sc.MaxSingleWeight *= 0.75
+		sc.MaxPortfolioHeat *= 0.70
+	case "neutral", "sideways":
+		sc.RiskPerTradePct *= 0.90
+		sc.MaxSingleWeight *= 0.95
+	}
 }
 
 // strategyConfigFor 统一生成指定策略插件/风控模式/执行实验下的最终策略配置。
@@ -1243,6 +1282,7 @@ func (l *Loop) Execute(ctx context.Context, decisions []model.Decision) ([]model
 func (l *Loop) execute(ctx context.Context, decisions []model.Decision, reconcilePending bool) ([]model.Trade, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.lastRejects = nil
 	trace := l.traceID
 	if trace == "" {
 		trace = newTraceID(l.uid)

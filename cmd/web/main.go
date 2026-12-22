@@ -43,7 +43,7 @@ import (
 )
 
 const (
-	appVersion            = "7.29.0"
+	appVersion            = "7.30.0"
 	newUserInitialCapital = 100000
 )
 
@@ -313,6 +313,16 @@ func main() {
 	mgr.SetStopDistanceProvider(a.riskUnit.Get)
 	mgr.SetHaltProvider(a.ops.HaltReason)
 	mgr.SetOrderGateway(a.orders)
+	mgr.SetMandateProvider(func(uid int64) *model.Mandate {
+		if a.autopilot == nil {
+			return nil
+		}
+		m, err := a.autopilot.Mandate(uid)
+		if err != nil {
+			return nil
+		}
+		return m
+	})
 	a.shadow = shadow.New(db, cfg.EffectiveExecution())
 	mgr.SetShadow(a.shadow)
 	a.proof = proof.New(db)

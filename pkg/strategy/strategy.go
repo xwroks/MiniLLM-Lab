@@ -681,7 +681,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	}
 	bearDip := p.Regime == RegimeBear
 	if bearDip {
-		p.Notes = append(p.Notes, "空头状态：仅允许严格超跌低吸试探仓（RSI≤32、缩量止跌、分时承接，单笔风险≤0.3%）")
+		p.Notes = append(p.Notes, "空头状态：允许受控超跌低吸试探仓（6项条件满足4项，策略风险预算×0.65，单笔风险≤0.3%）")
 	}
 
 	capValue := p.Equity * cfg.MaxSingleWeight
@@ -1368,7 +1368,7 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			LongScore: round2(longScore), SpecScore: round2(specScore),
 		}
 		if cfg.LimitEntry {
-			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap)
+			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap, dayPos)
 		}
 		list = append(list, raw{c})
 	}
@@ -1490,15 +1490,29 @@ func adjustScoreForTiming(score float64, q model.Stock, dayPos, vwap, odds float
 	return clamp(score, 0, 100)
 }
 
-// entryZone 计算低吸买区：默认回踩 0.45×ATR 挂限价，分时均价明显低于现价时下移到均价下方，
-// 但不低于「止损上方 0.5×ATR」与「现价 - 0.95×ATR」，保证挂单可成交且不把风险放大。
-func entryZone(c Candidate, stopDist, vwap float64) (entry, low float64) {
+// entryZone 计算动态低吸买区：按 ATR% 决定回踩深度（低波动 0.20A、常规 0.35A、高波动 0.50A），
+// 分时走强（日内位>0.65 且站上均价）时回踩深度减半，弱势/低位时略加深；分时均价明显低于现价时下移，
+// 但不低于「止损上方 0.5×ATR」与「现价 - 0.95×ATR」，避免固定 -0.85%～-3.3% 买区长期等不到成交。
+func entryZone(c Candidate, stopDist, vwap, dayPos float64) (entry, low float64) {
 	px, atr := c.Price, c.ATR
 	if px <= 0 || atr <= 0 || stopDist <= 0 {
 		return 0, 0
 	}
 	stop := px - stopDist
-	entry = px - 0.45*atr
+	atrPct := atr / px
+	pull := 0.35
+	switch {
+	case atrPct < 0.02:
+		pull = 0.20
+	case atrPct > 0.045:
+		pull = 0.50
+	}
+	if dayPos > 0.65 && (vwap <= 0 || px > vwap) {
+		pull *= 0.5 // 强势分时：买区上移，避免只挂深回踩
+	} else if dayPos > 0 && dayPos < 0.25 {
+		pull *= 1.1 // 弱势分时：等待更深回踩
+	}
+	entry = px - pull*atr
 	if vwap > 0 && vwap < px-0.08*atr {
 		if v := vwap - 0.12*atr; v < entry {
 			entry = v
@@ -1508,7 +1522,7 @@ func entryZone(c Candidate, stopDist, vwap float64) (entry, low float64) {
 	if entry < floor {
 		entry = floor
 	}
-	if capPrice := px - 0.15*atr; entry > capPrice {
+	if capPrice := px - 0.08*atr; entry > capPrice {
 		entry = capPrice
 	}
 	if entry <= stop || entry <= 0 {
@@ -1522,18 +1536,39 @@ func entryZone(c Candidate, stopDist, vwap float64) (entry, low float64) {
 	return entry, low
 }
 
-// bearDipEligible 空头状态下的受控超跌低吸：RSI≤32、显著低于20日线、缩量、分时收复均价且未在高位。
+// bearDipEligible 空头状态下的受控超跌低吸打分制（6项满足4项即可）：
+// RSI≤35、价格≤MA20-1ATR、缩量≤1.15、站上VWAP×0.98、日内位0.2–0.85、5日跌幅≥-12%；
+// 同时保留硬闸门（VWAP、RSI≤40、5日跌幅≥-15%、不在日内高位/低位），避免接飞刀和追高。
 func bearDipEligible(m Metrics, q model.Stock, dayPos, vwap float64) bool {
-	if m.RSI > 32 || m.MA20 <= 0 || m.Price > m.MA20-1.5*m.ATR {
+	if m.MA20 <= 0 || m.ATR <= 0 || vwap <= 0 {
 		return false
 	}
-	if m.Ret5 < -0.12 || m.VolRatio > 1.1 {
+	if m.RSI > 40 || m.Ret5 < -0.15 || q.Price < vwap*0.97 {
 		return false
 	}
-	if vwap <= 0 || q.Price < vwap*0.99 {
-		return false // 需要分时承接/收复均价，避免接飞刀
+	if dayPos > 0.88 || dayPos < 0.12 {
+		return false // 不追日内高位，也不接仍在加速下坠的低位
 	}
-	return dayPos >= 0.25 && dayPos <= 0.8
+	score := 0
+	if m.RSI <= 35 {
+		score++
+	}
+	if m.Price <= m.MA20-1.0*m.ATR {
+		score++
+	}
+	if m.VolRatio <= 1.15 {
+		score++
+	}
+	if q.Price >= vwap*0.98 {
+		score++
+	}
+	if dayPos >= 0.20 && dayPos <= 0.85 {
+		score++
+	}
+	if m.Ret5 >= -0.12 {
+		score++
+	}
+	return score >= 4
 }
 
 // kindEligible 按策略族执行硬过滤：同一套数据，不同族看不同的“入场前提”。

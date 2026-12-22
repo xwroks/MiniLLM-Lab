@@ -16,9 +16,11 @@ import (
 const (
 	ExecPolicyVersion = "exec_norm_v1"
 
-	execBuyB1Conf   = 0.70
-	execBuyB2Conf   = 0.82
-	execBuyB3Conf   = 0.85
+	// 阈值按量化评分分布校准（54–85 分映射到 0–1，置信度 0.85Q+0.15T 起）：
+	// B1≈72分、B2≈76分、B3≈82分；避免旧阈值 0.70/0.82 使量化候选永久停留在 B0。
+	execBuyB1Conf   = 0.48
+	execBuyB2Conf   = 0.60
+	execBuyB3Conf   = 0.70
 	execBuyMinOdds  = 1.2
 	execBuyB3Odds   = 1.0
 	execBuyRiskMult = 1.2
@@ -118,13 +120,14 @@ func before1445CST(t time.Time) bool {
 	return lt.Hour()*60+lt.Minute() < 14*60+45
 }
 
-// CalcExecutionConfidence 计算综合信心 C = 0.45Q + 0.30L + 0.25T。
-// Q=量化评分归一，L=LLM 复核信心（缺失回退 Q），T=盈亏比/日内位置/分时均价修正。
+// CalcExecutionConfidence 计算综合信心 C = 0.60Q + 0.25L + 0.15T。
+// Q=量化评分归一（minScore–85 分映射到 0–1），L=LLM 复核信心（缺失回退 Q），
+// T=盈亏比/日内位置/分时均价修正。量化候选无 LLM 复核时 C=0.85Q+0.15T，使 70–85 分候选可进 B1/B2。
 func CalcExecutionConfidence(d model.Decision, minScore float64) float64 {
 	if minScore <= 0 {
 		minScore = 54
 	}
-	span := 90 - minScore
+	span := 85 - minScore
 	if span <= 0 {
 		span = 1
 	}
@@ -153,7 +156,7 @@ func CalcExecutionConfidence(d model.Decision, minScore float64) float64 {
 	if d.VWAP > 0 && d.Price > 0 && d.Price > d.VWAP*1.02 {
 		tScore *= 0.85
 	}
-	return clamp01(0.45*q + 0.30*l + 0.25*tScore)
+	return clamp01(0.60*q + 0.25*l + 0.15*tScore)
 }
 
 func buyHardCaps(d model.Decision, q model.Stock, p, minOdds, riskMult float64) float64 {
@@ -585,8 +588,9 @@ func (l *Loop) buySignalGrace() time.Duration {
 	return g
 }
 
-// repriceBuyTimeoutFallback 高信心买入（B2/B3）限价挂单超时未成交且现价已脱离买区时，
-// 转为一次性的“保护限价”兜底：限价取当前允许的最高追价（仍受 1R 盈亏比、1.5×风险预算、涨停价硬约束），
+// repriceBuyTimeoutFallback 买入挂单（B1/B2/B3）超时未成交且现价已脱离买区时，
+// 转为一次性的“保护限价”兜底：B2/B3 用最高追价（1R 盈亏比、1.5×风险预算、涨停价硬约束），
+// B1 用更紧的小幅上浮上限（min(1R, 1.2×风险预算, E+0.75×ATR)），避免中等信心单死等低吸价。
 // 只要现价不超过该上限即可立即按现价成交；不满足约束、涨停封板、14:45 后或已兜底过则保持原挂单。
 func repriceBuyTimeoutFallback(d model.Decision, q model.Stock, snap execSnapshot, oldLimit float64, now, createdAt time.Time) (model.Decision, bool) {
 	if snap.PolicyVersion != ExecPolicyVersion || d.ExecPolicy != ExecPolicyVersion {
@@ -599,7 +603,7 @@ func repriceBuyTimeoutFallback(d model.Decision, q model.Stock, snap execSnapsho
 	if tier == "" {
 		tier = snap.Tier
 	}
-	if tier != "B2" && tier != "B3" {
+	if tier != "B1" && tier != "B2" && tier != "B3" {
 		return d, false
 	}
 	if createdAt.IsZero() || now.Sub(createdAt) < execBuyFallbackWait {
@@ -624,6 +628,9 @@ func repriceBuyTimeoutFallback(d model.Decision, q model.Stock, snap execSnapsho
 		ref = snap.EntryHigh
 	}
 	tol := math.Max(0.5*a, 0.005*ref)
+	if tier == "B1" {
+		tol = math.Max(0.25*a, 0.003*ref)
+	}
 	if tol < 0.01 {
 		tol = 0.01
 	}
@@ -654,6 +661,10 @@ func repriceBuyTimeoutFallback(d model.Decision, q model.Stock, snap execSnapsho
 	}
 	px := math.Max(q.Price, anchor.Price)
 	capLimit := buyHardCaps(anchor, q, px, execBuyB3Odds, execBuyB3Risk)
+	if tier == "B1" {
+		capLimit = buyHardCaps(anchor, q, px, execBuyMinOdds, execBuyRiskMult)
+		capLimit = math.Min(capLimit, e+0.75*a)
+	}
 	if q.LimitUp > 0 {
 		capLimit = math.Min(capLimit, q.LimitUp)
 	}

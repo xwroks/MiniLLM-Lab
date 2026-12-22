@@ -24,18 +24,21 @@ func TestCalcExecutionConfidenceFormula(t *testing.T) {
 	d := sampleBuy(90, 0.8, 2.8, 10, 10)
 	d.ATR = 0.1
 	got := CalcExecutionConfidence(d, 54)
-	// Q=1, L=0.8, T=1 => 0.45 + 0.24 + 0.25 = 0.94
-	if !near(got, 0.94) {
-		t.Fatalf("confidence=%v want 0.94", got)
+	// Q=1, L=0.8, T=1 => 0.60 + 0.20 + 0.15 = 0.95
+	if !near(got, 0.95) {
+		t.Fatalf("confidence=%v want 0.95", got)
 	}
 	// 无 LLM 信心时 L 回退 Q；DayPos>85 折 30%
 	d2 := sampleBuy(72, 0, 1.5, 10, 10)
 	d2.DayPos = 90
-	q := (72.0 - 54.0) / 36.0
+	q := (72.0 - 54.0) / 31.0
 	got2 := CalcExecutionConfidence(d2, 54)
-	want := 0.45*q + 0.30*q + 0.25*0.0
+	want := 0.60*q + 0.25*q + 0.15*0.0 // q=0.5806 => 0.4935, 可进 B1
 	if !near(got2, want) {
 		t.Fatalf("confidence fallback=%v want %v", got2, want)
+	}
+	if got2 < execBuyB1Conf {
+		t.Fatalf("72分无LLM候选应达到B1阈值: c=%.4f b1=%.4f", got2, execBuyB1Conf)
 	}
 }
 
@@ -52,7 +55,7 @@ func TestPlanBuyExecutionTiers(t *testing.T) {
 	}
 
 	// B1：中等信心，初始价 E+0.15A，且不超过 E×1.01 上限
-	d1 := sampleBuy(90, 0.75, 2.0, 10, 9.8)
+	d1 := sampleBuy(75, 0.4, 1.8, 10, 9.8)
 	d1.ATR = 0.4
 	planBuyExecution(&d1, q, now, 54)
 	if d1.ExecTier != "B1" || d1.MaxSteps != 1 {
@@ -63,7 +66,7 @@ func TestPlanBuyExecutionTiers(t *testing.T) {
 	}
 
 	// B2：高信心，初始价 E+0.35A 与上限内
-	d2 := sampleBuy(90, 0.95, 2.8, 10, 9.8)
+	d2 := sampleBuy(85, 0.85, 2.2, 10, 9.8)
 	d2.ATR = 0.4
 	planBuyExecution(&d2, q, now, 54)
 	if d2.ExecTier != "B2" || d2.MaxSteps != 2 {
@@ -270,11 +273,20 @@ func TestRepriceBuyTimeoutFallback(t *testing.T) {
 	if _, ok := repriceBuyTimeoutFallback(d, qTooHigh, snap, oldLimit, now, now.Add(-20*time.Minute)); ok {
 		t.Fatal("超过硬约束上限不应兜底")
 	}
-	// 低信心档位不兜底
+	// 低信心 B0 不兜底
+	b0 := d
+	b0.ExecTier = "B0"
+	if _, ok := repriceBuyTimeoutFallback(b0, qUp, snap, oldLimit, now, now.Add(-20*time.Minute)); ok {
+		t.Fatal("B0 不应触发超时兜底")
+	}
+	// B1 允许更紧幅度的超时保护限价（E+0.75A 封顶）
 	b1 := d
 	b1.ExecTier = "B1"
-	if _, ok := repriceBuyTimeoutFallback(b1, qUp, snap, oldLimit, now, now.Add(-20*time.Minute)); ok {
-		t.Fatal("B1 不应触发超时兜底")
+	qB1 := q
+	qB1.Price = 10.07
+	if ndB1, ok := repriceBuyTimeoutFallback(b1, qB1, snap, 10.01, now, now.Add(-20*time.Minute)); !ok ||
+		ndB1.ReasonCode != "BUY_TIMEOUT_PROTECT" || ndB1.LimitPrice > 10.075+1e-9 || ndB1.LimitPrice+1e-9 < qB1.Price {
+		t.Fatalf("B1 应收敛到 E+0.75A 内的保护限价: ok=%v %+v", ok, ndB1)
 	}
 	// 正常兜底：转保护限价，限价不低于现价且不超过硬约束上限
 	nd, ok := repriceBuyTimeoutFallback(d, qUp, snap, oldLimit, now, now.Add(-20*time.Minute))

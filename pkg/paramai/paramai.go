@@ -248,6 +248,36 @@ func RuleRecommend(ctx Context) Result {
 	take = clamp(roundTo(take, 0.01), 0.02, 1.0)
 	cashRatio = clamp(cashRatio, 0.0, 0.60)
 
+	// 机会成本保护：账户高度空仓、持仓极少且当日零成交时，不允许继续收紧仓位/单票/交易次数与现金线；
+	// 对平衡/风险模式给出最低参与额度，避免“越谨慎越不交易”的死循环。
+	oppProtect := risk != config.RiskModeConservative && f.CashRatio >= 0.60 && f.DayTrades == 0 && f.PositionCount <= 2
+	if oppProtect {
+		floored := false
+		if total < 0.65 {
+			total = 0.65
+			floored = true
+		}
+		if single < 0.18 {
+			single = math.Min(total, 0.18)
+			floored = true
+		}
+		if positions < 6 {
+			positions = 6
+			floored = true
+		}
+		if trades < 5 {
+			trades = 5
+			floored = true
+		}
+		if cashRatio > 0.10 {
+			cashRatio = 0.10
+			floored = true
+		}
+		if floored {
+			reasons = append(reasons, fmt.Sprintf("机会成本保护：现金比例%.0f%%、持仓%d只、当日0成交，禁止继续收紧仓位/频率，并恢复最低参与额度（总仓≥65%%、单票≥18%%、持仓≥6只、日笔数≥5）", f.CashRatio*100, f.PositionCount))
+		}
+	}
+
 	sug := cur
 	sug.MaxTotalWeight = total
 	sug.MaxSingleWeight = single
@@ -267,6 +297,12 @@ func RuleRecommend(ctx Context) Result {
 		targetCash := roundMoney(f.TotalAssets * cashRatio)
 		if targetCash > sug.MinCash {
 			sug.MinCash = targetCash
+		}
+		if oppProtect {
+			ceilCash := roundMoney(f.TotalAssets * 0.10)
+			if sug.MinCash > ceilCash {
+				sug.MinCash = ceilCash
+			}
 		}
 	}
 	if sug.MinCash < 0 || math.IsNaN(sug.MinCash) {

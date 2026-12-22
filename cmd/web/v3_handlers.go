@@ -1399,9 +1399,19 @@ func preopenInterval(iv int) time.Duration {
 	return time.Duration(iv) * time.Minute
 }
 
+// inLunchBreak 返回当前是否处于 A 股午间休市（11:30–13:00）；午休不生成盘前计划，避免“午间计划等待开盘”与自动执行脱节。
+func inLunchBreak(now time.Time) bool {
+	lt := now.In(chinaTZ)
+	m := lt.Hour()*60 + lt.Minute()
+	return m >= 11*60+30 && m < 13*60
+}
+
 // preopenTick 非交易时段的盘前分析调度：按 auto 模式用户的执行间隔运行（盘前至少 60 分钟）。
 func (a *app) preopenTick(ctx context.Context, iv int) {
 	now := time.Now()
+	if inLunchBreak(now) {
+		return
+	}
 	minGap := preopenInterval(iv)
 	for _, target := range a.activeScheduleTargets(mode.Auto) {
 		uid := target.UID
@@ -1440,7 +1450,7 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld boo
 		a.mgr.Pin(l.UID())
 		defer a.mgr.Unpin(l.UID())
 	}
-	if l.Mode() != "auto" || a.tradingOpen() || !a.userActive(l.UID()) {
+	if l.Mode() != "auto" || a.tradingOpen() || inLunchBreak(time.Now()) || !a.userActive(l.UID()) {
 		return
 	}
 	a.resolveEligibilityFor(l)
@@ -1710,6 +1720,10 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 	trades, err := a.executeDecisions(ctx, ExecutionScope{
 		UID: l.UID(), Username: usernameForUID(a.db, l.UID()), L: l, Store: a.db.User(l.UID()), Acct: acct,
 	}, ExecutionSource{Mode: mode.Auto, RunID: lease.RunID, Trigger: "schedule"}, blocked)
+	// 执行层拒因（闸门/订单层）并入本轮审计，避免“通过授权但没下单”成为黑箱。
+	if execRejects := l.LastRejects(); len(execRejects) > 0 {
+		allRejects = append(allRejects, execRejects...)
+	}
 	if err != nil {
 		_ = a.autopilot.FinishRun(lease, "failed", "执行失败", err.Error(), decisions, nil, allRejects)
 		log.Printf("[自动执行] 用户%d 执行失败: %v", l.UID(), err)

@@ -38,6 +38,7 @@ type Manager struct {
 	peakOf    func(uid int64) float64
 	stopOf    func(code string) float64
 	haltOf    func() string
+	mandateOf func(uid int64) *model.Mandate
 
 	platformBudget *llm.Budget
 }
@@ -54,6 +55,21 @@ func New(cfg config.Config, gw *gateway.Gateway, db *store.DB) *Manager {
 
 // DB 数据库
 func (m *Manager) DB() *store.DB { return m.db }
+
+// SetMandateProvider 注入各用户的 AI 自主授权读取函数；已创建与后续创建的引擎均生效。
+func (m *Manager) SetMandateProvider(fn func(uid int64) *model.Mandate) {
+	m.mu.Lock()
+	m.mandateOf = fn
+	loops := make(map[int64]*loop.Loop, len(m.loops))
+	for k, v := range m.loops {
+		loops[k] = v
+	}
+	m.mu.Unlock()
+	for uid, l := range loops {
+		id := uid
+		l.SetMandateProvider(func() *model.Mandate { return fn(id) })
+	}
+}
 
 // SetUniverseProvider 设置全市场动态候选池。所有已创建和后续创建的引擎都会生效。
 func (m *Manager) SetUniverseProvider(fn func() []string) {
@@ -220,6 +236,7 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	peakOf := m.peakOf
 	stopOf := m.stopOf
 	haltOf := m.haltOf
+	mandateOf := m.mandateOf
 	platformBudget := m.platformBudget
 	m.mu.Unlock()
 
@@ -267,6 +284,9 @@ func (m *Manager) For(uid int64) *loop.Loop {
 	}
 	if haltOf != nil {
 		l.SetHaltProvider(haltOf)
+	}
+	if mandateOf != nil {
+		l.SetMandateProvider(func() *model.Mandate { return mandateOf(uid) })
 	}
 	ul := m.db.LoadUserLLMForSelection(uid)
 	mode := ul.Mode

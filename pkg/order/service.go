@@ -424,7 +424,19 @@ func (s *Service) placeLocked(ctx context.Context, req PlaceRequest) (*model.Ord
 		return nil, fmt.Errorf("%s", reason)
 	}
 	if req.Shares > allowed {
-		return nil, fmt.Errorf("委托数量超过上限，最多可执行 %d %s", allowed, instrument.Unit(req.Code))
+		// 买入委托在订单层遇到第二道风控收紧时按整手缩量，不再整单报错；
+		// 与授权层保持同一口径，避免“已通过授权却因冻结现金/持仓上限差异被丢弃”。
+		if req.Side != "buy" || allowed <= 0 {
+			return nil, fmt.Errorf("委托数量超过上限，最多可执行 %d %s", allowed, instrument.Unit(req.Code))
+		}
+		log.Printf("[订单] 用户%d %s 买入委托按订单层风控缩量 %d→%d 股", req.UserID, req.Code, req.Shares, allowed)
+		shrinkNote := fmt.Sprintf("订单层风控缩量至%d股", allowed)
+		if req.Reason != "" {
+			req.Reason += "；" + shrinkNote
+		} else {
+			req.Reason = shrinkNote
+		}
+		req.Shares = allowed
 	}
 	price := quote.Price
 	if req.OrderType == "limit" {
