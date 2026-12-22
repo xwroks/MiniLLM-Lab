@@ -171,7 +171,7 @@ type t1RotationPlugin struct{}
 func (t1RotationPlugin) ID() string   { return "t1_rotation_v2" }
 func (t1RotationPlugin) Name() string { return "T+1日频轮动" }
 func (t1RotationPlugin) Description() string {
-	return "全市场2日空间/EV2选股，强势追价与回踩低吸双模式，T+1快打、T+2不涨即卖、强势保留与机会成本换股。"
+	return "全市场2日空间/EV2选股，强势追价与回踩低吸双模式，T+1快打、T+2不涨即卖、强势保留与机会成本换股；空仓日启用≤5%日频卫星仓。"
 }
 func (t1RotationPlugin) Apply(base Config) Config {
 	base = swingPlugin{}.Apply(base)
@@ -220,6 +220,12 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.MaxHoldDays = 5
 	base.ReserveSlots = 1
 	base.RotationEVGap = 0.015
+	base.EnableDailySatellite = true
+	base.SatelliteMaxWeight = 0.05
+	base.SatelliteMaxPositions = 2
+	base.SatelliteMinEV2Pct = 0.015
+	base.SatelliteMinScore = 55
+	base.SatelliteMinTicket = 1000
 	return base
 }
 

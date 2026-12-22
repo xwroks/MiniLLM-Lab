@@ -2,6 +2,7 @@ package strategy
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,6 +22,9 @@ func TestT1RotationPluginRegistered(t *testing.T) {
 	}
 	if cfg.ReserveSlots < 1 || cfg.MinStopPct <= 0 || cfg.MaxHoldDays <= 0 {
 		t.Fatalf("轮动槽位/止损/持有期参数异常: %+v", cfg)
+	}
+	if !cfg.EnableDailySatellite || cfg.SatelliteMaxWeight <= 0 || cfg.SatelliteMaxWeight > 0.05 || cfg.SatelliteMaxPositions < 1 {
+		t.Fatalf("日频卫星仓参数异常（资金上限必须<=5%%）: %+v", cfg)
 	}
 }
 
@@ -103,5 +107,41 @@ func TestRotationEvictionReplacesWeakHolding(t *testing.T) {
 	ev := rotationEviction(p, acct, quotes, ranked, cfg, now)
 	if ev == nil || ev.Side != "sell" || ev.Kind != "rotate" || ev.Code != "sh600010" {
 		t.Fatalf("应触发机会成本换股卖出弱持仓，实际=%+v", ev)
+	}
+}
+
+func TestDailySatelliteUsesCappedBucket(t *testing.T) {
+	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
+	cfg.MinEV2Pct = 0.99 // 强制核心仓不买，验证只走卫星仓
+	cfg.SatelliteMinEV2Pct = 0.0001
+	cfg.SatelliteMinScore = 0
+	cfg.SatelliteMinTicket = 100
+	bars := uptrend(120, 10, 0.03)
+	bars[len(bars)-1].Volume = 3_000_000
+	idx := uptrend(120, 3000, 3)
+	last := bars[len(bars)-1]
+	quotes := map[string]model.Stock{
+		"sh600000": {
+			Code: "sh600000", Name: "测试股", Price: last.Close, PrevClose: bars[len(bars)-2].Close,
+			High: last.High, Low: last.Low, Amount: 2e9, LimitUp: last.Close * 1.1,
+		},
+	}
+	acct := &model.Account{Cash: 1_000_000}
+	plan := Analyze(acct, quotes, map[string][]model.Bar{"sh600000": bars}, idx, map[string]string{"sh600000": "银行"}, cfg)
+	found := false
+	for _, a := range plan.Actions {
+		if a.Side != "buy" {
+			continue
+		}
+		found = true
+		if a.Line != "satellite" || !strings.Contains(a.Reason, "日频卫星仓") {
+			t.Fatalf("应标记为日频卫星仓，实际=%+v", a)
+		}
+		if float64(a.Shares)*a.Price > plan.Equity*cfg.SatelliteMaxWeight+0.01 {
+			t.Fatalf("卫星仓金额 %.2f 超过 %.1f%% 上限", float64(a.Shares)*a.Price, cfg.SatelliteMaxWeight*100)
+		}
+	}
+	if !found {
+		t.Fatalf("应生成日频卫星仓买入，candidates=%d notes=%v", len(plan.Candidates), plan.Notes)
 	}
 }

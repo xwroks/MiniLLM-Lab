@@ -118,6 +118,14 @@ type Config struct {
 	MaxHoldDays       int     // 轮动仓最长持有交易日（强势保留可突破）
 	ReserveSlots      int     // 每日预留机动名额
 	RotationEVGap     float64 // 机会成本换股最小 EV2 差（小数）
+	// 日频卫星仓（默认关闭；t1_rotation_v2 开启）：独立 5% 资金上限，用较低 EV 门槛维持每日参与，
+	// 不改动核心仓 EV2>=4% 的门槛与仓位规则。
+	EnableDailySatellite  bool
+	SatelliteMaxWeight    float64 // 卫星仓总资金上限（硬上限 5%）
+	SatelliteMaxPositions int     // 卫星仓最多同时持有只数（默认 2）
+	SatelliteMinEV2Pct    float64 // 卫星仓 2 日期望收益下限（小数，0.015=1.5%）
+	SatelliteMinScore     float64 // 卫星仓最低评分
+	SatelliteMinTicket    float64 // 卫星仓最小单笔金额
 	// Experiment 仅用于预注册研究实验；零值 = 线上默认行为，不进入默认参数视图/哈希。
 	Experiment ExperimentConfig
 }
@@ -298,6 +306,23 @@ func (c Config) normalized() Config {
 		}
 		if c.RotationEVGap <= 0 {
 			c.RotationEVGap = 0.015
+		}
+		if c.EnableDailySatellite {
+			if c.SatelliteMaxWeight <= 0 || c.SatelliteMaxWeight > 0.05 {
+				c.SatelliteMaxWeight = 0.05
+			}
+			if c.SatelliteMaxPositions <= 0 {
+				c.SatelliteMaxPositions = 2
+			}
+			if c.SatelliteMinEV2Pct <= 0 {
+				c.SatelliteMinEV2Pct = 0.015
+			}
+			if c.SatelliteMinScore <= 0 {
+				c.SatelliteMinScore = 55
+			}
+			if c.SatelliteMinTicket <= 0 {
+				c.SatelliteMinTicket = 1000
+			}
 		}
 	}
 	return c
@@ -999,6 +1024,143 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		if line == "tactical" {
 			tacticalCount++
 			tacticalValue += value
+		}
+	}
+	// 日频卫星仓：核心仓按 EV>=4% 选完后，用独立 <=5% 资金上限的次级机会维持每日参与。
+	// 不改变核心仓门槛、不占用核心仓风险预算之外的额度；仅在非空头、有剩余槽位时启用。
+	if cfg.EnableDailySatellite && cfg.EnableT1Rotation && slots > 0 && simPositions < effMax && !bearDip && p.Equity > 0 {
+		satMax := cfg.SatelliteMaxPositions
+		if satMax < 1 {
+			satMax = 1
+		}
+		singleWeight := cfg.SatelliteMaxWeight / float64(satMax)
+		satCap := p.Equity * cfg.SatelliteMaxWeight
+		satCount, satValue := 0, 0.0
+		// 既有持仓中市值明显低于核心仓下限的，按卫星仓计数/占额（结构性近似，保守封顶）。
+		for i := range remaining {
+			pos := &remaining[i]
+			px := pos.AvgCost
+			if q, ok := quotes[pos.Code]; ok && q.Price > 0 {
+				px = q.Price
+			}
+			val := float64(pos.Shares) * px
+			if p.Equity > 0 && val/p.Equity <= singleWeight*1.4 {
+				satCount++
+				satValue += val
+			}
+		}
+		acted := map[string]bool{}
+		coreBuys := 0
+		for _, a := range p.Actions {
+			if a.Side == "buy" {
+				acted[a.Code] = true
+				coreBuys++
+			}
+		}
+		// 卫星仓是“空仓日/无核心信号日”的补充，不在核心仓已持仓或已出手时叠加低质量交易。
+		if coreBuys > 0 || len(remaining) > 0 {
+			return p
+		}
+		for i := range ranked {
+			if satCount >= satMax || slots <= 0 || simPositions >= effMax {
+				break
+			}
+			c := &ranked[i]
+			if acted[c.Code] || c.Score < cfg.SatelliteMinScore {
+				continue
+			}
+			if c.RR2 < cfg.MinRR2 || c.EV2 < cfg.SatelliteMinEV2Pct || c.EV2 >= cfg.MinEV2Pct {
+				continue
+			}
+			if cfg.MaxDayPos > 0 && c.DayPos > 0 && c.DayPos/100 > cfg.MaxDayPos {
+				continue
+			}
+			if cfg.MinOdds > 0 && c.Odds > 0 && c.Odds < cfg.MinOdds {
+				continue
+			}
+			if sectorCount[c.Sector] >= cfg.MaxSectorCount {
+				continue
+			}
+			room := p.Equity * singleWeight
+			if left := satCap - satValue; left < room {
+				room = left
+			}
+			if totalCap > 0 {
+				if left := totalCap - sectorValue[c.Sector]; left < room {
+					room = left
+				}
+			}
+			if room <= 0 {
+				continue
+			}
+			q := quotes[c.Code]
+			if q.Price <= 0 {
+				continue
+			}
+			shares := int(room/q.Price/100) * 100
+			if shares <= 0 {
+				continue
+			}
+			stopDist := stopDistance(c.Price, c.ATR, cfg)
+			if allowed := p.Equity*cfg.MaxPortfolioHeat - simHeat; allowed <= 0 {
+				continue
+			} else if riskAmt := float64(shares) * stopDist; riskAmt > allowed {
+				shares = int(allowed/stopDist/100) * 100
+				if shares <= 0 {
+					continue
+				}
+			}
+			value := float64(shares) * c.Price
+			if value < cfg.SatelliteMinTicket {
+				continue
+			}
+			if simCash-value < p.Equity*cfg.MinCashPct {
+				continue
+			}
+			if (simInvested+value)/p.Equity > p.Exposure+0.0001 {
+				continue
+			}
+			c.Shares = shares
+			c.Stop = c.Price - stopDist
+			if c.Stop <= 0 {
+				c.Stop = c.Price * 0.92
+			}
+			c.Target = c.Price + cfg.TakeProfitR*(c.Price-c.Stop)
+			reason := fmt.Sprintf("日频卫星仓[%s]：%s，评分%.0f，2日空间%.1f%% 盈亏比%.2f 期望%.2f%%，独立%.1f%%资金上限",
+				"卫星", c.Setup, c.Score, c.Upside2Pct, c.RR2, c.EV2*100, cfg.SatelliteMaxWeight*100)
+			act := Action{
+				Code: c.Code, Name: c.Name, Side: "buy", Shares: shares, Price: c.Price,
+				Reason: reason, Kind: "entry", Stop: c.Stop, Target: c.Target, Score: c.Score, Sector: c.Sector,
+				EntryLow: c.EntryLow, EntryHigh: c.Entry, ATR: c.ATR,
+				Odds: c.Odds, DayPos: c.DayPos, VWAP: c.VWAP, Line: "satellite",
+				EntryStyle: c.EntryStyle, EV2: c.EV2, RR2: c.RR2, Horizon: cfg.HorizonDays,
+			}
+			if cfg.LimitEntry && c.Entry > 0 && (c.Entry < c.Price || (c.EntryStyle == "strong" || c.EntryStyle == "tail")) {
+				act.OrderType = "limit"
+				act.LimitPrice = c.Entry
+				switch c.EntryStyle {
+				case "strong":
+					act.Reason = fmt.Sprintf("%s；强势确认限价%.2f起步，可按信心小幅上浮", reason, c.Entry)
+				case "tail":
+					act.Reason = fmt.Sprintf("%s；尾盘先手限价%.2f，次日冲高兑现", reason, c.Entry)
+				default:
+					act.Reason = fmt.Sprintf("%s；买区%.2f-%.2f限价低吸，不追高", reason, c.EntryLow, c.Entry)
+				}
+			}
+			p.Actions = append(p.Actions, act)
+			acted[c.Code] = true
+			simHeat += float64(shares) * stopDist
+			simCash -= value
+			simInvested += value
+			simPositions++
+			slots--
+			sectorCount[c.Sector]++
+			sectorValue[c.Sector] += value
+			satCount++
+			satValue += value
+		}
+		if satCount > 0 {
+			p.Notes = append(p.Notes, fmt.Sprintf("日频卫星仓：独立 %.1f%% 资金上限、最多 %d 只，低 EV 门槛维持每日参与；核心仓门槛不变", cfg.SatelliteMaxWeight*100, satMax))
 		}
 	}
 	return p
