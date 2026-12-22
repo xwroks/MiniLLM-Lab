@@ -189,7 +189,7 @@ For the complete order of first deployment, console startup, and three-stage tra
 For data formats, public-data conversion, and `--stages` usage, see the [Training Data Guide](docs/data-guide.en.md).
 
 Training resumes from the full-state checkpoint automatically by default; pass `--no-resume` to start over. The service listens only on
-`127.0.0.1:8998` by default and allows only one generation task to occupy the model. The `python -m pipeline.train.*` compatibility entry points remain available.
+`127.0.0.1:8998` by default and allows only one generation task to occupy the model. After startup, open `http://127.0.0.1:8998/` in a browser to use the built-in lightweight chat UI (session management, rename/delete, token usage, streaming, light/dark theme, and sampling settings). The `python -m pipeline.train.*` compatibility entry points remain available.
 
 Resource profiles: `minimal` prioritizes the lowest peak, `balanced` balances speed and capacity, and `throughput` prioritizes throughput when VRAM is plentiful.
 Explicit settings always override the profile; `auto` means letting the profile or hardware decide. For architecture and measured results, see

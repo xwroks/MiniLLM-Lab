@@ -142,7 +142,7 @@ Common requirements (objectives, body, common mistakes, self-check, exercises, s
 |---|---|---|---|---|---|
 | 01–30 foundational and main-track chapters (30 chapters) | Markdown | 2,414–7,519 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 | 31–38 practice chapters (8 chapters) | Markdown | 4,336–5,184 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| Engineering systems (chapters 39–48, 10 chapters) | Markdown | 2,817–3,401 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| Engineering systems (chapters 39–48, 10 chapters) | Markdown | 2,817–3,532 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 | Basics volume | Markdown | 7,189 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 
 - Readability: all 49 chapters are ≤ 35 characters/sentence; site-wide average **31.8 characters/sentence**; long sentences (> 60 characters) **6.9%**.

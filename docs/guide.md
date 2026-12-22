@@ -136,6 +136,7 @@ uv run MiniLLM-Lab console
 
 > **推理服务小知识**：启动时会**自动**按 `dpo_best → sft_best → pretrain_best` 的顺序加载最新的
 > checkpoint，也可以用 `--checkpoint 路径` 手动指定。服务端口为 8998，接口与 OpenAI 兼容。
+> 启动后用浏览器打开 `http://127.0.0.1:8998/`，可直接使用内置轻量聊天窗口（会话记录与管理、token 用量、流式输出、主题切换和采样参数设置）。
 > 推理时同样使用 chat template 编码，保证和训练时的输入格式一致，模型才"听得懂"。
 
 **你应该达到的状态：**

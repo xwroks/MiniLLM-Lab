@@ -7,12 +7,13 @@ import time
 import uuid
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 
 from llm_lab import __version__
 from llm_lab.inference import GenerationRequest
 
 from .schemas import ChatCompletionRequest
+from .ui import WEB_UI_HTML
 
 LOGGER = logging.getLogger(__name__)
 _END = object()
@@ -80,6 +81,18 @@ def create_app(
     semaphore = asyncio.Semaphore(max_concurrency)
     app.state.generation_semaphore = semaphore
 
+    @app.get("/", include_in_schema=False)
+    async def chat_ui():
+        """内置轻量聊天窗口（单文件，无外部资源依赖）。"""
+        return HTMLResponse(
+            WEB_UI_HTML,
+            headers={
+                "Cache-Control": "no-cache, must-revalidate",
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+            },
+        )
+
     @app.get("/health")
     async def health():
         return {
@@ -102,6 +115,7 @@ def create_app(
         completion_id = f"chatcmpl-{uuid.uuid4().hex}"
         created = int(time.time())
         if request.stream:
+            include_usage = bool(request.stream_options and request.stream_options.include_usage)
             validate = getattr(engine, "validate", None)
             if callable(validate):
                 try:
@@ -114,6 +128,14 @@ def create_app(
 
             async def event_stream():
                 iterator = None
+                stream_prompt_tokens = None
+                stream_completion_tokens = None
+                count_prompt = getattr(engine, "count_prompt_tokens", None)
+                if callable(count_prompt):
+                    try:
+                        stream_prompt_tokens = int(count_prompt(generation_request))
+                    except Exception:
+                        stream_prompt_tokens = None
                 try:
                     iterator = engine.stream(generation_request)
                     yield _sse(
@@ -135,6 +157,10 @@ def create_app(
                         chunk = await asyncio.to_thread(_next_or_end, iterator)
                         if chunk is _END:
                             break
+                        if getattr(chunk, "prompt_tokens", None) is not None:
+                            stream_prompt_tokens = chunk.prompt_tokens
+                        if getattr(chunk, "completion_tokens", None) is not None:
+                            stream_completion_tokens = chunk.completion_tokens
                         delta = {"content": chunk.text} if chunk.text else {}
                         yield _sse(
                             {
@@ -149,6 +175,23 @@ def create_app(
                                         "finish_reason": chunk.finish_reason,
                                     }
                                 ],
+                            }
+                        )
+                    if include_usage:
+                        prompt_tokens = stream_prompt_tokens or 0
+                        completion_tokens = stream_completion_tokens or 0
+                        yield _sse(
+                            {
+                                "id": completion_id,
+                                "object": "chat.completion.chunk",
+                                "created": created,
+                                "model": model_name,
+                                "choices": [],
+                                "usage": {
+                                    "prompt_tokens": prompt_tokens,
+                                    "completion_tokens": completion_tokens,
+                                    "total_tokens": prompt_tokens + completion_tokens,
+                                },
                             }
                         )
                     yield _sse("[DONE]")

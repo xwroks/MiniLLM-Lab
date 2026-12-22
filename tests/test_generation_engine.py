@@ -104,6 +104,8 @@ def test_stream_does_not_leak_multi_token_stop_string():
         )
     assert "".join(chunk.text for chunk in chunks) == ""
     assert chunks[-1].finish_reason == "stop"
+    assert chunks[-1].prompt_tokens == 1
+    assert chunks[-1].completion_tokens == 2
 
 
 def test_seeded_generation_is_reproducible_and_keeps_global_rng_untouched():

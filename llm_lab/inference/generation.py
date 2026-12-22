@@ -58,11 +58,17 @@ class GenerationResult:
 
 @dataclass(frozen=True)
 class GenerationChunk:
-    """流式生成的一个增量块。"""
+    """流式生成的一个增量块。
+
+    最后一个块可携带本次请求的 token 用量，供 OpenAI 兼容流式响应汇总；
+    普通文本块的计数字段保持 ``None``，不影响既有调用方。
+    """
 
     text: str
     token_id: int | None = None
     finish_reason: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
 
 
 class GenerationEngine:
@@ -167,22 +173,33 @@ class GenerationEngine:
         if len(prompt_ids) > self.max_seq_len:
             raise ValueError(f"输入长度 {len(prompt_ids)} 超过模型上限 {self.max_seq_len}")
 
+    def count_prompt_tokens(self, request: GenerationRequest) -> int:
+        """返回请求编码后的 prompt token 数，供流式用量统计使用。"""
+        return len(self._prompt_ids(request))
+
     def stream(self, request: GenerationRequest) -> Iterator[GenerationChunk]:
         """使用 KV cache 逐 token 生成，使首块延迟和取消都真实生效。"""
         prompt_ids = self._prompt_ids(request)
-        if len(prompt_ids) > self.max_seq_len:
-            raise ValueError(f"输入长度 {len(prompt_ids)} 超过模型上限 {self.max_seq_len}")
-        if len(prompt_ids) == self.max_seq_len:
-            yield GenerationChunk(text="", finish_reason="length")
+        prompt_tokens = len(prompt_ids)
+        if prompt_tokens > self.max_seq_len:
+            raise ValueError(f"输入长度 {prompt_tokens} 超过模型上限 {self.max_seq_len}")
+        if prompt_tokens == self.max_seq_len:
+            yield GenerationChunk(
+                text="",
+                finish_reason="length",
+                prompt_tokens=prompt_tokens,
+                completion_tokens=0,
+            )
             return
         device = next(self.model.parameters()).device
         generator = self._generator(request.seed, device)
         current = torch.tensor([prompt_ids], dtype=torch.long, device=device)
-        limit = min(request.max_tokens, self.max_seq_len - len(prompt_ids))
+        limit = min(request.max_tokens, self.max_seq_len - prompt_tokens)
         eos_id = self.tokenizer.eos_token_id
         stops = [request.stop] if isinstance(request.stop, str) else (request.stop or [])
         pending = ""
         hold_back = max(0, max((len(stop) for stop in stops if stop), default=0) - 1)
+        generated_tokens = 0
         self.model.eval()
         with torch.no_grad():
             output = self.model(current, use_cache=True)
@@ -191,10 +208,17 @@ class GenerationEngine:
             for index in range(limit):
                 token = _sample_next_token(logits, request.temperature, request.top_p, generator)
                 token_id = int(token.item())
+                generated_tokens += 1
                 if eos_id is not None and token_id == eos_id:
                     if pending:
                         yield GenerationChunk(text=pending)
-                    yield GenerationChunk(text="", token_id=token_id, finish_reason="stop")
+                    yield GenerationChunk(
+                        text="",
+                        token_id=token_id,
+                        finish_reason="stop",
+                        prompt_tokens=prompt_tokens,
+                        completion_tokens=generated_tokens,
+                    )
                     return
                 text = self.tokenizer.decode([token_id], skip_special_tokens=True)
                 pending += text
@@ -203,7 +227,13 @@ class GenerationEngine:
                     prefix = pending[: min(positions)]
                     if prefix:
                         yield GenerationChunk(text=prefix)
-                    yield GenerationChunk(text="", token_id=token_id, finish_reason="stop")
+                    yield GenerationChunk(
+                        text="",
+                        token_id=token_id,
+                        finish_reason="stop",
+                        prompt_tokens=prompt_tokens,
+                        completion_tokens=generated_tokens,
+                    )
                     return
                 safe_length = len(pending) - max(0, hold_back)
                 if safe_length > 0:
@@ -215,4 +245,9 @@ class GenerationEngine:
                     logits = output["logits"][:, -1, :]
         if pending:
             yield GenerationChunk(text=pending)
-        yield GenerationChunk(text="", finish_reason="length")
+        yield GenerationChunk(
+            text="",
+            finish_reason="length",
+            prompt_tokens=prompt_tokens,
+            completion_tokens=generated_tokens,
+        )

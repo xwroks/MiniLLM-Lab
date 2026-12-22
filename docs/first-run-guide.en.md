@@ -84,7 +84,7 @@ scripts\windows\05_start_dpo.bat
 scripts\windows\06_start_service.bat
 ```
 
-The service selects the best currently available checkpoint in DPO, SFT, and pretraining order and listens only on the local machine.
+The service selects the best currently available checkpoint in DPO, SFT, and pretraining order and listens only on the local machine. After startup, open `http://127.0.0.1:8998/` in a browser to use the built-in lightweight chat UI.
 
 ## 2. Windows execution order summary
 

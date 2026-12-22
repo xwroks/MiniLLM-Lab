@@ -287,11 +287,18 @@ The API layer is only responsible for translating the result into 200, 400, or 4
 <td><code>llm_lab/api/schemas.py</code></td>
 </tr>
 <tr>
+<td>Built-in lightweight chat WebUI</td>
+<td><code>llm_lab/api/ui.py</code> (<code>GET /</code> serves a single-file page with streaming sessions and token usage)</td>
+</tr>
+<tr>
 <td>Conversation token budget (<code>max_seq_len - max_tokens</code>)</td>
 <td><code>fit_messages_to_context()</code> in <code>llm_lab/inference/context.py</code></td>
 </tr>
 </tbody>
 </table>
+<p>After starting the inference service, open <code>http://127.0.0.1:8998/</code> in a browser to use the built-in single-file chat page without any frontend build:
+it supports multiple sessions, rename/delete, message editing and regeneration, stop generation, export, search, light/dark themes, and sampling settings.
+When a streaming request sets <code>stream_options.include_usage=true</code>, the service appends a <code>usage</code> chunk before <code>[DONE]</code>, which the page uses to show per-turn and per-session token consumption.</p>
 <h3>SLOs, tracing, and cost</h3>
 <p>A service that &quot;can return a response&quot; is only the starting point. After launch, it should at least answer four questions:</p>
 <ul>

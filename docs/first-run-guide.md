@@ -84,7 +84,7 @@ scripts\windows\05_start_dpo.bat
 scripts\windows\06_start_service.bat
 ```
 
-服务会按 DPO、SFT、预训练的顺序选择当前可用的最佳检查点，并只监听本机。
+服务会按 DPO、SFT、预训练的顺序选择当前可用的最佳检查点，并只监听本机。启动后用浏览器打开 `http://127.0.0.1:8998/`，可直接使用内置轻量聊天窗口。
 
 ## 二、Windows 执行顺序摘要
 

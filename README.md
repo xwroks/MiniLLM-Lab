@@ -189,7 +189,7 @@ Windows 正式训练可按编号运行 [scripts/windows](scripts/windows/README.
 数据格式、公开数据转换和 `--stages` 用法见 [训练数据指南](docs/data-guide.md)。
 
 训练默认自动从完整状态 checkpoint 恢复；传 `--no-resume` 可重新开始。服务默认只监听
-`127.0.0.1:8998`，且只允许一个生成任务占用模型。`python -m pipeline.train.*` 兼容入口继续可用。
+`127.0.0.1:8998`，且只允许一个生成任务占用模型。启动后用浏览器打开 `http://127.0.0.1:8998/`，即可使用内置轻量聊天窗口（会话管理、重命名/删除、token 用量、流式输出、白天/夜晚主题与采样参数设置）。`python -m pipeline.train.*` 兼容入口继续可用。
 
 资源档位：`minimal` 优先最低峰值，`balanced` 兼顾速度与容量，`throughput` 在显存充足时优先吞吐。
 显式配置始终覆盖档位；`auto` 表示继续交给档位或硬件决策。架构与实测见

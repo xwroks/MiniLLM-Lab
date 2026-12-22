@@ -136,6 +136,7 @@ In this stage you will train a small model on real data and understand the compl
 
 > **Inference service tip**: on startup it **automatically** loads the latest checkpoint in the
 > `dpo_best → sft_best → pretrain_best` order, or you can specify one manually with `--checkpoint <path>`. The service port is 8998, and the API is OpenAI-compatible.
+> After startup, open `http://127.0.0.1:8998/` in a browser to use the built-in lightweight chat UI (session history and management, token usage, streaming, theme switch, and sampling settings).
 > Inference also uses the same chat template encoding to keep the input format consistent with training, so the model "understands" it.
 
 **What you should be able to do by now:**

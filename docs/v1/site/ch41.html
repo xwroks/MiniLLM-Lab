@@ -293,11 +293,18 @@ GPU 显存或 KV Cache 大小</strong>——显存是运行时计划的职责，
 <td><code>llm_lab/api/schemas.py</code></td>
 </tr>
 <tr>
+<td>内置轻量聊天 WebUI</td>
+<td><code>llm_lab/api/ui.py</code>（<code>GET /</code> 返回单文件页面，支持流式会话与 token 统计）</td>
+</tr>
+<tr>
 <td>对话 token 预算（<code>max_seq_len - max_tokens</code>）</td>
 <td><code>llm_lab/inference/context.py</code> 的 <code>fit_messages_to_context()</code></td>
 </tr>
 </tbody>
 </table>
+<p>推理服务启动后，浏览器打开 <code>http://127.0.0.1:8998/</code> 即可使用内置单文件聊天页，无需额外前端构建：
+页面支持多会话管理、重命名/删除、消息编辑与重新生成、停止生成、导出、搜索、白天/夜晚主题和采样参数设置。
+流式请求携带 <code>stream_options.include_usage=true</code> 时，服务会在 <code>[DONE]</code> 前追加带 <code>usage</code> 的 chunk，页面据此展示每轮与会话累计 token 用量。</p>
 <h3>SLO、tracing 与成本</h3>
 <p>服务「能返回」只是起点。上线后至少要能回答四个问题：</p>
 <ul>
