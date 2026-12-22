@@ -38,10 +38,11 @@ type opportunityUserCache struct {
 type opportunityCache struct {
 	mu sync.Mutex
 
-	global     *opportunity.Result
-	globalAt   time.Time
-	globalAsOf string
-	globalErr  string
+	global      *opportunity.Result
+	globalCodes []string
+	globalAt    time.Time
+	globalAsOf  string
+	globalErr   string
 
 	users map[int64]*opportunityUserCache
 }
@@ -273,13 +274,14 @@ func marketOverviewFromSnapshot(snap *marketboard.Snapshot) marketboard.Overview
 	return out
 }
 
-// dynamicOpportunityUniverse 供 AI 决策使用：全市场量化扫描前 160 只，不绑定任何自选池。
+// dynamicOpportunityUniverse 供 AI 决策使用：全市场快照先做短线粗筛（120 只），
+// 再合并中线机会榜前 40 只，去重后最多 160 只；不绑定任何自选池。
 // 扫描失败返回空，provider 会自动回退管理员核心池。
 func (a *app) dynamicOpportunityUniverse() []string {
 	now := time.Now()
 	a.oppCache.mu.Lock()
 	if a.oppCache.global != nil && now.Sub(a.oppCache.globalAt) < opportunityGlobalTTL {
-		codes := codesFromResult(a.oppCache.global.Candidates)
+		codes := append([]string(nil), a.oppCache.globalCodes...)
 		a.oppCache.mu.Unlock()
 		return codes
 	}
@@ -295,15 +297,39 @@ func (a *app) dynamicOpportunityUniverse() []string {
 		return nil
 	}
 	res := opportunity.Scan(snap, nil, opportunity.DefaultCandidates)
-	codes := codesFromResult(res.Candidates)
+	shortCodes := opportunity.ShortTermCodes(snap, 120)
+	longCodes := codesFromResult(res.Candidates)
+	codes := mergeUniverseCodes(shortCodes, longCodes, 160)
 
 	a.oppCache.mu.Lock()
 	a.oppCache.global = &res
+	a.oppCache.globalCodes = append([]string(nil), codes...)
 	a.oppCache.globalAt = time.Now()
 	a.oppCache.globalAsOf = snap.AsOf.Format(time.RFC3339)
 	a.oppCache.globalErr = ""
 	a.oppCache.mu.Unlock()
 	return codes
+}
+
+// mergeUniverseCodes 先保短线池，再补中线机会榜，按上限去重。
+func mergeUniverseCodes(primary, secondary []string, limit int) []string {
+	if limit <= 0 {
+		return nil
+	}
+	seen := make(map[string]bool, limit)
+	out := make([]string, 0, limit)
+	add := func(list []string) {
+		for _, code := range list {
+			if code == "" || seen[code] || len(out) >= limit {
+				continue
+			}
+			seen[code] = true
+			out = append(out, code)
+		}
+	}
+	add(primary)
+	add(secondary)
+	return out
 }
 
 func codesFromResult(items []opportunity.Item) []string {

@@ -34,10 +34,10 @@ const (
 	execBuyFallbackMin  = 20 * time.Minute
 	execBuyFallbackMax  = 90 * time.Minute
 
-	execS0StepATR  = 0.15
-	execS0MaxATR   = 0.35
-	execS1MaxATR   = 0.60
-	execS1MaxPct   = 0.02
+	execS0StepATR = 0.15
+	execS0MaxATR  = 0.35
+	execS1MaxATR  = 0.60
+	execS1MaxPct  = 0.02
 	execS1StepATR = 0.25
 )
 
@@ -123,6 +123,7 @@ func before1445CST(t time.Time) bool {
 // CalcExecutionConfidence 计算综合信心 C = 0.60Q + 0.25L + 0.15T。
 // Q=量化评分归一（minScore–85 分映射到 0–1），L=LLM 复核信心（缺失回退 Q），
 // T=盈亏比/日内位置/分时均价修正。量化候选无 LLM 复核时 C=0.85Q+0.15T，使 70–85 分候选可进 B1/B2。
+// T+1 轮动模式下的强势确认/尾盘先手不再重罚日内高位与均价溢价，避免强势股被信心公式压回 B0 踏空。
 func CalcExecutionConfidence(d model.Decision, minScore float64) float64 {
 	if minScore <= 0 {
 		minScore = 54
@@ -148,13 +149,22 @@ func CalcExecutionConfidence(d model.Decision, minScore float64) float64 {
 	if dayPos > 0 && dayPos <= 1 {
 		dayPos *= 100
 	}
+	strongStyle := d.EntryStyle == "strong" || d.EntryStyle == "tail"
 	if dayPos > 85 {
-		tScore *= 0.7
+		if strongStyle {
+			tScore *= 0.92
+		} else {
+			tScore *= 0.7
+		}
 	} else if dayPos > 0 && dayPos < 35 {
 		tScore = math.Min(1, tScore*1.1)
 	}
 	if d.VWAP > 0 && d.Price > 0 && d.Price > d.VWAP*1.02 {
-		tScore *= 0.85
+		if strongStyle {
+			tScore *= 0.95
+		} else {
+			tScore *= 0.85
+		}
 	}
 	return clamp01(0.60*q + 0.25*l + 0.15*tScore)
 }
@@ -213,6 +223,12 @@ func buyTierLimits(d model.Decision, q model.Stock, tier string) (initial, maxLi
 			maxLimit = floorTick(e)
 		}
 		initial = math.Min(p, e+0.15*a)
+		if d.EntryStyle == "strong" || d.EntryStyle == "tail" {
+			// 强势确认/尾盘先手：B1 也允许直接按卖一价小幅上浮，仍受累计上限与盈亏比硬约束。
+			if ask := bestAsk(q); ask > initial {
+				initial = math.Min(ask, maxLimit)
+			}
+		}
 		if initial > maxLimit {
 			initial = maxLimit
 		}
@@ -375,6 +391,9 @@ func planSellExecution(d *model.Decision, q model.Stock, now time.Time) {
 	switch {
 	case kind == "stop" || kind == "trend" || kind == "time":
 		tier = "S2"
+	case kind == "rotate" || kind == "rotate_time":
+		// T+1 轮动换股/到期退出：先耐心限价卖高价，超时再升级，不轻易市价砸盘。
+		tier = "S1"
 	case hasSignal(*d, "AI复核") && kind == "exit":
 		if d.Confidence >= 0.80 {
 			tier = "S2"

@@ -20,6 +20,49 @@ func sampleBuy(score, llmConf, odds, price, limit float64) model.Decision {
 	}
 }
 
+func TestPlanSellRotationUsesPatientLimit(t *testing.T) {
+	q := model.Stock{Code: "sh600000", Price: 10, Bid1: 9.99, Ask1: 10.01, LimitUp: 11, LimitDown: 9}
+	d := model.Decision{
+		Code: "sh600000", Action: "sell", Shares: 1000, Price: 10, CostBasis: 9.5,
+		ATR: 0.2, Stop: 9.4, Target: 10.8, Signals: []string{"策略", "rotate"},
+	}
+	planSellExecution(&d, q, time.Now())
+	if d.ExecTier != "S1" || d.OrderType != "limit" || d.ReasonCode != "SELL_WATCH_LIMIT" {
+		t.Fatalf("轮动换股应先耐心限价 S1，实际=%+v", d)
+	}
+	if d.LimitPrice <= 0 || d.LimitPrice >= q.Price {
+		t.Fatalf("S1 应挂在现价附近争取高价，limit=%v", d.LimitPrice)
+	}
+}
+
+func TestCalcExecutionConfidenceStrongStyleLessPenalty(t *testing.T) {
+	base := sampleBuy(72, 0, 2.2, 10, 10)
+	base.DayPos = 90
+	base.VWAP = 9.5
+	plain := CalcExecutionConfidence(base, 54)
+	strong := base
+	strong.EntryStyle = "strong"
+	got := CalcExecutionConfidence(strong, 54)
+	if got <= plain {
+		t.Fatalf("强势确认风格不应比普通候选更受罚: plain=%.4f strong=%.4f", plain, got)
+	}
+}
+
+func TestPlanBuyExecutionStrongB1UsesAsk(t *testing.T) {
+	now := time.Date(2026, 12, 18, 10, 0, 0, 0, execChinaTZ)
+	q := model.Stock{Code: "sh600000", Price: 10.05, Ask1: 10.06, LimitUp: 11, LimitDown: 9}
+	d := sampleBuy(75, 0.2, 2.0, 10.05, 10.05)
+	d.ATR = 0.1
+	d.EntryStyle = "strong"
+	planBuyExecution(&d, q, now, 54)
+	if d.ExecTier != "B1" {
+		t.Fatalf("期望 B1，实际 tier=%s conf=%.4f", d.ExecTier, d.ExecConfidence)
+	}
+	if d.LimitPrice < 10.06 {
+		t.Fatalf("强势 B1 应允许按卖一价起步，limit=%v", d.LimitPrice)
+	}
+}
+
 func TestCalcExecutionConfidenceFormula(t *testing.T) {
 	d := sampleBuy(90, 0.8, 2.8, 10, 10)
 	d.ATR = 0.1

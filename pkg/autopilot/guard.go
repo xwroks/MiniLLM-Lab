@@ -74,6 +74,34 @@ func FilterDecisions(m *model.Mandate, r *model.AutoRuntime, acct *model.Account
 		d.Code = code
 		if d.Action == "sell" {
 			passed = append(passed, d)
+			// 模拟卖出：A 股卖出资金当日可用于买入，释放持仓与现金供后续买入决策使用。
+			px := d.Price
+			if q, ok := quotes[code]; ok && q.Price > 0 {
+				px = q.Price
+			}
+			if px > 0 && d.Shares > 0 {
+				sim.Cash += float64(d.Shares) * px * 0.9985
+			}
+			remain := d.Shares
+			for i := range sim.Positions {
+				p := &sim.Positions[i]
+				if normalizeCode(p.Code) != code || remain <= 0 {
+					continue
+				}
+				take := remain
+				if take > p.Shares {
+					take = p.Shares
+				}
+				p.Shares -= take
+				remain -= take
+			}
+			kept := sim.Positions[:0]
+			for _, p := range sim.Positions {
+				if p.Shares > 0 {
+					kept = append(kept, p)
+				}
+			}
+			sim.Positions = kept
 			continue
 		}
 		if d.Action != "buy" {

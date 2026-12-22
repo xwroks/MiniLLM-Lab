@@ -103,6 +103,21 @@ type Config struct {
 	PyramidMaxDays   int     // 仅在建仓后 N 个自然日内允许加仓（默认 5）
 	EnableWeakReduce bool
 	WeakReduceRatio  float64 // 趋势转弱减仓比例（默认 0.5）
+	// T+1 日频轮动增强（默认关闭；t1_rotation_v2 插件开启）：
+	// 以未来 1–2 个交易日获利空间的期望收益为核心，支持 T+1 快打、T+2 不涨即卖、强势保留与机会成本换股。
+	EnableT1Rotation  bool
+	HorizonDays       int     // 决策视野（交易日，默认 2）
+	MinEV2Pct         float64 // 2日期望收益下限（小数，0.008=0.8%）
+	MinRR2            float64 // 2日盈亏比下限
+	TacticalTargetPct float64 // 快打仓 2日目标空间
+	SwingTargetPct    float64 // 主仓 2日目标空间
+	MinStopPct        float64 // 止损距离下限（小数，0.02=2%）
+	T2FailPct         float64 // T+2 仍未达到该浮盈则退出
+	HoldMinScore      float64 // 保留仓最低 HoldScore
+	HoldMinUpsidePct  float64 // 保留仓最低剩余2日空间（百分比，3=3%）
+	MaxHoldDays       int     // 轮动仓最长持有交易日（强势保留可突破）
+	ReserveSlots      int     // 每日预留机动名额
+	RotationEVGap     float64 // 机会成本换股最小 EV2 差（小数）
 	// Experiment 仅用于预注册研究实验；零值 = 线上默认行为，不进入默认参数视图/哈希。
 	Experiment ExperimentConfig
 }
@@ -247,6 +262,44 @@ func (c Config) normalized() Config {
 	if c.MaxLiquidityPct <= 0 || c.MaxLiquidityPct > 0.05 {
 		c.MaxLiquidityPct = d.MaxLiquidityPct
 	}
+	if c.EnableT1Rotation {
+		if c.HorizonDays <= 0 {
+			c.HorizonDays = 2
+		}
+		if c.MinEV2Pct <= 0 {
+			c.MinEV2Pct = 0.008
+		}
+		if c.MinRR2 <= 0 {
+			c.MinRR2 = 1.8
+		}
+		if c.TacticalTargetPct <= 0 {
+			c.TacticalTargetPct = 0.035
+		}
+		if c.SwingTargetPct <= 0 {
+			c.SwingTargetPct = 0.055
+		}
+		if c.MinStopPct <= 0 || c.MinStopPct > 0.10 {
+			c.MinStopPct = 0.02
+		}
+		if c.T2FailPct <= 0 {
+			c.T2FailPct = 0.015
+		}
+		if c.HoldMinScore <= 0 {
+			c.HoldMinScore = 70
+		}
+		if c.HoldMinUpsidePct <= 0 {
+			c.HoldMinUpsidePct = 3
+		}
+		if c.MaxHoldDays <= 0 {
+			c.MaxHoldDays = 5
+		}
+		if c.ReserveSlots < 0 {
+			c.ReserveSlots = 0
+		}
+		if c.RotationEVGap <= 0 {
+			c.RotationEVGap = 0.015
+		}
+	}
 	return c
 }
 
@@ -275,6 +328,11 @@ type Action struct {
 	VWAP   float64 `json:"vwap,omitempty"`
 	Cost   float64 `json:"cost,omitempty"`
 	Line   string  `json:"line,omitempty"` // core=核心投资式趋势仓 / tactical=投机战术仓
+	// T+1 轮动执行字段。
+	EntryStyle string  `json:"entry_style,omitempty"` // strong=强势确认 / pullback=回踩承接 / tail=尾盘先手
+	EV2        float64 `json:"ev2,omitempty"`         // 2日期望收益率（小数）
+	RR2        float64 `json:"rr2,omitempty"`         // 2日盈亏比
+	Horizon    int     `json:"horizon,omitempty"`
 }
 
 // Holding 是持仓的策略状态，供 LLM 与 UI 展示。
@@ -290,6 +348,12 @@ type Holding struct {
 	ATR      float64 `json:"atr"`
 	DaysHeld int     `json:"days_held"`
 	State    string  `json:"state"`
+	// T+1 轮动持仓保留评估字段。
+	HoldScore          float64 `json:"hold_score,omitempty"`
+	RemainingUpsidePct float64 `json:"remaining_upside_pct,omitempty"`
+	HoldEV2            float64 `json:"hold_ev2,omitempty"`
+	Holdable           bool    `json:"holdable,omitempty"`
+	ExpectedHoldDays   int     `json:"expected_hold_days,omitempty"`
 }
 
 // Candidate 是量化候选。
@@ -321,6 +385,14 @@ type Candidate struct {
 	FlowRatio float64 `json:"flow_ratio,omitempty"` // 主力资金净占比（%）
 	LongScore float64 `json:"long_score,omitempty"`
 	SpecScore float64 `json:"spec_score,omitempty"`
+	// T+1 轮动：2日目标空间、风险、盈亏比、达标概率与期望收益。
+	EntryStyle  string  `json:"entry_style,omitempty"`
+	Upside2Pct  float64 `json:"upside2_pct,omitempty"`
+	Risk2Pct    float64 `json:"risk2_pct,omitempty"`
+	RR2         float64 `json:"rr2,omitempty"`
+	Prob2       float64 `json:"prob2,omitempty"`
+	EV2         float64 `json:"ev2,omitempty"`
+	HorizonDays int     `json:"horizon_days,omitempty"`
 }
 
 // Plan 是一次完整策略计划。
@@ -636,7 +708,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		// 备源/盘前末根为昨日时不覆盖昨日 bar；q.Price 仍直接用于 R、止损与退出触发。
 		m := Compute(effectiveBars(bars[pos.Code], q, now))
 		ctx := holdContext{}
-		if cfg.Experiment.TimeStopTradingDays {
+		if cfg.Experiment.TimeStopTradingDays || cfg.EnableT1Rotation {
 			ctx.tradingDays = tradingDaysHeld(indexBars, pos.BuyDate, now)
 			ctx.tradingDaysValid = len(indexBars) > 0
 		}
@@ -660,6 +732,14 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	ranked := rankCandidates(p, acct, quotes, bars, indexBars, sectors, cfg, sectorOf, sig, now)
 	p.Candidates = ranked
 
+	// T+1 轮动：满仓时用机会成本换股，卖出可卖的最弱持仓，为高 EV2 候选腾出当日名额。
+	if cfg.EnableT1Rotation && len(ranked) > 0 {
+		if evict := rotationEviction(p, acct, quotes, ranked, cfg, now); evict != nil {
+			p.Actions = append(p.Actions, *evict)
+			p.Notes = append(p.Notes, fmt.Sprintf("机会成本换股：卖出 %s(%s)，为 2 日 EV 更高的候选腾出名额（%s）", evict.Name, evict.Code, evict.Reason))
+		}
+	}
+
 	// 先模拟本轮退出：释放的现金、仓位与行业名额要能立即用于新开仓。
 	exitedQty := map[string]int{}
 	for _, a := range p.Actions {
@@ -676,12 +756,22 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		pos.Shares = sh
 		remaining = append(remaining, pos)
 	}
-	slots := cfg.MaxPositions - len(remaining)
+	effMax := cfg.MaxPositions
+	if cfg.EnableT1Rotation && cfg.ReserveSlots > 0 {
+		effMax = cfg.MaxPositions - cfg.ReserveSlots
+		if effMax < 1 {
+			effMax = 1
+		}
+	}
+	slots := effMax - len(remaining)
 	if slots <= 0 || (p.Regime == RegimeBear && !cfg.BearDip) {
-		if p.Regime == RegimeBear {
+		if p.Regime == RegimeBear && !cfg.BearDip {
 			p.Notes = append(p.Notes, "空头状态：暂停新开仓，只执行持仓退出")
 		}
 		return p
+	}
+	if cfg.EnableT1Rotation {
+		p.Notes = append(p.Notes, fmt.Sprintf("T+1 日频轮动：决策视野 %d 个交易日，2日期望收益≥%.1f%%、盈亏比≥%.1f；预留 %d 个机动名额", cfg.HorizonDays, cfg.MinEV2Pct*100, cfg.MinRR2, cfg.ReserveSlots))
 	}
 	bearDip := p.Regime == RegimeBear
 	if bearDip {
@@ -732,11 +822,19 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 
 	for i := range ranked {
 		c := &ranked[i]
-		if slots <= 0 || simPositions >= cfg.MaxPositions {
+		if slots <= 0 || simPositions >= effMax {
 			break
 		}
 		if c.Score < cfg.MinScore {
 			continue
+		}
+		if cfg.EnableT1Rotation {
+			if c.RR2 < cfg.MinRR2 {
+				continue
+			}
+			if c.EV2 < cfg.MinEV2Pct {
+				continue
+			}
 		}
 		// 择价硬门槛：不追当日最高位、上方空间/止损距离（盈亏比）不足不买。
 		if cfg.MaxDayPos > 0 && c.DayPos > 0 && c.DayPos/100 > cfg.MaxDayPos {
@@ -816,10 +914,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		if shares <= 0 {
 			continue
 		}
-		stopDist := cfg.ATRStopMult * c.ATR
-		if stopDist < c.Price*0.025 {
-			stopDist = c.Price * 0.025
-		}
+		stopDist := stopDistance(c.Price, c.ATR, cfg)
 		// 组合风险预算：不为单票突破总在险上限，必要时缩量而不是整笔丢弃。
 		if p.Equity > 0 {
 			allowed := p.Equity*cfg.MaxPortfolioHeat - simHeat
@@ -859,7 +954,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 			}
 		}
 		c.Shares = shares
-		c.Stop = c.Price - cfg.ATRStopMult*c.ATR
+		c.Stop = c.Price - stopDist
 		if c.Stop <= 0 {
 			c.Stop = c.Price * 0.92
 		}
@@ -869,17 +964,29 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 			lineLabel = "战术仓"
 		}
 		reason := fmt.Sprintf("量化入选[%s]：%s，评分%.0f，%s", lineLabel, c.Setup, c.Score, c.Reason)
+		if cfg.EnableT1Rotation {
+			reason = fmt.Sprintf("量化入选[%s]：%s，评分%.0f，2日空间%.1f%% 盈亏比%.2f 期望%.2f%%，%s",
+				lineLabel, c.Setup, c.Score, c.Upside2Pct, c.RR2, c.EV2*100, c.Reason)
+		}
 		act := Action{
 			Code: c.Code, Name: c.Name, Side: "buy", Shares: shares, Price: c.Price,
 			Reason: reason, Kind: "entry", Stop: c.Stop, Target: c.Target, Score: c.Score, Sector: c.Sector,
 			EntryLow: c.EntryLow, EntryHigh: c.Entry, ATR: c.ATR,
 			Odds: c.Odds, DayPos: c.DayPos, VWAP: c.VWAP, Line: line,
+			EntryStyle: c.EntryStyle, EV2: c.EV2, RR2: c.RR2, Horizon: cfg.HorizonDays,
 		}
-		if cfg.LimitEntry && c.Entry > 0 && c.Entry < c.Price {
-			// 低吸：以买区限价挂单（低于现价），由订单 Worker 在回踩到价时以限价或更优价成交。
+		if cfg.LimitEntry && c.Entry > 0 && (c.Entry < c.Price || (cfg.EnableT1Rotation && (c.EntryStyle == "strong" || c.EntryStyle == "tail"))) {
+			// 低吸以买区限价挂单；轮动强势/尾盘模式以现价限价起步，由执行层按信心阶梯小幅上浮。
 			act.OrderType = "limit"
 			act.LimitPrice = c.Entry
-			act.Reason = fmt.Sprintf("%s；买区%.2f-%.2f限价低吸，不追高", reason, c.EntryLow, c.Entry)
+			switch {
+			case cfg.EnableT1Rotation && c.EntryStyle == "strong":
+				act.Reason = fmt.Sprintf("%s；强势确认限价%.2f起步，可按信心小幅上浮", reason, c.Entry)
+			case cfg.EnableT1Rotation && c.EntryStyle == "tail":
+				act.Reason = fmt.Sprintf("%s；尾盘先手限价%.2f，次日冲高兑现", reason, c.Entry)
+			default:
+				act.Reason = fmt.Sprintf("%s；买区%.2f-%.2f限价低吸，不追高", reason, c.EntryLow, c.Entry)
+			}
 		}
 		p.Actions = append(p.Actions, act)
 		simHeat += float64(shares) * stopDist
@@ -923,6 +1030,12 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 		risk = q.Price * 0.015
 		stop = pos.AvgCost - risk
 	}
+	if cfg.EnableT1Rotation {
+		if sd := stopDistance(pos.AvgCost, atr, cfg); sd > 0 {
+			stop = pos.AvgCost - sd
+			risk = sd
+		}
+	}
 	// V4：profitR 分母冻结为入场日 R；止损/移动止损/保本价格位仍按当前 ATR。
 	riskDenom := risk
 	if cfg.Experiment.FreezeEntryR && ctx.entryRisk > 0 {
@@ -965,6 +1078,11 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 		Price: q.Price, ProfitR: round2(profitR), Stop: round2(stop), Target: round2(target),
 		ATR: round2(atr), DaysHeld: days,
 	}
+	// 涨停封板时（有涨停价且现价触及涨停）不执行最后一段清仓，让利润奔跑，由移动止损保护。
+	atLimitUp := q.LimitUp > 0 && q.Price >= q.LimitUp-0.001
+	if cfg.EnableT1Rotation {
+		return rotationHoldingPlan(pos, q, m, cfg, now, ctx, h, atr, stop, riskDenom, target, profitR, stage, atLimitUp)
+	}
 	if q.Price <= stop {
 		h.State = "已触发止损"
 		return h, &Action{
@@ -974,8 +1092,6 @@ func holdingPlanWith(pos *model.Position, q model.Stock, m Metrics, cfg Config, 
 		}
 	}
 	// 三段式兑现：1R 减 30%，1.8R 再减 30%，2.8R 全部落袋；剩余仓位用移动止损保护。
-	// 涨停封板时（有涨停价且现价触及涨停）不执行最后一段清仓，让利润奔跑，由移动止损保护。
-	atLimitUp := q.LimitUp > 0 && q.Price >= q.LimitUp-0.001
 	if profitR >= cfg.RunWinnerR && pos.Shares > 0 && !atLimitUp {
 		h.State = "全部止盈"
 		return h, &Action{
@@ -1288,17 +1404,19 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			reason = fmt.Sprintf("%s 板块强度%+.1f%%", reason, sr*100)
 		}
 		// 择价/择时：日内位置、分时均价溢价、冲高回落长上影、上方空间与盈亏比。
-		stopDist := cfg.ATRStopMult * m.ATR
-		if stopDist < q.Price*0.025 {
-			stopDist = q.Price * 0.025
-		}
+		stopDist := stopDistance(q.Price, m.ATR, cfg)
 		room := upsideRoom(m, q.Price, m.ATR)
 		odds := 0.0
 		if stopDist > 0 {
 			odds = room / stopDist
 		}
 		if cfg.MaxDayPos > 0 || cfg.MinOdds > 0 || cfg.LimitEntry {
-			score = adjustScoreForTiming(score, q, dayPos, vwap, odds)
+			if cfg.EnableT1Rotation {
+				// 轮动模式不惩罚强势日内位置：强势确认是 1–2 日溢价的重要来源，过热由 EV2/概率与执行层约束处理。
+				score = adjustScoreForRotation(score, q, odds)
+			} else {
+				score = adjustScoreForTiming(score, q, dayPos, vwap, odds)
+			}
 			if odds > 0 {
 				reason = fmt.Sprintf("%s 日内位%.0f%% 空间%.1f%% 盈亏比%.2f", reason, dayPos*100, room/q.Price*100, odds)
 			}
@@ -1371,12 +1489,28 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			NewsScore: round2(newsScore), FlowRatio: round2(flowRatio),
 			LongScore: round2(longScore), SpecScore: round2(specScore),
 		}
-		if cfg.LimitEntry {
+		if cfg.EnableT1Rotation {
+			upside2, risk2, rr2, prob2, ev2 := rotationEdge(m, q, round2(score), dayPos, vwap, stopDist, cfg)
+			c.Upside2Pct = round2(upside2 * 100)
+			c.Risk2Pct = round2(risk2 * 100)
+			c.RR2 = round2(rr2)
+			c.Prob2 = round2(prob2 * 100)
+			c.EV2 = math.Round(ev2*10000) / 10000
+			c.Odds = round2(rr2)
+			c.RoomPct = c.Upside2Pct
+			c.Reason = fmt.Sprintf("%s 2日空间%.1f%% 概率%.0f%% EV%.2f%%", c.Reason, c.Upside2Pct, c.Prob2, c.EV2*100)
+			applyRotationEntry(&c, m, q, stopDist, vwap, dayPos, now, cfg)
+		} else if cfg.LimitEntry {
 			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap, dayPos)
 		}
 		list = append(list, raw{c})
 	}
 	sort.SliceStable(list, func(i, j int) bool {
+		if cfg.EnableT1Rotation {
+			if math.Abs(list[i].c.EV2-list[j].c.EV2) > 0.0001 {
+				return list[i].c.EV2 > list[j].c.EV2
+			}
+		}
 		if math.Abs(list[i].c.Score-list[j].c.Score) > 0.001 {
 			return list[i].c.Score > list[j].c.Score
 		}
@@ -1781,10 +1915,7 @@ func portfolioHeat(positions []model.Position, quotes map[string]model.Stock, ba
 			continue
 		}
 		m := Compute(effectiveBars(bars[pos.Code], q, now))
-		stopDist := cfg.ATRStopMult * m.ATR
-		if stopDist < q.Price*0.025 {
-			stopDist = q.Price * 0.025
-		}
+		stopDist := stopDistance(q.Price, m.ATR, cfg)
 		heat += float64(pos.Shares) * stopDist
 	}
 	return heat
@@ -1794,10 +1925,7 @@ func sizePosition(q model.Stock, atr, equity, cash float64, cfg Config, riskPct 
 	if q.Price <= 0 || equity <= 0 {
 		return 0
 	}
-	stopDist := cfg.ATRStopMult * atr
-	if stopDist < q.Price*0.025 {
-		stopDist = q.Price * 0.025
-	}
+	stopDist := stopDistance(q.Price, atr, cfg)
 	byRisk := equity * riskPct / stopDist
 	byWeight := equity * cfg.MaxSingleWeight / q.Price
 	byCash := (cash - equity*cfg.MinCashPct) / q.Price
@@ -1980,6 +2108,7 @@ func (p *Plan) Decisions() []model.Decision {
 			Risk: fmt.Sprintf("止损%.2f", a.Stop), Invalidation: fmt.Sprintf("跌破%.2f", a.Stop),
 			Stop: a.Stop, Target: a.Target, EntryLow: a.EntryLow, EntryHigh: a.EntryHigh, ATR: a.ATR,
 			Odds: a.Odds, DayPos: a.DayPos, VWAP: a.VWAP,
+			EntryStyle: a.EntryStyle, EV2: a.EV2, RR2: a.RR2, HorizonDays: a.Horizon,
 		})
 	}
 	return out
@@ -1995,6 +2124,12 @@ func (p *Plan) Brief() string {
 	if len(p.Holdings) > 0 {
 		b.WriteString("持仓策略：\n")
 		for _, h := range p.Holdings {
+			if p.Params.EnableT1Rotation {
+				fmt.Fprintf(&b, "- %s %s %d股 成本%.2f 现价%.2f %+.1fR 止损%.2f 目标%.2f 持有%d日 %s HoldScore%.0f 剩余2日空间%.1f%% 2日EV%.2f%%\n",
+					h.Code, h.Name, h.Shares, h.Cost, h.Price, h.ProfitR, h.Stop, h.Target, h.DaysHeld, h.State,
+					h.HoldScore, h.RemainingUpsidePct, h.HoldEV2*100)
+				continue
+			}
 			fmt.Fprintf(&b, "- %s %s %d股 成本%.2f 现价%.2f %+.1fR 止损%.2f 目标%.2f 持有%d日 %s\n",
 				h.Code, h.Name, h.Shares, h.Cost, h.Price, h.ProfitR, h.Stop, h.Target, h.DaysHeld, h.State)
 		}
@@ -2007,6 +2142,12 @@ func (p *Plan) Brief() string {
 		b.WriteString("量化候选（按评分排序，股数已按风险预算算好）：\n")
 		for i := 0; i < n; i++ {
 			c := p.Candidates[i]
+			if p.Params.EnableT1Rotation {
+				fmt.Fprintf(&b, "- %s %s 评分%.0f %s 价%.2f 止损%.2f 目标%.2f 建议%d股 板块%s 2日空间%.1f%% 2日EV%.2f%% 盈亏比%.2f 胜率%.0f%% 买法%s 买区%.2f-%.2f 20日%+.1f%%\n",
+					c.Code, c.Name, c.Score, c.Setup, c.Price, c.Stop, c.Target, c.Shares, c.Sector,
+					c.Upside2Pct, c.EV2*100, c.RR2, c.Prob2, c.EntryStyle, c.EntryLow, c.Entry, c.Ret20)
+				continue
+			}
 			fmt.Fprintf(&b, "- %s %s 评分%.0f %s 价%.2f 止损%.2f 目标%.2f 建议%d股 板块%s 20日%+.1f%% RSI%.0f 日内位%.0f%% 空间%.1f%% 盈亏比%.2f 买区%.2f-%.2f\n",
 				c.Code, c.Name, c.Score, c.Setup, c.Price, c.Stop, c.Target, c.Shares, c.Sector, c.Ret20, c.RSI,
 				c.DayPos, c.RoomPct, c.Odds, c.EntryLow, c.Entry)
@@ -2063,7 +2204,15 @@ func (p *Plan) Summary() string {
 		if i >= 3 {
 			break
 		}
+		if p.Params.EnableT1Rotation {
+			parts = append(parts, fmt.Sprintf("候选 %s 2日EV %.2f%% 空间 %.1f%% 盈亏比 %.2f，%s，建议 %d 股", c.Name, c.EV2*100, c.Upside2Pct, c.RR2, c.Setup, c.Shares))
+			continue
+		}
 		parts = append(parts, fmt.Sprintf("候选 %s 评分 %.0f，%s，建议 %d 股", c.Name, c.Score, c.Setup, c.Shares))
+	}
+	if p.Params.EnableT1Rotation {
+		parts = append(parts, fmt.Sprintf("T+1日频轮动：视野%d个交易日，2日期望收益≥%.1f%%、盈亏比≥%.1f；T+1可卖、T+2不达预期即换股，仅强势保留仓可延长持有，满仓时按机会成本换股",
+			p.Params.HorizonDays, p.Params.MinEV2Pct*100, p.Params.MinRR2))
 	}
 	parts = append(parts,
 		fmt.Sprintf("单笔风险预算 %.1f%% 权益，止损距离 %.1f 倍 ATR", p.Params.RiskPerTradePct*100, p.Params.ATRStopMult),

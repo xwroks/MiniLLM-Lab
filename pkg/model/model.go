@@ -234,6 +234,11 @@ type Decision struct {
 	ConcessionATR  float64 `json:"concession_atr,omitempty"`
 	ReasonCode     string  `json:"exec_reason,omitempty"`
 	QuoteTS        string  `json:"quote_ts,omitempty"`
+	// T+1 轮动：入场风格与 2 日期望收益快照，供执行层与复核审计使用。
+	EntryStyle  string  `json:"entry_style,omitempty"`
+	EV2         float64 `json:"ev2,omitempty"`
+	RR2         float64 `json:"rr2,omitempty"`
+	HorizonDays int     `json:"horizon_days,omitempty"`
 }
 
 // DaySummary 每日简报

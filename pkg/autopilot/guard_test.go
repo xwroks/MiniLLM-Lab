@@ -113,6 +113,31 @@ func TestFilterDecisionsShrinksSingleWeight(t *testing.T) {
 	}
 }
 
+func TestFilterDecisionsReusesSellProceedsAndSlot(t *testing.T) {
+	m := DefaultMandate(1)
+	m.Universe = []string{"sh600010", "sh600020"}
+	m.MaxPositions = 1
+	m.MaxSingleWeight = 0.80
+	m.MaxTotalWeight = 1.0
+	m.MaxDailyTrades = 8
+	acct := &model.Account{
+		Cash:      1000,
+		Positions: []model.Position{{Code: "sh600010", Name: "旧持仓", Shares: 100, AvgCost: 10}},
+	}
+	quotes := map[string]model.Stock{
+		"sh600010": {Code: "sh600010", Name: "旧持仓", Price: 10},
+		"sh600020": {Code: "sh600020", Name: "新候选", Price: 10},
+	}
+	in := []model.Decision{
+		{Code: "sh600010", Action: "sell", Shares: 100, Price: 10},
+		{Code: "sh600020", Action: "buy", Shares: 100, Price: 10},
+	}
+	passed, rejected := FilterDecisions(m, &model.AutoRuntime{}, acct, quotes, in)
+	if len(rejected) != 0 || len(passed) != 2 {
+		t.Fatalf("先卖后买应复用名额与卖出资金: passed=%+v rejected=%+v", passed, rejected)
+	}
+}
+
 func TestNormalizeValidate(t *testing.T) {
 	m := &model.Mandate{MaxTotalWeight: 2, MaxSingleWeight: 3, MaxPositions: 0,
 		MaxDailyTrades: 0, DailyLossLimitPct: 5, LLMFallback: "bad"}

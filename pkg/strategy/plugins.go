@@ -164,6 +164,65 @@ func (swingPlugin) Apply(base Config) Config {
 	return base
 }
 
+// t1RotationPlugin 是 T+1 日频轮动策略：面向全 A 股，以未来 1–2 个交易日获利空间和期望收益为核心，
+// 支持 T+1 快打、T+2 不涨即卖、强势保留与机会成本换股；风控、T+1、涨跌停仍由统一闸门约束。
+type t1RotationPlugin struct{}
+
+func (t1RotationPlugin) ID() string   { return "t1_rotation_v2" }
+func (t1RotationPlugin) Name() string { return "T+1日频轮动" }
+func (t1RotationPlugin) Description() string {
+	return "全市场2日空间/EV2选股，强势追价与回踩低吸双模式，T+1快打、T+2不涨即卖、强势保留与机会成本换股。"
+}
+func (t1RotationPlugin) Apply(base Config) Config {
+	base = swingPlugin{}.Apply(base)
+	base.EnableT1Rotation = true
+	base.MaxPositions = 8
+	base.MaxSingleWeight = 0.18
+	base.MaxSectorWeight = 0.34
+	base.MaxSectorCount = 3
+	base.MinCashPct = 0.08
+	base.RiskPerTradePct = 0.012
+	base.MaxPortfolioHeat = 0.10
+	base.ATRStopMult = 1.15
+	base.ATRTrailMult = 1.0
+	base.TakeProfitR = 2.0
+	base.PartialTakePct = 0.5
+	base.FirstTakeR = 1.0
+	base.FirstTakePct = 0.5
+	base.SecondTakeR = 1.8
+	base.SecondTakePct = 0.5
+	base.BreakevenR = 0.4
+	base.TrailActivateR = 0.6
+	base.RunWinnerR = 2.2
+	base.TimeStopDays = 3
+	base.FastExitSeconds = 20
+	base.MinScore = 52
+	base.MinAmount = 5e7
+	base.MaxATRPct = 0.12
+	base.MaxRet20 = 0.55
+	base.MinOdds = 1.5
+	base.MaxDayPos = 0.95
+	base.MinTicket = 5000
+	base.LimitEntry = true
+	base.BearDip = true
+	base.TacticalMaxPositions = 3
+	base.TacticalMaxWeight = 0.25
+	base.TacticalRiskScale = 0.65
+	base.HorizonDays = 2
+	base.MinEV2Pct = 0.008
+	base.MinRR2 = 1.8
+	base.TacticalTargetPct = 0.035
+	base.SwingTargetPct = 0.055
+	base.MinStopPct = 0.02
+	base.T2FailPct = 0.015
+	base.HoldMinScore = 70
+	base.HoldMinUpsidePct = 3
+	base.MaxHoldDays = 5
+	base.ReserveSlots = 1
+	base.RotationEVGap = 0.015
+	return base
+}
+
 // swingV2Plugin 是 H1-2026-001（W2）研究候选策略：基线参数同 swing_v1，
 // 仅启用预注册主假设 V4（连续分位形态门 SwingV2Variant=4）。未过 G2 不上线、不参与自动路由。
 type swingV2Plugin struct{}
@@ -207,14 +266,15 @@ func minInt(a, b int) int {
 }
 
 var builtinPlugins = map[string]Plugin{
-	"swing_v1":     swingPlugin{},
-	"swing_v2":     swingV2Plugin{},
-	"trend_v1":     trendPlugin{},
-	"defensive_v1": defensivePlugin{},
-	"breakout_v1":  breakoutPlugin{},
-	"reversion_v1": reversionPlugin{},
-	"dividend_v1":  dividendPlugin{},
-	"event_v1":     eventPlugin{},
+	"swing_v1":       swingPlugin{},
+	"swing_v2":       swingV2Plugin{},
+	"t1_rotation_v2": t1RotationPlugin{},
+	"trend_v1":       trendPlugin{},
+	"defensive_v1":   defensivePlugin{},
+	"breakout_v1":    breakoutPlugin{},
+	"reversion_v1":   reversionPlugin{},
+	"dividend_v1":    dividendPlugin{},
+	"event_v1":       eventPlugin{},
 }
 
 // ResolvePlugin 解析策略 ID；空值、custom 或未知值回退默认策略。

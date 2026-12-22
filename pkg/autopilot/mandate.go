@@ -20,7 +20,7 @@ func DefaultMandate(uid int64) *model.Mandate {
 		MaxPositions:      8,
 		MaxOrderAmount:    0,
 		MaxDailyAmount:    0,
-		MaxDailyTrades:    6,
+		MaxDailyTrades:    8,
 		MinCash:           0,
 		DailyLossLimitPct: 0.03,
 		StopLossPct:       0.08, // 仅记录/展示：不参与策略止损或闸门执行（实际由策略 ATR/R 规则决定）
@@ -52,7 +52,7 @@ func Normalize(m *model.Mandate) {
 		m.MaxPositions = 8
 	}
 	if m.MaxDailyTrades <= 0 {
-		m.MaxDailyTrades = 6
+		m.MaxDailyTrades = 8
 	}
 	if m.DailyLossLimitPct <= 0 || m.DailyLossLimitPct > 1 {
 		m.DailyLossLimitPct = 0.03
