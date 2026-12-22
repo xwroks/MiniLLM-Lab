@@ -4,6 +4,7 @@ order: 11
 number: '12'
 section: Language Model Evolution
 title: Tokens and Tokenization
+nav_title: Tokens and Tokenization
 subtitle: What a language model actually sees
 level: Core
 path: Main track

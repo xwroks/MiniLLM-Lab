@@ -67,7 +67,8 @@ id: ch2
 order: 2
 number: "02"
 section: Math foundations
-title: Vectors and similarity
+title: Vectors and Similarity
+nav_title: Vectors and Similarity
 subtitle: How computers represent "similar"
 level: Beginner
 duration: 35
@@ -85,7 +86,7 @@ commands:
 Body (figures and collapsible answers may use controlled HTML; code always goes in fenced blocks)
 ```
 
-`id / order / number / section / title / subtitle / level / duration / archetype / prereq` must all be present; `order` is a consecutive integer that determines the sidebar and previous/next chapter order; `number` is for display only, and V1 uses two-digit numbers (`'01'`–`'49'`). Keep main titles within 16 characters, using a complete name, without an em dash or a question mark; keep subtitles within 28 characters. `id` is a stable identifier; do not rename it after release—links, anchors, search, and the exercise index all depend on it; when display numbers are reordered, change only `order` / `number`, not `id`.
+`id / order / number / section / title / nav_title / subtitle / level / duration / archetype / prereq` must all be present; `order` is a consecutive integer that determines the sidebar and previous/next chapter order; `number` is for display only, and V1 uses two-digit numbers (`'01'`–`'49'`). Main titles are used on chapter pages and the home index and stay within 36 characters; Chinese main titles follow the `中文主题（English）: one-line explanation` pattern, avoid bare noun-only titles and forced metaphors, and neither edition may use an em dash or a question mark in the main title. `nav_title` is used only in the left chapter list and must fit within a display width of 24 (double-byte = 2, single-byte = 1) to stay on one line. Keep subtitles within 28 characters. `id` is a stable identifier; do not rename it after release—links, anchors, search, and the exercise index all depend on it; when display numbers are reordered, change only `order` / `number`, not `id`.
 
 An `id="exercises-*"` in the body is automatically collected into the exercise index; `labs` / `experiments` list the runnable examples referenced by the chapter, and the build tests check that the files exist. `commands` is the chapter's canonical command set; the body may show parameter variants, and each command must resolve to a real script or subcommand through `scripts/audit/check_commands.py`.
 
@@ -93,7 +94,7 @@ An `id="exercises-*"` in the body is automatically collected into the exercise i
 
 Quality standards and current status are in [`QUALITY.en.md`](QUALITY.en.md); zero-background writing and the four gates are in [`LEARNING.en.md`](LEARNING.en.md); the three learning paths are in [`PATHWAYS.en.md`](PATHWAYS.en.md); the glossary is in [`GLOSSARY.en.md`](GLOSSARY.en.md) and the site page [`site/en/glossary.html`](site/en/glossary.html).
 
-All 48 non-Basics chapters pass the automated gates: Markdown body, net characters ≥ 1,200 (actual minimum 2,864; main-track 30 chapters and practice 8 chapters ≥ 1,800), 3 objectives, runnable commands, at least 3 non-repeating exercises, and the last exercise of every chapter is a runnable, observable task, accompanied by chapter-specific common mistakes, self-check, and summary. The gates are enforced by `tests/test_v1_quality.py`, including cross-chapter duplicate question detection and exercise-type checks.
+All 48 non-Basics chapters pass the automated gates: Markdown body, net characters ≥ 1,200 (actual minimum 2,909; main-track 30 chapters and practice 8 chapters ≥ 1,800), 3 objectives, runnable commands, at least 3 non-repeating exercises, and the last exercise of every chapter is a runnable, observable task, accompanied by chapter-specific common mistakes, self-check, and summary. The gates are enforced by `tests/test_v1_quality.py`, including cross-chapter duplicate question detection and exercise-type checks.
 
 ## Local Quality Gates
 
@@ -149,7 +150,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: specify 8 workers
 
 The site version is stored in `docs/v1/VERSION` in the format `X.Y.Z`; the V1 tutorial version is independent of the shared code version. The sidebar shows both the **tutorial version** and the **code version** (from `pyproject.toml`).
 
-- **Tutorial version**: the V1 docs/site version, currently `1.0.31`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
+- **Tutorial version**: the V1 docs/site version, currently `1.0.33`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
 - **Code version**: `pyproject.toml` / `llm_lab.__version__`, currently `1.26.133`; managed centrally by `scripts/bump_code_version.py`.
 - **Do not** use the code release script to change `docs/v1/VERSION`; the two evolve independently.
 

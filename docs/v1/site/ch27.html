@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LoRA 与 QLoRA · MiniLLM-Lab 教程</title>
+<title>低秩微调（LoRA）：冻结底座只训一小块 · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch27.html">
 <link rel="alternate" hreflang="en" href="en/ch27.html">
 <link rel="alternate" hreflang="x-default" href="ch27.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
+<link rel="stylesheet" href="tutorial.css?v=3b23a244a8">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,78 +31,78 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch27.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.33 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch27.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
-<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>人工智能是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度下降：找最低点</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
 </div>
 <div class="tut-group">神经网络</div><div>
-<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
-<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>人工神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数：非线性</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数：衡量差距</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播：梯度回传</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>多层神经网络：完整训练</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
-<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
-<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>词元（Token）与分词器</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N 元语法（N-gram）</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈网络（FFN）</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>循环神经网络（RNN）</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制（Attention）</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
-<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程：数据质量</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练（Pretraining）</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律（Scaling Law）</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调（SFT）</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐（RLHF/DPO）</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
-<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化（KV Cache）</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家（MoE）与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
-<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>语言模型四代演进</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
-<a class="active" data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>模型评估（Benchmark）</a>
+<a class="active" data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>低秩微调（LoRA）</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>检索增强（RAG）</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>智能体（Agent）与工具</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐（Alignment）</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>模型量化（Quantization）</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文（Context）</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
-<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
-<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行骨架</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核：参数更新</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标（Metrics）</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务（API）</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面（Control Plane）</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
-<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷：补课</a>
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
@@ -120,7 +120,7 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch27.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">32 · 评估与扩展</span><h1>LoRA 与 QLoRA</h1><p class="chapter-subtitle">冻结底座，只训练低秩增量</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch19.html">SFT 监督微调</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch19.html">24 · SFT 监督微调</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch19.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清LoRA为什么只训练两个小矩阵 A/B，以及 B 为什么从 0 开始</li><li>给一层 4096×4096、r=16，能算出 LoRA 参数占比</li><li>能说清秩（rank）、缩放系数（alpha）、目标模块（target_modules）各调什么，以及「固定 alpha 调大 rank」为什么看起来没效果</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>LoRA 的低秩分解在省什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>不改整本大字典，只在旁边加一张小抄。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 d=4096、r=8，算 A/B 的参数量。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>LoRA 冻结原权重，只训练两个低秩矩阵 A 和 B。</p></details><a class="math-translator-card" href="#card-ch27-1">对应知识卡：卡 1 · LoRA 的低秩分解在省什么</a></section><div class="callout callout-warning">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch27"><div class="chapter-header"><span class="chapter-num">32 · 评估与扩展</span><h1>低秩微调（LoRA）：冻结底座只训一小块</h1><p class="chapter-subtitle">LoRA 与 QLoRA：低秩增量怎样省显存</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch19.html">监督微调（SFT）：让模型学会听指令</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch19.html">24 · 监督微调（SFT）：让模型学会听指令</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch19.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清LoRA为什么只训练两个小矩阵 A/B，以及 B 为什么从 0 开始</li><li>给一层 4096×4096、r=16，能算出 LoRA 参数占比</li><li>能说清秩（rank）、缩放系数（alpha）、目标模块（target_modules）各调什么，以及「固定 alpha 调大 rank」为什么看起来没效果</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>LoRA 的低秩分解在省什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>不改整本大字典，只在旁边加一张小抄。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 d=4096、r=8，算 A/B 的参数量。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>LoRA 冻结原权重，只训练两个低秩矩阵 A 和 B。</p></details><a class="math-translator-card" href="#card-ch27-1">对应知识卡：卡 1 · LoRA 的低秩分解在省什么</a></section><div class="callout callout-warning">
 <div class="callout-title">本章定位：技术专题</div>
 <p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「Pretraining → SFT → DPO → 推理 → 控制台」这条主线。**没有** LoRA 模块。本章用 <code>labs/24_lora.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 48 章的流程补规格、实现与测试。</p>
 </div>
@@ -157,15 +157,15 @@ LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
 <img src="diagrams/lora-adapter.svg" alt="LoRA 结构：冻结原权重，只训练 A、B 两个小矩阵" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
           <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">左：全量 SFT 的显存账；右：LoRA 只训练 A、B 两个小矩阵，其余全部冻结</figcaption>
         </figure>
-<h3>rank、alpha、target_modules 怎么选</h3>
-<h4>rank</h4>
+<h3>秩（rank）、缩放系数（alpha）和目标模块怎么选</h3>
+<h4>秩（rank）：低秩矩阵有多窄</h4>
 <ul>
 <li><code>r=4–8</code>：风格、格式、简单术语，够用且最省；</li>
 <li><code>r=16–32</code>：领域知识、复杂指令遵循；</li>
 <li><code>r=64+</code>：接近全量Fine-tuning的能力，但参数量优势开始变小。</li>
 </ul>
 <p>rank 不是越大越好。判断标准是<strong>评估集</strong>，不是训练 Loss——rank 太大时训练 Loss 会继续降，评估分数却可能因为Overfitting而下降。</p>
-<h4>alpha</h4>
+<h4>缩放系数（alpha）：增量要放大多少</h4>
 <p>真正起作用的是缩放系数 <code>alpha / r</code>：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
@@ -173,7 +173,7 @@ LoRA r=8  = 4096×8  + 8×4096      = 65,536    （0.39%）
 alpha = 16, r = 64  → scale = 0.25
 </code></pre>
 </div><p>所以常见做法是 <code>alpha = 2r</code>（8/16、16/32、32/64），让 rank 变化时更新幅度大致不变。如果你固定 <code>alpha=16</code> 却把 <code>r</code> 从 8 调到 64，等效Learning Rate会掉到原来的 1/8，看起来就像“大 rank 没用”——这其实是缩放 bug，不是 LoRA 的结论。</p>
-<h4>target_modules</h4>
+<h4>目标模块（target_modules）：要改哪些层</h4>
 <ul>
 <li>只挂 <code>q</code>、<code>v</code>（原论文做法）：参数最少，适合风格Fine-tuning；</li>
 <li>挂 <code>q/k/v/o</code> + FFN 的 <code>gate/up/down</code>：表达能力强，参数约多 3–5 倍；</li>
@@ -188,7 +188,7 @@ alpha = 16, r = 64  → scale = 0.25
 <li><strong>合并</strong>：推理前把 <code>W + scale·B@A</code> 算回一个矩阵，<strong>没有额外Latency</strong>，但一个底座只能带一个 adapter；</li>
 <li><strong>不合并</strong>：多租户场景下按请求切换 adapter，灵活但多一点计算。</li>
 </ul>
-<h4>QLoRA 又是什么</h4>
+<h4>QLoRA：在 LoRA 基础上再做量化</h4>
 <p>QLoRA 在 LoRA 基础上把<strong>冻结的底座</strong>Quantization到 4bit（NF4），再加Double Quantization和分页Optimizer。它省的是底座存储，不改变“只训练低秩增量”的核心。7B 模型 4bit 底座约 3.5GB，配合 LoRA，一张 8–12GB 的消费卡就能跑小 batch Fine-tuning。</p>
 <p>注意：QLoRA 的训练速度通常比 fp16 LoRA 慢，因为每次前向都要Dequantization。它换的是<strong>显存</strong>，不是速度。</p>
 <h3>跑起来</h3>
@@ -336,8 +336,8 @@ alpha = 16, r = 64  → scale = 0.25
 <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch27-1">卡 1 · LoRA 的低秩分解在省什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch27-2">卡 2 · LoRA 参数量怎么算</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch27-3">卡 3 · 合并回权重和何时用 LoRA</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
 </div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch27-1">卡 1 · LoRA 的低秩分解在省什么</a></li><li><a href="#card-ch27-2">卡 2 · LoRA 参数量怎么算</a></li><li><a href="#card-ch27-3">卡 3 · 合并回权重和何时用 LoRA</a></li></ol><a class="chapter-map-top" href="#ch27">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch26.html">← 31 评估与 Benchmark</a>
-<a href="ch28.html">33 RAG 与 Retrieval →</a>
+<a href="ch26.html">← 31 模型评估（Evaluation）：怎样判断模型好用</a>
+<a href="ch28.html">33 检索增强（RAG）：先找资料再让模型回答 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

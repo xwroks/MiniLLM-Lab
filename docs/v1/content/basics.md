@@ -3,8 +3,9 @@ id: basics
 order: 48
 number: '49'
 section: 基础补强
-title: 基础卷
-subtitle: 从向量到语言模型的 12 节补课
+title: 基础卷：从向量到语言模型
+nav_title: 基础卷：补课
+subtitle: 12 节补课，补齐数学与网络基础
 level: 选读
 path: 先修
 math_level: 2
@@ -318,7 +319,7 @@ for s in scores:
 - **常见误会**：Gradient步长凭感觉设。
 - **检查题**：能手算一次 `w ← w − lr × dL/dw`，并说出 lr 过大和过小时 Loss 曲线分别长什么样。
 
-### 卡 3：Gradient Descent怎么走一步
+### 卡 3：梯度下降（Gradient Descent）怎么走一步
 
 - **问题**：Gradient Descent怎么走一步？
 - **30 秒直觉**：站在山坡上，朝最陡的下坡方向迈一小步。
@@ -348,7 +349,7 @@ for s in scores:
 - **常见误会**：把向量当成“一列数”而不是“特征点”。
 - **检查题**：能解释“猫和老虎比猫和金鱼更像”是用哪种计算得到的，以及为什么要先归一化。
 
-### 卡 6：Backpropagation怎么传责任
+### 卡 6：反向传播（Backpropagation）怎么传责任
 
 - **问题**：Backpropagation怎么传责任？
 - **30 秒直觉**：最后错多少，按每层影响比例往回摊。

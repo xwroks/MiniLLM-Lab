@@ -4,6 +4,7 @@ order: 20
 number: '21'
 section: Training and Inference
 title: Data Engineering
+nav_title: Data Engineering
 subtitle: Model capability is often capped by the data
 level: Advanced
 path: Main track

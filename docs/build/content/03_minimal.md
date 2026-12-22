@@ -1,7 +1,7 @@
 ---
 id: "03"
 order: 3
-title: Minimum Runnable
+title: 最小可运行：一条命令先跑通骨架
 subtitle: 一条命令、一份配置、一次假训练
 duration: 45
 level: 基础

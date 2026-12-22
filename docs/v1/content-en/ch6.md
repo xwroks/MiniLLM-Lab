@@ -4,6 +4,7 @@ order: 6
 number: '07'
 section: Neural Networks
 title: A Single Neuron
+nav_title: A Single Neuron
 subtitle: How weighted voting becomes a starting point for intelligence
 level: Core
 path: Main track

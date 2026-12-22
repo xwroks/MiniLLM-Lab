@@ -4,6 +4,7 @@ order: 48
 number: '49'
 section: Foundations Supplement
 title: Basics volume
+nav_title: Basics Volume
 subtitle: Twelve catch-up lessons from vectors to language models
 level: Optional
 path: Prerequisite

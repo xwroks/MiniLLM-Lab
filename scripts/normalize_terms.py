@@ -1,8 +1,10 @@
 """One-off / repeatable prose normalization for V1 Chinese chapters.
 
 The source of truth for canonical terms is ``docs/v1/data/glossary.json``.
-This script only touches reader-facing Markdown text and leaves fenced code,
-inline code, ``<pre>``, ``<code>``, ``<script>``, and ``<style>`` blocks intact.
+This script only touches reader-facing Markdown prose and leaves fenced code,
+inline code, ``<pre>``, ``<code>``, ``<script>``, ``<style>`` blocks, Markdown
+headings, and frontmatter ``title``/``nav_title``/``subtitle`` lines intact: headings and
+chapter titles follow the Chinese-first, no-bare-noun title policy.
 """
 
 from __future__ import annotations
@@ -14,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTENT = ROOT / "docs" / "v1" / "content"
 
 PROTECTED = re.compile(
-    r"```.*?```|`[^`\n]+`|<pre\b.*?</pre>|<code\b.*?</code>|<script\b.*?</script>|<style\b.*?</style>",
+    r"```.*?```|`[^`\n]+`|<pre\b.*?</pre>|<code\b.*?</code>|<script\b.*?</script>|<style\b.*?</style>"
+    r"|(?m:^#{1,6} [^\n]*$)|(?m:^(?:title|nav_title|subtitle):[^\n]*$)",
     re.S | re.I,
 )
 
@@ -236,32 +239,7 @@ CASE_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?<![A-Za-z0-9_./-])dropout(?![A-Za-z0-9_./-])", re.I), "Dropout"),
 ]
 
-TITLE_OVERRIDES: dict[str, str] = {
-    "ch4": "Gradient Descent",
-    "ch5": "Cross-Entropy",
-    "ch7": "Activation 函数",
-    "ch8": "Loss 函数",
-    "ch10b": "Token 与Tokenizer",
-    "ch12": "Embedding 与词向量",
-    "ch12b": "FFN 语言模型",
-    "ch14": "Attention 机制",
-    "ch16": "Tokenizer 与 BPE",
-    "ch17": "Encoder/Decoder",
-    "ch18": "Pretraining",
-    "ch19": "SFT 监督微调",
-    "ch20": "DPO 与 Alignment",
-    "ch23": "MoE 与蒸馏",
-    "ch26": "评估与 Benchmark",
-    "ch27": "LoRA 与 QLoRA",
-    "ch28": "RAG 与 Retrieval",
-    "ch29": "Agent 与 Tools",
-    "ch30": "安全与 Alignment",
-    "ch31": "Quantization 与推理",
-    "ch32": "Context Window",
-    "ch35": "Architecture 与分层",
-    "ch37": "Data Pipeline",
-    "ch41": "Inference 服务",
-}
+TITLE_OVERRIDES: dict[str, str] = {}
 
 
 def transform_segment(segment: str, chapter_id: str) -> str:
@@ -291,10 +269,6 @@ def main() -> None:
         chapter_id = path.stem
         text = path.read_text(encoding="utf-8")
         text = normalize_text(text, chapter_id)
-        title = TITLE_OVERRIDES.get(chapter_id)
-        if title:
-            text, count = re.subn(r"(?m)^title:\s*.*$", f"title: {title}", text, count=1)
-            assert count == 1, chapter_id
         path.write_text(text, encoding="utf-8", newline="\n")
         print(f"normalized {chapter_id}")
 

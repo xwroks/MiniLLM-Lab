@@ -4,6 +4,7 @@ order: 0
 number: '01'
 section: Getting Started
 title: What AI Is
+nav_title: What Is AI
 subtitle: From programs and machine learning to language models
 level: Beginner
 path: Main track

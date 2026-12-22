@@ -3,8 +3,9 @@ id: ch10b
 order: 11
 number: '12'
 section: 语言模型演进
-title: Token 与Tokenizer
-subtitle: 语言模型看到的是什么
+title: 词元（Token）与分词器：文字怎样变成数字
+nav_title: 词元（Token）与分词器
+subtitle: Token 与 Tokenizer 怎样切分和编号文字
 level: 核心
 path: 主线
 math_level: 1
@@ -51,7 +52,7 @@ ids = [vocab[ch] for ch in tokens]
 
 它有三个问题：Vocabulary会随语言和符号爆炸；罕见字仍然很多；字符太碎，模型要花很多层才拼出一个词。按空格切英文更糟：中文没有空格，标点、代码和表情也不遵守空格规则。
 
-### BPE：从字符长成片段
+### BPE（字节对编码）：从字符长成片段
 
 主流 Tokenizer 用子词（subword）算法。以 BPE 为例，它从字符或字节开始，反复把语料中最高频的相邻片段合并成新 Token。常见片段（如「的」「ing」「http」）会逐步长成一个 Token，罕见词则退回更小的子词，所以Vocabulary不必为每个整词预留位置。字节级 BPE 还能保证任何 UTF-8 文本都可由 Token 拼回，不会出现未知字符。
 
@@ -93,7 +94,7 @@ ids = [vocab[ch] for ch in tokens]
 
 Vocabulary大小是取舍：Vocabulary越大，单 Token 携带的信息越多、序列越短，但 Embedding 和输出层参数更多；Vocabulary太小，序列变长，Attention和上下文成本上升。合并规则如何训练、编码时如何按规则应用，以及项目 Tokenizer 的真实配置，放到第 19 章展开。
 
-### 从 Token 到 id
+### 从词元（Token）到编号 id
 
 Tokenizer 做两件事：
 
@@ -132,7 +133,7 @@ Tokenizer 做两件事：
 </div>
 
 
-### Special Token 与角色边界
+### 特殊词元（Special Token）与角色边界
 
 对话模型还需要Special Token 标记角色和停止。它们必须登记进Vocabulary，才会被当成一个 Token；如果照抄一个Vocabulary里没有的标记，它会被切成多个普通 Token，角色边界就消失了。`<|im_end|>` 通常同时是 `eos_token`，训练时是否算 Loss、推理时是否停止，都依赖它。训练和推理还必须使用同一套Special Token 与同一份 chat template，否则角色和停止位置会错位。项目里的具体 id 与模板在第 19 章核对。
 
@@ -160,7 +161,7 @@ Tokenizer 做两件事：
 
 ## 本章知识卡
 
-### 卡 1：字数为什么不一定等于 Token 数
+### 卡 1：字数为什么不一定等于词元（Token）数
 
 - **问题**：字数为什么不一定等于 Token 数？
 - **30 秒直觉**：Token 像积木，不是按汉字个数切，而是按常见片段切。
@@ -180,7 +181,7 @@ Tokenizer 做两件事：
 - **常见误会**：训练和推理换 Tokenizer。
 - **检查题**：能用自己的话说清子词分词为什么能兼顾常见词和罕见词。
 
-### 卡 3：Token 数为什么直接影响成本和上下文
+### 卡 3：词元（Token）数为什么直接影响成本和上下文
 
 - **问题**：Token 数为什么直接影响成本和上下文？
 - **30 秒直觉**：Token 是计费米尺，也是上下文抽屉的容量单位。

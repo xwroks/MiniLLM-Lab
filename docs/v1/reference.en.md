@@ -5,7 +5,8 @@
 ## 1. Glossary
 
 - Full 151-term bilingual glossary (definition, role, common pitfall, related terms, and chapter links): [site glossary](site/en/glossary.html); repository source: [GLOSSARY.en.md](https://github.com/xwroks/MiniLLM-Lab/blob/main/docs/v1/GLOSSARY.en.md).
-- The tutorial body, headings, figures, and terminology cards use canonical English main terms, such as `Token`, `Loss`, `Cross-Entropy`, `Transformer`, `MoE`, `LoRA` / `QLoRA`, `Quantization`, `RAG`, and `Agent`.
+- The tutorial body, figures, and terminology cards use canonical English main terms, such as `Token`, `Loss`, `Cross-Entropy`, `Transformer`, `MoE`, `LoRA` / `QLoRA`, `Quantization`, `RAG`, and `Agent`.
+- In the Chinese edition, chapter and section titles are Chinese-first (bilingual titles are allowed when useful) and avoid bare noun-only headings, so beginners can understand the topic at a glance.
 - Eight groups: Foundations & Neural Networks, Token & Sequence Models, Transformer & Attention, Training & Alignment, MoE, LoRA / QLoRA & Compression, Inference & Deployment, Data, Evaluation & Engineering, RAG, Agent & Safety.
 
 ## 2. Formula reference

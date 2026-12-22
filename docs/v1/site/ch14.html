@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Attention 机制 · MiniLLM-Lab 教程</title>
+<title>注意力机制（Attention）：每个词该关注谁 · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch14.html">
 <link rel="alternate" hreflang="en" href="en/ch14.html">
 <link rel="alternate" hreflang="x-default" href="ch14.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
+<link rel="stylesheet" href="tutorial.css?v=3b23a244a8">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,78 +31,78 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch14.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.33 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch14.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
-<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>人工智能是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度下降：找最低点</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
 </div>
 <div class="tut-group">神经网络</div><div>
-<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
-<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>人工神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数：非线性</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数：衡量差距</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播：梯度回传</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>多层神经网络：完整训练</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
-<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
-<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>词元（Token）与分词器</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N 元语法（N-gram）</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈网络（FFN）</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>循环神经网络（RNN）</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a class="active" data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
+<a class="active" data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制（Attention）</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
-<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程：数据质量</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练（Pretraining）</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律（Scaling Law）</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调（SFT）</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐（RLHF/DPO）</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
-<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化（KV Cache）</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家（MoE）与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
-<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>语言模型四代演进</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>模型评估（Benchmark）</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>低秩微调（LoRA）</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>检索增强（RAG）</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>智能体（Agent）与工具</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐（Alignment）</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>模型量化（Quantization）</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文（Context）</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
-<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
-<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行骨架</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核：参数更新</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标（Metrics）</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务（API）</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面（Control Plane）</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
-<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷：补课</a>
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
@@ -120,13 +120,13 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch14.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>Attention 机制</h1><p class="chapter-subtitle">每个词自己决定看向哪里</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 45 分钟</span><span>前置：<a href="ch13.html">RNN 与 LSTM</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch13.html">16 · RNN 与 LSTM</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch13.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=Softmax(QKᵀ/√d_k)V，并说清 Q、K、V 的角色与形状</li><li>能说清为什么要除以 √d_k，以及Causal Mask在训练和推理时分别做什么</li><li>能说明Multi-Head Attention的 d_head、拼接与 W_O，以及Attention的 O(n²) 代价</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Q、K、V 分别像什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>Q 是我想找什么，K 是每个位置的标签，V 是标签对应的内容。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>用 3 个 Token 的 QK 分数表，圈出最大分数对应的位置。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Query 与 Key 打分决定权重，再用权重对 Value 加权求和。</p></details><a class="math-translator-card" href="#card-ch14-1">对应知识卡：卡 1 · Q、K、V 分别像什么</a></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch14"><div class="chapter-header"><span class="chapter-num">17 · Transformer 与分词</span><h1>注意力机制（Attention）：每个词该关注谁</h1><p class="chapter-subtitle">Attention 怎样给上下文里的词分配权重</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 45 分钟</span><span>前置：<a href="ch13.html">循环神经网络（RNN）：让模型记住前文</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch13.html">16 · 循环神经网络（RNN）：让模型记住前文</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch13.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出 Attention(Q,K,V)=Softmax(QKᵀ/√d_k)V，并说清 Q、K、V 的角色与形状</li><li>能说清为什么要除以 √d_k，以及Causal Mask在训练和推理时分别做什么</li><li>能说明Multi-Head Attention的 d_head、拼接与 W_O，以及Attention的 O(n²) 代价</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Q、K、V 分别像什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>Q 是我想找什么，K 是每个位置的标签，V 是标签对应的内容。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>用 3 个 Token 的 QK 分数表，圈出最大分数对应的位置。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Query 与 Key 打分决定权重，再用权重对 Value 加权求和。</p></details><a class="math-translator-card" href="#card-ch14-1">对应知识卡：卡 1 · Q、K、V 分别像什么</a></section><h3>开场问题</h3>
 <p>读「小明把苹果给了小红，因为他饿了」这句话，「他」指谁？人一眼就知道是小明。但 RNN/LSTM 处理这句话时，信息要一步步传递；「他」和「小明」隔了好几个位置，模型很难建立联系。能不能让每个词直接看到所有其他词，自己决定该关注谁？</p>
 <h3>最小方案：每个词都看所有词，取平均</h3>
 <p>最朴素的想法：每个词的表示 = 所有Vocabulary示的平均值。这样每个词都「看到」了所有词，而且不用逐步传递。但这显然有问题——所有词同等重要，没有区分度。「他」应该重点关注「小明」，而不是「苹果」或「给了」。此外，平均值把所有位置的信息压成同一个向量，模型连「谁在什么位置」都分不清。</p>
 <h3>发现不足：平均没有重点</h3>
 <p>取平均等于给每个词相同的权重。但不同词的重要性不同：要理解「他」，需要重点看「小明」；要理解「吃」，需要重点看「苹果」。我们需要一种机制，让每个词自己计算「我该关注哪些词、各关注多少」，然后加权求和。权重要由输入内容动态决定，不能是固定的一张表。</p>
-<h3>迭代：从平均到Attention</h3>
+<h3>迭代：从平均到注意力（Attention）</h3>
 <p><strong>Attention</strong> 就是一种动态加权平均：对当前位置的 query，先给每个位置算一个匹配分数，再用 Softmax 把分数变成总和为 1 的权重，最后对所有位置的内容做加权求和。权重不是参数表，而是每次根据输入算出来的。</p>
 <p>同一个 Token 在「去查别人」和「被别人查」时需要的表示并不相同，所以Attention给每个 Token 学出三个角色：</p>
 <ul>
@@ -224,7 +224,7 @@ Q 是「我在找什么」，K 是「我提供什么线索」，V 是「如果�
   <noscript><img src="diagrams/attention-weights.svg" alt="「它」这一行的Attention权重点图，权重和为 1"></noscript>
   <figcaption>图 17-2　「它」这一行的Attention权重点图：横轴是权重，每个点旁直接写数值；随机初始化时 0.973 落在「垫」，「猫」几乎为 0。权重和恒为 1，但集中到哪个词只是随机参数的偶然，不是语义。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">its_index</th><td>4</td></tr></tbody></table><table><caption>matrix</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0.948707</td><td>0.04336</td><td>0.005594</td><td>0</td><td>0.001628</td><td>0.000192</td><td>0.000519</td></tr><tr><td>0.999084</td><td>1.4e-05</td><td>0.000888</td><td>0</td><td>1e-06</td><td>2e-06</td><td>1.1e-05</td></tr><tr><td>0.066465</td><td>0.026769</td><td>0.101598</td><td>0.643974</td><td>0.008361</td><td>0.068823</td><td>0.08401</td></tr><tr><td>0.000402</td><td>2e-06</td><td>0.006921</td><td>0.983051</td><td>2.7e-05</td><td>0.003197</td><td>0.006401</td></tr><tr><td>7e-06</td><td>0.000761</td><td>0.000451</td><td>0.973225</td><td>0.006976</td><td>0.013979</td><td>0.004601</td></tr><tr><td>0.003176</td><td>0.002172</td><td>0.024902</td><td>0.865825</td><td>0.009563</td><td>0.048374</td><td>0.045987</td></tr><tr><td>0.000344</td><td>0.000255</td><td>0.003872</td><td>0.979916</td><td>0.000316</td><td>0.008052</td><td>0.007245</td></tr></tbody></table></details></figure>
-<h3>矩阵视角：一次算完所有 query</h3>
+<h3>矩阵视角：一次算完所有查询向量（query）</h3>
 <p>实际实现不会一个词一个词算，而是把整句 X 一次性投影成 Q、K、V，再一次性做矩阵乘法。单条序列的形状可以记成这张表：</p>
 <table>
 <thead>
@@ -274,7 +274,7 @@ Q 是「我在找什么」，K 是「我提供什么线索」，V 是「如果�
   <figcaption>图 17-3　Attention权重矩阵：行是 query、列是 key，每行权重之和都是 1；这是随机初始化的权重，集中在哪个词是偶然，不是语义。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">its_index</th><td>4</td></tr></tbody></table><table><caption>matrix</caption><thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead><tbody><tr><td>0.948707</td><td>0.04336</td><td>0.005594</td><td>0</td><td>0.001628</td><td>0.000192</td><td>0.000519</td></tr><tr><td>0.999084</td><td>1.4e-05</td><td>0.000888</td><td>0</td><td>1e-06</td><td>2e-06</td><td>1.1e-05</td></tr><tr><td>0.066465</td><td>0.026769</td><td>0.101598</td><td>0.643974</td><td>0.008361</td><td>0.068823</td><td>0.08401</td></tr><tr><td>0.000402</td><td>2e-06</td><td>0.006921</td><td>0.983051</td><td>2.7e-05</td><td>0.003197</td><td>0.006401</td></tr><tr><td>7e-06</td><td>0.000761</td><td>0.000451</td><td>0.973225</td><td>0.006976</td><td>0.013979</td><td>0.004601</td></tr><tr><td>0.003176</td><td>0.002172</td><td>0.024902</td><td>0.865825</td><td>0.009563</td><td>0.048374</td><td>0.045987</td></tr><tr><td>0.000344</td><td>0.000255</td><td>0.003872</td><td>0.979916</td><td>0.000316</td><td>0.008052</td><td>0.007245</td></tr></tbody></table></details></figure>
 <p><a href="demos/attention.html">打开Attention热力图演示 →</a></p>
-<h3>Causal Mask：生成时不能偷看未来</h3>
+<h3>因果掩码（Causal Mask）：生成时不能偷看未来</h3>
 <p>GPT 这类Decoder从左往右生成。训练时我们想一次并行算完整句子的所有位置，但第 t 个位置只能使用 ≤t 的词；否则它就能看到「答案」，下一词预测变成作弊。做法是在 Softmax 之前把未来位置的分数改成负无穷：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
@@ -289,7 +289,7 @@ A = softmax((QKᵀ/√d_k) + M)
 <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">图 17-4　Causal Mask（4×4 示意）：每个 query 只能看自己和左边的 key；上三角在 Softmax 前设为 -∞，Softmax 后权重为 0，下三角每行仍然归一化。</figcaption>
 </figure>
 <p>Encoder的双向Self-Attention不需要Causal Mask，因为它的任务是理解完整输入；只有生成式Decoder（或 causal LM）才需要。这也是 BERT 和 GPT 的Attention形状不同的原因之一。</p>
-<h3>Multi-Head Attention：一个头忙不过来</h3>
+<h3>多头注意力（Multi-Head Attention）：一个头忙不过来</h3>
 <p>一句话里同时有指代、语法、情感等关系。一个Attention头只能产出一种加权组合；如果它把权重都用来找指代，语法信息就可能被压掉。<strong>Multi-Head Attention</strong>让模型在多个低维子空间里并行做Attention，再把结果拼起来融合：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
@@ -310,14 +310,14 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
 <p><a href="demos/multihead.html">打开Multi-Head Attention演示（3 个头）→</a></p>
 <p>这里要避免两个过度解读：第一，图里的分工是实验为了演示而注入的，不是「多头一定会自动学出指代头/语法头」；真实模型需要训练，学到的模式可能冗余、重叠，甚至难以命名。第二，多头不是 h 个模型各自输出一个答案再投票；它们只是在特征维上分工，最后由 W_O 融合成一个 d_model 维表示。</p>
 <p><strong>Self-Attention vs 交叉Attention</strong>：Self-Attention里 Q、K、V 都来自同一序列；交叉Attention里 Q 来自Decoder当前状态，K、V 来自Encoder输出（例如翻译时源语言句子）。所以Self-Attention的权重是 n×n，交叉Attention的权重是 n_decoder×n_encoder。Encoder-Decoder架构会在第 20 章展开。</p>
-<h3>Attention的优势</h3>
+<h3>注意力的优势</h3>
 <ul>
 <li><strong>路径短</strong>：任意两个位置之间的信息路径长度是 1，不需要像 RNN 那样逐步传递；长距离依赖更容易学。</li>
 <li><strong>训练可并行</strong>：给定完整序列，所有位置的 Q、K、V 和Attention行可以同时算，GPU 利用率高。</li>
 <li><strong>动态权重</strong>：权重由内容算出来，同一个词在不同句子里可以关注不同位置；这不是固定窗口或固定平均能做到的。</li>
 </ul>
 <p>但「可并行」说的是训练/预填充阶段。自回归推理仍然要一个 Token 一个 Token 地生成，因为第 t+1 步依赖第 t 步的输出；这不是Attention本身的缺陷，而是生成任务的方向性决定的。</p>
-<h3>Attention的代价：O(n²)</h3>
+<h3>注意力的代价：O(n²)</h3>
 <p>设序列长度为 n、每个头的维度为 d。QKᵀ 要算 n² 个分数，每个分数是 d 维点积，计算量 O(n²d)；AV 也是 O(n²d)；Softmax 本身 O(n²)。显存上要存 n×n 的分数/权重矩阵（每个头、每层、每个 batch 样本都有一份），所以是 O(n²) 量级。序列翻倍，Attention矩阵变成 4 倍；处理几万 Token 的长文档时，这会迅速变成瓶颈。</p>
 <p>工程上常用的缓解手段：</p>
 <ul>
@@ -326,7 +326,7 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
 <li><strong>稀疏/线性Attention</strong>：只算部分连接或用近似，能把复杂度降下来，但会牺牲一部分建模能力，属于取舍而不是免费午餐。</li>
 </ul>
 <p>另外，Attention本身对位置没有偏好。把 Token 的顺序打乱，Attention权重也会跟着换位置；没有Positional Encoding时，它近似把句子当成「词袋」。位置信息由第 18 章的Positional Encoding补上。</p>
-<h3>跑起来：看权重，也看有无Attention的差别</h3>
+<h3>跑起来：看权重，也看有无注意力机制的差别</h3>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
@@ -372,7 +372,7 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
 <li><strong>常见误会</strong>：忘记除以 <code>√d_k</code>。</li>
 <li><strong>检查题</strong>：能写出 <code>Attention(Q,K,V)=softmax(QKᵀ/√d_k)V</code>，并说出 Q、K、V 各自的形状和角色。</li>
 </ul>
-<h3 id="card-ch14-2">卡 2：Attention权重是怎么算出来的</h3>
+<h3 id="card-ch14-2">卡 2：注意力权重是怎么算出来的</h3>
 <ul>
 <li><strong>问题</strong>：Attention权重是怎么算出来的？</li>
 <li><strong>30 秒直觉</strong>：先给每个位置打分，再用 Softmax 把分数变成百分比。</li>
@@ -382,7 +382,7 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
 <li><strong>常见误会</strong>：混淆 Q、K、V 的角色。</li>
 <li><strong>检查题</strong>：能解释为什么要除以 <code>√d_k</code>，不除会发生什么。</li>
 </ul>
-<h3 id="card-ch14-3">卡 3：mask 和多头各自解决什么</h3>
+<h3 id="card-ch14-3">卡 3：掩码和多头注意力各自解决什么</h3>
 <ul>
 <li><strong>问题</strong>：mask 和多头各自解决什么？</li>
 <li><strong>30 秒直觉</strong>：mask 是遮住不该看的答案，多头是同时派几个不同视角的侦探。</li>
@@ -440,11 +440,11 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
               <li>shape 从 7×7 变成 8×8；前 7 个 Token 的 Q/K 分数没有变，但 Softmax 的分母多了第 8 个分数，所以原有权重按同一比例缩小。实测「垫」从 0.973 降到 0.905，「啊」分到约 0.071；原有 7 个权重也按比例缩小。这是受控比较，权重变化来自全局归一化，不是重新随机初始化。</li>
             </ol>
           </details>
-        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch14-1">卡 1 · Q、K、V 分别像什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch14-2">卡 2 · Attention权重是怎么算出来的</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch14-3">卡 3 · mask 和多头各自解决什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch14-1">卡 1 · Q、K、V 分别像什么</a></li><li><a href="#card-ch14-2">卡 2 · Attention权重是怎么算出来的</a></li><li><a href="#card-ch14-3">卡 3 · mask 和多头各自解决什么</a></li></ol><a class="chapter-map-top" href="#ch14">回本章开头</a></div></aside></div></section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch14-1">卡 1 · Q、K、V 分别像什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch14-2">卡 2 · 注意力权重是怎么算出来的</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch14-3">卡 3 · 掩码和多头注意力各自解决什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch14-1">卡 1 · Q、K、V 分别像什么</a></li><li><a href="#card-ch14-2">卡 2 · 注意力权重是怎么算出来的</a></li><li><a href="#card-ch14-3">卡 3 · 掩码和多头注意力各自解决什么</a></li></ol><a class="chapter-map-top" href="#ch14">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch13.html">← 16 RNN 与 LSTM</a>
-<a href="ch15.html">18 Transformer 架构 →</a>
+<a href="ch13.html">← 16 循环神经网络（RNN）：让模型记住前文</a>
+<a href="ch15.html">18 Transformer 架构：注意力怎样组成语言模型 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

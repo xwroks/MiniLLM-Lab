@@ -1,8 +1,8 @@
 ---
 id: "08"
 order: 8
-title: 服务化
-subtitle: 把模型变成一个可调用的Interface
+title: 推理服务：把模型变成可调用接口
+subtitle: 把模型变成一个可调用的接口
 duration: 50
 level: 基础
 objectives:

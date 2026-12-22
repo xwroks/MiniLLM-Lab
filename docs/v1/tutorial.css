@@ -72,6 +72,9 @@ body {
   line-height: 1.45;
   padding: 6px 10px;
   border-radius: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tut-nav a:hover { background: var(--accent-light); color: var(--accent); }
 .tut-nav a.active { background: var(--accent); color: var(--accent-contrast); }

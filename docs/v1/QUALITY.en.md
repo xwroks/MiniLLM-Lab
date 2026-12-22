@@ -17,8 +17,9 @@ Every main-track chapter must have:
 | Item | Requirement |
 |---|---|
 | Chapter type | `archetype` field, see the table below |
-| Main title | ≤ 16 characters, a complete name, without an em dash or a question mark |
-| Subtitle | ≤ 28 characters, one sentence |
+| Main title | ≤ 36 characters; Chinese first, in the form `中文主题（English）: one-line explanation`; avoid bare noun-only titles and forced metaphors; no em dash or question mark |
+| Sidebar title | `nav_title`, display width ≤ 24 (double-byte = 2, single-byte = 1); used only in the chapter list to avoid wrapping |
+| Subtitle | ≤ 28 characters, one plain-language sentence without jargon stacking |
 | Learning objectives | ≥ 3, verifiable (3 per chapter site-wide) |
 | Prerequisite | an explicit chapter id |
 | Estimated time | 10–60 minutes (the Basics volume `basics` is a cumulative estimate for the whole volume: 150 minutes) |
@@ -140,14 +141,14 @@ Common requirements (objectives, body, common mistakes, self-check, exercises, s
 
 | Scope | Body format | Net characters | Learning objectives | Exercises | Common Mistakes / Self-Check / Summary |
 |---|---|---|---|---|---|
-| 01–30 foundational and main-track chapters (30 chapters) | Markdown | 2,864–8,466 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| 31–38 practice chapters (8 chapters) | Markdown | 4,862–5,979 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| Engineering systems (chapters 39–48, 10 chapters) | Markdown | 3,393–4,106 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| Basics volume | Markdown | 8,258 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| 01–30 foundational and main-track chapters (30 chapters) | Markdown | 2,909–8,469 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| 31–38 practice chapters (8 chapters) | Markdown | 4,880–5,941 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| Engineering systems (chapters 39–48, 10 chapters) | Markdown | 3,374–4,092 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| Basics volume | Markdown | 8,270 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 
 - Readability: all 49 chapters stay within the gate (average ≤ 40 characters/sentence, long sentences ≤ 20%); site-wide average **34.7 characters/sentence**; long sentences (> 60 characters) **9.8%**.
 
-All 48 non-Basics chapters exceed the 1,200 net-character gate (minimum 2,864); the 30 main-track chapters and 8 practice chapters are above the recommended 1,800 lower bound, while the engineering-system chapters are driven by code and tables and have more compact prose. The templated sentences "just memorize conclusions / get the experiment running / ignore the validation set" are gone, there are no cross-chapter repeated exercises, and the last exercise of every chapter is a runnable, observable task.
+All 48 non-Basics chapters exceed the 1,200 net-character gate (minimum 2,909); the 30 main-track chapters and 8 practice chapters are above the recommended 1,800 lower bound, while the engineering-system chapters are driven by code and tables and have more compact prose. The templated sentences "just memorize conclusions / get the experiment running / ignore the validation set" are gone, there are no cross-chapter repeated exercises, and the last exercise of every chapter is a runnable, observable task.
 
 The ranges above are checked by `test_quality_doc_reports_current_prose_ranges` in `tests/test_v1_quality.py`; changing a chapter makes the test remind you to update them.
 

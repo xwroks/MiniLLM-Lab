@@ -4,7 +4,8 @@
 1. ``docs/v1/data/glossary.json`` 结构完整、ID/术语唯一、双语字段齐全、关联引用有效；
 2. ``chapter_terms`` 覆盖全部章节，且每章恰好 5 个不重复术语；
 3. 每章「本章术语卡」与 ``chapter_terms`` 一一对应，并链接到词典页锚点；
-4. 正文、标题与图注不再使用已规定的核心术语中文替代词（代码、SVG 与术语卡除外）。
+4. 正文与图注不再使用已规定的核心术语中文替代词（代码、SVG、标题与术语卡除外）；
+5. 中文版章节主标题遵循中文优先、`主题：一句话说明` 的写法，避免单独名词标题。
 """
 
 from __future__ import annotations
@@ -76,9 +77,10 @@ def chapter_ids() -> list[str]:
 
 
 def strip_prose(text: str) -> str:
-    """去掉 frontmatter、术语卡、代码、SVG 与 HTML 后的正文。"""
+    """去掉 frontmatter、标题、术语卡、代码、SVG 与 HTML 后的正文。"""
     body = text.split("---", 2)[2] if text.startswith("---") else text
     body = re.sub(r"^## 本章术语卡\n.*?(?=^## |\Z)", "", body, flags=re.S | re.M)
+    body = re.sub(r"(?m)^#{1,6} .*$", "", body)
     body = FENCED.sub("", body)
     body = SVG.sub("", body)
     body = INLINE_CODE.sub("", body)
@@ -153,6 +155,15 @@ def main() -> int:
         if not cid_match:
             continue
         cid = cid_match.group(1)
+        title_match = re.search(r"^title:\s*(.+?)\s*$", text, flags=re.M)
+        if not title_match:
+            problems.append(f"{path.name}: 缺少主标题")
+        else:
+            title = title_match.group(1).strip()
+            if not CJK.search(title) or "：" not in title:
+                problems.append(
+                    f"{path.name}: 主标题需中文优先并使用「主题：一句话说明」写法，避免单独名词：{title}"
+                )
         expected_ids = chapter_terms.get(cid, [])
         if len(expected_ids) != 5 or len(set(expected_ids)) != 5:
             problems.append(f"{path.name}: chapter_terms 需为 5 个不重复术语")

@@ -67,8 +67,9 @@ id: ch2
 order: 2
 number: "02"
 section: 数学基础
-title: 向量与相似度
-subtitle: 计算机怎么表示「相似」
+title: 向量（Vector）与相似度：怎样看有多像
+nav_title: 向量与相似度
+subtitle: 用向量、点积和余弦衡量两件事有多像
 level: 入门
 duration: 35
 archetype: concept
@@ -85,9 +86,11 @@ commands:
 正文（图表和折叠答案可用受控 HTML；代码统一写围栏）
 ```
 
-`id / order / number / section / title / subtitle / level / duration / archetype / prereq`
+`id / order / number / section / title / nav_title / subtitle / level / duration / archetype / prereq`
 必须存在；`order` 是连续整数，决定侧栏和前后章顺序；`number` 只用于显示，V1 统一为两位纯数字（`'01'`–`'49'`）。
-主标题控制在 16 个字符以内，采用完整命名，不使用 `——` 或问号；副标题控制在 28 个字符以内。
+主标题用于章节页和主页索引，控制在 36 个字符以内，中文优先，采用「中文主题（English）：一句话说明」的完整写法，避免单独名词和生硬比喻，不使用 `——` 或问号。
+`nav_title` 只用于左侧章节列表，显示宽度不超过 24（双字节按 2、单字节按 1 计），保持单行不折行。
+副标题控制在 28 个字符以内。
 `id` 是稳定标识，发布后不要改名——链接、锚点、搜索与练习索引都依赖它；显示序号重排时只改 `order` / `number`。
 
 正文中的 `id="exercises-*"` 会被自动收进练习索引；`labs` / `experiments` 列出本章引用的可运行案例，构建测试会检查文件是否存在。`commands` 是本章的 canonical 命令集，正文可以展示参数变体；每条命令都必须能由 `scripts/audit/check_commands.py` 解析到真实脚本或子命令。
@@ -96,7 +99,7 @@ commands:
 
 质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)；零基础写法与四条闸门见 [`LEARNING.md`](LEARNING.md)；三条学习路径见 [`PATHWAYS.md`](PATHWAYS.md)；术语词典见 [`GLOSSARY.md`](GLOSSARY.md) 与站点 [`site/glossary.html`](site/glossary.html)。
 
-全 48 个非基础卷章节均通过自动化门槛：Markdown 正文、净字符 ≥ 1,200（实际最低 2,864；主线 30 章与实战 8 章 ≥ 1,800）、3 条目标、可运行命令、至少 3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复题目检测和练习类型校验。
+全 48 个非基础卷章节均通过自动化门槛：Markdown 正文、净字符 ≥ 1,200（实际最低 2,909；主线 30 章与实战 8 章 ≥ 1,800）、3 条目标、可运行命令、至少 3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复题目检测和练习类型校验。
 
 ## 本地质量门禁
 
@@ -152,7 +155,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: 指定 8 个 worker
 
 站点版本保存在 `docs/v1/VERSION`，格式 `X.Y.Z`；V1 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V1 文档/站点版本，当前 `1.0.31`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
+- **教程版**：V1 文档/站点版本，当前 `1.0.33`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
 - **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.133`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v1/VERSION`；两者独立演进。
 

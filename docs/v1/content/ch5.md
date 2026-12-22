@@ -3,8 +3,9 @@ id: ch5
 order: 5
 number: '06'
 section: 数学基础
-title: Cross-Entropy
-subtitle: 模型输出为什么能当概率
+title: 概率与交叉熵（Cross-Entropy）：输出怎样当概率
+nav_title: 概率与交叉熵
+subtitle: 从 Softmax 分数到交叉熵损失
 level: 入门
 path: 主线
 math_level: 3
@@ -82,7 +83,7 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 **温度：`softmax(z/T)`。** 把 Logits 先除以温度 T 再 Softmax。T < 1 时分布更尖，概率向最高分集中；T > 1 时分布更平，低分项也有机会；T → 0 退化成 argmax（贪心），T → ∞ 趋近均匀分布。生成文本时调 temperature 就是在调这个锐度：低温保守、高温随机。
 
         
-### 迭代第二步：Cross-Entropy衡量「预测得有多好」
+### 迭代第二步：交叉熵（Cross-Entropy）衡量「预测得有多好」
 
         
 有了概率，怎么衡量预测得好不好？**Cross-Entropy Loss**（Cross-Entropy Loss）的公式很简单：`loss = -log(正确答案的概率)`。
@@ -98,7 +99,7 @@ Softmax 的直觉：分数高的词概率大，分数低的词概率小，但都
 Cross-Entropy的直觉：模型对正确答案越有信心（概率越高），Loss越小；越没信心，Loss越大。而且 -log 函数在概率接近0时会急剧增大，给模型强烈的信号「你错得很离谱，赶紧改」。
 
         
-### 为什么用Cross-Entropy而不是其他指标
+### 为什么用交叉熵（Cross-Entropy）而不是其他指标
 
         
 Cross-Entropy不是随便选的，它有深刻的概率论基础。从最大似然估计出发：我们希望模型分配给正确答案的概率最大，等价于最小化 -log(正确答案概率)。这就是Cross-Entropy。它天然适合分类问题，而且Gradient形式简单（预测概率 - 真实概率），计算高效。
@@ -132,7 +133,7 @@ Cross-Entropy不是随便选的，它有深刻的概率论基础。从最大似�
 - **常见误会**：把 Softmax 输出当绝对信心。
 - **检查题**：能手算三个分数的 Softmax，并说明温度 T 如何改变分布形状。
 
-### 卡 3：Cross-Entropy在惩罚什么
+### 卡 3：交叉熵（Cross-Entropy）在惩罚什么
 
 - **问题**：Cross-Entropy在惩罚什么？
 - **30 秒直觉**：正确答案给的概率越低，罚得越重，而且不是线性加重。

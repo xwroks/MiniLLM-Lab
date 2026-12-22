@@ -3,8 +3,9 @@ id: ch9
 order: 9
 number: '10'
 section: 神经网络
-title: Backpropagation
-subtitle: 输出层的错怎样追到第一层
+title: 反向传播（Backpropagation）：梯度怎样传回各层
+nav_title: 反向传播：梯度回传
+subtitle: 把输出层的误差逐层传回第一层
 level: 核心
 path: 主线
 math_level: 3
@@ -107,13 +108,13 @@ Gradient Descent需要知道每个参数的Gradient——Loss对这个参数的�
 一个有100万参数的网络，用数值微分算Gradient要跑100万次前向传播。每次前向传播可能要几秒，那算一次Gradient就要几十天。我们需要一个更聪明的方法，一次就能算出所有参数的Gradient。
 
         
-### 迭代：链式法则 + Backpropagation
+### 迭代：链式法则 + 反向传播（Backpropagation）
 
         
 微积分里有个**链式法则**：复合函数的导数等于各层导数的乘积。神经网络就是一个巨大的复合函数，所以可以用链式法则从后往前逐层算Gradient——这就是**Backpropagation**。
 
         
-### Backpropagation的两步
+### 反向传播（Backpropagation）的两步
 
         
 **第一步：前向传播**。从输入到输出，逐层计算，保存每一层的中间结果（激活值、加权和等）。最后算出Loss。
@@ -137,7 +138,7 @@ Gradient Descent需要知道每个参数的Gradient——Loss对这个参数的�
 因为Gradient的计算方向和数据流方向相反。数据从输入流向输出（前向），Gradient从输出流向输入（反向）。每一层的Gradient都依赖后一层的Gradient，所以必须从后往前算。每一层只需要记住前向时的输入和输出，收到后一层传来的Gradient，用链式法则算出本层参数的Gradient，再继续往前传。
 
         
-### Gradient 消失和Gradient 爆炸
+### 梯度消失与梯度爆炸（Gradient）
 
         
 Backpropagation把Gradient层层相乘。如果每层的Gradient都小于1，乘几十层后Gradient就趋近于0——**Gradient 消失**，前面的层学不到东西。如果每层Gradient都大于1，乘几十层后Gradient就爆炸——**Gradient 爆炸**，训练不稳定。这就是为什么深层网络需要Residual Connection、LayerNorm、好的初始化等技术来保证Gradient顺畅传递（Transformer章节详细讲）。

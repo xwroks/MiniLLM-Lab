@@ -4,6 +4,7 @@ order: 9
 number: '10'
 section: Neural Networks
 title: Backpropagation
+nav_title: Backpropagation
 subtitle: How the output layer's error is traced back to the first layer
 level: Core
 path: Main track

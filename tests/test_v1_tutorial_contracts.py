@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +31,7 @@ def test_v1_sources_have_unique_metadata_and_existing_labs():
     ids = {chapter["id"] for chapter in chapters}
     for chapter in chapters:
         assert chapter["title"], f"{chapter['id']} 缺少主标题"
+        assert chapter.get("nav_title"), f"{chapter['id']} 缺少侧栏标题"
         assert chapter["subtitle"], f"{chapter['id']} 缺少副标题"
         assert chapter["level"] in {"入门", "核心", "进阶", "选读", "实战"}
         assert int(chapter["duration"]) > 0
@@ -37,7 +39,20 @@ def test_v1_sources_have_unique_metadata_and_existing_labs():
             assert prereq in ids, f"{chapter['id']} 引用了不存在的前置章节: {prereq}"
         assert "——" not in chapter["title"], f"{chapter['id']} 主标题仍含破折号"
         assert "？" not in chapter["title"], f"{chapter['id']} 主标题仍含问号"
-        assert len(chapter["title"]) <= 16, f"{chapter['id']} 主标题过长"
+        assert len(chapter["title"]) <= 36, f"{chapter['id']} 主标题过长"
+        nav_title = str(chapter["nav_title"])
+        nav_width = sum(
+            2 if unicodedata.east_asian_width(char) in "WF" else 1 for char in nav_title
+        )
+        assert nav_width <= 24, (
+            f"{chapter['id']} 侧栏标题过宽：{nav_width} > 24（双字节按 2 计）：{nav_title}"
+        )
+        assert re.search(r"[\u4e00-\u9fff]", chapter["title"]), (
+            f"{chapter['id']} 主标题需以中文为主"
+        )
+        assert "：" in chapter["title"], (
+            f"{chapter['id']} 主标题需采用「主题：一句话说明」写法，避免单独名词"
+        )
         assert len(chapter["subtitle"]) <= 28, f"{chapter['id']} 副标题过长"
         # 编号约定：order 是权威排序键，number 只用于显示。
         # 整数 order -> order + 1 的两位数字；插章用小数 order -> 数字 + 字母后缀。

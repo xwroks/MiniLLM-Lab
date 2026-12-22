@@ -3,8 +3,9 @@ id: ch3
 order: 3
 number: '04'
 section: 数学基础
-title: 矩阵与线性变换
-subtitle: 一层网络怎样变换一组数字
+title: 矩阵（Matrix）与线性变换：一层网络怎样算
+nav_title: 矩阵与线性变换
+subtitle: 用矩阵乘法理解神经网络的一层
 level: 入门
 path: 主线
 math_level: 2

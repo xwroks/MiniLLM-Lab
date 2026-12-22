@@ -1,7 +1,7 @@
 ---
 id: "06"
 order: 6
-title: 可恢复性
+title: 检查点与恢复：断电后接着训练
 subtitle: 断电之后还能接着跑
 duration: 50
 level: 基础
@@ -34,7 +34,7 @@ commands:
 还有一个"半件"：fp16 的 `GradScaler` 状态。用 fp16 时它维护动态缩放因子，
 不存它，恢复后前几步的Gradient尺度就变了。
 
-## Atomic Write：先临时文件，再替换
+## 原子写（Atomic Write）：先写临时文件，再替换
 
 ```python
 tmp = path.with_name(path.name + ".tmp")

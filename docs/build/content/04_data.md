@@ -1,8 +1,8 @@
 ---
 id: "04"
 order: 4
-title: 数据管线
-subtitle: 从原始 JSONL 到可复现的 batch
+title: 数据管线：从原始文本到训练批次
+subtitle: 从原始 JSONL 到可复现的批次
 duration: 50
 level: 基础
 objectives:
@@ -67,7 +67,7 @@ manifest.json  版本、条数、seq_len、tokenizer 指纹、文件清单
 分桶不改变模型，也不改变数据，只是**把长度相近的样本放进同一个 batch**。
 同样的算力里，有效 token 更多。
 
-## manifest 与指纹
+## 清单（manifest）与指纹
 
 manifest 记录的是"这份数据是什么"：条数、`seq_len`、文件清单、`tokenizer` 指纹。
 训练开始前把它写进 checkpoint 的兼容性信息里，就能做到：

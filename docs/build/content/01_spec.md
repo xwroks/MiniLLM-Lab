@@ -1,7 +1,7 @@
 ---
 id: "01"
 order: 1
-title: 需求与边界
+title: 需求与边界：决定做什么与不做什么
 subtitle: 先决定做什么，以及不做什么
 duration: 35
 level: 基础

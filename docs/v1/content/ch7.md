@@ -3,8 +3,9 @@ id: ch7
 order: 7
 number: '08'
 section: 神经网络
-title: Activation 函数
-subtitle: 没有非线性，深层仍是直线
+title: 激活函数（Activation）：为什么需要非线性
+nav_title: 激活函数：非线性
+subtitle: Sigmoid、ReLU 等函数让深层网络有意义
 level: 核心
 path: 主线
 math_level: 2
@@ -41,7 +42,7 @@ format: markdown---
 上一章说，一个神经元就是「加权求和+Activation Function」。但如果没有Activation Function，神经元的输出就是输入的线性函数。那把很多层线性函数叠起来，结果还是一个线性函数——一百层和一层没有区别。Activation Function到底做了什么，让深度网络有意义？
 
         
-### 最小方案：不用Activation Function
+### 最小方案：不用激活函数（Activation Function）
 
         
 假设两层网络，每层都是线性变换：第一层 y = W1·x + b1，第二层 z = W2·y + b2。代入得到 z = W2·(W1·x+b1)+b2 = (W2·W1)·x + (W2·b1+b2)。这还是一个线性函数，等效于一层。
@@ -53,37 +54,37 @@ format: markdown---
 没有Activation Function，不管叠多少层，整个网络都等价于一个线性变换。而现实世界的问题（图像识别、语言理解）几乎都是非线性的——线性函数根本学不了。我们需要在层与层之间引入「弯折」，让网络能表达复杂的非线性函数。
 
         
-### 迭代：Activation Function引入非线性
+### 迭代：激活函数（Activation Function）引入非线性
 
         
 **Activation Function**就是一个非线性函数，夹在两层线性变换之间。它把「直线」掰弯，让叠层有意义。常见的Activation Function：
 
         
-#### Sigmoid
+#### Sigmoid 函数：把输入压到 0–1
 
         
 把任意输入压缩到 (0,1) 之间。公式：σ(x) = 1/(1+e^(-x))。早期神经网络常用，但有两个问题：输入很大或很小时Gradient几乎为0（Gradient 消失），输出不是0均值（训练不稳定）。现在很少在隐藏层用了。
 
         
-#### Tanh
+#### Tanh 函数：把输入压到 −1–1
 
         
 把输入压缩到 (-1,1)，输出是0均值，比Sigmoid好。但仍然有Gradient 消失问题。
 
         
-#### ReLU（最常用）
+#### ReLU 函数：负数归零（最常用）
 
         
 公式：f(x) = max(0, x)。负数变0，正数不变。简单、计算快、缓解了Gradient 消失（正区间Gradient恒为1）。是目前最常用的Activation Function。但有「神经元死亡」问题——如果输入一直是负的，Gradient永远是0，这个神经元就废了。常见缓解办法有三种：① 降低Learning Rate、使用合适初始化，避免一次大更新把大量神经元推进负区；② 换成负区仍有小Gradient的 Leaky ReLU、GELU、SiLU；③ 用 LayerNorm/BatchNorm 稳住每层输入分布。
 
         
-#### GELU / SiLU / SwiGLU（大模型常用）
+#### GELU、SiLU 与 SwiGLU：大模型常用激活函数
 
         
 GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续、处处可导；在 x<0 时不会直接归零，而是轻微下探到约 −0.17 再回升（图 8-1 的下方放大图）。SiLU（= x·σ(x)，也写作 Swish）同样平滑，负区最低约 −0.28。LLaMA 等模型把 SiLU 当作门控，组成 SwiGLU 前馈层；本项目的生产架构也采用这一结构。**SwiGLU 不是单个Activation Function**，而是把 SiLU 当门的一层前馈结构：一路算 `SiLU(W₁x)` 当门，一路算 `W₃x` 当候选，两路**逐元素相乘**再由 W₂ 降维。
 
         
-### 怎么选Activation Function
+### 怎么选激活函数（Activation Function）
 
         
 - 隐藏层：优先 ReLU（简单有效）；大模型常用 GELU，或把 SiLU 当门控的 SwiGLU 前馈层
@@ -94,7 +95,7 @@ GPT 等大模型常用 GELU：它是 ReLU 的「平滑版」，激活值连续�
         
 ## 本章知识卡
 
-### 卡 1：没有Activation Function，多层为什么等于一层
+### 卡 1：没有激活函数，多层为什么等于一层
 
 - **问题**：没有Activation Function，多层为什么等于一层？
 - **30 秒直觉**：两个线性变换套在一起，仍然只是一个线性变换。

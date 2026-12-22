@@ -4,6 +4,7 @@ order: 8
 number: '09'
 section: Neural Networks
 title: Loss Functions
+nav_title: Loss Functions
 subtitle: Turning "how wrong is it?" into a single number
 level: Core
 path: Main track

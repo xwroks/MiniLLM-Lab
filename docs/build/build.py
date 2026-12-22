@@ -387,7 +387,7 @@ LOCALES: dict[str, Locale] = {
         index_kicker="从零构建 · 项目式课程",
         index_lead=(
             "不读一个现成的系统，而是从需求开始，一步一步把它写出来：\n"
-            "  需求 → 架构 → Minimum Runnable → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。\n"
+            "  需求 → 架构 → 最小可运行 → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。\n"
             "  每一步都有可运行的增量与 Acceptance Criteria。"
         ),
         index_note_html=(

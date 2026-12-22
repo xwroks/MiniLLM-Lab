@@ -1,8 +1,8 @@
 ---
 id: "05"
 order: 5
-title: 训练内核
-subtitle: 把假 loss 换成真Gradient
+title: 训练内核：一次参数更新的七步
+subtitle: 把假损失换成真正的梯度计算
 duration: 50
 level: 基础
 objectives:
@@ -41,7 +41,7 @@ zero_grad → forward → loss → backward → clip → step → zero_grad
   <figcaption>Gradient下降：沿Loss曲面走向最低点。步长过大会在底部来回震荡，过小则收敛缓慢——正好对应上表最后一行。</figcaption>
 </figure>
 
-## Gradient累积：等价性是可以证明的
+## 梯度累积（Gradient Accumulation）：等价性可以证明
 
 显存不够时，把一个大 batch 拆成几个 micro batch，Gradient累加后一次更新。关键在于
 **loss 必须除以累积步数**，否则Gradient会被放大 N 倍。
@@ -60,7 +60,7 @@ Lab 里会用 `torch.allclose` 直接比较两组Gradient，差值小于 1e-6。
 1. **最后一个不完整的累积组也要更新**，否则尾部 micro batch 的Gradient被丢掉；
 2. **裁剪要在 unscale 之后**（fp16 场景），否则裁的是被放大过的Gradient。
 
-## Learning Rate：warmup + cosine
+## 学习率（Learning Rate）：预热 + 余弦退火
 
 ```text
 前 W 步：lr 从 0 线性升到 base_lr     —— 避免初期梯度方向不稳时迈大步

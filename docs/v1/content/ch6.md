@@ -3,8 +3,9 @@ id: ch6
 order: 6
 number: '07'
 section: 神经网络
-title: 单个神经元
-subtitle: 加权投票如何成为智能起点
+title: 人工神经元（Neuron）：加权求和怎样做判断
+nav_title: 人工神经元
+subtitle: 从一个加权求和，理解神经网络起点
 level: 核心
 path: 主线
 math_level: 2
@@ -105,7 +106,7 @@ format: markdown---
 感知机只有0和1两种输出，是一个硬阈值。这导致两个问题：第一，不可导——阈值跳变无法用Gradient Descent优化；第二，表达能力有限——单个感知机只能解决线性可分问题（比如AND、OR），连XOR（异或）都解决不了。
 
         
-### 迭代：把硬阈值换成平滑的Activation Function
+### 迭代：把硬阈值换成平滑的激活函数（Activation Function）
 
         
 把「超过阈值就输出1」换成一个平滑的函数，让输出不再是硬生生的0或1。这个函数叫**Activation Function**，比如把值压到 0~1 的 sigmoid，或只保留正值的 ReLU。这样神经元的输出是连续的、可导的，可以用Gradient Descent来学习权重。

@@ -404,6 +404,7 @@ def read_source(path: Path, locale: str = "zh") -> tuple[dict, str]:
         "number",
         "section",
         "title",
+        "nav_title",
         "subtitle",
         "level",
         "path",
@@ -512,7 +513,7 @@ def sidebar(
         parts.append(
             f'<a{active} data-chapter="{chapter["id"]}" href="{page_name(chapter)}#{anchor}">'
             f'<span class="tut-num">{html.escape(str(chapter["number"]))}</span>'
-            f"{html.escape(str(chapter['title']))}</a>"
+            f"{html.escape(str(chapter.get('nav_title') or chapter['title']))}</a>"
         )
     if last_section is not None:
         parts.append("</div>")

@@ -4,6 +4,7 @@ order: 3
 number: '04'
 section: Math Foundations
 title: Matrices and Linear Transformations
+nav_title: Matrices and Linear Maps
 subtitle: How one layer transforms a set of numbers
 level: Beginner
 path: Main track

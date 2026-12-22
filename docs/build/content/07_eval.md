@@ -1,7 +1,7 @@
 ---
 id: "07"
 order: 7
-title: 评估
+title: 模型评估：先统一指标口径再看结论
 subtitle: 指标口径比模型更影响结论
 duration: 45
 level: 基础
@@ -44,7 +44,7 @@ commands:
 **有效 token** 指 `labels != -100` 的位置。SFT 里只有 assistant 回复参与计算，
 padding 和问句都被置成 -100，所以不能用 `batch_size × seq_len` 当分母。
 
-### 陷阱二：perplexity 的指数
+### 陷阱二：困惑度（Perplexity）的指数
 
 ```python
 perplexity = exp(loss)

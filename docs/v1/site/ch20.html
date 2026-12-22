@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DPO 与 Alignment · MiniLLM-Lab 教程</title>
+<title>偏好对齐（Alignment）：让回答符合人类偏好 · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch20.html">
 <link rel="alternate" hreflang="en" href="en/ch20.html">
 <link rel="alternate" hreflang="x-default" href="ch20.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
+<link rel="stylesheet" href="tutorial.css?v=3b23a244a8">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,78 +31,78 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch20.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.33 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch20.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
-<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>人工智能是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度下降：找最低点</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
 </div>
 <div class="tut-group">神经网络</div><div>
-<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
-<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>人工神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数：非线性</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数：衡量差距</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播：梯度回传</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>多层神经网络：完整训练</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
-<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
-<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>词元（Token）与分词器</a>
+<a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N 元语法（N-gram）</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈网络（FFN）</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>循环神经网络（RNN）</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制（Attention）</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
-<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
-<a class="active" data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程：数据质量</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练（Pretraining）</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律（Scaling Law）</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调（SFT）</a>
+<a class="active" data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐（RLHF/DPO）</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
-<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化（KV Cache）</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家（MoE）与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
-<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>语言模型四代演进</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>模型评估（Benchmark）</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>低秩微调（LoRA）</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>检索增强（RAG）</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>智能体（Agent）与工具</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐（Alignment）</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>模型量化（Quantization）</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文（Context）</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
-<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
-<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行骨架</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核：参数更新</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标（Metrics）</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务（API）</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面（Control Plane）</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
-<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷：补课</a>
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
@@ -120,7 +120,7 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch20.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">25 · 训练与推理</span><h1>DPO 与 Alignment</h1><p class="chapter-subtitle">从「会听话」到「说人话」</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">SFT 监督微调</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch19.html">24 · SFT 监督微调</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch19.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Preference Pair在比较什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像让模型看两份作业，告诉它哪份更好。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给一个提示，写一对好回答和差回答。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Preference Pair是同一个提示下的 chosen 与 rejected 两条回答。</p></details><a class="math-translator-card" href="#card-ch20-1">对应知识卡：卡 1 · Preference Pair在比较什么</a></section><div class="figure">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch20"><div class="chapter-header"><span class="chapter-num">25 · 训练与推理</span><h1>偏好对齐（Alignment）：让回答符合人类偏好</h1><p class="chapter-subtitle">从 RLHF 到 DPO：用偏好对比调整模型</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch19.html">监督微调（SFT）：让模型学会听指令</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch19.html">24 · 监督微调（SFT）：让模型学会听指令</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch19.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说清直接偏好优化（DPO）比较的是「相对参考模型的概率提升」，而不是绝对概率</li><li>能解释参考模型（π_ref）为什么要冻结，不冻结会怎样</li><li>能说出 β 太小和太大各自的症状</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Preference Pair在比较什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像让模型看两份作业，告诉它哪份更好。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给一个提示，写一对好回答和差回答。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Preference Pair是同一个提示下的 chosen 与 rejected 两条回答。</p></details><a class="math-translator-card" href="#card-ch20-1">对应知识卡：卡 1 · 偏好对（Preference Pair）在比较什么</a></section><div class="figure">
 <svg style="max-width:1040px" viewBox="0 0 1040 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DPO Preference Pair：问题 1+1=？ 分出 Chosen（简洁正确，1+1=2。）和 Rejected（啰嗦）；DPO 提高 Chosen 的概率、降低 Rejected 的概率">
   <title>DPO Preference Pair：同一个问题的 Chosen 与 Rejected 回答</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
@@ -151,17 +151,17 @@
         </div>
 <h3>开场问题</h3>
 <p>SFT后的模型能回答问题了，但回答可能很啰嗦、可能有偏见、可能不够安全。比如你问「1+1等于几」，它可能回答「1+1等于2。这是一个基础的数学问题，在十进制下...」——正确但啰嗦。怎么让模型的回答更符合人类偏好——简洁、有用、安全？</p>
-<h3>最小方案：RLHF（强化学习人类反馈）</h3>
+<h3>最小方案：人类反馈强化学习（RLHF）</h3>
 <p>最早的方法是 <strong>RLHF</strong>：先训练一个「Reward Model」，给模型的回答打分（人类觉得好的回答分高）。然后用强化学习（PPO）让模型最大化奖励分数，这就是 InstructGPT 和 ChatGPT 用的方法。</p>
-<h3>发现不足：RLHF太复杂</h3>
+<h3>发现不足：人类反馈强化学习（RLHF）太复杂</h3>
 <p>RLHF有三个阶段：SFT→训练Reward Model→PPO强化学习。每个阶段都需要大量工程调优。PPO 训练不稳定，Reward Model 容易被「钻空子」：模型学会讨好 Reward Model，而不是真正变好。有没有更简单的方法？</p>
-<h3>迭代：DPO（直接偏好优化）</h3>
+<h3>迭代：直接偏好优化（DPO）</h3>
 <p>2023 年提出的 <strong>DPO</strong>（Direct Preference Optimization）把 Alignment 简化成了一个分类问题。核心思想：给模型看「同一个问题的两个回答，一个人类更喜欢（chosen），一个不喜欢（rejected）」。训练目标是增加给 chosen 回答的概率，减少给 rejected 回答的概率。</p>
 <div class="callout callout-tip">
 <div class="callout-title">DPO的直觉</div>
           <p style="margin:0">不需要Reward Model，不需要强化学习。直接用「Preference Pair」来Fine-tuning 模型：让好回答的概率变高，坏回答的概率变低。一个 Loss 搞定，和普通的 SFT 一样简单稳定。</p>
         </div>
-<h3>DPO的数据</h3>
+<h3>直接偏好优化（DPO）的数据</h3>
 <p>DPO需要「Preference Pair」数据：同一个prompt，有两个回答，标注哪个更好。可以来自：</p>
 <ul>
 <li><strong>人类标注</strong>：让人比较两个回答，选更好的。质量高但贵。</li>
@@ -169,7 +169,7 @@
 <li><strong>隐式反馈</strong>：用户点击、复制、停留时间等行为数据。</li>
 </ul>
 <p>Preference Pair的字段格式、转换命令和质量检查清单，见 <a href="../../data-guide.md">docs/data-guide.md</a>（共享操作手册，Pretraining/SFT/DPO 各阶段通用）。先确认 chosen/rejected 长度分布和来源一致，再开始训练。</p>
-<h3>DPO vs RLHF</h3>
+<h3>DPO 与 RLHF 的对比</h3>
 <div class="table-wrap">
 <table>
             <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
@@ -182,7 +182,7 @@
             </tbody>
           </table>
         </div>
-<h3>Alignment 算法谱系</h3>
+<h3>偏好对齐（Alignment）算法谱系</h3>
 <p>DPO 不是唯一选择。看一个新方法，先问三个问题：用什么数据、Loss怎么构造、是否需要参考模型或Reward Model。</p>
 <table>
 <thead>
@@ -253,7 +253,7 @@
 <li>缓存必须和当前 Tokenizer、chat template、checkpoint 严格对应，换其中任何一个都要重算；</li>
 <li>显存上多一份前向，但比 RLHF 的Reward Model + PPO 便宜得多。</li>
 </ul>
-<h3>beta：约束的松紧</h3>
+<h3>beta 参数：约束的松紧</h3>
 <p><code>β</code> 控制「允许偏离参考模型多远」：</p>
 <ul>
 <li><strong>β 太小</strong>（如 0.01）：约束几乎消失，模型会猛优化偏好数据，容易Overfitting、语言能力退化；</li>
@@ -267,7 +267,7 @@
 <li>留出偏好集上的准确率；</li>
 <li>通用能力（问答、写作）有没有回退。</li>
 </ol>
-<h3>本项目的DPO</h3>
+<h3>本项目的直接偏好优化（DPO）</h3>
 <p>MiniLLM-Lab 实现了 DPO Alignment：准备 Preference Pair 数据 → 计算 DPO Loss → Fine-tuning。用 <code>uv run MiniLLM-Lab train dpo</code> 开始 Alignment。</p>
 <h3>三阶段训练总结</h3>
 <p>大模型的训练是三个阶段：</p>
@@ -306,7 +306,7 @@
 <p style="margin:0">这一章讲的是「要做什么」；工程实现见 <a href="ch38.html">第 43 章：训练内核</a>、<a href="ch39.html">第 44 章：Checkpoint与恢复</a>。</p>
 </div>
 <h2 id="knowledge-cards">本章知识卡</h2>
-<h3 id="card-ch20-1">卡 1：Preference Pair在比较什么</h3>
+<h3 id="card-ch20-1">卡 1：偏好对（Preference Pair）在比较什么</h3>
 <ul>
 <li><strong>问题</strong>：Preference Pair在比较什么？</li>
 <li><strong>30 秒直觉</strong>：像让模型看两份作业，告诉它哪份更好。</li>
@@ -316,7 +316,7 @@
 <li><strong>常见误会</strong>：参考模型没有冻结。</li>
 <li><strong>检查题</strong>：能写出 DPO 比较的是「相对参考模型的概率提升」，而不是绝对概率。</li>
 </ul>
-<h3 id="card-ch20-2">卡 2：margin 和 β 在调什么</h3>
+<h3 id="card-ch20-2">卡 2：间隔（margin）和 β 在调什么</h3>
 <ul>
 <li><strong>问题</strong>：margin 和 β 在调什么？</li>
 <li><strong>30 秒直觉</strong>：margin 是拉开差距，β 是拉住模型别跑太远。</li>
@@ -390,11 +390,11 @@
               <li>RLHF 需要Reward Model 和 PPO 强化学习循环；DPO 直接用Preference Pair构造Loss，省掉Reward Model 和 RL 循环，更稳定。</li>
               <li>β=0.01 时约束很弱，margin 涨得快，但和参考模型的 KL 迅速变大、语言能力容易退化；β=1.0 时更新被压小，margin 涨得慢。判断不能只看 margin，要同时看 KL、留出集准确率和通用能力有没有回退。</li></ol>
           </details>
-        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch20-1">卡 1 · Preference Pair在比较什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch20-2">卡 2 · margin 和 β 在调什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch20-3">卡 3 · DPO 和 RLHF 差在哪</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch20-1">卡 1 · Preference Pair在比较什么</a></li><li><a href="#card-ch20-2">卡 2 · margin 和 β 在调什么</a></li><li><a href="#card-ch20-3">卡 3 · DPO 和 RLHF 差在哪</a></li></ol><a class="chapter-map-top" href="#ch20">回本章开头</a></div></aside></div></section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch20-1">卡 1 · 偏好对（Preference Pair）在比较什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch20-2">卡 2 · 间隔（margin）和 β 在调什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch20-3">卡 3 · DPO 和 RLHF 差在哪</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch20-1">卡 1 · 偏好对（Preference Pair）在比较什么</a></li><li><a href="#card-ch20-2">卡 2 · 间隔（margin）和 β 在调什么</a></li><li><a href="#card-ch20-3">卡 3 · DPO 和 RLHF 差在哪</a></li></ol><a class="chapter-map-top" href="#ch20">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch19.html">← 24 SFT 监督微调</a>
-<a href="ch21.html">26 推理与部署 →</a>
+<a href="ch19.html">← 24 监督微调（SFT）：让模型学会听指令</a>
+<a href="ch21.html">26 推理与部署（Inference）：训练好的模型怎样服务 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

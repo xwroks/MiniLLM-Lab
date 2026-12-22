@@ -3,8 +3,9 @@ id: ch4
 order: 4
 number: '05'
 section: 数学基础
-title: Gradient Descent
-subtitle: 蒙眼下山，怎样找到最低点
+title: 梯度下降（Gradient Descent）：怎样找最低点
+nav_title: 梯度下降：找最低点
+subtitle: 沿着最陡下坡，一步步逼近最低点
 level: 入门
 path: 主线
 math_level: 3
@@ -135,7 +136,7 @@ format: markdown---
 随机乱走的问题在于：我们没有利用「山坡的形状」信息。其实，我们虽然蒙着眼睛，但能用脚感觉到脚下的坡度——哪个方向是上坡，哪个方向是下坡。如果能知道最陡的下坡方向，直接往那个方向走，效率会高得多。
 
         
-### 迭代：Gradient就是最陡的上坡方向
+### 迭代：梯度（Gradient）就是最陡的上坡方向
 
         
 **Gradient**（Gradient）就是函数在某点的「最陡上坡方向」。它是一个向量，每个分量是函数对对应参数的偏导数。Gradient指向函数值增长最快的方向。
@@ -152,7 +153,7 @@ format: markdown---
         </div>
 
         
-### Gradient Descent三步
+### 梯度下降（Gradient Descent）的三步
 
         
 **第一步**：算出当前位置的Gradient（每个参数的偏导数）。
@@ -162,7 +163,7 @@ format: markdown---
 **第三步**：重复，直到走到山谷最低点。
 
         
-### Learning Rate：一步该迈多大
+### 学习率（Learning Rate）：一步该迈多大
 
         
 步长由**Learning Rate**（Learning Rate）控制。这是训练中最重要的超参数之一：
@@ -175,7 +176,7 @@ format: markdown---
 实际训练中常用**Learning Rate 调度**：先 Warmup（从0慢慢增大，避免初期Gradient不稳定），再 Cosine Decay（按余弦曲线缓慢下降，快到谷底时步长变小）。类比开车：起步慢加速，快到目的地慢刹车。
 
         
-### 从 SGD 到 Adam：Optimizer的演化
+### 从 SGD 到 Adam：优化器（Optimizer）的演化
 
         
 最朴素的Gradient Descent叫 SGD（随机Gradient Descent），每次只用一小批数据算Gradient。但 SGD 有问题：在「平缓的山谷」里走得慢，在「陡峭的峡谷」里容易震荡。
@@ -188,7 +189,7 @@ format: markdown---
 - **Adam**：结合了 Momentum（一阶矩）和Gradient平方的移动平均（二阶矩），自动为每个参数调整Learning Rate。是目前最常用的Optimizer，大模型训练几乎都用 AdamW（Adam + Weight Decay）。
 
         
-### 真实模型中的Gradient Descent
+### 真实模型中的梯度下降（Gradient Descent）
 
         
 真实模型有几百万个参数，流程是：前向传播算 Loss → Backpropagation算每个参数的Gradient（见 <a href="ch9.html">第 10 章 Backpropagation</a>）→ Optimizer更新参数。你不需要手算Gradient，PyTorch 的 `backward()` 会自动算好。
@@ -196,7 +197,7 @@ format: markdown---
         
 ## 本章知识卡
 
-### 卡 1：斜率、差商、Gradient怎么连起来
+### 卡 1：斜率、差商、梯度（Gradient）怎么连起来
 
 - **问题**：斜率、差商、Gradient怎么连起来？
 - **30 秒直觉**：斜率是山坡陡不陡，Gradient是告诉你往哪边爬最陡。
@@ -206,7 +207,7 @@ format: markdown---
 - **常见误会**：忘记 `zero_grad()`。
 - **检查题**：能说清Gradient指向哪个方向，以及为什么更新要减去Gradient。
 
-### 卡 2：Learning Rate太大或太小会怎样
+### 卡 2：学习率（Learning Rate）太大或太小会怎样
 
 - **问题**：Learning Rate太大或太小会怎样？
 - **30 秒直觉**：下山步子太大容易跨过山谷，太小又走到天黑。
@@ -216,7 +217,7 @@ format: markdown---
 - **常见误会**：把Learning Rate当成「越大越快」。
 - **检查题**：能手算一步 `w ← w − lr × dL/dw`，并预测 Loss 变大还是变小。
 
-### 卡 3：一次Gradient Descent有哪三步
+### 卡 3：一次梯度下降（Gradient Descent）有哪三步
 
 - **问题**：一次Gradient Descent有哪三步？
 - **30 秒直觉**：看路、迈步、再看路，循环往复。

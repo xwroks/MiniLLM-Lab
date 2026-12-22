@@ -3,8 +3,9 @@ id: ch17b
 order: 20
 number: '21'
 section: 训练与推理
-title: 数据工程
-subtitle: 模型上限往往由数据决定
+title: 数据工程（Data Engineering）：数据质量决定模型上限
+nav_title: 数据工程：数据质量
+subtitle: 清洗、去重、配比与防污染决定训练质量
 level: 进阶
 path: 主线
 math_level: 2
@@ -123,7 +124,7 @@ Pretraining语料通常来自网页、书籍、代码、百科、论文和合成
 
 规则过滤便宜但覆盖面有限，分类器泛化更好但会误伤。实际做法是「规则先筛掉明显垃圾，分类器再打分，人工抽检校准阈值」，并保留每条规则命中的样本，方便以后回看。
 
-### Deduplication：重复样本会改变分布
+### 去重（Deduplication）：重复样本会改变分布
 
 重复不是「多训几遍」这么简单。它会让某些段落被反复学习，改变有效Data Mixture，也可能让 benchmark 题目通过重复进入训练集。至少要分两层：
 
@@ -167,7 +168,7 @@ Deduplication要在**划分训练/验证之前**做。先Deduplication再划分�
 </div>
 
 
-### 去污染：benchmark 不能进训练集
+### 去污染：基准测试（Benchmark）集不能进训练集
 
 Data Contamination指测试题、答案或与测试题高度相似的文本出现在训练语料里。它会让榜单分数虚高，而且很难完全排除。最低限度要做：
 
@@ -240,7 +241,7 @@ Data Mixture决定模型偏科。网页多，模型更会写网页；代码少�
 - **常见误会**：只看文件大小，不看 Token 数和Deduplication率。
 - **检查题**：能说出质量过滤、Deduplication、去污染、配比各自解决什么问题。
 
-### 卡 2：Deduplication和配比为什么影响训练
+### 卡 2：去重和数据配比为什么影响训练
 
 - **问题**：Deduplication和配比为什么影响训练？
 - **30 秒直觉**：同样的菜重复十遍会盖过别的味道；配比就是菜单比例。
@@ -250,7 +251,7 @@ Data Mixture决定模型偏科。网页多，模型更会写网页；代码少�
 - **常见误会**：先划分再去做重。
 - **检查题**：能解释为什么Deduplication必须在划分之前做。
 
-### 卡 3：Data Contamination为什么让评测失真
+### 卡 3：数据污染（Data Contamination）为什么让评测失真
 
 - **问题**：Data Contamination为什么让评测失真？
 - **30 秒直觉**：考试前把答案混进练习册，分数再高也不代表会做。

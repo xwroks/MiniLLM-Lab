@@ -3,8 +3,9 @@ id: ch1
 order: 1
 number: '02'
 section: 入门
-title: 第一次跑通全流程
-subtitle: 从环境准备到生成第一句话
+title: 第一次跑通：训练小模型生成一句话
+nav_title: 第一次跑通
+subtitle: 准备环境，训练小模型并生成第一句话
 level: 入门
 path: 主线
 math_level: 0
@@ -202,7 +203,7 @@ uv run python quickstart.py
 <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 2-2</strong>　整条流水线：文字先切成 Token、再变成向量，经 Transformer 预测下一个字；训练时再比对答案算误差、反向更新参数，然后重复。</figcaption>
 </div>
         
-### tiny 和 small 差在哪？
+### tiny 与 small 两个模型档位差在哪？
 
 quickstart 固定使用 tiny 级配置：4 层、256 维、4 个Attention头，约 450 万参数，普通电脑也能在几分钟内跑完。正式训练入口 `uv run MiniLLM-Lab train pretrain` 不读这些常量，而是通过 `user_config.yaml` 的 `model.size_preset`（`core/config_schema.py` 定义 tiny / small / standard 三档）选择模型规模，`--profile` 只决定硬件档位（minimal / balanced / throughput）；改 quickstart 的 `hidden_size` 只影响这次演示。项目里的 **small** 档是 8 层、512 维，参数量、训练时间和显存都比 tiny 大几倍。先用 tiny 确认环境、数据和路径都没问题，再换 small 观察模型变大后 Loss 和生成质量怎么变。
 
@@ -307,7 +308,7 @@ uv run python quickstart.py
 - **常见误会**：把生成的乱码当成 bug。
 - **检查题**：能解释 Loss 不为 0 是正常的，以及该看哪两个信号判断模型在学。
 
-### 卡 3：Loss 下降说明什么、不说明什么
+### 卡 3：损失（Loss）下降说明什么、不说明什么
 
 - **问题**：Loss 下降说明什么、不说明什么？
 - **30 秒直觉**：Loss 像考试扣分：分低说明会做题，不代表每道新题都做对。

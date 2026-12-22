@@ -4,6 +4,7 @@ order: 2
 number: '03'
 section: Math Foundations
 title: Vectors and Similarity
+nav_title: Vectors and Similarity
 subtitle: How computers represent "similarity"
 level: Beginner
 path: Main track

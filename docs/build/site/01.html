@@ -18,7 +18,7 @@
   document.documentElement.setAttribute('data-theme', theme);
 })();
 </script>
-<title>需求与边界 · 从零构建 MiniLLM-Lab</title>
+<title>需求与边界：决定做什么与不做什么 · 从零构建 MiniLLM-Lab</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=f060c7bd04">
 </head>
@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li class="active"><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li class="active"><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界：决定做什么与不做什么</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层：先定依赖方向再定目录</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行：一条命令先跑通骨架</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线：从原始文本到训练批次</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核：一次参数更新的七步</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">检查点与恢复：断电后接着训练</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">模型评估：先统一指标口径再看结论</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">推理服务：把模型变成可调用接口</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面：管理任务状态与准入</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试与发布：把能跑变成可交付</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -46,7 +46,7 @@
   </div>
 </aside>
 <main class="content">
-<div id="chapter-01"><div class="kicker">第 01 步 · 35 分钟</div><h1>需求与边界</h1><p class="subtitle">先决定做什么，以及不做什么</p><div class="objectives"><strong>本章目标</strong><ul><li>能写出一个训练平台的四类需求（用户、场景、非目标、验收标准）</li><li>能识别&quot;听起来合理但会拖垮项目&quot;的范围蔓延，并把它写进非目标</li><li>能把需求变成可检查的验收标准，而不是形容词</li></ul></div><article><h2>这一步要解决什么</h2>
+<div id="chapter-01"><div class="kicker">第 01 步 · 35 分钟</div><h1>需求与边界：决定做什么与不做什么</h1><p class="subtitle">先决定做什么，以及不做什么</p><div class="objectives"><strong>本章目标</strong><ul><li>能写出一个训练平台的四类需求（用户、场景、非目标、验收标准）</li><li>能识别&quot;听起来合理但会拖垮项目&quot;的范围蔓延，并把它写进非目标</li><li>能把需求变成可检查的验收标准，而不是形容词</li></ul></div><article><h2>这一步要解决什么</h2>
 <p>在写第一行代码之前，先回答一个问题：<strong>这个平台到底为谁解决什么问题？</strong></p>
 <p>如果不回答，后面每一个技术选择都会变成争论：要不要支持多机？要不要做 Web UI？
 要不要接 HuggingFace？这些问题没有对错，只有&quot;是否服务于需求&quot;。</p>
@@ -176,7 +176,7 @@
 <li>脚本会打印缺失的必填项并以非零码退出（或拒绝生成需求卡）。因为非目标是&quot;范围边界&quot;，缺了它就无法判断一个新增功能该不该做——需求卡会退化成愿望清单。</li>
 </ol>
 </details>
-</article><nav class="pager"><span></span><a class="next" href="02.html">架构与分层 →</a></nav></div>
+</article><nav class="pager"><span></span><a class="next" href="02.html">架构与分层：先定依赖方向再定目录 →</a></nav></div>
 <footer class="foot">
   <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>

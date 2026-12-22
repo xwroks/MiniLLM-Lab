@@ -3,8 +3,9 @@ id: ch0
 order: 0
 number: '01'
 section: 入门
-title: AI 是什么
-subtitle: 从程序、机器学习到语言模型
+title: 人工智能是什么：从程序到语言模型
+nav_title: 人工智能是什么
+subtitle: 从普通程序、机器学习到大模型
 level: 入门
 path: 主线
 math_level: 0
@@ -147,7 +148,7 @@ format: markdown---
 比如输入「今天天气真」，模型算出下一个 Token 的概率（这里按字示意）。「好」60%、「热」20%、「冷」5%……它挑概率最高的「好」，然后输入变成「今天天气真好」，再猜下一个 Token。
 
         
-### 三个关键词：Token、训练、推理
+### 三个关键词：词元（Token）、训练、推理
 
 - **Token**：模型读写文本的最小单位，不等于一个字。中文里一个 Token 可能是一个字或一个词，英文里可能只是半个单词；Context Window、计费和截断都按 Token 算。分词细节见 <a href="ch16.html">第 19 章 Tokenizer与Vocabulary</a>。
 - **训练**：拿大量文本反复做「预测下一个 Token」的练习，算 Loss、Backpropagation、更新参数。训练会改变模型参数。
@@ -286,7 +287,7 @@ uv run MiniLLM-Lab doctor
 - **常见误会**：用「它理解了」解释一切。
 - **检查题**：能用自己的话说清「预测下一个 Token」如何变成一段完整回答。
 
-### 卡 3：next-token 预测为什么能生成整段话
+### 卡 3：预测下一个词为什么能生成整段话
 
 - **问题**：next-token 预测为什么能生成整段话？
 - **30 秒直觉**：像接龙：每次只猜下一个词，猜完把它接到句尾，再猜下一个。

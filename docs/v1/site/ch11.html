@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>N-gram 语言模型 · MiniLLM-Lab 教程</title>
+<title>N 元语法（N-gram）：只靠计数预测下一个词 · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch11.html">
 <link rel="alternate" hreflang="en" href="en/ch11.html">
 <link rel="alternate" hreflang="x-default" href="ch11.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
+<link rel="stylesheet" href="tutorial.css?v=3b23a244a8">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,78 +31,78 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch11.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.33 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch11.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
-<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
-<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通全流程</a>
+<a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>人工智能是什么</a>
+<a data-chapter="ch1" href="ch1.html#ch1"><span class="tut-num">02</span>第一次跑通</a>
 </div>
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度下降：找最低点</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
 </div>
 <div class="tut-group">神经网络</div><div>
-<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
-<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
+<a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>人工神经元</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数：非线性</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数：衡量差距</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播：梯度回传</a>
+<a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>多层神经网络：完整训练</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
-<a class="active" data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
-<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>词元（Token）与分词器</a>
+<a class="active" data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N 元语法（N-gram）</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈网络（FFN）</a>
+<a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>循环神经网络（RNN）</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制（Attention）</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
-<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
+<a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程：数据质量</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练（Pretraining）</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律（Scaling Law）</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调（SFT）</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐（RLHF/DPO）</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
-<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
+<a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化（KV Cache）</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家（MoE）与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
-<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
+<a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>语言模型四代演进</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>模型评估（Benchmark）</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>低秩微调（LoRA）</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>检索增强（RAG）</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>智能体（Agent）与工具</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐（Alignment）</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>模型量化（Quantization）</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文（Context）</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
-<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
-<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行骨架</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核：参数更新</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标（Metrics）</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务（API）</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面（Control Plane）</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
-<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷</a>
+<a data-chapter="basics" href="basics.html#basic0"><span class="tut-num">49</span>基础卷：补课</a>
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
@@ -120,7 +120,7 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch11.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">13 · 语言模型演进</span><h1>N-gram 语言模型</h1><p class="chapter-subtitle">只靠数数，能否接出下一个词</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">完整神经网络</a>、<a href="ch10b.html">Token 与Tokenizer</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch10.html">11 · 完整神经网络</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch10.html">前置章节</a>，或看 <a href="basics.html#basic10">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出二元语法（bigram）的条件概率，并说明它只看前一个词</li><li>能解释 n 变大后为什么组合数爆炸、大量组合从未出现</li><li>能说出加一平滑的作用和代价，以及Perplexity为什么不能跨Vocabulary比较</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>N-gram 怎么用计数预测下一个词？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像查过去常接在“今天”后面的词，哪个出现多就猜哪个。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>8 句小语料里数“今天”后面接“天气”的次数，算条件概率。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>N-gram 用前 n−1 个词的联合计数估计下一个词的条件概率。</p></details><a class="math-translator-card" href="#card-ch11-1">对应知识卡：卡 1 · N-gram 怎么用计数预测下一个词</a></section><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch11"><div class="chapter-header"><span class="chapter-num">13 · 语言模型演进</span><h1>N 元语法（N-gram）：只靠计数预测下一个词</h1><p class="chapter-subtitle">从单字频率到上下文统计，看计数法的极限</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 25 分钟</span><span>前置：<a href="ch10.html">多层神经网络（MLP）：从单层到完整训练</a>、<a href="ch10b.html">词元（Token）与分词器：文字怎样变成数字</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch10.html">11 · 多层神经网络（MLP）：从单层到完整训练</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch10.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出二元语法（bigram）的条件概率，并说明它只看前一个词</li><li>能解释 n 变大后为什么组合数爆炸、大量组合从未出现</li><li>能说出加一平滑的作用和代价，以及Perplexity为什么不能跨Vocabulary比较</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>N-gram 怎么用计数预测下一个词？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像查过去常接在“今天”后面的词，哪个出现多就猜哪个。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>8 句小语料里数“今天”后面接“天气”的次数，算条件概率。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>N-gram 用前 n−1 个词的联合计数估计下一个词的条件概率。</p></details><a class="math-translator-card" href="#card-ch11-1">对应知识卡：卡 1 · N 元语法怎么用计数预测下一个词</a></section><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
           <p style="margin:0">先看 <a href="basics.html#basic10">基础卷 10：语言模型三级跳</a>，建立 N-gram → Embedding → RNN 的整体印象再回来。</p>
         </div>
@@ -135,27 +135,27 @@
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">vocab_size</th><td>6</td></tr></tbody></table></details></figure>
 <h3>开场问题</h3>
 <p>语言模型的任务是：给定前面的词，预测下一个词。最朴素的想法是统计。在大量文本里数一下，「我吃」后面跟着「苹果」出现了多少次。跟着「汽车」出现了多少次，然后选出现最多的。这种完全靠统计的方法，能行吗？</p>
-<h3>最小方案：Unigram（只看当前词）</h3>
+<h3>最小方案：一元模型（Unigram，只看当前词）</h3>
 <p>最简单的语言模型：不管前文是什么，只看每个词在语料中出现的频率。哪个词出现得多，就预测哪个词。比如「的」出现频率最高，那不管前文是什么，都预测「的」。</p>
 <h3>发现不足：完全忽略上下文</h3>
 <p>Unigram显然不行——「我吃」后面跟「的」毫无意义。预测下一个词必须考虑前文。那看前一个词呢？</p>
-<h3>迭代：Bigram（看前一个词）</h3>
+<h3>迭代：二元模型（Bigram，看前一个词）</h3>
 <p><strong>Bigram</strong>统计「前一个词→当前词」的频率。比如在语料里，「吃」后面跟「苹果」100次，跟「汽车」2次，那看到「吃」就预测「苹果」。</p>
 <p>比Unigram好，但还是不够——「我吃苹果」和「他吃苹果」，只看「吃」是一样的，但「我」和「他」可能影响后续。</p>
-<h3>再迭代：Trigram（看前两个词）</h3>
+<h3>再迭代：三元模型（Trigram，看前两个词）</h3>
 <p><strong>Trigram</strong>看前两个词。「我吃」后面跟「苹果」的概率，和「猫吃」后面跟「苹果」的概率，可以不一样。看得越多，上下文越丰富——但这只是「能利用的信息更多」，并不自动等于「预测更准」。</p>
 <p>这就是<strong>N-gram</strong>：看前N-1个词，预测第N个词。N越大，上下文越长，但每个条件事件在语料里出现的次数也越少，估计的方差会变大。上下文更长只有在数据足够覆盖这些长组合时才有收益；数据不够时，n 小反而更稳。</p>
-<h3>N-gram的致命问题：稀疏灾难</h3>
+<h3>N 元语法的致命问题：稀疏灾难</h3>
 <p>N-gram看起来很好，但有个致命问题：<strong>数据稀疏</strong>。假设Vocabulary有1万个词，Trigram的可能组合是1万×1万×1万=1万亿种。但训练语料可能只有几十亿个词——绝大多数组合从没出现过，概率只能给0或做平滑。</p>
 <p>没见过的组合不代表不会出现。比如「紫色的大象」可能在训练语料里没出现过，但这是完全合理的短语。N-gram给它概率0，就完全无法生成这种短语。</p>
 <h3>平滑技术：给没见过的组合一点概率</h3>
 <p>为了解决稀疏问题，人们发明了各种平滑技术。加1平滑（每个组合的计数都加1，保证概率不为0）。回退（没见过Trigram就退到Bigram，再不行退到Unigram）、Kneser-Ney平滑等。下面是一个<strong>手算示例</strong>：实验脚本 <code>labs/10_ngram.py</code> 的计数部分不做平滑，验证集Perplexity一节才用 add-one 平滑演示如何选 n。以实验语料为例，<code>P(吃|喜欢)</code> 原本是 2/3≈67%，加1平滑后变成 (2+1)/(3+6)=33.3%——好处是没见过的组合也有非零概率，代价是把见过组合的概率也压低了。平滑只是「补丁」，没有从根本上解决稀疏和固定窗口的问题。</p>
 <p>衡量语言模型常用<strong>Perplexity</strong>：<code>PPL = exp(Cross-Entropy)</code>，可以理解为「模型平均在多少个词之间犹豫」。PPL 越低越好，但它依赖Vocabulary大小和分词方式，跨Vocabulary比较没有意义；要在同一Vocabulary、同一平滑口径下比较。</p>
 <p><strong>n 的选择要看验证集 PPL</strong>：训练集 PPL 会随着 n 增大而下降（条件更多、拟合更细），但验证集 PPL 才反映泛化。实验脚本 <code>labs/10_ngram.py</code> 用一条含未登录词「梨」的验证句做 add-one 平滑，打印 Unigram / Bigram / Trigram 的验证集Perplexity；在本实验的语料上约为 7.35 / 5.01 / 6.03，Bigram 最低，Trigram 反而变差。原因不是 Trigram 的上下文没用。真正的问题是「喜欢 吃」后面接「梨」这个组合在训练集里从未出现。平滑把它的概率压得接近均匀；上下文再长，数据没覆盖到也估不准。</p>
-<h3>N-gram的历史地位</h3>
+<h3>N 元语法的历史地位</h3>
 <p>N-gram 是统计语言模型时代的代表性方法：20 世纪后半叶到 2000 年代初，它在语音识别、机器翻译等系统中广泛使用。它简单、可解释、训练快，但稀疏灾难和固定窗口的局限，最终让位于神经网络语言模型。更早的概率语言模型思想可以追溯到 Shannon 等人，但把 n-gram 计数做成大规模工程系统，是统计 NLP 时代的贡献。</p>
 <h2 id="knowledge-cards">本章知识卡</h2>
-<h3 id="card-ch11-1">卡 1：N-gram 怎么用计数预测下一个词</h3>
+<h3 id="card-ch11-1">卡 1：N 元语法怎么用计数预测下一个词</h3>
 <ul>
 <li><strong>问题</strong>：N-gram 怎么用计数预测下一个词？</li>
 <li><strong>30 秒直觉</strong>：像查过去常接在“今天”后面的词，哪个出现多就猜哪个。</li>
@@ -294,11 +294,11 @@
             <li><code>P(吃 | 喜欢) = count(喜欢, 吃) / count(喜欢)</code>；bigram 的条件里只包含前一个词，更早的上下文没有进入条件，所以窗口固定为 2。</li>
             <li>脚本打印约 7.35 / 5.01 / 6.03：Unigram 只看词频，Bigram 用上了前一个词，所以 PPL 下降；Trigram 的上下文「喜欢 吃」后面接验证句里的「梨」在训练语料中从未出现，add-one 平滑把它压到接近 1/V，验证 PPL 反而升高。结论是 n 由验证集 PPL 决定，不是越大越好。</li></ol>
           </details>
-        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch11-1">卡 1 · N-gram 怎么用计数预测下一个词</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch11-2">卡 2 · 稀疏性为什么是大问题</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch11-1">卡 1 · N-gram 怎么用计数预测下一个词</a></li><li><a href="#card-ch11-2">卡 2 · 稀疏性为什么是大问题</a></li><li><a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a></li></ol><a class="chapter-map-top" href="#ch11">回本章开头</a></div></aside></div></section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch11-1">卡 1 · N 元语法怎么用计数预测下一个词</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch11-2">卡 2 · 稀疏性为什么是大问题</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch11-1">卡 1 · N 元语法怎么用计数预测下一个词</a></li><li><a href="#card-ch11-2">卡 2 · 稀疏性为什么是大问题</a></li><li><a href="#card-ch11-3">卡 3 · 平滑到底在补什么</a></li></ol><a class="chapter-map-top" href="#ch11">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch10b.html">← 12 Token 与Tokenizer</a>
-<a href="ch12.html">14 Embedding 与词向量 →</a>
+<a href="ch10b.html">← 12 词元（Token）与分词器：文字怎样变成数字</a>
+<a href="ch12.html">14 词向量（Embedding）：意思怎样变成坐标 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

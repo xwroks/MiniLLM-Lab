@@ -4,6 +4,7 @@ order: 22
 number: '23'
 section: Training and Inference
 title: Scaling Laws
+nav_title: Scaling Laws
 subtitle: How to budget parameters, data, and compute
 level: Advanced
 path: Advanced track

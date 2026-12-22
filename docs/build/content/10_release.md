@@ -1,8 +1,8 @@
 ---
 id: "10"
 order: 10
-title: 测试、门禁与发布
-subtitle: 把"能跑"变成"可以交给别人"
+title: 测试与发布：把能跑变成可交付
+subtitle: 把“能跑”变成“可以交给别人”
 duration: 55
 level: 基础
 objectives:
@@ -35,7 +35,7 @@ commands:
 三层不是"越多越好"：单元测试保证算对，契约测试保证调用方不用改，端到端保证集成没断。
 只写单元测试，Interface改了没人知道；只写端到端，失败时定位不到函数。
 
-## 门禁：Exit Code才是结论
+## 门禁：退出码（Exit Code）才是结论
 
 ```text
 全部通过 → 0

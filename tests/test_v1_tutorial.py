@@ -301,7 +301,7 @@ def test_ch1_has_25_minutes_and_eight_error_rows(tmp_path):
     site = tmp_path / "site"
     build.build_site(out_dir=site)
     text = (site / "ch1.html").read_text(encoding="utf-8")
-    assert "第一次跑通全流程" in text
+    assert "第一次跑通：训练小模型生成一句话" in text
     assert "⏱ 25 分钟" in text
     assert "8 种失败" in text
     assert text.count("<tr>") >= 9  # 1 行表头 + 8 行诊断

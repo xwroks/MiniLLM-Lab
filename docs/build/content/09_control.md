@@ -1,7 +1,7 @@
 ---
 id: "09"
 order: 9
-title: 控制面
+title: 控制面：管理任务状态与准入
 subtitle: 任务的状态、准入与对账
 duration: 50
 level: 基础

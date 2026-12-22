@@ -4,6 +4,7 @@ order: 5
 number: '06'
 section: Math Foundations
 title: Probability and Cross-Entropy
+nav_title: Cross-Entropy & Softmax
 subtitle: Why model outputs can be treated as probabilities
 level: Beginner
 path: Main track

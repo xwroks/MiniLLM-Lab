@@ -4,6 +4,7 @@ order: 4
 number: '05'
 section: Math Foundations
 title: Gradients and Gradient Descent
+nav_title: Gradient Descent
 subtitle: Going downhill blindfolded to find the lowest point
 level: Beginner
 path: Main track

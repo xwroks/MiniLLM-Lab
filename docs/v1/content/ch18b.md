@@ -3,8 +3,9 @@ id: ch18b
 order: 22
 number: '23'
 section: 训练与推理
-title: Scaling Law
-subtitle: 参数、数据与算力怎么配
+title: 规模定律（Scaling Law）：参数、数据与算力怎么配
+nav_title: 规模定律（Scaling Law）
+subtitle: Scaling Law 告诉我们在哪里加投入
 level: 进阶
 path: 进阶
 math_level: 3
@@ -46,7 +47,7 @@ format: markdown---
 
 所以「大模型」不是免费的。固定算力时，参数、Token 和步数三者互相挤占，必须一起选。
 
-### 经验规律：Loss 随规模下降
+### 经验规律：损失随规模下降
 
 Kaplan 等人的工作发现，在足够大的范围内，Cross-Entropy Loss 随参数量、数据量和算力呈近似幂律下降；Chinchilla 进一步指出，在固定训练算力下，参数量和 Token 数要按比例一起增长，常见起点约为 **每个参数 20 个 Token**。
 
@@ -137,7 +138,7 @@ D ≈ 20N
   <figcaption>图 23-3　三档算力预算的参数量：相邻两档算力相差 100 倍时，参数与 Token 各增 10 倍；从 1e18 到 1e22 共一万倍算力，参数与 Token 各增 100 倍，tokens/param 保持 20。按 C ≈ 6ND、D ≈ 20N 的数量级估算，不含 MoE 与推理成本；实际配比要在自己的数据与架构上做消融。</figcaption>
 </figure>
 
-### Scaling Law不保证什么
+### 规模定律（Scaling Law）不保证什么
 
 Scaling Law只描述「在可比数据与架构下，Loss 大致怎么随规模变化」。它不保证：
 
@@ -148,7 +149,7 @@ Scaling Law只描述「在可比数据与架构下，Loss 大致怎么随规模�
 
 所以它适合做**预算分配和基线判断**，不适合当「更大一定更好」的营销话术。
 
-### 和 MoE、LoRA、Quantization的关系
+### 与混合专家、LoRA、量化的关系
 
 - **MoE**：总参数可以很大，但每个 Token 只激活一部分；Scaling Law描述的是计算路径上的激活参数和 Token，不是总参数。
 - **LoRA**：冻结底座，只训练低秩增量；它改变的是可训练参数和Optimizer状态，不改变底座的前向计算量。
@@ -179,7 +180,7 @@ MiniLLM-Lab 面向单卡和小模型，不可能复现 7B 级Pretraining。但Sc
 - **常见误会**：只堆参数，不看 Token 数。
 - **检查题**：能写出 `C ≈ 6ND` 与 `D ≈ 20N`，并说明它们的假设和局限。
 
-### 卡 2：log-log 图怎么看斜率
+### 卡 2：双对数（log-log）图怎么看斜率
 
 - **问题**：log-log 图怎么看斜率？
 - **30 秒直觉**：把乘法关系拉直成直线，斜率就是幂律指数。

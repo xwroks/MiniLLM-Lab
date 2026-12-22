@@ -18,7 +18,7 @@
   document.documentElement.setAttribute('data-theme', theme);
 })();
 </script>
-<title>评估 · 从零构建 MiniLLM-Lab</title>
+<title>模型评估：先统一指标口径再看结论 · 从零构建 MiniLLM-Lab</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=f060c7bd04">
 </head>
@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li class="active"><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界：决定做什么与不做什么</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层：先定依赖方向再定目录</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行：一条命令先跑通骨架</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线：从原始文本到训练批次</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核：一次参数更新的七步</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">检查点与恢复：断电后接着训练</span></a></li><li class="active"><a href="07.html#chapter-07"><span class="num">07</span><span class="name">模型评估：先统一指标口径再看结论</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">推理服务：把模型变成可调用接口</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面：管理任务状态与准入</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试与发布：把能跑变成可交付</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -46,7 +46,7 @@
   </div>
 </aside>
 <main class="content">
-<div id="chapter-07"><div class="kicker">第 07 步 · 45 分钟</div><h1>评估</h1><p class="subtitle">指标口径比模型更影响结论</p><div class="objectives"><strong>本章目标</strong><ul><li>能说清&quot;按 batch 平均&quot;与&quot;按有效 token 加权&quot;的差异，并手算一个例子</li><li>能正确计算 perplexity，并知道为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><article><h2>这一步要解决什么</h2>
+<div id="chapter-07"><div class="kicker">第 07 步 · 45 分钟</div><h1>模型评估：先统一指标口径再看结论</h1><p class="subtitle">指标口径比模型更影响结论</p><div class="objectives"><strong>本章目标</strong><ul><li>能说清&quot;按 batch 平均&quot;与&quot;按有效 token 加权&quot;的差异，并手算一个例子</li><li>能正确计算 perplexity，并知道为什么要给指数设上限</li><li>能算偏好准确率，并把一组指标写成可复现的报告</li></ul></div><article><h2>这一步要解决什么</h2>
 <p>训练跑起来了，接下来要回答&quot;模型好不好&quot;。这里最容易出错的地方不是模型，而是<strong>口径</strong>：
 同一个模型，换个平均方式，loss 能差出 0.8，足以让两条实验曲线看起来完全不同。</p>
 <p>这一步结束时，你应该有一套<strong>别人能复现</strong>的指标计算与报告。</p>
@@ -86,7 +86,7 @@
 拿到一半权重——它明明只占 8% 的数据。</p>
 <p><strong>有效 token</strong> 指 <code>labels != -100</code> 的位置。SFT 里只有 assistant 回复参与计算，
 padding 和问句都被置成 -100，所以不能用 <code>batch_size × seq_len</code> 当分母。</p>
-<h3>陷阱二：perplexity 的指数</h3>
+<h3>陷阱二：困惑度（Perplexity）的指数</h3>
 <pre><code class="language-python"><span class="n">perplexity</span> <span class="o">=</span> <span class="n">exp</span><span class="p">(</span><span class="n">loss</span><span class="p">)</span></code></pre>
 <p>loss 是平均值，理论上不会太大；但如果模型坏掉、数据错位，loss 可能到几十，
 <code>exp(30)</code> 已经超过 1e13，再大就溢出成 <code>inf</code>，报告直接坏掉。做法是给指数设上限
@@ -140,7 +140,7 @@ padding 和问句都被置成 -100，所以不能用 <code>batch_size × seq_len
 <li>结果不变。加权平均是 <code>(l1×t1 + l2×t2)/(t1+t2)</code>，交换两组数据只是交换了加法顺序，总和与分母都不变。真正会变的是&quot;按 batch 平均&quot;——但那本来就不是正确的口径。</li>
 </ol>
 </details>
-</article><nav class="pager"><a class="prev" href="06.html">← 可恢复性</a><a class="next" href="08.html">服务化 →</a></nav></div>
+</article><nav class="pager"><a class="prev" href="06.html">← 检查点与恢复：断电后接着训练</a><a class="next" href="08.html">推理服务：把模型变成可调用接口 →</a></nav></div>
 <footer class="foot">
   <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>

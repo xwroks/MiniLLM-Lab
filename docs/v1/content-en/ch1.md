@@ -4,6 +4,7 @@ order: 1
 number: '02'
 section: Getting Started
 title: Your First End-to-End Run
+nav_title: First End-to-End Run
 subtitle: From environment setup to generating your first sentence
 level: Beginner
 path: Main track

@@ -1,7 +1,7 @@
 ---
 id: "02"
 order: 2
-title: 架构与分层
+title: 架构与分层：先定依赖方向再定目录
 subtitle: 先定依赖方向，再定目录
 duration: 40
 level: 基础
@@ -59,7 +59,7 @@ pipeline/train/  三个脚本入口                （入口）
 每个目录只回答一个问题：**这一层允许知道什么**。`core/hardware.py` 不需要知道
 checkpoint 怎么存，也不需要知道控制台有没有暂停按钮。
 
-## Interface放在哪
+## 接口（Interface）放在哪
 
 一个常见争论：类型定义放哪？答案取决于依赖方向——
 

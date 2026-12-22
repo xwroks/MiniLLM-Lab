@@ -4,6 +4,7 @@ order: 7
 number: '08'
 section: Neural Networks
 title: Activation Functions
+nav_title: Activation Functions
 subtitle: Without nonlinearity, a deep network is still a straight line
 level: Core
 path: Main track

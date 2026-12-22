@@ -4,6 +4,7 @@ order: 14
 number: '15'
 section: Language Model Evolution
 title: Feed-Forward Language Models
+nav_title: Feedforward LM
 subtitle: The first leap after N-grams
 level: Core
 path: Main track

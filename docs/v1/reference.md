@@ -5,7 +5,8 @@
 ## 1. 术语词典
 
 - 完整 151 个双语术语（定义、作用、常见误解、关联词与章节入口）：[站点术语词典](site/glossary.html)；仓库源文档：[GLOSSARY.md](https://github.com/xwroks/MiniLLM-Lab/blob/main/docs/v1/GLOSSARY.md)。
-- 教程正文、标题、图表和术语卡统一使用规范英文主词，例如 `Token`、`Loss`、`Cross-Entropy`、`Transformer`、`MoE`、`LoRA` / `QLoRA`、`Quantization`、`RAG`、`Agent`。
+- 教程正文、图表和术语卡统一使用规范英文主词，例如 `Token`、`Loss`、`Cross-Entropy`、`Transformer`、`MoE`、`LoRA` / `QLoRA`、`Quantization`、`RAG`、`Agent`。
+- 中文版章节标题与小节标题以中文为主，必要时采用中英文联合写法，避免使用单独名词作标题，帮助零基础读者一眼看懂主题。
 - 八大分组：基础与神经网络、Token 与序列模型、Transformer 与 Attention、训练与 Alignment、MoE、LoRA / QLoRA 与压缩、推理与部署、数据、评估与工程、RAG、Agent 与安全。
 
 ## 2. 公式速查

@@ -18,7 +18,7 @@
   document.documentElement.setAttribute('data-theme', theme);
 })();
 </script>
-<title>测试、门禁与发布 · 从零构建 MiniLLM-Lab</title>
+<title>测试与发布：把能跑变成可交付 · 从零构建 MiniLLM-Lab</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=f060c7bd04">
 </head>
@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li class="active"><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界：决定做什么与不做什么</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层：先定依赖方向再定目录</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行：一条命令先跑通骨架</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线：从原始文本到训练批次</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核：一次参数更新的七步</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">检查点与恢复：断电后接着训练</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">模型评估：先统一指标口径再看结论</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">推理服务：把模型变成可调用接口</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面：管理任务状态与准入</span></a></li><li class="active"><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试与发布：把能跑变成可交付</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -46,7 +46,7 @@
   </div>
 </aside>
 <main class="content">
-<div id="chapter-10"><div class="kicker">第 10 步 · 55 分钟</div><h1>测试、门禁与发布</h1><p class="subtitle">把&quot;能跑&quot;变成&quot;可以交给别人&quot;</p><div class="objectives"><strong>本章目标</strong><ul><li>能设计三层测试（单元 / 契约 / 端到端），并为每层举一个本课程的真实例子</li><li>能把测试结果变成Exit Code门禁，并解释为什么日志不能替代Exit Code</li><li>能走完一次可重复的发布：递增版本、写变更条目、打标签</li></ul></div><article><h2>这一步要解决什么</h2>
+<div id="chapter-10"><div class="kicker">第 10 步 · 55 分钟</div><h1>测试与发布：把能跑变成可交付</h1><p class="subtitle">把“能跑”变成“可以交给别人”</p><div class="objectives"><strong>本章目标</strong><ul><li>能设计三层测试（单元 / 契约 / 端到端），并为每层举一个本课程的真实例子</li><li>能把测试结果变成Exit Code门禁，并解释为什么日志不能替代Exit Code</li><li>能走完一次可重复的发布：递增版本、写变更条目、打标签</li></ul></div><article><h2>这一步要解决什么</h2>
 <p>前九步做出了一个&quot;能跑&quot;的系统。但&quot;能跑&quot;离&quot;能交给别人&quot;还差三件事：</p>
 <ol>
 <li>别人改了一行代码，怎么知道没弄坏别的？</li>
@@ -83,7 +83,7 @@
 </table>
 <p>三层不是&quot;越多越好&quot;：单元测试保证算对，契约测试保证调用方不用改，端到端保证集成没断。
 只写单元测试，Interface改了没人知道；只写端到端，失败时定位不到函数。</p>
-<h2>门禁：Exit Code才是结论</h2>
+<h2>门禁：退出码（Exit Code）才是结论</h2>
 <pre><code class="language-text">全部通过 → 0
 任意失败 → 1
 </code></pre>
@@ -163,7 +163,7 @@
 <li>改 <code>EXPECTED_NEXT</code> 后，发布模拟的断言立即失败（版本递增结果与预期不符），门禁Exit Code变为 1。这说明&quot;发布约定&quot;也可以被测试固定：任何人改坏了版本规则，都会在合并前被拦下，而不是等发版时才发现。</li>
 </ol>
 </details>
-</article><nav class="pager"><a class="prev" href="09.html">← 控制面</a></nav></div>
+</article><nav class="pager"><a class="prev" href="09.html">← 控制面：管理任务状态与准入</a></nav></div>
 <footer class="foot">
   <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>
