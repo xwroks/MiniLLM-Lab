@@ -103,6 +103,25 @@ func TestPlanBuyExecutionTiers(t *testing.T) {
 	}
 }
 
+func TestPlanBuyExecutionRealCaseDongfangTongxin(t *testing.T) {
+	// 12-21 东方通信真实候选：score=76.74、无LLM信心、odds=1.59、现价12.47、低吸买区12.31。
+	// 旧阈值下 C=0.491 落入 B0 死等 12.31 未成交；校准后应进 B2 并按卖一价 12.47 立即成交。
+	now := time.Date(2026, 12, 22, 10, 8, 0, 0, execChinaTZ)
+	q := model.Stock{Code: "sh600776", Price: 12.47, Ask1: 12.47, Bid1: 12.46, LimitUp: 13.72, LimitDown: 11.22}
+	d := model.Decision{
+		Code: "sh600776", Name: "东方通信", Action: "buy", OrderType: "limit", LimitPrice: 12.31,
+		Price: 12.47, Shares: 500, Score: 76.74, Odds: 1.59, DayPos: 70, VWAP: 12.30,
+		Stop: 11.55, Target: 13.75, ATR: 0.48,
+	}
+	planBuyExecution(&d, q, now, 54)
+	if d.ExecTier != "B2" {
+		t.Fatalf("东方通信校准后应进B2，got tier=%s C=%.4f", d.ExecTier, d.ExecConfidence)
+	}
+	if !near(d.LimitPrice, 12.47) {
+		t.Fatalf("应按卖一价12.47挂单，got %.2f", d.LimitPrice)
+	}
+}
+
 func TestHighConfidenceUsesBestAsk_UrgentSellUsesBestBid(t *testing.T) {
 	now := time.Date(2026, 12, 18, 10, 0, 0, 0, execChinaTZ)
 	q := model.Stock{Code: "sh600000", Price: 10.05, Bid1: 10.04, Ask1: 10.06, LimitUp: 11, LimitDown: 9}
