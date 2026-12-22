@@ -21,29 +21,29 @@
 
 ## ✨ Features
 
-- 🎓 **Zero-background friendly**: every step has detailed comments and explanations
-- ⚡ **Fast feedback**: the teaching stage runs an experiment in 3 minutes
-- 🎯 **Controlled comparisons**: see the effect of each technique directly (including the "performance-optimization toggle comparison" experiment)
-- 🧠 **Hardware-adaptive**: startup automatically probes your actual GPU (VRAM / bf16 / TF32 / FlashAttention).
+- **Zero-background friendly**: every step has detailed comments and explanations
+- **Fast feedback**: the teaching stage runs an experiment in 3 minutes
+- **Controlled comparisons**: see the effect of each technique directly (including the "performance-optimization toggle comparison" experiment)
+- **Hardware-adaptive**: startup automatically probes your actual GPU (VRAM / bf16 / TF32 / FlashAttention).
   8 GB is only the minimum baseline, not a ceiling — 12/16/24 GB cards automatically enlarge the batch for speed, while 4/6 GB cards shrink it and enable memory-saving mode; with no GPU, it falls back to CPU + fp32 and prints a prominent warning (an NVIDIA GPU is strongly recommended)
-- 🚀 **Modern training acceleration**: mixed-precision AMP (bf16 preferred / fp16 fallback), SDPA/Flash attention,
+- **Modern training acceleration**: mixed-precision AMP (bf16 preferred / fp16 fallback), SDPA/Flash attention,
   zero-copy GQA, inference KV Cache, gradient accumulation, gradient checkpointing, fused AdamW, and TF32, all toggleable in the config
-- 💾 **No OOM**: theoretical estimation + real GPU forward/backward calibration of the batch; if an OOM still happens, the forward chunk shrinks automatically and training rolls back to retry
-- 📊 **Recorded experiments**: every training run automatically saves the config, data manifest, run plan, metrics, and summary (`runs/<run-id>/`)
-- 🛠️ **Complete training engineering**: warmup + cosine learning rate, gradient clipping, and end-of-stage checkpoints (`*_best.pth`)
-- ✅ **Verifiable**: V1's 49-chapter zero-background tutorial + 40 runnable labs (22 basic labs + 18 hands-on labs),
+- **No OOM**: theoretical estimation + real GPU forward/backward calibration of the batch; if an OOM still happens, the forward chunk shrinks automatically and training rolls back to retry
+- **Recorded experiments**: every training run automatically saves the config, data manifest, run plan, metrics, and summary (`runs/<run-id>/`)
+- **Complete training engineering**: warmup + cosine learning rate, gradient clipping, and end-of-stage checkpoints (`*_best.pth`)
+- **Verifiable**: V1's 49-chapter zero-background tutorial + 40 runnable labs (22 basic labs + 18 hands-on labs),
   with "exercises + collapsible answers" at the end of every chapter
   ([exercise index](docs/v1/site/en/exercises.html)), and "change one thing" tasks for the 40 labs
   ([docs/exercises.md](docs/exercises.md)); tutorial commands and links have automated consistency tests
-- 🎬 **Visualizations**: 197 SVGs (tutorial inline 93 + resources 0 + diagram library 104; mostly animated with static fallback figures, and unified line-width/font-size/
+- **Visualizations**: 197 SVGs (tutorial inline 93 + resources 0 + diagram library 104; mostly animated with static fallback figures, and unified line-width/font-size/
   arrow/corner-radius rules; all chart text and math formulas are enlarged by 2 sizes while figure frames stay the same) + 11 interactive demos (light/dark themes consistent with the main text: Softmax temperature,
   gradient descent, tokenization, attention heatmap, multi-head switching, residual toggle, quantization grid, context memory,
   recall reranking, 3D word vectors, XOR line), self-contained with pure SVG/CSS/JS and no external dependencies ([tutorial home](docs/v1/site/en/index.html))
-- 🧭 **Quick reference**: a glossary, formula reference, command reference, and troubleshooting index condense the high-frequency conclusions of V1's 49 chapters into four searchable tables ([Quick Reference](docs/v1/site/en/reference.html)); there is also an [objective–exercise matrix](docs/v1/site/en/matrix.html)
-- 🧪 **Six learning checkpoints**: each checkpoint has self-test questions + runnable tasks + pass criteria, turning "having read" into "can restate and can run" ([Learning Checkpoints](docs/v1/site/en/checkpoints.html); [Elective Topics](docs/v1/site/en/advanced.html))
-- 🧪 **Elective simulation labs**: 3 CPU toys (gradient averaging, synthetic multimodal alignment, verifier/pass@k), explicitly marked synthetic and not production features ([Elective Topics](docs/v1/site/en/advanced.html))
-- 🎚️ **Three-stage real training**: pretraining → SFT (learns only assistant replies) → DPO (true preference alignment)
-- 🖥️ **Local training console**: tasks, training, checkpoints, evaluation, generation, serving, full-featured monitoring, and alerts managed in one web UI; the model is not loaded while idle
+- **Quick reference**: a glossary, formula reference, command reference, and troubleshooting index condense the high-frequency conclusions of V1's 49 chapters into four searchable tables ([Quick Reference](docs/v1/site/en/reference.html)); there is also an [objective–exercise matrix](docs/v1/site/en/matrix.html)
+- **Six learning checkpoints**: each checkpoint has self-test questions + runnable tasks + pass criteria, turning "having read" into "can restate and can run" ([Learning Checkpoints](docs/v1/site/en/checkpoints.html); [Elective Topics](docs/v1/site/en/advanced.html))
+- **Elective simulation labs**: 3 CPU toys (gradient averaging, synthetic multimodal alignment, verifier/pass@k), explicitly marked synthetic and not production features ([Elective Topics](docs/v1/site/en/advanced.html))
+- **Three-stage real training**: pretraining → SFT (learns only assistant replies) → DPO (true preference alignment)
+- **Local training console**: tasks, training, checkpoints, evaluation, generation, serving, full-featured monitoring, and alerts managed in one web UI; the model is not loaded while idle
 
 > **Evaluation scope**: the built-in `MiniLLM-Lab evaluate` produces training-process metrics (loss, perplexity,
 > DPO preference accuracy, and reward margin); it does not include task-level capability evaluations such as math or code.
