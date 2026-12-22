@@ -345,13 +345,11 @@ MiniLLM-Lab/
 
 ## 📄 License
 
-本项目采用 **Business Source License 1.1**（BSL 1.1，SPDX: `BUSL-1.1`），完整条款见根目录 [LICENSE](LICENSE)。
+本项目采用 **MIT + NO CLAUDE License 1.0**（MITNC-1.0，SPDX: `LicenseRef-MITNC-1.0`），完整条款见根目录 [LICENSE](LICENSE)。
 
-- **非生产用途**：允许复制、修改、创作衍生作品、再分发与非生产使用。
-- **附加使用授权**：允许个人学习、学校教学与非商业研究的生产使用；商业产品或服务中的生产使用需获得单独授权。
-- **自动转换**：**2030-12-02** 起，本许可下的版本自动转为 [MIT License](https://opensource.org/license/mit)。
-
-商业授权与替代授权安排请联系项目作者。
+- **MIT 式宽松授权**：在遵守许可条件的前提下，允许任何个人或组织免费使用、复制、修改、合并、发布、分发、再许可和销售本项目及其衍生作品；再分发时须保留版权与许可声明，并继续适用第 2 条排除条款。
+- **排除 Anthropic**：Anthropic, PBC 及其关联方、代表其行事的人员，以及由其拥有、运营或控制的爬虫、模型、产品和服务（包括 Claude、Claude Code、ClaudeBot 等）属于排除对象，不获得任何授权；对其保留全部权利，并包含针对文本与数据挖掘的明确选择退出声明。
+- **性质说明**：MITNC-1.0 是基于 MIT 的源码可用（source-available）许可，因排除特定主体而不属于 OSI 认证的开源许可。
 
 第三方组件与致谢：
 

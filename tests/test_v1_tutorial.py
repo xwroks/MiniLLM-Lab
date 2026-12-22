@@ -77,12 +77,11 @@ def test_v1_build_pages_and_site_is_current(tmp_path):
     index = (site / "index.html").read_text(encoding="utf-8")
     assert "从向量到语言模型" in index
     assert "授权协议" in index
-    assert "BUSL-1.1" in index
-    assert "授权协议：BUSL-1.1" in index
-    assert "2030-12-02 起转 MIT" not in index
+    assert "MITNC-1.0" in index
+    assert "授权协议：MITNC-1.0" in index
     footer_version = f"版本：{build.SITE_VERSION}"
     assert footer_version in index
-    assert index.index("授权协议：BUSL-1.1") > index.index(footer_version)
+    assert index.index("授权协议：MITNC-1.0") > index.index(footer_version)
     assert "data-theme" in index
     assert 'class="tut-theme-toggle"' in index
     assert "minillm-theme" in index

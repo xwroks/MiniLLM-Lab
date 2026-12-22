@@ -29,13 +29,15 @@ def tracked_files(suffix: str) -> list[Path]:
     return files
 
 
-def test_license_file_exists_and_declares_busl():
+def test_license_file_exists_and_declares_mitnc():
     license_file = ROOT / "LICENSE"
     assert license_file.is_file(), "仓库缺少 LICENSE 文件"
     text = license_file.read_text(encoding="utf-8")
-    assert "Business Source License 1.1" in text, "LICENSE 未声明 Business Source License 1.1"
-    assert "Change License:       MIT License" in text, "LICENSE 未声明转换许可证为 MIT"
-    assert "Change Date:          2030-12-02" in text, "LICENSE 未声明转换日期"
+    assert "MIT + NO CLAUDE License (MITNC-1.0)" in text, "LICENSE 未声明 MITNC-1.0"
+    assert "SPDX-License-Identifier: LicenseRef-MITNC-1.0" in text, "LICENSE 缺少 SPDX 标识"
+    assert "2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS." in text, "LICENSE 缺少 No Claude 排除条款"
+    assert "Anthropic, PBC" in text, "LICENSE 未声明排除 Anthropic"
+    assert "Copyright (c) 2026 pengtao (MiniLLM-Lab)" in text, "LICENSE 版权行未替换为本项目作者"
 
 
 def test_editorconfig_exists_and_covers_key_types():
@@ -58,7 +60,9 @@ def test_pyproject_declares_packaging_metadata():
     license_value = project.get("license")
     if isinstance(license_value, dict):
         license_value = license_value.get("text")
-    assert license_value == "BUSL-1.1", f"pyproject 许可证应为 BUSL-1.1，实际 {license_value!r}"
+    assert license_value == "LicenseRef-MITNC-1.0", (
+        f"pyproject 许可证应为 LicenseRef-MITNC-1.0，实际 {license_value!r}"
+    )
 
     assert project.get("authors"), "pyproject 未声明作者"
     assert project.get("classifiers"), "pyproject 未声明 classifiers"

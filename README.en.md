@@ -345,13 +345,11 @@ See [docs/faq.en.md](docs/faq.en.md) for solutions to the most common problems.
 
 ## 📄 License
 
-This project is licensed under the **Business Source License 1.1** (BSL 1.1, SPDX: `BUSL-1.1`); the full terms are in [LICENSE](LICENSE) at the repository root.
+This project is licensed under the **MIT + NO CLAUDE License 1.0** (MITNC-1.0, SPDX: `LicenseRef-MITNC-1.0`); the full terms are in [LICENSE](LICENSE) at the repository root.
 
-- **Non-production use**: copying, modifying, creating derivative works, redistributing, and non-production use are allowed.
-- **Additional use grant**: production use for personal study, school teaching, and non-commercial research is allowed; production use in a commercial product or service requires a separate license.
-- **Automatic conversion**: starting **2030-12-02**, versions under this license convert automatically to the [MIT License](https://opensource.org/license/mit).
-
-For commercial licensing and alternative licensing arrangements, contact the project author.
+- **MIT-style permissive grant**: subject to the license conditions, any person or organization may use, copy, modify, merge, publish, distribute, sublicense, and sell the project and derivative works free of charge; redistributions must retain the copyright and permission notices and continue to apply Section 2 (No Claude Exclusion).
+- **Anthropic excluded**: Anthropic, PBC, its affiliates, personnel acting on its behalf, and crawlers, models, products, and services owned, operated, or controlled by them (including Claude, Claude Code, ClaudeBot, etc.) are Excluded Parties and receive no license or rights of any kind; all rights are reserved against them, including an express text-and-data-mining opt-out.
+- **Nature of the license**: MITNC-1.0 is an MIT-derived source-available license; because it excludes specific parties, it is not an OSI-approved open-source license.
 
 Third-party components and acknowledgements:
 

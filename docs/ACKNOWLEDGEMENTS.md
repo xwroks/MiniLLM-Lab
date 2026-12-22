@@ -82,4 +82,4 @@ MiniLLM-Lab 的实现离不开众多开源项目。本文按“代码中直接�
 - `accelerate`、`datasets`、`sentencepiece`：在 `pyproject.toml` 中声明，但当前项目代码没有直接 import；它们更多作为 Hugging Face 生态配套或历史预留存在。
 - NVIDIA CUDA、cuDNN、NCCL 等：以 `nvidia-*` / `cuda-*` 二进制包形式随 PyTorch 安装，属于 NVIDIA 专有再分发组件，不是开源项目，因此不列入上表。
 - `llama.cpp`、`Ollama`、`bitsandbytes`、GPTQ、AWQ、DeepSpeed、Ray、Hydra 等：仅在教程或设计文档中作为概念/工具被提及，未进入本项目代码或依赖。
-- 项目自身代码采用 **Business Source License 1.1（BUSL-1.1）** 许可，详见仓库根目录的 `LICENSE`。
+- 项目自身代码采用 **MIT + NO CLAUDE License 1.0（MITNC-1.0，SPDX: `LicenseRef-MITNC-1.0`，源码可用）** 许可，详见仓库根目录的 `LICENSE`。
