@@ -192,11 +192,11 @@ Chapter 19 goes deeper into the project tokenizer's implementation: the byte-lev
 
 ## Terminology Cards
 
-- **Token**: The smallest unit in which the model processes text. Solves: turns strings into integer sequences.
-- **Tokenizer**: A tool that converts between text and token sequences. Solves: keeps the split consistent between training and inference.
-- **BPE**: A subword algorithm that repeatedly merges frequent adjacent fragments. Solves: balances vocabulary size against unseen words.
-- **N-gram** (extension): A statistical model that predicts the next word from the previous n-1 words. Solves: the minimal prototype of a language model.
-- **Embedding** (extension): Maps discrete ids to continuous vectors. Solves: makes word meaning computable.
+- **Token**: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. [Glossary](../site/en/glossary.html#term-token)
+- **Tokenizer**: A tool that converts between text and Token sequences while maintaining the Vocabulary and split rules. Role: Keeps text segmentation consistent across training, fine-tuning, and Inference. [Glossary](../site/en/glossary.html#term-tokenizer)
+- **BPE**: A Tokenizer algorithm that repeatedly merges frequent adjacent pieces to build a subword Vocabulary. Role: Balances Vocabulary size against unknown words. [Glossary](../site/en/glossary.html#term-bpe)
+- **Vocabulary**: The complete set of Tokens and their integer IDs recognized by a Tokenizer. Role: Defines the discrete input and output space of the model. [Glossary](../site/en/glossary.html#term-vocabulary)
+- **Special Token**: Reserved Tokens with control or structural roles, such as beginning, end, padding, and role boundaries. Role: Provides structural signals for Chat Templates and training samples. [Glossary](../site/en/glossary.html#term-special-token)
 
 ## Summary
 

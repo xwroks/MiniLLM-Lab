@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch38.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch38.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -286,11 +287,11 @@ Callers must pass a 1-based step number (<code>step + 1</code>). This pitfall re
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Seven-step update</strong>: Fetch the batch, forward, loss, backward, clip, step, and zero; Solves: forms one standard training update.</li>
-<li><strong>Gradient accumulation</strong>: Accumulate gradients from several micro-batches before one update; Solves: reaches a large batch on small GPU memory.</li>
-<li><strong>Mixed precision</strong>: Compute in low precision while keeping a high-precision safety net; Solves: speeds up training and saves GPU memory.</li>
-<li><strong>Gradient clipping</strong>: Cap the norm of gradients; Solves: prevents explosions.</li>
-<li><strong>Optimizer</strong>: An algorithm that updates parameters from gradients; Solves: decides how to move.</li>
+<li><strong>Micro-Batch</strong>: One small Batch actually passed through the model during Gradient Accumulation. Role: Sets the peak memory of one forward and backward pass. <a href="glossary.html#term-micro-batch">Glossary</a></li>
+<li><strong>AdamW</strong>: An Adam variant with decoupled weight decay. Role: One of the most common Optimizers for Transformer training and fine-tuning. <a href="glossary.html#term-adamw">Glossary</a></li>
+<li><strong>Gradient Accumulation</strong>: Accumulating Gradients over several micro-batches before applying one parameter update. Role: Simulates a larger Batch under limited GPU memory. <a href="glossary.html#term-gradient-accumulation">Glossary</a></li>
+<li><strong>Gradient Clipping</strong>: Capping the Gradient norm at a threshold so a single update cannot become too large. Role: Prevents exploding Gradients from making Loss diverge. <a href="glossary.html#term-gradient-clipping">Glossary</a></li>
+<li><strong>Mixed Precision</strong>: Using FP16 or BF16 for most computation while keeping key accumulation and state in FP32. Role: Reduces memory and improves training throughput while controlling numerical error. <a href="glossary.html#term-mixed-precision">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>The complexity of the training core is not in the math but in <strong>order and boundary cases</strong>: zeroing, backward, clipping, and scheduling must run in the right order;

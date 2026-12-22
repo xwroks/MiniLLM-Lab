@@ -126,11 +126,11 @@ Large language models (LLMs) such as GPT commonly use GELU: it is a "smooth vers
 
 ## Terminology Cards
 
-- **Activation function**: An artificial gate that adds nonlinearity to a linear output. Solves: makes a multilayer network more than just one big linear transformation.
-- **ReLU**: `max(0, x)`, zeroing out negative values. Solves: it is simple, cheap, and mitigates vanishing gradients.
-- **Loss function** (extension): A scalar that measures the gap between predictions and targets. Solves: gives training an objective it can optimize.
-- **MSE** (extension): Mean squared error, the average squared difference between predictions and targets. Solves: it is a common loss for regression tasks.
-- **Backpropagation** (extension): Works backward from the loss to compute each parameter's gradient. Solves: lets millions of parameters be updated.
+- **Activation Function**: A nonlinear function applied to a linear output, such as ReLU, GELU, or SwiGLU. Role: Lets a multi-layer network fit nonlinear relationships. [Glossary](../site/en/glossary.html#term-activation-function)
+- **ReLU**: The activation function max(0, x), keeping positives and zeroing negatives. Role: Simple and cheap; eases vanishing Gradients and was common in early Transformers. [Glossary](../site/en/glossary.html#term-relu)
+- **FFN**: The feed-forward sublayer in a Transformer layer that expands, activates, then projects back down. Role: Transforms and adds nonlinear capacity at each Token position independently. [Glossary](../site/en/glossary.html#term-ffn)
+- **Neuron**: A computational unit that applies a weighted sum plus bias, then an Activation Function. Role: Serves as the basic computational node of a neural network. [Glossary](../site/en/glossary.html#term-neuron)
+- **Gradient**: A vector of partial derivatives pointing in the direction of steepest increase. Role: Tells training which way and how much to adjust each parameter. [Glossary](../site/en/glossary.html#term-gradient)
 
 ## Summary
 

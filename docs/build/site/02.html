@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li class="active"><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li class="active"><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -93,13 +93,13 @@ pipeline/train/  三个脚本入口                （入口）
 </code></pre>
 <p>每个目录只回答一个问题：<strong>这一层允许知道什么</strong>。<code>core/hardware.py</code> 不需要知道
 checkpoint 怎么存，也不需要知道控制台有没有暂停按钮。</p>
-<h2>接口放在哪</h2>
+<h2>Interface放在哪</h2>
 <p>一个常见争论：类型定义放哪？答案取决于依赖方向——</p>
 <ul>
 <li>被多层共享的类型（配置、状态）放在<strong>底层</strong>，其它层只 import 不重新定义；</li>
 <li>只在一层内部使用的类型，就放在那一层，不要为了&quot;复用&quot;提前上提。</li>
 </ul>
-<p>&quot;提前上提&quot;看起来像复用，实际是把未来的耦合提前引进来了。等真的出现第二个使用者再上提，成本更低。</p>
+<p>&quot;提前上提&quot;看起来像复用，实际是把未来的Coupling提前引进来了。等真的出现第二个使用者再上提，成本更低。</p>
 <h2>实现</h2>
 <pre><code class="language-text">uv run python docs/build/examples/step02_layers.py
 </code></pre>
@@ -120,7 +120,7 @@ checkpoint 怎么存，也不需要知道控制台有没有暂停按钮。</p>
 <li><strong>按文件类型分目录</strong>。<code>utils/</code> 会长成垃圾场，任何东西都往里塞。</li>
 <li><strong>底层 import 上层</strong>。一开始只是&quot;图省事拿个类型&quot;，最后变成循环依赖。</li>
 <li><strong>入口层写业务</strong>。CLI 里直接训练，导致 HTTP 入口要复制一遍。</li>
-<li><strong>过早抽象</strong>。为一个使用者造接口，等第二个使用者出现时发现接口完全不合适。</li>
+<li><strong>过早抽象</strong>。为一个使用者造Interface，等第二个使用者出现时发现Interface完全不合适。</li>
 </ul>
 <h2>自检</h2>
 <ul>
@@ -142,9 +142,9 @@ checkpoint 怎么存，也不需要知道控制台有没有暂停按钮。</p>
 <li>脚本会报出类似 <code>core/config.py -&gt; llm_lab/training/trainer.py</code> 的违规边，并提示&quot;底层不应依赖应用层，请把共享类型下沉到 core&quot;。这正是一条反向 import 在评审前就能被机器发现的意义。</li>
 </ol>
 </details>
-</article><nav class="pager"><a class="prev" href="01.html">← 需求与边界</a><a class="next" href="03.html">最小可运行 →</a></nav></div>
+</article><nav class="pager"><a class="prev" href="01.html">← 需求与边界</a><a class="next" href="03.html">Minimum Runnable →</a></nav></div>
 <footer class="foot">
-  <span>从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
+  <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>
 </main>
 </div>

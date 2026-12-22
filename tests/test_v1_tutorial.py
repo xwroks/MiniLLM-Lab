@@ -63,11 +63,12 @@ def test_v1_build_pages_and_site_is_current(tmp_path):
     build = load_build()
     site = tmp_path / "site"
     written = build.build_site(out_dir=site)
-    assert len(written) == 58
+    assert len(written) == 59
     for name in (
         "index.html",
         "exercises.html",
         "reference.html",
+        "glossary.html",
         "matrix.html",
         "checkpoints.html",
         "advanced.html",
@@ -256,7 +257,7 @@ def test_every_v1_page_has_repository_footer(tmp_path):
     site = tmp_path / "site"
     build.build_site(out_dir=site)
     pages = sorted(site.glob("*.html")) + sorted((site / "en").glob("*.html"))
-    assert len(pages) == 112
+    assert len(pages) == 114
     repo_url = "https://github.com/xwroks/MiniLLM-Lab"
     for page in pages:
         text = page.read_text(encoding="utf-8")
@@ -289,9 +290,7 @@ def test_v1_css_js_are_cache_busted(tmp_path):
         refs += re.findall(r'<script[^>]+src="([^"]+)"', text)
         for ref in refs:
             base = ref.split("?", 1)[0]
-            if base.startswith(("http://", "https://", "#")) or not base.endswith(
-                (".css", ".js")
-            ):
+            if base.startswith(("http://", "https://", "#")) or not base.endswith((".css", ".js")):
                 continue
             assert "?v=" in ref, f"{page.name} 的 {ref} 缺少内容哈希"
             assert (page.parent / base).resolve().is_file(), f"{page.name} 引用不存在: {base}"

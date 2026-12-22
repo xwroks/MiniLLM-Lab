@@ -169,11 +169,11 @@ With input dimension d, a neuron has d weights plus 1 bias, for d+1 parameters i
 
 ## Terminology Cards
 
-- **Neuron**: A computational unit that performs a weighted sum, adds a bias, and applies an activation; Solves: fitting nonlinear relationships.
-- **Activation function** (extension): An artificial gate that adds nonlinearity to a linear output; Solves: makes a multilayer network more than just one big linear transformation.
-- **ReLU** (extension): `max(0, x)`, zeroing out negative values; Solves: simple, cheap, and mitigates vanishing gradients.
-- **Loss function** (extension): A scalar that measures the gap between predictions and targets; Solves: gives training an objective it can optimize.
-- **MSE** (extension): Mean squared error, the average squared difference between predictions and targets; Solves: a common loss for regression tasks.
+- **Neuron**: A computational unit that applies a weighted sum plus bias, then an Activation Function. Role: Serves as the basic computational node of a neural network. [Glossary](../site/en/glossary.html#term-neuron)
+- **Activation Function**: A nonlinear function applied to a linear output, such as ReLU, GELU, or SwiGLU. Role: Lets a multi-layer network fit nonlinear relationships. [Glossary](../site/en/glossary.html#term-activation-function)
+- **ReLU**: The activation function max(0, x), keeping positives and zeroing negatives. Role: Simple and cheap; eases vanishing Gradients and was common in early Transformers. [Glossary](../site/en/glossary.html#term-relu)
+- **Fully Connected Layer**: A linear layer where every input feature connects to every output feature, computed as y = Wx + b. Role: Mixes, expands, or reduces features as a basic neural-network linear building block. [Glossary](../site/en/glossary.html#term-fully-connected-layer)
+- **Loss**: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. [Glossary](../site/en/glossary.html#term-loss)
 
 ## Summary
 

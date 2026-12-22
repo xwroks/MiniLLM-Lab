@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>规模定律 · MiniLLM-Lab 教程</title>
+<title>Scaling Law · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch18b.html">
 <link rel="alternate" hreflang="en" href="en/ch18b.html">
 <link rel="alternate" hreflang="x-default" href="ch18b.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch18b.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch18b.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a class="active" data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a class="active" data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,18 +120,18 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch18b.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">23 · 训练与推理</span><h1>规模定律</h1><p class="chapter-subtitle">参数、数据与算力怎么配</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 35 分钟</span><span>前置：<a href="ch18.html">预训练 Pretrain</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch18.html">22 · 预训练 Pretrain</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch18.html">前置章节</a>，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释为什么参数量和 token 数要一起增长，而不是只堆参数</li><li>能用给定算力估算大致的参数量与 token 预算，并说明公式的假设</li><li>能说出规模定律不能保证什么，以及它和 MoE、LoRA、量化的关系</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>幂律为什么让“更大”有上限？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像往杯子里加糖，前几勺很甜，后面越来越尝不出差别。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>算 10 的 −0.3 次方，感受指数为负时的下降速度。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>损失随参数、数据、算力按幂律下降，边际收益递减。</p></details><a class="math-translator-card" href="#card-ch18b-1">对应知识卡：卡 1 · 幂律为什么让“更大”有上限</a></section><h3>开场问题</h3>
-<p>「模型参数越多越强」听起来很直观，但现实里经常看到相反的例子：一个更大的模型，训练 token 不够，表现反而不如一个更小、训练更充分的模型；或者两个参数量相同的模型，一个只读了 1 个 epoch，另一个读了 10 个 epoch，差距很大。</p>
-<p>如果算力有限，应该把预算花在参数、token 还是数据质量上？这不是拍脑袋的问题，规模定律（Scaling Laws）试图给出可检验的数量关系。</p>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch18b"><div class="chapter-header"><span class="chapter-num">23 · 训练与推理</span><h1>Scaling Law</h1><p class="chapter-subtitle">参数、数据与算力怎么配</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：复制命令">代码 L1</span><span>⏱ 35 分钟</span><span>前置：<a href="ch18.html">Pretraining</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch18.html">22 · Pretraining</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch18.html">前置章节</a>，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能解释为什么参数量和 Token 数要一起增长，而不是只堆参数</li><li>能用给定算力估算大致的参数量与 Token 预算，并说明公式的假设</li><li>能说出Scaling Law不能保证什么，以及它和 MoE、LoRA、Quantization的关系</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>幂律为什么让“更大”有上限？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像往杯子里加糖，前几勺很甜，后面越来越尝不出差别。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>算 10 的 −0.3 次方，感受指数为负时的下降速度。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Loss随参数、数据、算力按幂律下降，边际收益递减。</p></details><a class="math-translator-card" href="#card-ch18b-1">对应知识卡：卡 1 · 幂律为什么让“更大”有上限</a></section><h3>开场问题</h3>
+<p>「模型参数越多越强」听起来很直观，但现实里经常看到相反的例子：一个更大的模型，训练 Token 不够，表现反而不如一个更小、训练更充分的模型；或者两个参数量相同的模型，一个只读了 1 个 epoch，另一个读了 10 个 epoch，差距很大。</p>
+<p>如果算力有限，应该把预算花在参数、Token 还是数据质量上？这不是拍脑袋的问题，Scaling Law试图给出可检验的数量关系。</p>
 <h3>最小方案：只把模型做大</h3>
 <p>最朴素的做法是「参数翻倍，能力就翻倍」。它忽略了两个约束：</p>
 <ul>
-<li><strong>训练 token 数</strong>：参数变多，如果数据不够，模型会「欠训练」，大量容量没有被喂饱；</li>
+<li><strong>训练 Token 数</strong>：参数变多，如果数据不够，模型会「欠训练」，大量容量没有被喂饱；</li>
 <li><strong>训练算力</strong>：每一步前向和反向的成本都随参数量上升，固定算力下能走的步数会下降。</li>
 </ul>
-<p>所以「大模型」不是免费的。固定算力时，参数、token 和步数三者互相挤占，必须一起选。</p>
-<h3>经验规律：loss 随规模下降</h3>
-<p>Kaplan 等人的工作发现，在足够大的范围内，交叉熵 loss 随参数量、数据量和算力呈近似幂律下降；Chinchilla 进一步指出，在固定训练算力下，参数量和 token 数要按比例一起增长，常见起点约为 <strong>每个参数 20 个 token</strong>。</p>
+<p>所以「大模型」不是免费的。固定算力时，参数、Token 和步数三者互相挤占，必须一起选。</p>
+<h3>经验规律：Loss 随规模下降</h3>
+<p>Kaplan 等人的工作发现，在足够大的范围内，Cross-Entropy Loss 随参数量、数据量和算力呈近似幂律下降；Chinchilla 进一步指出，在固定训练算力下，参数量和 Token 数要按比例一起增长，常见起点约为 <strong>每个参数 20 个 Token</strong>。</p>
 <p>常用近似是：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
@@ -145,35 +146,35 @@ D ≈ 20N
 </code></pre>
 </div><p>这给出的是<strong>数量级</strong>，不是精确答案。真正的配比要在自己的数据、架构和硬件上做小规模消融。</p>
 <div class="figure">
-<svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="固定算力下的参数与 token 权衡曲线：参数量增加时 token 数必须减少，20 token 每参数是训练算力最优的起点">
-  <title>固定算力 C ≈ 6ND：参数和 token 不能同时无限加</title>
+<svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="固定算力下的参数与 Token 权衡曲线：参数量增加时 Token 数必须减少，20 Token 每参数是训练算力最优的起点">
+  <title>固定算力 C ≈ 6ND：参数和 Token 不能同时无限加</title>
   <line x1="90" y1="260" x2="840" y2="260" stroke="#94A3B8" stroke-width="2"/>
   <line x1="90" y1="260" x2="90" y2="40" stroke="#94A3B8" stroke-width="2"/>
   <text x="840" y="286" text-anchor="end" font-size="14" fill="#5A6172">参数量 N →</text>
-<text x="92" y="40" text-anchor="end" font-size="14" fill="#5A6172">token 数 D →</text>
+<text x="92" y="40" text-anchor="end" font-size="14" fill="#5A6172">Token 数 D →</text>
   <path d="M130,70 C220,150 300,205 420,230 C540,252 680,256 820,258" fill="none" stroke="#3B82F6" stroke-width="3"/>
   <text x="300" y="130" font-size="14" fill="#1D4ED8">同一条 C ≈ 6ND 等算力线</text>
-  <text x="300" y="152" font-size="13" fill="#5A6172">参数多一点，token 就得少一点</text>
+  <text x="300" y="152" font-size="13" fill="#5A6172">参数多一点，Token 就得少一点</text>
   <line x1="120" y1="250" x2="620" y2="80" stroke="#EA580C" stroke-width="2" stroke-dasharray="6 5"/>
   <text x="560" y="74" font-size="14" fill="#C2410C">D ≈ 20N（训练最优起点）</text>
   <circle cx="470" cy="160" r="7" fill="#16A34A" stroke="#FFFFFF" stroke-width="2"/>
   <text x="486" y="156" font-size="14" fill="#15803D">推荐配比附近</text>
   <text x="486" y="176" font-size="13" fill="#5A6172">不是唯一答案，要在自己的数据上消融</text>
-  <text x="465" y="296" text-anchor="middle" font-size="13" fill="#B91C1C">只堆参数、不补 token，会“欠训练”；只堆 token、参数太小，容量又不够。</text>
+  <text x="465" y="296" text-anchor="middle" font-size="13" fill="#B91C1C">只堆参数、不补 Token，会“欠训练”；只堆 Token、参数太小，容量又不够。</text>
 </svg>
-<p class="figure-caption"><strong>图 23-1</strong> 固定算力下的参数—token 权衡：C ≈ 6ND 是一条等算力曲线，参数量增加时 token 数必须减少；D ≈ 20N 是训练算力最优的起点，不是推理成本最优。</p>
+<p class="figure-caption"><strong>图 23-1</strong> 固定算力下的参数—Token 权衡：C ≈ 6ND 是一条等算力曲线，参数量增加时 Token 数必须减少；D ≈ 20N 是训练算力最优的起点，不是推理成本最优。</p>
 </div>
 <h3>算一笔账</h3>
 <p>假设你有 <code>1e20</code> FLOPs 的训练预算，按上面的粗算：</p>
 <ul>
 <li>参数量约 <code>sqrt(1e20 / 120) ≈ 9.1×10^8</code>，也就是约 9 亿参数；</li>
-<li>token 数约 <code>20 × 9.1×10^8 ≈ 1.8×10^10</code>，约 180 亿 token。</li>
+<li>Token 数约 <code>20 × 9.1×10^8 ≈ 1.8×10^10</code>，约 180 亿 Token。</li>
 </ul>
-<p>如果把预算提高到 <code>1e22</code>，参数量约 91 亿，token 约 1820 亿。注意：<strong>算力放大 100 倍，参数量只放大 10 倍，token 也放大 10 倍</strong>，不是任意一项独吞。</p>
+<p>如果把预算提高到 <code>1e22</code>，参数量约 91 亿，Token 约 1820 亿。注意：<strong>算力放大 100 倍，参数量只放大 10 倍，Token 也放大 10 倍</strong>，不是任意一项独吞。</p>
 <div class="figure">
-<svg style="max-width:900px" viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三档训练算力对应的参数量与 token 数：1e18 约 0.91 亿参数、18 亿 token；1e20 约 9.1 亿参数、180 亿 token；1e22 约 91 亿参数、1820 亿 token；算力乘 100，参数和 token 各乘 10">
-  <title>算力乘 100，参数和 token 各乘 10</title>
-  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">三档预算：算力 ×100 → 参数 ×10、token ×10</text>
+<svg style="max-width:900px" viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三档训练算力对应的参数量与 Token 数：1e18 约 0.91 亿参数、18 亿 Token；1e20 约 9.1 亿参数、180 亿 Token；1e22 约 91 亿参数、1820 亿 Token；算力乘 100，参数和 Token 各乘 10">
+  <title>算力乘 100，参数和 Token 各乘 10</title>
+  <text x="450" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">三档预算：算力 ×100 → 参数 ×10、Token ×10</text>
   <g font-size="14">
     <rect x="30" y="55" width="260" height="55" rx="8" fill="#EFF6FF" stroke="#3B82F6"/>
     <text x="160" y="78" text-anchor="middle" font-weight="700" fill="#1D4ED8">C = 1e18</text>
@@ -199,36 +200,36 @@ D ≈ 20N
 </svg>
 <p class="figure-caption"><strong>图 23-2</strong> 三档算力预算的数量级：C 从 1e18 到 1e22 放大一万倍，N 与 D 各放大一百倍；相邻两档算力差 100 倍时，N 与 D 各增 10 倍。</p>
 </div>
-<p>另外，<code>20 token/param</code> 是训练算力最优的起点，不是推理最优。后续模型常故意「过训练」（每参数几十到几百 token），用小模型换更低推理成本；这时比较的是总拥有成本，而不是单看训练 loss。</p>
+<p>另外，<code>20 token/param</code> 是训练算力最优的起点，不是推理最优。后续模型常故意「过训练」（每参数几十到几百 Token），用小模型换更低推理成本；这时比较的是总拥有成本，而不是单看训练 Loss。</p>
 <p>运行 <code>uv run python experiments/04_scaling_laws.py</code> 可以看到三档预算的估算，并把公式的假设写在输出里。</p>
 <figure class="chart-figure" data-chart="scaling-budget" data-fallback="diagrams/scaling-budget.svg">
-  <div class="chart-stage" role="img" aria-label="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 token 预算各 1、10、100 倍，tokens per param 保持 20"></div>
-  <noscript><img src="diagrams/scaling-budget.svg" alt="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 token 预算各 1、10、100 倍，tokens per param 保持 20"></noscript>
-  <figcaption>图 23-3　三档算力预算的参数量：相邻两档算力相差 100 倍时，参数与 token 各增 10 倍；从 1e18 到 1e22 共一万倍算力，参数与 token 各增 100 倍，tokens/param 保持 20。按 C ≈ 6ND、D ≈ 20N 的数量级估算，不含 MoE 与推理成本；实际配比要在自己的数据与架构上做消融。</figcaption>
+  <div class="chart-stage" role="img" aria-label="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 Token 预算各 1、10、100 倍，tokens per param 保持 20"></div>
+  <noscript><img src="diagrams/scaling-budget.svg" alt="动画柱状图：训练算力 1e18、1e20、1e22 对应参数与 Token 预算各 1、10、100 倍，tokens per param 保持 20"></noscript>
+  <figcaption>图 23-3　三档算力预算的参数量：相邻两档算力相差 100 倍时，参数与 Token 各增 10 倍；从 1e18 到 1e22 共一万倍算力，参数与 Token 各增 100 倍，tokens/param 保持 20。按 C ≈ 6ND、D ≈ 20N 的数量级估算，不含 MoE 与推理成本；实际配比要在自己的数据与架构上做消融。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">tokens_per_param</th><td>20</td></tr></tbody></table></details></figure>
-<h3>规模定律不保证什么</h3>
-<p>规模定律只描述「在可比数据与架构下，loss 大致怎么随规模变化」。它不保证：</p>
+<h3>Scaling Law不保证什么</h3>
+<p>Scaling Law只描述「在可比数据与架构下，Loss 大致怎么随规模变化」。它不保证：</p>
 <ul>
 <li>数据质量差时，放大规模仍然能学到正确行为；</li>
-<li>对齐、安全、引用和工具使用会随参数自动变好；</li>
-<li>长上下文、多模态、推理能力会自然出现；</li>
+<li>Alignment、安全、引用和工具使用会随参数自动变好；</li>
+<li>长上下文、Multimodal、推理能力会自然出现；</li>
 <li>榜单分数能代表你的真实任务。</li>
 </ul>
 <p>所以它适合做<strong>预算分配和基线判断</strong>，不适合当「更大一定更好」的营销话术。</p>
-<h3>和 MoE、LoRA、量化的关系</h3>
+<h3>和 MoE、LoRA、Quantization的关系</h3>
 <ul>
-<li><strong>MoE</strong>：总参数可以很大，但每个 token 只激活一部分；规模定律描述的是计算路径上的激活参数和 token，不是总参数。</li>
-<li><strong>LoRA</strong>：冻结底座，只训练低秩增量；它改变的是可训练参数和优化器状态，不改变底座的前向计算量。</li>
-<li><strong>量化</strong>：主要降低推理显存和带宽；它不自动减少训练所需的 FLOPs，也不改变 token 预算。</li>
+<li><strong>MoE</strong>：总参数可以很大，但每个 Token 只激活一部分；Scaling Law描述的是计算路径上的激活参数和 Token，不是总参数。</li>
+<li><strong>LoRA</strong>：冻结底座，只训练低秩增量；它改变的是可训练参数和Optimizer状态，不改变底座的前向计算量。</li>
+<li><strong>Quantization</strong>：主要降低推理显存和带宽；它不自动减少训练所需的 FLOPs，也不改变 Token 预算。</li>
 </ul>
-<p>一句话：规模定律回答「训练要花多少算力」，MoE/LoRA/量化回答「同样的算力或显存怎么花得更聪明」。它们互补，不互相替代。</p>
+<p>一句话：Scaling Law回答「训练要花多少算力」，MoE/LoRA/Quantization回答「同样的算力或显存怎么花得更聪明」。它们互补，不互相替代。</p>
 <h3>对本项目的意义</h3>
-<p>MiniLLM-Lab 面向单卡和小模型，不可能复现 7B 级预训练。但规模定律仍然有用：</p>
+<p>MiniLLM-Lab 面向单卡和小模型，不可能复现 7B 级Pretraining。但Scaling Law仍然有用：</p>
 <ul>
 <li>用 <code>doctor</code> 和显存预算决定模型宽度、层数和 batch；</li>
-<li>用 token 总数和 epoch 数判断「欠训练」还是「过拟合」；</li>
-<li>用固定 tokenizer 和固定验证集比较不同配置，避免把分词差异当成模型差异；</li>
-<li>把每次训练的参数量、token 数、算力和数据指纹写进实验记录。</li>
+<li>用 Token 总数和 epoch 数判断「欠训练」还是「Overfitting」；</li>
+<li>用固定 Tokenizer 和固定验证集比较不同配置，避免把分词差异当成模型差异；</li>
+<li>把每次训练的参数量、Token 数、算力和数据指纹写进实验记录。</li>
 </ul>
 <p>在小规模上验证「配比是否合理」，比盲目放大更可靠。</p>
 <h2 id="knowledge-cards">本章知识卡</h2>
@@ -238,8 +239,8 @@ D ≈ 20N
 <li><strong>30 秒直觉</strong>：像往杯子里加糖，前几勺很甜，后面越来越尝不出差别。</li>
 <li><strong>看图</strong>：图 23-1。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：算 10 的 −0.3 次方，感受指数为负时的下降速度。</li>
-<li><strong>一句话定义</strong>：损失随参数、数据、算力按幂律下降，边际收益递减。</li>
-<li><strong>常见误会</strong>：只堆参数，不看 token 数。</li>
+<li><strong>一句话定义</strong>：Loss随参数、数据、算力按幂律下降，边际收益递减。</li>
+<li><strong>常见误会</strong>：只堆参数，不看 Token 数。</li>
 <li><strong>检查题</strong>：能写出 <code>C ≈ 6ND</code> 与 <code>D ≈ 20N</code>，并说明它们的假设和局限。</li>
 </ul>
 <h3 id="card-ch18b-2">卡 2：log-log 图怎么看斜率</h3>
@@ -249,8 +250,8 @@ D ≈ 20N
 <li><strong>看图</strong>：图 23-2。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：给两组 (log x, log y)，估一条直线的斜率。</li>
 <li><strong>一句话定义</strong>：对幂律两边取 log，得到直线，斜率是指数、截距是常数。</li>
-<li><strong>常见误会</strong>：把不同 tokenizer 的 loss 直接比较。</li>
-<li><strong>检查题</strong>：能给定算力粗算参数量与 token 数，并指出这是数量级估算。</li>
+<li><strong>常见误会</strong>：把不同 Tokenizer 的 Loss 直接比较。</li>
+<li><strong>检查题</strong>：能给定算力粗算参数量与 Token 数，并指出这是数量级估算。</li>
 </ul>
 <h3 id="card-ch18b-3">卡 3：参数、数据、算力三角怎么分预算</h3>
 <ul>
@@ -260,25 +261,25 @@ D ≈ 20N
 <li><strong>手算/演示</strong>：给 100 份预算，按 1:1 和 10:1 两种分法各写一个后果。</li>
 <li><strong>一句话定义</strong>：Chinchilla 结论：固定算力下，参数和数据应按比例同步增加。</li>
 <li><strong>常见误会</strong>：把总参数当成 MoE 的计算量。</li>
-<li><strong>检查题</strong>：能区分总参数、激活参数、可训练参数和量化后的存储参数。</li>
+<li><strong>检查题</strong>：能区分总参数、激活参数、可训练参数和Quantization 后的存储参数。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>规模定律</strong>：损失随参数、数据、算力按幂律下降；解决：指导预算分配。</li>
-<li><strong>SFT</strong>（延伸）：用指令-回答数据做监督微调；解决：让模型学会听话。</li>
-<li><strong>偏好对齐</strong>（延伸）：用人类偏好数据调整输出；解决：让模型更有用、更安全。</li>
-<li><strong>DPO</strong>（延伸）：直接优化偏好对的损失，不需奖励模型；解决：简化 RLHF 流程。</li>
-<li><strong>显存</strong>（延伸）：GPU 上可供张量使用的内存；解决：决定模型能不能跑、batch 能多大。</li>
+<li><strong>Scaling Law</strong>：描述 Loss 随参数量、数据量和算力增加按幂律下降的经验规律。 作用：指导有限算力下如何分配参数、Token 和训练预算。 <a href="glossary.html#term-scaling-law">词典</a></li>
+<li><strong>Token</strong>：模型读写文本的最小单位，可能对应一个字、词或子词片段。 作用：把原始文本变成模型可处理的整数序列。 <a href="glossary.html#term-token">词典</a></li>
+<li><strong>Pretraining</strong>：在大规模文本上用下一个 Token 预测目标先训练通用语言能力的阶段。 作用：为后续 SFT 和 Alignment 提供通用底座。 <a href="glossary.html#term-pretraining">词典</a></li>
+<li><strong>Gradient Checkpointing</strong>：反向传播时不保存全部中间激活，而是按需重新计算。 作用：用额外计算换取更低的显存占用。 <a href="glossary.html#term-gradient-checkpointing">词典</a></li>
+<li><strong>Batch</strong>：一次参数更新所使用的一组样本。 作用：用并行计算提高吞吐，同时影响梯度噪声和显存占用。 <a href="glossary.html#term-batch">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>规模定律把「更大更好」拆成可计算的预算问题：固定算力下，参数量与 token 数要一起增长，常见起点是每参数约 20 个 token；训练算力可用 <code>C ≈ 6ND</code> 粗算。它只保证可比条件下的 loss 趋势，不保证数据质量、对齐、安全或真实任务表现。MoE、LoRA、量化改变的是算力与显存的使用方式，不替代规模定律。</p>
+<p>Scaling Law把「更大更好」拆成可计算的预算问题：固定算力下，参数量与 Token 数要一起增长，常见起点是每参数约 20 个 Token；训练算力可用 <code>C ≈ 6ND</code> 粗算。它只保证可比条件下的 Loss 趋势，不保证数据质量、Alignment、安全或真实任务表现。MoE、LoRA、Quantization改变的是算力与显存的使用方式，不替代Scaling Law。</p>
 <h2 id="common-errors">常见错误</h2>
 <ul>
-<li><strong>只堆参数，不看 token 数</strong>。参数翻倍但数据不变，模型会欠训练，容量大量浪费。</li>
-<li><strong>把不同 tokenizer 的 loss 直接比较</strong>。分词方式变了，序列长度和分母都变了。</li>
-<li><strong>把总参数当成 MoE 的计算量</strong>。MoE 每 token 只走部分专家，激活参数才是计算路径。</li>
-<li><strong>认为量化能减少训练算力</strong>。量化主要省推理显存和带宽，不改变训练 FLOPs。</li>
-<li><strong>用规模定律预测具体任务分数</strong>。它描述 loss 趋势，不保证对齐、安全或业务指标。</li>
+<li><strong>只堆参数，不看 Token 数</strong>。参数翻倍但数据不变，模型会欠训练，容量大量浪费。</li>
+<li><strong>把不同 Tokenizer 的 Loss 直接比较</strong>。分词方式变了，序列长度和分母都变了。</li>
+<li><strong>把总参数当成 MoE 的计算量</strong>。MoE 每 Token 只走部分专家，激活参数才是计算路径。</li>
+<li><strong>认为Quantization 能减少训练算力</strong>。Quantization主要省推理显存和带宽，不改变训练 FLOPs。</li>
+<li><strong>用Scaling Law预测具体任务分数</strong>。它描述 Loss 趋势，不保证Alignment、安全或业务指标。</li>
 </ul>
 <h2 id="self-check">自检</h2>
 <blockquote>
@@ -286,28 +287,28 @@ D ≈ 20N
 </blockquote>
 <ul>
 <li>[ ] 能写出 <code>C ≈ 6ND</code> 与 <code>D ≈ 20N</code>，并说明它们的假设和局限；</li>
-<li>[ ] 能给定算力粗算参数量与 token 数，并指出这是数量级估算；</li>
-<li>[ ] 能区分总参数、激活参数、可训练参数和量化后的存储参数；</li>
-<li>[ ] 能说出规模定律不能保证的三件事。</li>
+<li>[ ] 能给定算力粗算参数量与 Token 数，并指出这是数量级估算；</li>
+<li>[ ] 能区分总参数、激活参数、可训练参数和Quantization 后的存储参数；</li>
+<li>[ ] 能说出Scaling Law不能保证的三件事。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch18b">
 <div class="think-box-title">练习</div>
           <ol>
             <li>为什么固定算力时，参数翻倍不能简单理解为「能力翻倍」？</li>
-            <li>MoE 的总参数很大，但为什么每个 token 的训练成本不一定按总参数增长？</li>
-          <li>运行 <code>uv run python experiments/04_scaling_laws.py</code>，把脚本里的三档预算改成 <code>1e19</code>、<code>1e21</code>、<code>1e23</code> 再运行一次；记录参数量与 token 数的变化倍数，并解释为什么两者不是独立增长。</li></ol>
+            <li>MoE 的总参数很大，但为什么每个 Token 的训练成本不一定按总参数增长？</li>
+          <li>运行 <code>uv run python experiments/04_scaling_laws.py</code>，把脚本里的三档预算改成 <code>1e19</code>、<code>1e21</code>、<code>1e23</code> 再运行一次；记录参数量与 Token 数的变化倍数，并解释为什么两者不是独立增长。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>固定算力下，参数、token 和步数互相挤占。参数翻倍会让每步更贵，可训练 token 数下降；数据不足时模型欠训练，容量没有被喂饱。</li>
-              <li>MoE 每个 token 只激活 top-k 专家，计算路径只走激活参数；总参数决定容量和存储，不决定每个 token 的 FLOPs。</li>
-              <li>按 <code>N ≈ sqrt(C/120)</code>，算力放大 100 倍时参数量只放大 10 倍，token 数也约放大 10 倍；两者由同一个算力预算共同约束，不能单独任意放大。真实结果还会受数据质量、架构和并行策略影响。</li></ol>
+              <li>固定算力下，参数、Token 和步数互相挤占。参数翻倍会让每步更贵，可训练 Token 数下降；数据不足时模型欠训练，容量没有被喂饱。</li>
+              <li>MoE 每个 Token 只激活 top-k 专家，计算路径只走激活参数；总参数决定容量和存储，不决定每个 Token 的 FLOPs。</li>
+              <li>按 <code>N ≈ sqrt(C/120)</code>，算力放大 100 倍时参数量只放大 10 倍，Token 数也约放大 10 倍；两者由同一个算力预算共同约束，不能单独任意放大。真实结果还会受数据质量、架构和并行策略影响。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch18b-1">卡 1 · 幂律为什么让“更大”有上限</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch18b-2">卡 2 · log-log 图怎么看斜率</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch18b-3">卡 3 · 参数、数据、算力三角怎么分预算</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
 </div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch18b-1">卡 1 · 幂律为什么让“更大”有上限</a></li><li><a href="#card-ch18b-2">卡 2 · log-log 图怎么看斜率</a></li><li><a href="#card-ch18b-3">卡 3 · 参数、数据、算力三角怎么分预算</a></li></ol><a class="chapter-map-top" href="#ch18b">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch18.html">← 22 预训练 Pretrain</a>
-<a href="ch19.html">24 监督微调 SFT →</a>
+<a href="ch18.html">← 22 Pretraining</a>
+<a href="ch19.html">24 SFT 监督微调 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

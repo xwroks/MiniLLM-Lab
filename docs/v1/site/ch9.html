@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>反向传播 · MiniLLM-Lab 教程</title>
+<title>Backpropagation · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch9.html">
 <link rel="alternate" hreflang="en" href="en/ch9.html">
 <link rel="alternate" hreflang="x-default" href="ch9.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch9.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch9.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a class="active" data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a class="active" data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,9 +120,9 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch9.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">10 · 神经网络</span><h1>反向传播</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">损失函数</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch8.html">09 · 损失函数</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch8.html">前置章节</a>，或看 <a href="basics.html#basic8">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用链式法则手推一个两层网络的梯度</li><li>能解释为什么前向要保存中间激活，代价是什么</li><li>能说清反向传播（backward）、参数更新（step）和梯度清零（zero_grad）各自做什么，以及不清零会怎样</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>前向传播为什么要“记账”？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像快递留下每一站扫描记录，出错时才知道在哪一站丢的。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>画 x→z→a→loss 四步，把每一步的数值写在箭头旁。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>前向计算保存中间值和计算关系，反向传播才有材料算梯度。</p></details><a class="math-translator-card" href="#card-ch9-1">对应知识卡：卡 1 · 前向传播为什么要“记账”</a></section><div class="figure">
-<svg style="max-width:900px" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="计算图与反向传播：蓝色实线是前向数据流；红色虚线是反向梯度流，红色圆点标出每段梯度的来源，红色箭头指向接收节点">
-  <title>计算图与反向传播：前向蓝色实线，反向红色虚线</title>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch9"><div class="chapter-header"><span class="chapter-num">10 · 神经网络</span><h1>Backpropagation</h1><p class="chapter-subtitle">输出层的错怎样追到第一层</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch8.html">Loss 函数</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch8.html">09 · Loss 函数</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch8.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能用链式法则手推一个两层网络的Gradient</li><li>能解释为什么前向要保存中间激活，代价是什么</li><li>能说清Backpropagation（backward）、参数更新（step）和Gradient清零（zero_grad）各自做什么，以及不清零会怎样</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>前向传播为什么要“记账”？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像快递留下每一站扫描记录，出错时才知道在哪一站丢的。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>画 x→z→a→Loss 四步，把每一步的数值写在箭头旁。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>前向计算保存中间值和计算关系，Backpropagation才有材料算Gradient。</p></details><a class="math-translator-card" href="#card-ch9-1">对应知识卡：卡 1 · 前向传播为什么要“记账”</a></section><div class="figure">
+<svg style="max-width:900px" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Computation Graph与Backpropagation：蓝色实线是前向数据流；红色虚线是反向Gradient流，红色圆点标出每段Gradient的来源，红色箭头指向接收节点">
+  <title>Computation Graph与Backpropagation：前向蓝色实线，反向红色虚线</title>
   <style>
     @keyframes red-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -24; } }
     .red-flow { animation: red-flow 2.4s linear infinite; }
@@ -144,14 +145,14 @@
   <text x="535" y="143" text-anchor="middle" font-size="15" font-weight="700" fill="#0E7490">激活</text>
   <text x="535" y="162" text-anchor="middle" font-size="14" fill="#5A6172">y = f(z)</text>
   <rect x="660" y="115" width="150" height="70" rx="9" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
-  <text x="735" y="143" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">损失</text>
+  <text x="735" y="143" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">Loss</text>
   <text x="735" y="162" text-anchor="middle" font-size="14" fill="#5A6172">L = (y − t)²</text>
   <!-- 前向：蓝色实线 -->
   <line x1="170" y1="95" x2="270" y2="135" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
   <line x1="170" y1="215" x2="270" y2="165" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
   <line x1="410" y1="150" x2="470" y2="150" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
   <line x1="600" y1="150" x2="660" y2="150" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow9)"/>
-  <!-- 反向第 1 段：损失 → 激活，从激活底部右侧进入 -->
+  <!-- 反向第 1 段：Loss → 激活，从激活底部右侧进入 -->
   <path class="red-flow" d="M735 185 L735 245 L585 245 L585 192" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="7 5"/>
   <line x1="585" y1="192" x2="585" y2="185" stroke="#EF4444" stroke-width="2.5" marker-end="url(#arrow9r)" data-fixed="true"/>
   <circle cx="735" cy="185" r="3.5" fill="#EF4444"/>
@@ -172,56 +173,56 @@
   <circle cx="300" cy="115" r="3.5" fill="#EF4444"/>
   <text x="225" y="30" text-anchor="middle" font-size="14" fill="#DC2626">∂L/∂x = ∂L/∂z · w</text>
   <text x="220" y="382" text-anchor="middle" font-size="15" fill="#3B82F6">蓝色实线：前向数据流</text>
-  <text x="610" y="382" text-anchor="middle" font-size="15" fill="#DC2626">红色虚线：反向梯度流（圆点=源，箭头=去向）</text>
-  <text x="450" y="402" text-anchor="middle" font-size="14" fill="#5A6172">反向顺序：∂L/∂y → ∂L/∂z → ∂L/∂w / ∂L/∂x；x 不是可训练参数，但梯度仍继续前传。</text>
+  <text x="610" y="382" text-anchor="middle" font-size="15" fill="#DC2626">红色虚线：反向Gradient流（圆点=源，箭头=去向）</text>
+  <text x="450" y="402" text-anchor="middle" font-size="14" fill="#5A6172">反向顺序：∂L/∂y → ∂L/∂z → ∂L/∂w / ∂L/∂x；x 不是可训练参数，但Gradient仍继续前传。</text>
 </svg>
-<p class="figure-caption"><strong>图 10-1</strong> 计算图与反向传播：前向用蓝色实线算出 z、y、L；反向用红色虚线把 ∂L/∂y、∂L/∂z、∂L/∂x、∂L/∂w 逐层传回。x 不是可训练参数，但它的梯度仍会被继续往前传。</p>
+<p class="figure-caption"><strong>图 10-1</strong> Computation Graph与Backpropagation：前向用蓝色实线算出 z、y、L；反向用红色虚线把 ∂L/∂y、∂L/∂z、∂L/∂x、∂L/∂w 逐层传回。x 不是可训练参数，但它的Gradient仍会被继续往前传。</p>
 </div>
 <h3>开场问题</h3>
-<p>梯度下降需要知道每个参数的梯度——损失对这个参数的偏导数。但神经网络有几百万个参数，层层嵌套，怎么高效地算出所有梯度？一个输出层的错误，怎么「反推」到第一层的某个权重，告诉它该负多大责任？</p>
+<p>Gradient Descent需要知道每个参数的Gradient——Loss对这个参数的偏导数。但神经网络有几百万个参数，层层嵌套，怎么高效地算出所有Gradient？一个输出层的错误，怎么「反推」到第一层的某个权重，告诉它该负多大责任？</p>
 <h3>最小方案：每个参数都手动算偏导</h3>
-<p>最朴素的想法：对每个参数，用定义算偏导——把参数加一个很小的ε，看损失变了多少，除以ε。但这要做几百万次前向传播，每次都要跑一遍整个网络，慢到根本不可行。</p>
+<p>最朴素的想法：对每个参数，用定义算偏导——把参数加一个很小的ε，看Loss变了多少，除以ε。但这要做几百万次前向传播，每次都要跑一遍整个网络，慢到根本不可行。</p>
 <h3>发现不足：数值微分太慢</h3>
-<p>一个有100万参数的网络，用数值微分算梯度要跑100万次前向传播。每次前向传播可能要几秒，那算一次梯度就要几十天。我们需要一个更聪明的方法，一次就能算出所有参数的梯度。</p>
-<h3>迭代：链式法则 + 反向传播</h3>
-<p>微积分里有个<strong>链式法则</strong>：复合函数的导数等于各层导数的乘积。神经网络就是一个巨大的复合函数，所以可以用链式法则从后往前逐层算梯度——这就是<strong>反向传播（Backpropagation）</strong>。</p>
-<h3>反向传播的两步</h3>
-<p><strong>第一步：前向传播</strong>。从输入到输出，逐层计算，保存每一层的中间结果（激活值、加权和等）。最后算出损失。</p>
-<p><strong>第二步：反向传播</strong>。从输出层开始，先算损失对输出的梯度，然后用链式法则逐层往前传。每一层利用后一层传来的梯度和本层保存的中间结果，算出本层参数的梯度，再把梯度传给前一层。</p>
+<p>一个有100万参数的网络，用数值微分算Gradient要跑100万次前向传播。每次前向传播可能要几秒，那算一次Gradient就要几十天。我们需要一个更聪明的方法，一次就能算出所有参数的Gradient。</p>
+<h3>迭代：链式法则 + Backpropagation</h3>
+<p>微积分里有个<strong>链式法则</strong>：复合函数的导数等于各层导数的乘积。神经网络就是一个巨大的复合函数，所以可以用链式法则从后往前逐层算Gradient——这就是<strong>Backpropagation</strong>。</p>
+<h3>Backpropagation的两步</h3>
+<p><strong>第一步：前向传播</strong>。从输入到输出，逐层计算，保存每一层的中间结果（激活值、加权和等）。最后算出Loss。</p>
+<p><strong>第二步：Backpropagation</strong>。从输出层开始，先算Loss对输出的Gradient，然后用链式法则逐层往前传。每一层利用后一层传来的Gradient和本层保存的中间结果，算出本层参数的Gradient，再把Gradient传给前一层。</p>
 <div class="callout callout-tip">
 <div class="callout-title">用一个两层网络走一遍</div>
-          <p style="margin:0 0 8px">网络：输入x → 隐藏层h=σ(W1·x+b1) → 输出y=W2·h+b2 → 损失L</p>
+          <p style="margin:0 0 8px">网络：输入x → 隐藏层h=σ(W1·x+b1) → 输出y=W2·h+b2 → LossL</p>
           <p style="margin:0 0 8px">前向：算出h和y，保存下来。算出L。</p>
           <p style="margin:0 0 8px">反向：先算 ∂L/∂y，再算 ∂L/∂W2 = ∂L/∂y · hᵀ，∂L/∂h = W2ᵀ · ∂L/∂y</p>
           <p style="margin:0 0 8px">先过激活：∂L/∂z1 = ∂L/∂h ⊙ σ'(z1)，其中 z1 = W1·x+b1</p>
-          <p style="margin:0">再算权重：∂L/∂W1 = ∂L/∂z1 · xᵀ。一次前向 + 一次反向，所有梯度都算好了。</p>
+          <p style="margin:0">再算权重：∂L/∂W1 = ∂L/∂z1 · xᵀ。一次前向 + 一次反向，所有Gradient都算好了。</p>
         </div>
-<h3>为什么叫「反向传播」</h3>
-<p>因为梯度的计算方向和数据流方向相反。数据从输入流向输出（前向），梯度从输出流向输入（反向）。每一层的梯度都依赖后一层的梯度，所以必须从后往前算。每一层只需要记住前向时的输入和输出，收到后一层传来的梯度，用链式法则算出本层参数的梯度，再继续往前传。</p>
-<h3>梯度消失和梯度爆炸</h3>
-<p>反向传播把梯度层层相乘。如果每层的梯度都小于1，乘几十层后梯度就趋近于0——<strong>梯度消失</strong>，前面的层学不到东西。如果每层梯度都大于1，乘几十层后梯度就爆炸——<strong>梯度爆炸</strong>，训练不稳定。这就是为什么深层网络需要残差连接、LayerNorm、好的初始化等技术来保证梯度顺畅传递（Transformer章节详细讲）。</p>
+<h3>为什么叫「Backpropagation」</h3>
+<p>因为Gradient的计算方向和数据流方向相反。数据从输入流向输出（前向），Gradient从输出流向输入（反向）。每一层的Gradient都依赖后一层的Gradient，所以必须从后往前算。每一层只需要记住前向时的输入和输出，收到后一层传来的Gradient，用链式法则算出本层参数的Gradient，再继续往前传。</p>
+<h3>Gradient 消失和Gradient 爆炸</h3>
+<p>Backpropagation把Gradient层层相乘。如果每层的Gradient都小于1，乘几十层后Gradient就趋近于0——<strong>Gradient 消失</strong>，前面的层学不到东西。如果每层Gradient都大于1，乘几十层后Gradient就爆炸——<strong>Gradient 爆炸</strong>，训练不稳定。这就是为什么深层网络需要Residual Connection、LayerNorm、好的初始化等技术来保证Gradient顺畅传递（Transformer章节详细讲）。</p>
 <h3>backward、zero_grad、step 各做什么</h3>
-<p><code>loss.backward()</code> 从 loss 出发反向遍历计算图，把每个参数的梯度累加到 <code>.grad</code>，它本身不改参数；<code>optimizer.zero_grad()</code> 在下一轮反向之前清掉上一轮残留（PyTorch 默认累加）；只有 optimizer.step() 才更新参数。顺序固定为 <code>zero_grad() → backward() → step()</code>，漏掉清零等于悄悄把历史梯度也加进本次更新。</p>
-<p>前向必须保存中间激活（每层输入、softmax 分母等），反向算梯度时直接复用，避免重算；代价是显存：激活占用随 batch、序列长度、隐藏维度和层数线性增长，长上下文训练时往往比参数本身还大。梯度检查点（activation checkpointing）用「少存多算」换显存，就是拿计算时间换这部分空间。</p>
+<p><code>loss.backward()</code> 从 Loss 出发反向遍历Computation Graph，把每个参数的Gradient累加到 <code>.grad</code>，它本身不改参数；<code>optimizer.zero_grad()</code> 在下一轮反向之前清掉上一轮残留（PyTorch 默认累加）；只有 optimizer.step() 才更新参数。顺序固定为 <code>zero_grad() → backward() → step()</code>，漏掉清零等于悄悄把历史Gradient也加进本次更新。</p>
+<p>前向必须保存中间激活（每层输入、Softmax 分母等），反向算Gradient时直接复用，避免重算；代价是显存：激活占用随 batch、序列长度、隐藏维度和层数线性增长，长上下文训练时往往比参数本身还大。Gradient Checkpointing（activation checkpointing）用「少存多算」换显存，就是拿计算时间换这部分空间。</p>
 <h3>PyTorch 自动帮你做</h3>
-<p>你不需要手动推导反向传播。PyTorch 的 <code>autograd</code> 会自动记录计算图，调用 <code>loss.backward()</code> 时自动用链式法则算出所有参数的梯度。你只需要定义前向传播，反向传播是免费的。</p>
+<p>你不需要手动推导Backpropagation。PyTorch 的 <code>autograd</code> 会自动记录Computation Graph，调用 <code>loss.backward()</code> 时自动用链式法则算出所有参数的Gradient。你只需要定义前向传播，Backpropagation是免费的。</p>
 <h2 id="knowledge-cards">本章知识卡</h2>
 <h3 id="card-ch9-1">卡 1：前向传播为什么要“记账”</h3>
 <ul>
 <li><strong>问题</strong>：前向传播为什么要“记账”？</li>
 <li><strong>30 秒直觉</strong>：像快递留下每一站扫描记录，出错时才知道在哪一站丢的。</li>
 <li><strong>看图</strong>：图 10-1。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：画 x→z→a→loss 四步，把每一步的数值写在箭头旁。</li>
-<li><strong>一句话定义</strong>：前向计算保存中间值和计算关系，反向传播才有材料算梯度。</li>
+<li><strong>手算/演示</strong>：画 x→z→a→Loss 四步，把每一步的数值写在箭头旁。</li>
+<li><strong>一句话定义</strong>：前向计算保存中间值和计算关系，Backpropagation才有材料算Gradient。</li>
 <li><strong>常见误会</strong>：忘记 <code>zero_grad()</code>。</li>
-<li><strong>检查题</strong>：能用链式法则手推一个两层网络的梯度。</li>
+<li><strong>检查题</strong>：能用链式法则手推一个两层网络的Gradient。</li>
 </ul>
 <h3 id="card-ch9-2">卡 2：链式法则的直觉是什么</h3>
 <ul>
 <li><strong>问题</strong>：链式法则的直觉是什么？</li>
 <li><strong>30 秒直觉</strong>：责任一层层往回摊：最后错多少，乘上每一环的影响比例。</li>
 <li><strong>看图</strong>：图 10-2。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：若 loss 对 a 的梯度 0.5，a 对 z 的梯度 2，算 loss 对 z 的梯度。</li>
+<li><strong>手算/演示</strong>：若 Loss 对 a 的Gradient 0.5，a 对 z 的Gradient 2，算 Loss 对 z 的Gradient。</li>
 <li><strong>一句话定义</strong>：复合函数的导数等于各层局部导数相乘。</li>
 <li><strong>常见误会</strong>：冻结了参数却没关 <code>requires_grad</code>。</li>
 <li><strong>检查题</strong>：能解释为什么前向要保存中间激活，代价是什么。</li>
@@ -229,33 +230,33 @@
 <h3 id="card-ch9-3">卡 3：一次权重更新要改哪些数</h3>
 <ul>
 <li><strong>问题</strong>：一次权重更新要改哪些数？</li>
-<li><strong>30 秒直觉</strong>：算清责任、按学习率扣分、把权重往正确方向挪一点。</li>
+<li><strong>30 秒直觉</strong>：算清责任、按Learning Rate扣分、把权重往正确方向挪一点。</li>
 <li><strong>看图</strong>：图 10-1。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：w=0.5，梯度 −0.289，学习率 0.1，算新 w=0.529。</li>
-<li><strong>一句话定义</strong>：新权重等于旧权重减去学习率乘梯度。</li>
+<li><strong>手算/演示</strong>：w=0.5，Gradient −0.289，Learning Rate 0.1，算新 w=0.529。</li>
+<li><strong>一句话定义</strong>：新权重等于旧权重减去Learning Rate乘Gradient。</li>
 <li><strong>常见误会</strong>：在 <code>no_grad</code> 里训练。</li>
 <li><strong>检查题</strong>：能说清 <code>loss.backward()</code> 与 <code>optimizer.step()</code> 各自做什么。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>反向传播</strong>：从损失往回算每个参数的梯度；解决：让上百万参数都能被更新。</li>
-<li><strong>计算图</strong>：把运算记录成节点与边；解决：自动求导的依据。</li>
-<li><strong>全连接层</strong>（延伸）：每个输入都连到每个输出；解决：特征混合与升维/降维。</li>
-<li><strong>过拟合</strong>（延伸）：训练集很好、新数据很差；解决：提醒你要看验证集。</li>
-<li><strong>正则化</strong>（延伸）：限制模型复杂度的手段；解决：抑制过拟合。</li>
+<li><strong>Backpropagation</strong>：利用链式法则从 Loss 反向计算每个参数梯度的过程。 作用：让包含大量参数的网络都能得到更新方向。 <a href="glossary.html#term-backpropagation">词典</a></li>
+<li><strong>Computation Graph</strong>：把一次前向计算记录成节点与边的有向图。 作用：为自动求导和反向传播提供结构依据。 <a href="glossary.html#term-computation-graph">词典</a></li>
+<li><strong>Gradient</strong>：函数对所有参数偏导数组成的向量，指向上升最快的方向。 作用：告诉训练过程每个参数应该往哪个方向调、调多少。 <a href="glossary.html#term-gradient">词典</a></li>
+<li><strong>Loss</strong>：衡量模型预测与目标之间差距的数值。 作用：给训练提供可优化、可下降的方向。 <a href="glossary.html#term-loss">词典</a></li>
+<li><strong>Optimizer</strong>：根据 Gradient 更新模型参数的算法，如 SGD、AdamW。 作用：决定参数每一步怎样移动，并维护必要的动量或二阶统计。 <a href="glossary.html#term-optimizer">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>从「怎么高效算几百万个梯度」出发，我们发现数值微分太慢，于是用链式法则从后往前逐层算——反向传播。一次前向保存中间结果，一次反向算出所有梯度。这是神经网络训练的核心算法，也是深度学习能工作的基础。</p>
+<p>从「怎么高效算几百万个Gradient」出发，我们发现数值微分太慢，于是用链式法则从后往前逐层算——Backpropagation。一次前向保存中间结果，一次反向算出所有Gradient。这是神经网络训练的核心算法，也是深度学习能工作的基础。</p>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            跑起来：亲手实现反向传播
+            跑起来：亲手实现Backpropagation
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/08_backprop.py</code></pre>
 </div>
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 autograd 跑一遍两层网络的反向传播，再手算 W2 的梯度与 PyTorch 结果对照。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">用 autograd 跑一遍两层网络的Backpropagation，再手算 W2 的Gradient与 PyTorch 结果对照。</p>
         </div>
 <h3>代码精读：08_backprop.py 核心</h3>
 <div class="code-block">
@@ -265,11 +266,11 @@
 <span class="n">y</span> <span class="o">=</span> <span class="n">g</span><span class="o">**</span><span class="mi">2</span>  <span class="c1"># 最终输出，y=25</span>
 <span class="n">y</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>  <span class="c1"># 反向传播：dy/dx = dy/dg × dg/dx = 2g × 2 = 10 × 2 = 20</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">grad</span><span class="p">)</span>  <span class="c1"># 20.0（链式法则自动完成）</span></code></pre>
-</div><p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的梯度都能精确算出，不需要手动推导。</p>
+</div><p>链式法则：<code>dy/dx = dy/dg × dg/dx</code>。PyTorch 的 <code>.backward()</code> 自动从输出层往回算，每层的Gradient都能精确算出，不需要手动推导。</p>
 <div class="code-ref">对应代码：labs/08_backprop.py</div>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/backprop-flow.svg" alt="前向传播与反向传播" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">前向算预测和 loss，反向用链式法则把误差逐层传回去</figcaption>
+<img src="diagrams/backprop-flow.svg" alt="前向传播与Backpropagation" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">前向算预测和 Loss，反向用链式法则把误差逐层传回去</figcaption>
 </figure>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -277,20 +278,20 @@
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/08_backprop.py</code></pre>
 </div>
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算梯度并与 PyTorch autograd 对照。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">手算Gradient并与 PyTorch autograd 对照。</p>
         </div>
-把本章主线压缩成四步（图 10-2）：**前向算输出 → 算损失 → 链式求导 → 更新参数**。
+把本章主线压缩成四步（图 10-2）：**前向算输出 → 算Loss → 链式求导 → 更新参数**。
 <div class="figure">
-<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：前向→损失→求导→更新">
-  <title>本章主线：前向算输出 → 算损失 → 链式求导 → 更新参数</title>
-  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：前向→损失→求导→更新</text>
+<svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：前向→Loss→求导→更新">
+  <title>本章主线：前向算输出 → 算Loss → 链式求导 → 更新参数</title>
+  <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：前向→Loss→求导→更新</text>
   <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
   <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
   <text x="112" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">前向算输出</text>
   <line x1="195" y1="107" x2="255" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr9)"/>
   <rect x="255" y="66" width="165" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
   <text x="337" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#0E7490">第 2 步</text>
-  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">算损失</text>
+  <text x="337" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">算Loss</text>
   <line x1="420" y1="107" x2="480" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr9)"/>
   <rect x="480" y="66" width="165" height="82" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
   <text x="562" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#6D28D9">第 3 步</text>
@@ -302,44 +303,44 @@
   <defs><marker id="arr9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
   <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
-<p class="figure-caption"><strong>图 10-2</strong> 本章主线回顾：前向→损失→求导→更新。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
+<p class="figure-caption"><strong>图 10-2</strong> 本章主线回顾：前向→Loss→求导→更新。四步连起来就是一张可复述的路线图；哪一步说不清，就回到对应小节补。</p>
 </div>
 <h2 id="common-errors">常见错误</h2>
 <ul>
-<li><strong>忘记 <code>zero_grad()</code></strong>。<code>.grad</code> 是累加的，不清零会把上一轮的梯度也算进来。</li>
-<li><strong>冻结了参数却没关 <code>requires_grad</code></strong>。白算梯度、白占显存，还可能被优化器误更新。</li>
-<li><strong>在 <code>no_grad</code> 里训练</strong>。计算图没建起来，<code>backward()</code> 直接报错。</li>
-<li><strong>用 in-place 操作改中间张量</strong>。反向传播需要的前向值被覆盖，梯度算错或报错。</li>
-<li><strong>以为 <code>.grad</code> 是本轮梯度</strong>。它一直是累加值，必须配合清零才等于本轮。</li>
+<li><strong>忘记 <code>zero_grad()</code></strong>。<code>.grad</code> 是累加的，不清零会把上一轮的Gradient也算进来。</li>
+<li><strong>冻结了参数却没关 <code>requires_grad</code></strong>。白算Gradient、白占显存，还可能被Optimizer误更新。</li>
+<li><strong>在 <code>no_grad</code> 里训练</strong>。Computation Graph没建起来，<code>backward()</code> 直接报错。</li>
+<li><strong>用 in-place 操作改中间张量</strong>。Backpropagation需要的前向值被覆盖，Gradient算错或报错。</li>
+<li><strong>以为 <code>.grad</code> 是本轮Gradient</strong>。它一直是累加值，必须配合清零才等于本轮。</li>
 </ul>
 <h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
 <ul>
-<li>[ ] 能用链式法则手推一个两层网络的梯度；</li>
+<li>[ ] 能用链式法则手推一个两层网络的Gradient；</li>
 <li>[ ] 能解释为什么前向要保存中间激活，代价是什么；</li>
 <li>[ ] 能说清 <code>loss.backward()</code> 与 <code>optimizer.step()</code> 各自做什么；</li>
-<li>[ ] 能解释梯度消失和梯度爆炸的成因及三种缓解手段；</li>
+<li>[ ] 能解释Gradient 消失和Gradient 爆炸的成因及三种缓解手段；</li>
 <li>[ ] 能跑通 <code>labs/08_backprop.py</code>，并把自动求导结果和手算对上。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch9">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>链式法则在反向传播中起什么作用？为什么前向时要保存中间激活？</li>
+            <li>链式法则在Backpropagation中起什么作用？为什么前向时要保存中间激活？</li>
             <li>PyTorch 里 loss.backward() 之后参数的 .grad 是什么？为什么每轮更新前要 zero_grad()？</li>
           <li>运行 <code>labs/08_backprop.py</code>，把输入 <code>x</code> 从 2.0 改成 -1.0，先手算 <code>dy/dx</code> 再和输出对比，说明链式法则里哪一项变了。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>反向传播用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层梯度时直接复用。</li>
-              <li>.grad 是 loss 对该参数的梯度；PyTorch 默认累加梯度，不清零会把上一轮的梯度也加进来。</li>
+              <li>Backpropagation用链式法则把输出层的误差逐层乘回各层参数；保存前向激活是为了计算每层Gradient时直接复用。</li>
+              <li>.grad 是 Loss 对该参数的Gradient；PyTorch 默认累加Gradient，不清零会把上一轮的Gradient也加进来。</li>
             <li>y=(2x+1)²，dy/dx=4(2x+1)；x=-1 时 g=-1，dy/dx=-4。变的是外层对 g 的导数 <code>2g</code>，而 <code>dg/dx=2</code> 不变；链式法则把两项相乘，所以符号会跟着翻转。手算和自动求导对不上时，先查中间变量，而不是怀疑框架。</li></ol>
           </details>
         <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch9-1">卡 1 · 前向传播为什么要“记账”</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch9-2">卡 2 · 链式法则的直觉是什么</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch9-3">卡 3 · 一次权重更新要改哪些数</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
 </div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch9-1">卡 1 · 前向传播为什么要“记账”</a></li><li><a href="#card-ch9-2">卡 2 · 链式法则的直觉是什么</a></li><li><a href="#card-ch9-3">卡 3 · 一次权重更新要改哪些数</a></li></ol><a class="chapter-map-top" href="#ch9">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch8.html">← 09 损失函数</a>
+<a href="ch8.html">← 09 Loss 函数</a>
 <a href="ch10.html">11 完整神经网络 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>

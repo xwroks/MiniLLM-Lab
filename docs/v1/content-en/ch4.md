@@ -228,11 +228,11 @@ Real models have millions of parameters, and the pipeline is: the forward pass c
 
 ## Terminology Cards
 
-- **Gradient**: The direction in which a function rises fastest, pointing up the steepest slope; Solves: tells each parameter which way to move.
-- **Learning rate**: How far each step moves along the gradient; Solves: controls the step size and prevents oscillation or slowness.
-- **Probability** (extension): The likelihood that an event occurs, ranging from 0 to 1; Solves: gives model outputs comparable confidence scores.
-- **Cross-entropy** (extension): The gap between the predicted distribution and the true distribution; Solves: the standard loss for classification and language models.
-- **Softmax** (extension): Turns a set of scores into a probability distribution; Solves: normalizes multiclass outputs.
+- **Gradient**: A vector of partial derivatives pointing in the direction of steepest increase. Role: Tells training which way and how much to adjust each parameter. [Glossary](../site/en/glossary.html#term-gradient)
+- **Learning Rate**: The step size taken along the negative Gradient when updating parameters. Role: Controls training speed and stability: too large oscillates, too small crawls. [Glossary](../site/en/glossary.html#term-learning-rate)
+- **Backpropagation**: The process of applying the chain rule backward from Loss to compute every parameter's Gradient. Role: Gives all parameters in a large network an update direction. [Glossary](../site/en/glossary.html#term-backpropagation)
+- **Optimizer**: An algorithm such as SGD or AdamW that updates model parameters from Gradients. Role: Decides how parameters move each step and maintains momentum or second-order statistics. [Glossary](../site/en/glossary.html#term-optimizer)
+- **Warmup**: Gradually raising the Learning Rate from a small value to its target during early training. Role: Reduces early-training divergence from unstable parameters and Optimizer state. [Glossary](../site/en/glossary.html#term-warmup)
 
 ## Summary
 

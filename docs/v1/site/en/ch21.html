@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch21.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch21.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -320,11 +321,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>GPU memory</strong> (extension): Memory on the GPU available to tensors; Solves: determines whether a model can run and how large a batch can be.</li>
-<li><strong>KV cache</strong> (extension): Caches the Key/Value of generated tokens; Solves: avoids recomputing history at every step.</li>
-<li><strong>Gradient accumulation</strong> (extension): Accumulates gradients over several micro-batches before updating; Solves: reaches a large batch on small GPU memory.</li>
-<li><strong>Gradient checkpointing</strong> (extension): Does not store all activations and recomputes them during the backward pass; Solves: trades compute for GPU memory.</li>
-<li><strong>Mixed precision</strong> (extension): Computes in fp16/bf16 with fp32 as a fallback; Solves: speeds up training and saves GPU memory.</li>
+<li><strong>Inference</strong>: Using a trained model with fixed parameters to predict or generate for new inputs. Role: Turns a trained model into a usable service capability. <a href="glossary.html#term-inference">Glossary</a></li>
+<li><strong>Speculative Decoding</strong>: A small draft model proposes several Tokens quickly, and the large model verifies them in parallel. Role: Reduces Autoregressive Generation latency without changing the target distribution. <a href="glossary.html#term-speculative-decoding">Glossary</a></li>
+<li><strong>GQA</strong>: An Attention variant where groups of Query heads share a smaller number of Key/Value heads. Role: Shrinks KV Cache and lowers long-context Inference memory. <a href="glossary.html#term-gqa">Glossary</a></li>
+<li><strong>TTFT</strong>: The time from request start until the first Token is produced. Role: Measures how long a user waits before seeing the first response. <a href="glossary.html#term-ttft">Glossary</a></li>
+<li><strong>TPOT</strong>: The average time to produce one additional Token during generation. Role: Measures streaming speed and the wait cost of long answers. <a href="glossary.html#term-tpot">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Starting from how to use a trained model, we understood the autoregressive generation loop, learned various sampling strategies, and covered three deployment modes: API service, local inference, and edge deployment. Inference and deployment are the key step that turns a model into a product. How to make inference faster and use less GPU memory is covered in detail in the next chapter on memory optimization.</p>

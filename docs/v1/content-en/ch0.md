@@ -298,11 +298,11 @@ uv run MiniLLM-Lab doctor
 
 ## Terminology Cards
 
-- **Artificial intelligence (AI)**: Getting machines to perform tasks that normally require human intelligence. Solves: drawing the boundary around the whole field.
-- **Machine learning**: Tuning parameters from samples rather than having humans hardcode the rules. Solves: letting programs improve from data.
-- **Deep learning**: Learning representations with multilayer neural networks. Solves: automatically extracting features layer by layer.
-- **Large language model (LLM)**: A model trained on massive text that generates text token by token. Solves: turning language ability into a general-purpose interface.
-- **Inference**: Using fixed parameters to answer new inputs after a model is trained. Solves: separating the learning stage from the usage stage.
+- **LLM**: A large language model trained on massive text with Token prediction as its core task. Role: Unifies language understanding, generation, and tool use behind one model interface. [Glossary](../site/en/glossary.html#term-llm)
+- **Throughput**: Requests processed or Tokens generated per unit time by a system. Role: Measures overall service capacity and resource utilization. [Glossary](../site/en/glossary.html#term-throughput)
+- **Loss**: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. [Glossary](../site/en/glossary.html#term-loss)
+- **Inference**: Using a trained model with fixed parameters to predict or generate for new inputs. Role: Turns a trained model into a usable service capability. [Glossary](../site/en/glossary.html#term-inference)
+- **Transformer**: A highly parallelizable sequence architecture built around Attention. Role: The shared backbone of modern large language models. [Glossary](../site/en/glossary.html#term-transformer)
 
 ## Summary
 

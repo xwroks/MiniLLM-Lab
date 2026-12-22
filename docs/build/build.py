@@ -54,6 +54,7 @@ def versioned_asset(url: str, path: Path) -> str:
     """给 CSS/JS 加内容哈希，构建内容变化后浏览器不会继续用旧缓存。"""
     return f"{url}?v={asset_digest(path)}"
 
+
 COURSE_TITLE = "从零构建 MiniLLM-Lab"
 COURSE_SUBTITLE = "需求 · 设计 · 开发 · 测试 · 运行"
 COURSE_TITLE_EN = "Building MiniLLM-Lab from Scratch"
@@ -362,7 +363,7 @@ class Locale:
             setattr(self, key, value)
 
 
-LOCALES: dict[str, "Locale"] = {
+LOCALES: dict[str, Locale] = {
     "zh": Locale(
         code="zh",
         content=CONTENT,
@@ -375,7 +376,8 @@ LOCALES: dict[str, "Locale"] = {
         nav_start="从第 1 步开始",
         steps_summary="共 {count} 步 · 每步 {span} 分钟",
         footer_html=(
-            '从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · '
+            '从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 '
+            '<a href="../../v1/site/glossary.html">术语词典</a> · '
             '<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">'
             "开源主页：https://github.com/xwroks/MiniLLM-Lab</a>"
         ),
@@ -385,8 +387,8 @@ LOCALES: dict[str, "Locale"] = {
         index_kicker="从零构建 · 项目式课程",
         index_lead=(
             "不读一个现成的系统，而是从需求开始，一步一步把它写出来：\n"
-            "  需求 → 架构 → 最小可运行 → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。\n"
-            "  每一步都有可运行的增量与验收标准。"
+            "  需求 → 架构 → Minimum Runnable → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。\n"
+            "  每一步都有可运行的增量与 Acceptance Criteria。"
         ),
         index_note_html=(
             '这门课与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立：\n'
@@ -417,8 +419,9 @@ LOCALES: dict[str, "Locale"] = {
         nav_start="Start with step 1",
         steps_summary="{count} steps · {span} min each",
         footer_html=(
-            "Building MiniLLM-Lab from Scratch · independent from the "
-            '<a href="../../../v1/site/en/index.html">AI tutorial</a> · '
+            "Building MiniLLM-Lab from Scratch · companion "
+            '<a href="../../../v1/site/en/index.html">AI tutorial</a> and '
+            '<a href="../../../v1/site/en/glossary.html">Glossary</a> · '
             '<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">'
             "Open-source home: https://github.com/xwroks/MiniLLM-Lab</a>"
         ),
@@ -451,7 +454,7 @@ LOCALES: dict[str, "Locale"] = {
 }
 
 
-def theme_toggle_html(cfg: "Locale") -> str:
+def theme_toggle_html(cfg: Locale) -> str:
     return (
         f'<button class="theme-toggle" type="button" aria-label="{html.escape(cfg.theme_aria_light)}" '
         f'aria-pressed="false" title="{html.escape(cfg.theme_title_light)}" '

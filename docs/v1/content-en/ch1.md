@@ -321,11 +321,11 @@ uv run python quickstart.py
 
 ## Terminology Cards
 
-- **Terminal**: A text interface for entering commands and viewing output. Solves: lets people interact with programs through commands.
-- **Python**: The programming language and interpreter used in this tutorial. Solves: runs the experiment code.
-- **uv**: A tool that manages Python versions, dependencies, and scripts. Solves: pins down the environment and commands.
-- **Virtual environment**: A project-specific directory of Python dependencies. Solves: prevents different projects from polluting each other.
-- **loss**: A number measuring the gap between the model's prediction and the target. Solves: gives training a metric that can go down.
+- **CLI Entrypoint**: A command-line entry point that starts training, evaluation, or serving with one command. Role: Lowers the usage barrier and enables scriptable runs. [Glossary](../site/en/glossary.html#term-cli-entrypoint)
+- **Token**: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. [Glossary](../site/en/glossary.html#term-token)
+- **Transformer**: A highly parallelizable sequence architecture built around Attention. Role: The shared backbone of modern large language models. [Glossary](../site/en/glossary.html#term-transformer)
+- **Loss**: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. [Glossary](../site/en/glossary.html#term-loss)
+- **Backpropagation**: The process of applying the chain rule backward from Loss to compute every parameter's Gradient. Role: Gives all parameters in a large network an update direction. [Glossary](../site/en/glossary.html#term-backpropagation)
 
 ## Summary
 

@@ -195,8 +195,8 @@ def test_language_switch_script_copies_are_identical():
 
 def test_every_page_has_matching_language_switch():
     pages = _site_pages()
-    # 教程站 56 个 HTML 页面（49 章 + 7 个导航/工具页）；搜索索引与跳转页不计入 HTML。
-    assert sum(1 for label, _, _ in pages if label == "tutorial") == 56
+    # 教程站 57 个 HTML 页面（49 章 + 8 个导航/工具页）；搜索索引与跳转页不计入 HTML。
+    assert sum(1 for label, _, _ in pages if label == "tutorial") == 57
     assert sum(1 for label, _, _ in pages if label == "course") == 11
     problems: list[str] = []
     for label, zh, en in pages:
@@ -304,15 +304,13 @@ def test_links_anchors_and_assets_resolve_in_both_languages():
     problems: list[str] = []
     cache: dict[Path, set[str]] = {}
     pages = _all_html_pages(V1_SITE) + _all_html_pages(COURSE_SITE)
-    assert len(pages) >= 2 * (56 + 11)
+    assert len(pages) >= 2 * (57 + 11)
     for page in pages:
         _check_local_links(page, problems, cache)
     assert problems == [], "双语站点链接/锚点/资源问题:\n" + "\n".join(problems[:40])
 
 
-def _assert_tree_matches(
-    source: Path, target: Path, *, allow_asset_hash: bool = False
-) -> None:
+def _assert_tree_matches(source: Path, target: Path, *, allow_asset_hash: bool = False) -> None:
     expected = {p.relative_to(source).as_posix(): p for p in source.rglob("*") if p.is_file()}
     actual = {p.relative_to(target).as_posix(): p for p in target.rglob("*") if p.is_file()}
     missing = sorted(set(expected) - set(actual))

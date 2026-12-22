@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch12.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch12.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -185,11 +186,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Embedding</strong>: Maps discrete ids to continuous vectors. Solves: makes word meaning computable.</li>
-<li><strong>Feed-forward language model</strong> (extension): A fixed window, word vectors, and a neural network predict the next word. Solves: replaces counts with continuous representations.</li>
-<li><strong>RNN</strong> (extension): A network with a hidden state that is reused across time steps. Solves: handles variable-length sequences.</li>
-<li><strong>LSTM</strong> (extension): A gated RNN that mitigates forgetting over long dependencies. Solves: remembers earlier information.</li>
-<li><strong>Attention</strong> (extension): Assigns weights to different positions by relevance. Solves: models long-range dependencies directly.</li>
+<li><strong>Embedding</strong>: A lookup representation that maps discrete Token IDs to continuous Vectors. Role: Makes Token meaning and relationships computable with Vector operations. <a href="glossary.html#term-embedding">Glossary</a></li>
+<li><strong>Word2Vec</strong>: A classic family of methods that learns word Embeddings through context-prediction tasks. Role: Shows how continuous Vectors ease the sparsity of N-gram models. <a href="glossary.html#term-word2vec">Glossary</a></li>
+<li><strong>Cosine Similarity</strong>: The cosine of the angle between two vectors; it measures direction rather than length. Role: Compares semantic closeness between texts, Embeddings, or retrieved passages. <a href="glossary.html#term-cosine-similarity">Glossary</a></li>
+<li><strong>Vector</strong>: An ordered list of numbers that can represent direction, position, or features. Role: Turns objects into coordinates that can be computed and compared. <a href="glossary.html#term-vector">Glossary</a></li>
+<li><strong>Vector Retrieval</strong>: Retrieving relevant passages from a vector store by Embedding similarity. Role: Finds candidate evidence by meaning rather than keywords alone. <a href="glossary.html#term-vector-retrieval">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Starting from &quot;one-hot has no meaning,&quot; we invented word vectors: low-dimensional dense vectors that represent words, are learned from data, and make semantically similar words have similar vectors. Word vectors not only solve sparsity but also show remarkable semantic arithmetic properties. They are the foundation of neural language models and LLMs; the first layer of an LLM is an Embedding layer.</p>

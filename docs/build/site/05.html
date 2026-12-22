@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li class="active"><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li class="active"><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -46,8 +46,8 @@
   </div>
 </aside>
 <main class="content">
-<div id="chapter-05"><div class="kicker">第 05 步 · 50 分钟</div><h1>训练内核</h1><p class="subtitle">把假 loss 换成真梯度</p><div class="objectives"><strong>本章目标</strong><ul><li>能写出一次完整的参数更新（清零 → 前向 → 损失 → 反向 → 裁剪 → 更新）</li><li>能证明梯度累积与一次大 batch 等价，并说清 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine 学习率，并解释两段各自解决什么问题</li></ul></div><article><h2>这一步要解决什么</h2>
-<p>第 3 步的 loss 是常量函数，第 4 步有了真实数据。现在把两者接起来：<strong>真正的梯度</strong>。</p>
+<div id="chapter-05"><div class="kicker">第 05 步 · 50 分钟</div><h1>训练内核</h1><p class="subtitle">把假 loss 换成真Gradient</p><div class="objectives"><strong>本章目标</strong><ul><li>能写出一次完整的参数更新（清零 → 前向 → Loss → 反向 → 裁剪 → 更新）</li><li>能证明Gradient累积与一次大 batch 等价，并说清 loss 为什么要除以累积步数</li><li>能实现 warmup + cosine Learning Rate，并解释两段各自解决什么问题</li></ul></div><article><h2>这一步要解决什么</h2>
+<p>第 3 步的 loss 是常量函数，第 4 步有了真实数据。现在把两者接起来：<strong>真正的Gradient</strong>。</p>
 <p>这一步结束时，你应该有一个可以训练的最小内核：给定 batch，能算出 loss、
 更新参数，并让 loss 稳定下降。</p>
 <h2>设计：一次更新由七件小事组成</h2>
@@ -64,46 +64,46 @@
 <tbody>
 <tr>
 <td><code>zero_grad</code></td>
-<td>梯度跨步累加，等效学习率越来越大，loss 会突然爆掉</td>
+<td>Gradient跨步累加，等效Learning Rate越来越大，loss 会突然爆掉</td>
 </tr>
 <tr>
 <td><code>backward</code></td>
 <td>参数永远不动，loss 一条直线</td>
 </tr>
 <tr>
-<td>梯度裁剪</td>
-<td>偶发的大梯度把参数打飞，恢复不了</td>
+<td>Gradient裁剪</td>
+<td>偶发的大Gradient把参数打飞，恢复不了</td>
 </tr>
 <tr>
 <td><code>scheduler.step()</code></td>
-<td>学习率不衰减，后期一直在最优点附近震荡</td>
+<td>Learning Rate不衰减，后期一直在最优点附近震荡</td>
 </tr>
 </tbody>
 </table>
 <figure class="figure">
-  <img src="diagrams/gradient-descent.svg" alt="梯度下降沿损失曲面走向最低点，步长不同收敛轨迹也不同">
-  <figcaption>梯度下降：沿损失曲面走向最低点。步长过大会在底部来回震荡，过小则收敛缓慢——正好对应上表最后一行。</figcaption>
+  <img src="diagrams/gradient-descent.svg" alt="Gradient下降沿Loss曲面走向最低点，步长不同收敛轨迹也不同">
+  <figcaption>Gradient下降：沿Loss曲面走向最低点。步长过大会在底部来回震荡，过小则收敛缓慢——正好对应上表最后一行。</figcaption>
 </figure>
-<h2>梯度累积：等价性是可以证明的</h2>
-<p>显存不够时，把一个大 batch 拆成几个 micro batch，梯度累加后一次更新。关键在于
-<strong>loss 必须除以累积步数</strong>，否则梯度会被放大 N 倍。</p>
-<p>数学上很简单：设每个 micro batch 的损失是 <code>L_i</code>，则</p>
+<h2>Gradient累积：等价性是可以证明的</h2>
+<p>显存不够时，把一个大 batch 拆成几个 micro batch，Gradient累加后一次更新。关键在于
+<strong>loss 必须除以累积步数</strong>，否则Gradient会被放大 N 倍。</p>
+<p>数学上很简单：设每个 micro batch 的Loss是 <code>L_i</code>，则</p>
 <pre><code class="language-text">(Σ L_i) / N  ==  大 batch 的平均损失
 </code></pre>
-<p>所以&quot;每个 micro 的 loss 除以 N 再反传&quot;与&quot;大 batch 直接反传&quot;得到<strong>相同梯度</strong>。
-Lab 里会用 <code>torch.allclose</code> 直接比较两组梯度，差值小于 1e-6。</p>
+<p>所以&quot;每个 micro 的 loss 除以 N 再反传&quot;与&quot;大 batch 直接反传&quot;得到<strong>相同Gradient</strong>。
+Lab 里会用 <code>torch.allclose</code> 直接比较两组Gradient，差值小于 1e-6。</p>
 <p>两个容易写错的边界：</p>
 <ol>
-<li><strong>最后一个不完整的累积组也要更新</strong>，否则尾部 micro batch 的梯度被丢掉；</li>
-<li><strong>裁剪要在 unscale 之后</strong>（fp16 场景），否则裁的是被放大过的梯度。</li>
+<li><strong>最后一个不完整的累积组也要更新</strong>，否则尾部 micro batch 的Gradient被丢掉；</li>
+<li><strong>裁剪要在 unscale 之后</strong>（fp16 场景），否则裁的是被放大过的Gradient。</li>
 </ol>
-<h2>学习率：warmup + cosine</h2>
+<h2>Learning Rate：warmup + cosine</h2>
 <pre><code class="language-text">前 W 步：lr 从 0 线性升到 base_lr     —— 避免初期梯度方向不稳时迈大步
 之后    ：lr 从 base_lr 余弦降到 0.1×  —— 后期小步收敛
 </code></pre>
 <figure class="figure">
-  <img src="diagrams/design-lr-warmup.svg" alt="学习率曲线：先线性升到峰值，再按余弦缓慢衰减，第一步学习率为 0">
-  <figcaption>学习率曲线：前若干步线性升到 base_lr，随后按 cosine 衰减。图中标出了 step=0 时 lr=0 的坑——调用方要传 step+1，第一次更新才有步长。</figcaption>
+  <img src="diagrams/design-lr-warmup.svg" alt="Learning Rate曲线：先线性升到峰值，再按余弦缓慢衰减，第一步Learning Rate为 0">
+  <figcaption>Learning Rate曲线：前若干步线性升到 base_lr，随后按 cosine 衰减。图中标出了 step=0 时 lr=0 的坑——调用方要传 step+1，第一次更新才有步长。</figcaption>
 </figure>
 <p>注意一个实现细节：<code>step</code> 从 0 开始时 <code>lr</code> 也是 0，<strong>第一次更新会白跑</strong>。
 调用方要传 1 起步号（<code>step + 1</code>），或者把公式改成 <code>(step + 1) / warmup</code>。
@@ -114,22 +114,22 @@ Lab 里会用 <code>torch.allclose</code> 直接比较两组梯度，差值小�
 <p>示例做四件事：</p>
 <ol>
 <li>用 128 条合成数据训练一个小 MLP，打印 loss 曲线；</li>
-<li>分别用&quot;累积 2 次&quot;与&quot;一次大 batch&quot;算梯度，比较差值；</li>
-<li>打印 warmup + cosine 的学习率曲线（首个值、峰值、末尾值）；</li>
+<li>分别用&quot;累积 2 次&quot;与&quot;一次大 batch&quot;算Gradient，比较差值；</li>
+<li>打印 warmup + cosine 的Learning Rate曲线（首个值、峰值、末尾值）；</li>
 <li>验证最终 loss 明显低于初始 loss。</li>
 </ol>
 <h2>验收标准</h2>
 <ul>
 <li>[ ] 训练 200 步后，最终 loss 低于初始值的一半；</li>
-<li>[ ] 累积 2 次得到的梯度与一次性大 batch 的梯度差值小于 1e-6；</li>
-<li>[ ] 学习率曲线在 warmup 结束处达到 <code>base_lr</code>，末尾约为 <code>0.1 × base_lr</code>；</li>
-<li>[ ] 第一次参数更新的学习率不为 0。</li>
+<li>[ ] 累积 2 次得到的Gradient与一次性大 batch 的Gradient差值小于 1e-6；</li>
+<li>[ ] Learning Rate曲线在 warmup 结束处达到 <code>base_lr</code>，末尾约为 <code>0.1 × base_lr</code>；</li>
+<li>[ ] 第一次参数更新的Learning Rate不为 0。</li>
 </ul>
 <h2>常见错误</h2>
 <ul>
-<li><strong>忘记 <code>zero_grad</code></strong>。梯度会跨步累加，表现为 loss 先降后突然爆炸。</li>
-<li><strong>累积时忘记除以步数</strong>。等效于把学习率放大了 N 倍，稍微一调参就发散。</li>
-<li><strong>只更新完整的累积组</strong>。最后几个 micro batch 的梯度被静默丢弃，数据尾部学不到。</li>
+<li><strong>忘记 <code>zero_grad</code></strong>。Gradient会跨步累加，表现为 loss 先降后突然爆炸。</li>
+<li><strong>累积时忘记除以步数</strong>。等效于把Learning Rate放大了 N 倍，稍微一调参就发散。</li>
+<li><strong>只更新完整的累积组</strong>。最后几个 micro batch 的Gradient被静默丢弃，数据尾部学不到。</li>
 <li><strong>warmup 传 0 起步号</strong>。第一次更新步长为 0，等于空转一步。</li>
 </ul>
 <h2>自检</h2>
@@ -140,21 +140,21 @@ Lab 里会用 <code>torch.allclose</code> 直接比较两组梯度，差值小�
 </ul>
 <h2>练习</h2>
 <ol>
-<li>如果 loss 没有除以累积步数，等效学习率会变成多少？为什么不一定立刻报错，而是&quot;训练一阵后突然发散&quot;？</li>
-<li>为什么梯度裁剪要在 <code>unscale</code> 之后做？如果不 unscale 会裁成什么？</li>
-<li>运行 <code>uv run python docs/build/examples/step05_train.py</code>，把 <code>ACCUM</code> 从 <code>2</code> 改成 <code>4</code>，观察梯度等价性检查与 loss 曲线是否仍然成立，并解释为什么 micro batch 变小后要相应增加步数。</li>
+<li>如果 loss 没有除以累积步数，等效Learning Rate会变成多少？为什么不一定立刻报错，而是&quot;训练一阵后突然发散&quot;？</li>
+<li>为什么Gradient裁剪要在 <code>unscale</code> 之后做？如果不 unscale 会裁成什么？</li>
+<li>运行 <code>uv run python docs/build/examples/step05_train.py</code>，把 <code>ACCUM</code> 从 <code>2</code> 改成 <code>4</code>，观察Gradient等价性检查与 loss 曲线是否仍然成立，并解释为什么 micro batch 变小后要相应增加步数。</li>
 </ol>
 <details>
 <summary>参考答案</summary>
 <ol>
-<li>梯度被放大 N 倍（N 为累积步数），等效于学习率乘以 N。它不会立刻报错，因为单步更新仍在数值范围内；但参数会以 N 倍速度移动，几步之后越过最优点，loss 开始震荡乃至发散，表现为&quot;前几十步正常、然后突然变坏&quot;。</li>
-<li>fp16 训练时 GradScaler 会把 loss 放大再反传，梯度也带着放大系数。先 <code>unscale_</code> 还原真实梯度，裁剪阈值才有意义；不 unscale 会把放大后的梯度当成真实梯度裁掉，等于裁得过狠，模型学不动。</li>
-<li>累积改成 4 后，每个 micro batch 只有原来的 1/2 或 1/4，单步梯度噪声更大；只要 loss 仍按组数平均、且最后一个不完整组也更新，等价性依然成立。但同样的数据被切成更多块，要跑更多步才能覆盖一个 epoch，所以训练总步数需要相应增加，否则会&quot;看起来收敛更慢&quot;。</li>
+<li>Gradient被放大 N 倍（N 为累积步数），等效于Learning Rate乘以 N。它不会立刻报错，因为单步更新仍在数值范围内；但参数会以 N 倍速度移动，几步之后越过最优点，loss 开始震荡乃至发散，表现为&quot;前几十步正常、然后突然变坏&quot;。</li>
+<li>fp16 训练时 GradScaler 会把 loss 放大再反传，Gradient也带着放大系数。先 <code>unscale_</code> 还原真实Gradient，裁剪阈值才有意义；不 unscale 会把放大后的Gradient当成真实Gradient裁掉，等于裁得过狠，模型学不动。</li>
+<li>累积改成 4 后，每个 micro batch 只有原来的 1/2 或 1/4，单步Gradient噪声更大；只要 loss 仍按组数平均、且最后一个不完整组也更新，等价性依然成立。但同样的数据被切成更多块，要跑更多步才能覆盖一个 epoch，所以训练总步数需要相应增加，否则会&quot;看起来收敛更慢&quot;。</li>
 </ol>
 </details>
 </article><nav class="pager"><a class="prev" href="04.html">← 数据管线</a><a class="next" href="06.html">可恢复性 →</a></nav></div>
 <footer class="foot">
-  <span>从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
+  <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>
 </main>
 </div>

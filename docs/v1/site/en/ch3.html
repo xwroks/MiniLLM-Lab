@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch3.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch3.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -535,11 +536,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Matrix</strong>: A table of numbers arranged in rows and columns, viewable as a linear transformation; Solves: batch coordinate transformations and projections.</li>
-<li><strong>Linear transformation</strong>: A coordinate transformation that preserves addition and scalar multiplication; Solves: a unified language for rotation, scaling, and projection.</li>
-<li><strong>Eigenvalue / eigenvector</strong>: A vector whose direction does not change after the transformation and which is only scaled; Solves: finding the &quot;principal axes&quot; of a transformation.</li>
-<li><strong>Gradient</strong> (extension): The direction in which a function rises fastest, pointing up the steepest slope; Solves: tells each parameter which way to adjust.</li>
-<li><strong>Learning rate</strong> (extension): How far each step moves along the gradient; Solves: controls the step size and prevents oscillation or slowness.</li>
+<li><strong>Matrix</strong>: A table of numbers arranged in rows and columns, also viewed as a linear transformation. Role: Performs projection, scaling, rotation, and feature mixing in batches. <a href="glossary.html#term-matrix">Glossary</a></li>
+<li><strong>Linear Transformation</strong>: A coordinate transformation that preserves addition and scalar multiplication and can be represented by a Matrix. Role: Provides shared language for rotation, scaling, projection, and linear layers. <a href="glossary.html#term-linear-transformation">Glossary</a></li>
+<li><strong>Vector</strong>: An ordered list of numbers that can represent direction, position, or features. Role: Turns objects into coordinates that can be computed and compared. <a href="glossary.html#term-vector">Glossary</a></li>
+<li><strong>Fully Connected Layer</strong>: A linear layer where every input feature connects to every output feature, computed as y = Wx + b. Role: Mixes, expands, or reduces features as a basic neural-network linear building block. <a href="glossary.html#term-fully-connected-layer">Glossary</a></li>
+<li><strong>Gradient</strong>: A vector of partial derivatives pointing in the direction of steepest increase. Role: Tells training which way and how much to adjust each parameter. <a href="glossary.html#term-gradient">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Starting from &quot;how do you turn one vector into another?&quot;, we found that weighted sums are the most natural approach, but there are too many weights to write out, so we invented matrices: arrange the weights in a table and use matrix multiplication to compute all the weighted sums at once. Matrix multiplication is a linear transformation: the determinant tells you by what factor it scales area, and additivity and homogeneity say that &quot;add then transform&quot; and &quot;transform then add&quot; are equivalent. Adding a bias makes it an affine transformation, which is the basic operation of every neural network layer.</p>

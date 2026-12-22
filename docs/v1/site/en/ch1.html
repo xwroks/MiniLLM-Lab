@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch1.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch1.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -411,11 +412,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Terminal</strong>: A text interface for entering commands and viewing output. Solves: lets people interact with programs through commands.</li>
-<li><strong>Python</strong>: The programming language and interpreter used in this tutorial. Solves: runs the experiment code.</li>
-<li><strong>uv</strong>: A tool that manages Python versions, dependencies, and scripts. Solves: pins down the environment and commands.</li>
-<li><strong>Virtual environment</strong>: A project-specific directory of Python dependencies. Solves: prevents different projects from polluting each other.</li>
-<li><strong>loss</strong>: A number measuring the gap between the model's prediction and the target. Solves: gives training a metric that can go down.</li>
+<li><strong>CLI Entrypoint</strong>: A command-line entry point that starts training, evaluation, or serving with one command. Role: Lowers the usage barrier and enables scriptable runs. <a href="glossary.html#term-cli-entrypoint">Glossary</a></li>
+<li><strong>Token</strong>: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. <a href="glossary.html#term-token">Glossary</a></li>
+<li><strong>Transformer</strong>: A highly parallelizable sequence architecture built around Attention. Role: The shared backbone of modern large language models. <a href="glossary.html#term-transformer">Glossary</a></li>
+<li><strong>Loss</strong>: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. <a href="glossary.html#term-loss">Glossary</a></li>
+<li><strong>Backpropagation</strong>: The process of applying the chain rule backward from Loss to compute every parameter's Gradient. Role: Gives all parameters in a large network an update direction. <a href="glossary.html#term-backpropagation">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>The value of quickstart is that it lets you see the whole picture at the lowest cost first: prepare data, build a model, train for some steps, and generate text directly. To stay &quot;quick to get started,&quot; it deliberately writes nothing to disk and loads no checkpoint; once it runs, each step can be expanded in later chapters. If the first run goes poorly, the cause is usually the environment, the preset, or the paths, not the model itself.</p>

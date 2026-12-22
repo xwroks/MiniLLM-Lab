@@ -1,0 +1,4393 @@
+{
+  "version": 1,
+  "category_labels": {
+    "基础与神经网络": {
+      "zh": "基础与神经网络",
+      "en": "Foundations & Neural Networks"
+    },
+    "Token 与序列模型": {
+      "zh": "Token 与序列模型",
+      "en": "Token & Sequence Models"
+    },
+    "Transformer 与 Attention": {
+      "zh": "Transformer 与 Attention",
+      "en": "Transformer & Attention"
+    },
+    "训练与对齐": {
+      "zh": "训练与对齐",
+      "en": "Training & Alignment"
+    },
+    "MoE、LoRA / QLoRA 与压缩": {
+      "zh": "MoE、LoRA / QLoRA 与压缩",
+      "en": "MoE, LoRA / QLoRA & Compression"
+    },
+    "推理与部署": {
+      "zh": "推理与部署",
+      "en": "Inference & Deployment"
+    },
+    "数据、评估与工程": {
+      "zh": "数据、评估与工程",
+      "en": "Data, Evaluation & Engineering"
+    },
+    "RAG、Agent 与安全": {
+      "zh": "RAG、Agent 与安全",
+      "en": "RAG, Agent & Safety"
+    }
+  },
+  "level_labels": {
+    "入门": {
+      "code": "beginner",
+      "zh": "入门",
+      "en": "Beginner"
+    },
+    "核心": {
+      "code": "core",
+      "zh": "核心",
+      "en": "Core"
+    },
+    "进阶": {
+      "code": "advanced",
+      "zh": "进阶",
+      "en": "Advanced"
+    }
+  },
+  "entries": [
+    {
+      "id": "vector",
+      "term": "Vector",
+      "aliases": [
+        "向量"
+      ],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "basics",
+        "ch2"
+      ],
+      "related": [
+        "matrix",
+        "cosine-similarity",
+        "embedding"
+      ],
+      "zh": {
+        "definition": "按顺序排列的一串数字，可以表示方向、位置或特征。",
+        "role": "把对象变成可计算、可比较的坐标。"
+      },
+      "en": {
+        "definition": "An ordered list of numbers that can represent direction, position, or features.",
+        "role": "Turns objects into coordinates that can be computed and compared."
+      }
+    },
+    {
+      "id": "matrix",
+      "term": "Matrix",
+      "aliases": [
+        "矩阵"
+      ],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "basics",
+        "ch3"
+      ],
+      "related": [
+        "vector",
+        "linear-transformation"
+      ],
+      "zh": {
+        "definition": "按行列排布的数字表，也可以看作一次线性变换。",
+        "role": "批量完成投影、缩放、旋转和特征混合。"
+      },
+      "en": {
+        "definition": "A table of numbers arranged in rows and columns, also viewed as a linear transformation.",
+        "role": "Performs projection, scaling, rotation, and feature mixing in batches."
+      }
+    },
+    {
+      "id": "cosine-similarity",
+      "term": "Cosine Similarity",
+      "aliases": [
+        "余弦相似度",
+        "相似度"
+      ],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "basics",
+        "ch2"
+      ],
+      "related": [
+        "vector",
+        "embedding",
+        "vector-retrieval"
+      ],
+      "zh": {
+        "definition": "两个向量夹角的余弦值，只看方向是否接近，不看长度。",
+        "role": "比较文本、Embedding 或检索片段之间的语义接近程度。"
+      },
+      "en": {
+        "definition": "The cosine of the angle between two vectors; it measures direction rather than length.",
+        "role": "Compares semantic closeness between texts, Embeddings, or retrieved passages."
+      }
+    },
+    {
+      "id": "linear-transformation",
+      "term": "Linear Transformation",
+      "aliases": [
+        "线性变换"
+      ],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "basics",
+        "ch3"
+      ],
+      "related": [
+        "matrix",
+        "fully-connected-layer"
+      ],
+      "zh": {
+        "definition": "保持加法与数乘运算的坐标变换，可用矩阵表示。",
+        "role": "为旋转、缩放、投影和线性层提供统一语言。"
+      },
+      "en": {
+        "definition": "A coordinate transformation that preserves addition and scalar multiplication and can be represented by a Matrix.",
+        "role": "Provides shared language for rotation, scaling, projection, and linear layers."
+      }
+    },
+    {
+      "id": "gradient",
+      "term": "Gradient",
+      "aliases": [
+        "梯度"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch4",
+        "ch9"
+      ],
+      "related": [
+        "learning-rate",
+        "backpropagation",
+        "computation-graph"
+      ],
+      "zh": {
+        "definition": "函数对所有参数偏导数组成的向量，指向上升最快的方向。",
+        "role": "告诉训练过程每个参数应该往哪个方向调、调多少。"
+      },
+      "en": {
+        "definition": "A vector of partial derivatives pointing in the direction of steepest increase.",
+        "role": "Tells training which way and how much to adjust each parameter."
+      }
+    },
+    {
+      "id": "learning-rate",
+      "term": "Learning Rate",
+      "aliases": [
+        "学习率"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch4",
+        "ch18"
+      ],
+      "related": [
+        "gradient",
+        "optimizer",
+        "warmup"
+      ],
+      "zh": {
+        "definition": "每次沿梯度反方向更新参数时迈出的步长。",
+        "role": "控制训练速度和稳定性，过大震荡、过小收敛慢。"
+      },
+      "en": {
+        "definition": "The step size taken along the negative Gradient when updating parameters.",
+        "role": "Controls training speed and stability: too large oscillates, too small crawls."
+      }
+    },
+    {
+      "id": "backpropagation",
+      "term": "Backpropagation",
+      "aliases": [
+        "反向传播"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch9"
+      ],
+      "related": [
+        "computation-graph",
+        "gradient",
+        "loss"
+      ],
+      "zh": {
+        "definition": "利用链式法则从 Loss 反向计算每个参数梯度的过程。",
+        "role": "让包含大量参数的网络都能得到更新方向。"
+      },
+      "en": {
+        "definition": "The process of applying the chain rule backward from Loss to compute every parameter's Gradient.",
+        "role": "Gives all parameters in a large network an update direction."
+      }
+    },
+    {
+      "id": "neuron",
+      "term": "Neuron",
+      "aliases": [
+        "神经元"
+      ],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "basics",
+        "ch6"
+      ],
+      "related": [
+        "activation-function",
+        "fully-connected-layer"
+      ],
+      "zh": {
+        "definition": "先做加权求和、加偏置，再通过 Activation Function 的计算单元。",
+        "role": "构成神经网络的基本计算节点。"
+      },
+      "en": {
+        "definition": "A computational unit that applies a weighted sum plus bias, then an Activation Function.",
+        "role": "Serves as the basic computational node of a neural network."
+      }
+    },
+    {
+      "id": "activation-function",
+      "term": "Activation Function",
+      "aliases": [
+        "激活函数"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch7"
+      ],
+      "related": [
+        "neuron",
+        "relu",
+        "loss"
+      ],
+      "zh": {
+        "definition": "作用在线性输出上的非线性函数，如 ReLU、GELU、SwiGLU。",
+        "role": "让多层网络具备拟合非线性关系的能力。"
+      },
+      "en": {
+        "definition": "A nonlinear function applied to a linear output, such as ReLU, GELU, or SwiGLU.",
+        "role": "Lets a multi-layer network fit nonlinear relationships."
+      }
+    },
+    {
+      "id": "relu",
+      "term": "ReLU",
+      "aliases": [],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "basics",
+        "ch7"
+      ],
+      "related": [
+        "activation-function",
+        "ffn"
+      ],
+      "zh": {
+        "definition": "把负数变成 0、正数保持不变的激活函数，即 max(0, x)。",
+        "role": "计算简单，能缓解梯度消失，常用于早期 Transformer。"
+      },
+      "en": {
+        "definition": "The activation function max(0, x), keeping positives and zeroing negatives.",
+        "role": "Simple and cheap; eases vanishing Gradients and was common in early Transformers."
+      }
+    },
+    {
+      "id": "logits",
+      "term": "Logits",
+      "aliases": [],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "ch5",
+        "ch15",
+        "ch18"
+      ],
+      "related": [
+        "softmax",
+        "cross-entropy",
+        "loss"
+      ],
+      "zh": {
+        "definition": "模型最后一层输出的未归一化分数，通常每个词表位置一个值。",
+        "role": "下一步经 Softmax 变成可比较的概率分布。"
+      },
+      "en": {
+        "definition": "Unnormalized scores from the final model layer, usually one per Vocabulary entry.",
+        "role": "They become a comparable probability distribution after Softmax."
+      }
+    },
+    {
+      "id": "softmax",
+      "term": "Softmax",
+      "aliases": [],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch5",
+        "ch14",
+        "ch18"
+      ],
+      "related": [
+        "logits",
+        "cross-entropy",
+        "attention"
+      ],
+      "zh": {
+        "definition": "把一组实数分数转成总和为 1 的概率分布的函数。",
+        "role": "让 Logits 或 Attention 分数可以被解释为概率或权重。"
+      },
+      "en": {
+        "definition": "A function that turns a set of real scores into a probability distribution summing to 1.",
+        "role": "Turns Logits or Attention scores into interpretable probabilities or weights."
+      }
+    },
+    {
+      "id": "cross-entropy",
+      "term": "Cross-Entropy",
+      "aliases": [
+        "交叉熵",
+        "交叉熵损失"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch5",
+        "ch8",
+        "ch18"
+      ],
+      "related": [
+        "softmax",
+        "loss",
+        "perplexity"
+      ],
+      "zh": {
+        "definition": "衡量预测概率分布与真实目标分布差距的 Loss。",
+        "role": "分类与语言模型下一个 Token 预测的标准优化目标。"
+      },
+      "en": {
+        "definition": "A Loss measuring the gap between a predicted probability distribution and the true target.",
+        "role": "The standard objective for classification and next-Token language modeling."
+      }
+    },
+    {
+      "id": "mse",
+      "term": "MSE",
+      "aliases": [
+        "均方误差"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch8",
+        "ch10"
+      ],
+      "related": [
+        "loss",
+        "cross-entropy"
+      ],
+      "zh": {
+        "definition": "预测值与目标值之差的平方取平均，即均方误差。",
+        "role": "回归任务最常用的可导 Loss。"
+      },
+      "en": {
+        "definition": "Mean squared error: the average squared difference between predictions and targets.",
+        "role": "The most common differentiable Loss for regression tasks."
+      }
+    },
+    {
+      "id": "loss",
+      "term": "Loss",
+      "aliases": [
+        "损失",
+        "损失函数",
+        "损失值"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "ch0",
+        "ch8",
+        "ch10",
+        "ch18",
+        "ch38",
+        "ch40"
+      ],
+      "related": [
+        "mse",
+        "cross-entropy",
+        "gradient"
+      ],
+      "zh": {
+        "definition": "衡量模型预测与目标之间差距的数值。",
+        "role": "给训练提供可优化、可下降的方向。",
+        "pitfall": "Loss 是优化目标，不一定等于最终业务指标。"
+      },
+      "en": {
+        "definition": "A scalar measuring the gap between a model's prediction and the target.",
+        "role": "Gives training an optimizable quantity to reduce.",
+        "pitfall": "Loss is an optimization target and is not necessarily the final business metric."
+      }
+    },
+    {
+      "id": "perplexity",
+      "term": "Perplexity",
+      "aliases": [
+        "困惑度",
+        "PPL"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "ch11",
+        "ch22",
+        "ch31",
+        "ch32"
+      ],
+      "related": [
+        "cross-entropy",
+        "loss"
+      ],
+      "zh": {
+        "definition": "平均 Cross-Entropy 取指数得到 exp(L)，可理解为模型平均在多少个候选间犹豫。",
+        "role": "用统一尺度观察语言模型预测质量。"
+      },
+      "en": {
+        "definition": "The exponential of average Cross-Entropy, exp(L); roughly how many candidates the model hesitates among.",
+        "role": "Tracks language-model prediction quality on a comparable scale."
+      },
+      "pitfall": "Perplexity depends on the Tokenizer and Vocabulary; it cannot be compared across different tokenizers."
+    },
+    {
+      "id": "overfitting",
+      "term": "Overfitting",
+      "aliases": [
+        "过拟合"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "ch10"
+      ],
+      "related": [
+        "regularization",
+        "loss"
+      ],
+      "zh": {
+        "definition": "模型在训练集上表现很好，但在新数据或验证集上变差的现象。",
+        "role": "提醒学习者始终用独立验证集判断泛化能力。"
+      },
+      "en": {
+        "definition": "When a model performs well on training data but degrades on new or validation data.",
+        "role": "Reminds learners to judge generalization on a held-out validation set."
+      }
+    },
+    {
+      "id": "computation-graph",
+      "term": "Computation Graph",
+      "aliases": [
+        "计算图"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "basics",
+        "ch9"
+      ],
+      "related": [
+        "backpropagation",
+        "gradient"
+      ],
+      "zh": {
+        "definition": "把一次前向计算记录成节点与边的有向图。",
+        "role": "为自动求导和反向传播提供结构依据。"
+      },
+      "en": {
+        "definition": "A directed graph that records a forward computation as nodes and edges.",
+        "role": "Provides the structure for automatic differentiation and Backpropagation."
+      }
+    },
+    {
+      "id": "token",
+      "term": "Token",
+      "aliases": [
+        "token",
+        "词元"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch0",
+        "ch10b",
+        "ch16"
+      ],
+      "related": [
+        "tokenizer",
+        "bpe",
+        "embedding",
+        "context-window"
+      ],
+      "zh": {
+        "definition": "模型读写文本的最小单位，可能对应一个字、词或子词片段。",
+        "role": "把原始文本变成模型可处理的整数序列。",
+        "pitfall": "Token 数量不等于字符数，中文、英文和代码的切分比例都不同。"
+      },
+      "en": {
+        "definition": "The smallest unit of text the model reads and writes, such as a character, word, or subword piece.",
+        "role": "Turns raw text into the integer sequence the model processes.",
+        "pitfall": "Token count is not character count; Chinese, English, and code tokenize at different ratios."
+      }
+    },
+    {
+      "id": "tokenizer",
+      "term": "Tokenizer",
+      "aliases": [
+        "tokenizer",
+        "分词器"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch10b",
+        "ch12",
+        "ch16",
+        "ch19"
+      ],
+      "related": [
+        "token",
+        "vocabulary",
+        "bpe",
+        "chat-template"
+      ],
+      "zh": {
+        "definition": "在文本与 Token 序列之间互相转换的工具，并维护 Vocabulary 与切分规则。",
+        "role": "保证训练、微调和推理使用一致的文本切分。"
+      },
+      "en": {
+        "definition": "A tool that converts between text and Token sequences while maintaining the Vocabulary and split rules.",
+        "role": "Keeps text segmentation consistent across training, fine-tuning, and Inference."
+      }
+    },
+    {
+      "id": "vocabulary",
+      "term": "Vocabulary",
+      "aliases": [
+        "词表"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch10b",
+        "ch16"
+      ],
+      "related": [
+        "tokenizer",
+        "token",
+        "embedding"
+      ],
+      "zh": {
+        "definition": "Tokenizer 能识别的全部 Token 及其对应整数 ID 的集合。",
+        "role": "决定模型输入输出的离散空间大小。"
+      },
+      "en": {
+        "definition": "The complete set of Tokens and their integer IDs recognized by a Tokenizer.",
+        "role": "Defines the discrete input and output space of the model."
+      }
+    },
+    {
+      "id": "bpe",
+      "term": "BPE",
+      "aliases": [
+        "Byte Pair Encoding",
+        "字节对编码"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch10b",
+        "ch16"
+      ],
+      "related": [
+        "tokenizer",
+        "vocabulary",
+        "token"
+      ],
+      "zh": {
+        "definition": "反复合并高频相邻片段来构造子词词表的 Tokenizer 算法。",
+        "role": "在词表大小和未登录词之间取得平衡。"
+      },
+      "en": {
+        "definition": "A Tokenizer algorithm that repeatedly merges frequent adjacent pieces to build a subword Vocabulary.",
+        "role": "Balances Vocabulary size against unknown words."
+      }
+    },
+    {
+      "id": "special-token",
+      "term": "Special Token",
+      "aliases": [
+        "特殊 token",
+        "特殊 Token"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch10b",
+        "ch16",
+        "ch19"
+      ],
+      "related": [
+        "tokenizer",
+        "chat-template",
+        "vocabulary"
+      ],
+      "zh": {
+        "definition": "承担控制或结构标记职责的保留 Token，如句首、句尾、填充和角色边界。",
+        "role": "为对话模板和训练样本提供结构信号。"
+      },
+      "en": {
+        "definition": "Reserved Tokens with control or structural roles, such as beginning, end, padding, and role boundaries.",
+        "role": "Provides structural signals for Chat Templates and training samples."
+      }
+    },
+    {
+      "id": "chat-template",
+      "term": "Chat Template",
+      "aliases": [
+        "对话模板"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch10b",
+        "ch16",
+        "ch19",
+        "ch20"
+      ],
+      "related": [
+        "special-token",
+        "sft",
+        "tokenizer"
+      ],
+      "zh": {
+        "definition": "把 system、user、assistant 等消息组织成 Token 序列的固定格式。",
+        "role": "保证 SFT 训练与推理时的输入格式一致。"
+      },
+      "en": {
+        "definition": "A fixed format that turns system, user, and assistant messages into a Token sequence.",
+        "role": "Keeps input formatting consistent between SFT training and Inference."
+      }
+    },
+    {
+      "id": "n-gram",
+      "term": "N-gram",
+      "aliases": [
+        "N-gram 语言模型"
+      ],
+      "category": "Token 与序列模型",
+      "level": "入门",
+      "chapters": [
+        "ch11",
+        "ch12b",
+        "ch24"
+      ],
+      "related": [
+        "token",
+        "perplexity"
+      ],
+      "zh": {
+        "definition": "用前 n-1 个 Token 统计预测下一个 Token 的经典语言模型。",
+        "role": "提供最小可理解的语言模型原型，用来说明稀疏问题。"
+      },
+      "en": {
+        "definition": "A classical language model that predicts the next Token from statistics over the previous n-1 Tokens.",
+        "role": "The smallest understandable language-model prototype for illustrating sparsity."
+      }
+    },
+    {
+      "id": "embedding",
+      "term": "Embedding",
+      "aliases": [
+        "词向量",
+        "嵌入",
+        "向量嵌入"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch2",
+        "ch12",
+        "ch12b",
+        "ch15"
+      ],
+      "related": [
+        "token",
+        "vector",
+        "cosine-similarity",
+        "word2vec"
+      ],
+      "zh": {
+        "definition": "把离散 Token ID 映射成连续向量的查表表示。",
+        "role": "让 Token 的语义和关系可以用向量运算刻画。"
+      },
+      "en": {
+        "definition": "A lookup representation that maps discrete Token IDs to continuous Vectors.",
+        "role": "Makes Token meaning and relationships computable with Vector operations."
+      }
+    },
+    {
+      "id": "rnn",
+      "term": "RNN",
+      "aliases": [
+        "循环神经网络"
+      ],
+      "category": "Token 与序列模型",
+      "level": "入门",
+      "chapters": [
+        "ch13",
+        "ch24"
+      ],
+      "related": [
+        "lstm",
+        "embedding"
+      ],
+      "zh": {
+        "definition": "按时间步复用带隐状态的网络，每一步读取一个 Token 并更新记忆。",
+        "role": "处理变长序列，为 Transformer 之前的序列建模主线。"
+      },
+      "en": {
+        "definition": "A network that reuses a hidden state across time steps, reading one Token and updating memory at each step.",
+        "role": "Handles variable-length sequences and serves as the pre-Transformer sequence-modeling baseline."
+      }
+    },
+    {
+      "id": "lstm",
+      "term": "LSTM",
+      "aliases": [
+        "长短期记忆网络"
+      ],
+      "category": "Token 与序列模型",
+      "level": "入门",
+      "chapters": [
+        "ch13",
+        "ch24"
+      ],
+      "related": [
+        "rnn"
+      ],
+      "zh": {
+        "definition": "带输入门、遗忘门和输出门的 RNN，用于缓解长依赖遗忘。",
+        "role": "让早期序列模型能记住更早的信息。"
+      },
+      "en": {
+        "definition": "An RNN with input, forget, and output gates that eases forgetting over long dependencies.",
+        "role": "Lets earlier sequence models remember older information."
+      }
+    },
+    {
+      "id": "context-window",
+      "term": "Context Window",
+      "aliases": [
+        "上下文窗口",
+        "上下文长度"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch0",
+        "ch16",
+        "ch21",
+        "ch32"
+      ],
+      "related": [
+        "token",
+        "kv-cache",
+        "position-extrapolation"
+      ],
+      "zh": {
+        "definition": "模型一次推理或训练时能读入的最大 Token 数量。",
+        "role": "限制单次输入长度，并直接影响显存与成本。"
+      },
+      "en": {
+        "definition": "The maximum number of Tokens a model can read in one Inference or training pass.",
+        "role": "Limits single-input length and directly affects GPU memory and cost."
+      }
+    },
+    {
+      "id": "positional-encoding",
+      "term": "Positional Encoding",
+      "aliases": [
+        "位置编码"
+      ],
+      "category": "Token 与序列模型",
+      "level": "核心",
+      "chapters": [
+        "ch15",
+        "ch32"
+      ],
+      "related": [
+        "transformer",
+        "rope",
+        "attention"
+      ],
+      "zh": {
+        "definition": "把 Token 的顺序信息加入表示的编码方式，可用正弦函数或可学习向量实现。",
+        "role": "让对顺序不敏感的 Attention 知道谁在前、谁在后。"
+      },
+      "en": {
+        "definition": "An encoding that adds Token order information, using sine functions or learnable Vectors.",
+        "role": "Tells order-insensitive Attention who comes before or after whom."
+      }
+    },
+    {
+      "id": "transformer",
+      "term": "Transformer",
+      "aliases": [
+        "Transformer 架构"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch1",
+        "ch14",
+        "ch15",
+        "ch17",
+        "ch24"
+      ],
+      "related": [
+        "attention",
+        "self-attention",
+        "ffn",
+        "residual-connection"
+      ],
+      "zh": {
+        "definition": "以 Attention 为主干、可高度并行训练的序列建模架构。",
+        "role": "现代大语言模型的通用底座。"
+      },
+      "en": {
+        "definition": "A highly parallelizable sequence architecture built around Attention.",
+        "role": "The shared backbone of modern large language models."
+      }
+    },
+    {
+      "id": "attention",
+      "term": "Attention",
+      "aliases": [
+        "注意力",
+        "注意力机制"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch14",
+        "ch15",
+        "ch17",
+        "ch32"
+      ],
+      "related": [
+        "self-attention",
+        "query-key-value",
+        "softmax",
+        "multi-head-attention"
+      ],
+      "zh": {
+        "definition": "用相关性分数对序列中不同位置加权汇总信息的机制。",
+        "role": "直接建立远距离依赖，替代循环结构的长路径传递。"
+      },
+      "en": {
+        "definition": "A mechanism that weights and aggregates information from different sequence positions by relevance scores.",
+        "role": "Builds long-range dependencies directly instead of passing state through recurrence."
+      }
+    },
+    {
+      "id": "self-attention",
+      "term": "Self-Attention",
+      "aliases": [
+        "自注意力",
+        "自注意力机制"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch14",
+        "ch15",
+        "ch17",
+        "ch24"
+      ],
+      "related": [
+        "attention",
+        "query-key-value",
+        "multi-head-attention",
+        "causal-mask"
+      ],
+      "zh": {
+        "definition": "序列内部每个位置都对同一序列其他位置计算 Attention 的方式。",
+        "role": "是 Transformer 编码上下文的核心操作。"
+      },
+      "en": {
+        "definition": "Attention where each position attends to other positions in the same sequence.",
+        "role": "The core context-encoding operation inside a Transformer."
+      }
+    },
+    {
+      "id": "query-key-value",
+      "term": "Query / Key / Value",
+      "aliases": [
+        "Q/K/V",
+        "Q、K、V",
+        "查询 键 值"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch14",
+        "ch15"
+      ],
+      "related": [
+        "attention",
+        "self-attention",
+        "multi-head-attention"
+      ],
+      "zh": {
+        "definition": "Attention 中的三个投影向量：Query 发起匹配，Key 提供索引，Value 提供被加权汇总的内容。",
+        "role": "把相关性计算和内容读取拆成可学习的三步。"
+      },
+      "en": {
+        "definition": "The three projections in Attention: Query seeks matches, Key provides the index, and Value carries the content being weighted.",
+        "role": "Separates relevance scoring from content retrieval into three learnable steps."
+      }
+    },
+    {
+      "id": "causal-mask",
+      "term": "Causal Mask",
+      "aliases": [
+        "因果掩码",
+        "因果 mask"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch14",
+        "ch17"
+      ],
+      "related": [
+        "self-attention",
+        "autoregressive-generation"
+      ],
+      "zh": {
+        "definition": "在生成式 Attention 中屏蔽未来位置的掩码，使位置 i 只能看到不超过 i 的 Token。",
+        "role": "防止训练时偷看答案，保证自回归生成一致。"
+      },
+      "en": {
+        "definition": "A mask that blocks future positions in generative Attention so position i sees only Tokens up to i.",
+        "role": "Prevents looking at answers during training and keeps Autoregressive Generation consistent."
+      }
+    },
+    {
+      "id": "multi-head-attention",
+      "term": "Multi-Head Attention",
+      "aliases": [
+        "多头注意力",
+        "多头自注意力"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch14",
+        "ch15"
+      ],
+      "related": [
+        "attention",
+        "self-attention",
+        "query-key-value"
+      ],
+      "zh": {
+        "definition": "多组 Attention 头并行计算不同子空间的权重后再拼接的机制。",
+        "role": "同时捕捉语法、指代、位置等多种关系。"
+      },
+      "en": {
+        "definition": "Several Attention heads compute weights in parallel subspaces and concatenate their outputs.",
+        "role": "Captures syntax, coreference, position, and other relations simultaneously."
+      }
+    },
+    {
+      "id": "encoder",
+      "term": "Encoder",
+      "aliases": [
+        "编码器"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch17"
+      ],
+      "related": [
+        "decoder",
+        "transformer",
+        "self-attention"
+      ],
+      "zh": {
+        "definition": "Transformer 中读取输入并生成上下文化表示的部分，通常使用双向 Attention。",
+        "role": "负责理解输入，供分类、检索或 Decoder 使用。"
+      },
+      "en": {
+        "definition": "The Transformer part that reads input and builds contextual representations, usually with bidirectional Attention.",
+        "role": "Handles understanding for classification, retrieval, or a Decoder."
+      }
+    },
+    {
+      "id": "decoder",
+      "term": "Decoder",
+      "aliases": [
+        "解码器"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch17"
+      ],
+      "related": [
+        "encoder",
+        "causal-mask",
+        "autoregressive-generation"
+      ],
+      "zh": {
+        "definition": "Transformer 中按因果掩码逐步生成输出的部分。",
+        "role": "负责逐 Token 生成，GPT 类模型采用 Decoder-only 结构。"
+      },
+      "en": {
+        "definition": "The Transformer part that generates output step by step under a Causal Mask.",
+        "role": "Handles Token-by-Token generation; GPT-style models are Decoder-only."
+      }
+    },
+    {
+      "id": "ffn",
+      "term": "FFN",
+      "aliases": [
+        "前馈网络",
+        "Feed-Forward Network"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch15"
+      ],
+      "related": [
+        "transformer",
+        "activation-function",
+        "moe"
+      ],
+      "zh": {
+        "definition": "Transformer 层中先升维、再激活、再降维的前馈子层。",
+        "role": "对每个 Token 的位置独立做特征变换和非线性表达。"
+      },
+      "en": {
+        "definition": "The feed-forward sublayer in a Transformer layer that expands, activates, then projects back down.",
+        "role": "Transforms and adds nonlinear capacity at each Token position independently."
+      }
+    },
+    {
+      "id": "residual-connection",
+      "term": "Residual Connection",
+      "aliases": [
+        "残差连接"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch15"
+      ],
+      "related": [
+        "transformer",
+        "layernorm",
+        "gradient"
+      ],
+      "zh": {
+        "definition": "把子层输入直接加到子层输出上的捷径连接，即 x + Sublayer(x)。",
+        "role": "为深层网络提供梯度直通路，缓解训练不稳定。"
+      },
+      "en": {
+        "definition": "A shortcut that adds a sublayer's input directly to its output, x + Sublayer(x).",
+        "role": "Provides a direct Gradient highway and stabilizes deep networks."
+      }
+    },
+    {
+      "id": "layernorm",
+      "term": "LayerNorm",
+      "aliases": [
+        "层归一化"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch15"
+      ],
+      "related": [
+        "rmsnorm",
+        "residual-connection",
+        "transformer"
+      ],
+      "zh": {
+        "definition": "对单个样本的特征维度做减均值、除标准差的归一化操作。",
+        "role": "稳定 Transformer 深层训练，Pre-LN 与 Post-LN 决定放置位置。"
+      },
+      "en": {
+        "definition": "Normalization that subtracts the mean and divides by standard deviation across a sample's features.",
+        "role": "Stabilizes deep Transformer training; Pre-LN and Post-LN choose where it sits."
+      }
+    },
+    {
+      "id": "rmsnorm",
+      "term": "RMSNorm",
+      "aliases": [],
+      "category": "Transformer 与 Attention",
+      "level": "进阶",
+      "chapters": [
+        "ch15"
+      ],
+      "related": [
+        "layernorm",
+        "transformer"
+      ],
+      "zh": {
+        "definition": "只按均方根缩放特征、不减均值的归一化变体。",
+        "role": "在不少现代大模型中替代 LayerNorm，减少计算并保持稳定。"
+      },
+      "en": {
+        "definition": "A normalization variant that scales features by root mean square without subtracting the mean.",
+        "role": "Replaces LayerNorm in many modern large models to cut computation while staying stable."
+      }
+    },
+    {
+      "id": "rope",
+      "term": "RoPE",
+      "aliases": [
+        "旋转位置编码",
+        "Rotary Position Embedding"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "进阶",
+      "chapters": [
+        "ch15",
+        "ch29",
+        "ch32"
+      ],
+      "related": [
+        "positional-encoding",
+        "position-extrapolation"
+      ],
+      "zh": {
+        "definition": "通过旋转 Query 和 Key 来注入相对位置信息的位置编码方法。",
+        "role": "被许多现代 Decoder-only 模型采用，并影响长度外推。"
+      },
+      "en": {
+        "definition": "A Positional Encoding method that rotates Query and Key to inject relative position information.",
+        "role": "Used by many modern Decoder-only models and affects length extrapolation."
+      }
+    },
+    {
+      "id": "flash-attention",
+      "term": "FlashAttention",
+      "aliases": [],
+      "category": "Transformer 与 Attention",
+      "level": "进阶",
+      "chapters": [
+        "ch22",
+        "ch32"
+      ],
+      "related": [
+        "attention",
+        "kv-cache"
+      ],
+      "zh": {
+        "definition": "通过分块计算和减少显存读写来加速 Attention 的实现技术。",
+        "role": "降低长序列 Attention 的显存占用与运行成本。"
+      },
+      "en": {
+        "definition": "An Attention implementation that tiles computation and reduces GPU memory reads and writes.",
+        "role": "Lowers memory use and runtime cost for long-sequence Attention."
+      }
+    },
+    {
+      "id": "autoregressive-generation",
+      "term": "Autoregressive Generation",
+      "aliases": [
+        "自回归生成"
+      ],
+      "category": "Transformer 与 Attention",
+      "level": "核心",
+      "chapters": [
+        "ch17",
+        "ch21"
+      ],
+      "related": [
+        "decoder",
+        "causal-mask",
+        "kv-cache"
+      ],
+      "zh": {
+        "definition": "每次根据已有 Token 预测下一个 Token，再把结果接回输入继续生成的模式。",
+        "role": "Decoder-only 大模型逐字输出文本的基本方式。"
+      },
+      "en": {
+        "definition": "Generating one Token at a time from existing Tokens, then appending the result and repeating.",
+        "role": "The basic way Decoder-only models produce text step by step."
+      }
+    },
+    {
+      "id": "pretraining",
+      "term": "Pretraining",
+      "aliases": [
+        "预训练",
+        "Pretrain"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch18",
+        "ch24"
+      ],
+      "related": [
+        "fine-tuning",
+        "scaling-law",
+        "token"
+      ],
+      "zh": {
+        "definition": "在大规模文本上用下一个 Token 预测目标先训练通用语言能力的阶段。",
+        "role": "为后续 SFT 和 Alignment 提供通用底座。"
+      },
+      "en": {
+        "definition": "The stage that trains general language ability on large text corpora with next-Token prediction.",
+        "role": "Builds the general foundation for later SFT and Alignment."
+      }
+    },
+    {
+      "id": "fine-tuning",
+      "term": "Fine-tuning",
+      "aliases": [
+        "微调"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch19",
+        "ch27"
+      ],
+      "related": [
+        "pretraining",
+        "sft",
+        "lora"
+      ],
+      "zh": {
+        "definition": "在预训练模型基础上，用特定任务或领域数据继续训练的过程。",
+        "role": "把通用模型调整到特定指令、风格或领域任务。"
+      },
+      "en": {
+        "definition": "Continuing training a pretrained model on task- or domain-specific data.",
+        "role": "Adapts a general model to specific instructions, styles, or domains."
+      }
+    },
+    {
+      "id": "sft",
+      "term": "SFT",
+      "aliases": [
+        "监督微调",
+        "Supervised Fine-Tuning"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch17",
+        "ch19",
+        "ch20"
+      ],
+      "related": [
+        "fine-tuning",
+        "chat-template",
+        "dpo"
+      ],
+      "zh": {
+        "definition": "用指令与回答成对的数据做有监督微调，通常只对回答部分计算 Loss。",
+        "role": "让预训练模型从续写文本变成会遵循指令。"
+      },
+      "en": {
+        "definition": "Supervised fine-tuning on instruction-answer pairs, usually computing Loss only on the answer span.",
+        "role": "Turns a pretrained text continuer into an instruction-following model."
+      }
+    },
+    {
+      "id": "rlhf",
+      "term": "RLHF",
+      "aliases": [
+        "基于人类反馈的强化学习"
+      ],
+      "category": "训练与对齐",
+      "level": "进阶",
+      "chapters": [
+        "ch20"
+      ],
+      "related": [
+        "reward-model",
+        "ppo",
+        "dpo",
+        "preference-pair"
+      ],
+      "zh": {
+        "definition": "用人类偏好训练 Reward Model，再用强化学习优化策略模型的 Alignment 路线。",
+        "role": "让模型输出更符合人类偏好和安全要求。"
+      },
+      "en": {
+        "definition": "An Alignment pipeline that trains a Reward Model from human preferences, then optimizes a policy with reinforcement learning.",
+        "role": "Makes model outputs better match human preferences and safety requirements."
+      }
+    },
+    {
+      "id": "reward-model",
+      "term": "Reward Model",
+      "aliases": [
+        "奖励模型"
+      ],
+      "category": "训练与对齐",
+      "level": "进阶",
+      "chapters": [
+        "ch20"
+      ],
+      "related": [
+        "rlhf",
+        "ppo",
+        "preference-pair"
+      ],
+      "zh": {
+        "definition": "学习人类偏好、给模型回答打质量分数的模型。",
+        "role": "为 RLHF 或偏好优化提供可比较的标量奖励信号。"
+      },
+      "en": {
+        "definition": "A model trained on human preferences to score the quality of responses.",
+        "role": "Provides comparable scalar rewards for RLHF or preference optimization."
+      }
+    },
+    {
+      "id": "ppo",
+      "term": "PPO",
+      "aliases": [
+        "Proximal Policy Optimization"
+      ],
+      "category": "训练与对齐",
+      "level": "进阶",
+      "chapters": [
+        "ch20"
+      ],
+      "related": [
+        "rlhf",
+        "reward-model"
+      ],
+      "zh": {
+        "definition": "一类限制每次策略更新幅度的强化学习算法。",
+        "role": "在 RLHF 中根据 Reward Model 分数稳定地更新语言模型策略。"
+      },
+      "en": {
+        "definition": "A family of reinforcement-learning algorithms that limits each policy update step.",
+        "role": "Updates the language-model policy stably using Reward Model scores in RLHF."
+      }
+    },
+    {
+      "id": "dpo",
+      "term": "DPO",
+      "aliases": [
+        "Direct Preference Optimization",
+        "直接偏好优化"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch20"
+      ],
+      "related": [
+        "preference-pair",
+        "rlhf",
+        "reward-model",
+        "alignment"
+      ],
+      "zh": {
+        "definition": "直接用 chosen/rejected 偏好对构造 Loss、不需要单独训练 Reward Model 的 Alignment 方法。",
+        "role": "简化偏好对齐流程，降低训练复杂度。"
+      },
+      "en": {
+        "definition": "An Alignment method that builds a Loss directly from chosen/rejected pairs without training a separate Reward Model.",
+        "role": "Simplifies preference alignment and lowers training complexity."
+      }
+    },
+    {
+      "id": "preference-pair",
+      "term": "Preference Pair",
+      "aliases": [
+        "偏好对"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch20"
+      ],
+      "related": [
+        "dpo",
+        "rlhf",
+        "reward-model"
+      ],
+      "zh": {
+        "definition": "同一个 Prompt 下被标为更好（chosen）和更差（rejected）的两个回答。",
+        "role": "为 DPO、Reward Model 和偏好评估提供比较样本。"
+      },
+      "en": {
+        "definition": "Two responses to the same Prompt labeled as better (chosen) and worse (rejected).",
+        "role": "Provides comparison samples for DPO, Reward Models, and preference evaluation."
+      }
+    },
+    {
+      "id": "alignment",
+      "term": "Alignment",
+      "aliases": [
+        "对齐",
+        "偏好对齐"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch20",
+        "ch30"
+      ],
+      "related": [
+        "sft",
+        "rlhf",
+        "dpo",
+        "guardrail"
+      ],
+      "zh": {
+        "definition": "让模型行为符合人类意图、偏好与安全规则的一组训练和约束手段。",
+        "role": "让模型更有用、更诚实、更不容易被滥用。"
+      },
+      "en": {
+        "definition": "The set of training and constraint techniques that make model behavior match human intent, preferences, and safety rules.",
+        "role": "Makes models more useful, honest, and resistant to misuse."
+      }
+    },
+    {
+      "id": "distillation",
+      "term": "Distillation",
+      "aliases": [
+        "蒸馏",
+        "知识蒸馏",
+        "Knowledge Distillation"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch23"
+      ],
+      "related": [
+        "moe",
+        "loss"
+      ],
+      "zh": {
+        "definition": "让小模型学习大模型输出分布或软标签的压缩方法，大模型为教师、小模型为学生。",
+        "role": "把大模型能力迁移到更小、更便宜的模型。"
+      },
+      "en": {
+        "definition": "A compression method where a small student model learns a large teacher model's output distribution or soft labels.",
+        "role": "Transfers large-model capability into a smaller, cheaper model."
+      }
+    },
+    {
+      "id": "scaling-law",
+      "term": "Scaling Law",
+      "aliases": [
+        "规模定律",
+        "缩放定律"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch0",
+        "ch18b"
+      ],
+      "related": [
+        "pretraining",
+        "token"
+      ],
+      "zh": {
+        "definition": "描述 Loss 随参数量、数据量和算力增加按幂律下降的经验规律。",
+        "role": "指导有限算力下如何分配参数、Token 和训练预算。"
+      },
+      "en": {
+        "definition": "Empirical power-law relationships describing how Loss falls as parameters, data, and compute grow.",
+        "role": "Guides how to allocate parameters, Tokens, and training budget under fixed compute."
+      }
+    },
+    {
+      "id": "epoch",
+      "term": "Epoch",
+      "aliases": [
+        "训练轮次",
+        "轮次"
+      ],
+      "category": "训练与对齐",
+      "level": "入门",
+      "chapters": [
+        "ch18",
+        "ch37"
+      ],
+      "related": [
+        "batch",
+        "resume"
+      ],
+      "zh": {
+        "definition": "把完整训练集从头到尾遍历一遍的次数。",
+        "role": "描述训练规模；大模型预训练通常只训练不到一个 Epoch。"
+      },
+      "en": {
+        "definition": "One complete pass through the training dataset.",
+        "role": "Describes training scale; large-model pretraining usually runs for less than one Epoch."
+      }
+    },
+    {
+      "id": "batch",
+      "term": "Batch",
+      "aliases": [
+        "批大小",
+        "批次"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch10",
+        "ch18",
+        "ch37",
+        "ch38"
+      ],
+      "related": [
+        "micro-batch",
+        "gradient-accumulation"
+      ],
+      "zh": {
+        "definition": "一次参数更新所使用的一组样本。",
+        "role": "用并行计算提高吞吐，同时影响梯度噪声和显存占用。"
+      },
+      "en": {
+        "definition": "A group of samples used for one parameter update.",
+        "role": "Improves throughput through parallel computation and affects Gradient noise and memory use."
+      }
+    },
+    {
+      "id": "gradient-accumulation",
+      "term": "Gradient Accumulation",
+      "aliases": [
+        "梯度累积"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch21",
+        "ch22",
+        "ch38"
+      ],
+      "related": [
+        "batch",
+        "gradient-clipping"
+      ],
+      "zh": {
+        "definition": "把多个 micro-batch 的梯度累加后再做一次参数更新。",
+        "role": "在小显存上模拟更大的 Batch。"
+      },
+      "en": {
+        "definition": "Accumulating Gradients over several micro-batches before applying one parameter update.",
+        "role": "Simulates a larger Batch under limited GPU memory."
+      }
+    },
+    {
+      "id": "gradient-clipping",
+      "term": "Gradient Clipping",
+      "aliases": [
+        "梯度裁剪"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch38"
+      ],
+      "related": [
+        "gradient-accumulation",
+        "optimizer"
+      ],
+      "zh": {
+        "definition": "把梯度范数限制在阈值以内，防止单步更新过大。",
+        "role": "避免梯度爆炸导致 Loss 发散。"
+      },
+      "en": {
+        "definition": "Capping the Gradient norm at a threshold so a single update cannot become too large.",
+        "role": "Prevents exploding Gradients from making Loss diverge."
+      }
+    },
+    {
+      "id": "gradient-checkpointing",
+      "term": "Gradient Checkpointing",
+      "aliases": [
+        "梯度检查点",
+        "激活重算"
+      ],
+      "category": "训练与对齐",
+      "level": "进阶",
+      "chapters": [
+        "ch21",
+        "ch22"
+      ],
+      "related": [
+        "mixed-precision",
+        "gradient-accumulation"
+      ],
+      "zh": {
+        "definition": "反向传播时不保存全部中间激活，而是按需重新计算。",
+        "role": "用额外计算换取更低的显存占用。"
+      },
+      "en": {
+        "definition": "Recomputing intermediate activations during the backward pass instead of storing all of them.",
+        "role": "Trades extra computation for lower GPU memory use."
+      }
+    },
+    {
+      "id": "mixed-precision",
+      "term": "Mixed Precision",
+      "aliases": [
+        "混合精度",
+        "AMP"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch18",
+        "ch21",
+        "ch22",
+        "ch38"
+      ],
+      "related": [
+        "gradient-checkpointing",
+        "optimizer"
+      ],
+      "zh": {
+        "definition": "用 FP16 或 BF16 做主要计算，同时用 FP32 保留关键累加和高精度状态。",
+        "role": "减少显存并提升训练吞吐，同时控制数值误差。"
+      },
+      "en": {
+        "definition": "Using FP16 or BF16 for most computation while keeping key accumulation and state in FP32.",
+        "role": "Reduces memory and improves training throughput while controlling numerical error."
+      }
+    },
+    {
+      "id": "optimizer",
+      "term": "Optimizer",
+      "aliases": [
+        "优化器"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch4",
+        "ch38"
+      ],
+      "related": [
+        "adamw",
+        "learning-rate",
+        "gradient"
+      ],
+      "zh": {
+        "definition": "根据 Gradient 更新模型参数的算法，如 SGD、AdamW。",
+        "role": "决定参数每一步怎样移动，并维护必要的动量或二阶统计。"
+      },
+      "en": {
+        "definition": "An algorithm such as SGD or AdamW that updates model parameters from Gradients.",
+        "role": "Decides how parameters move each step and maintains momentum or second-order statistics."
+      }
+    },
+    {
+      "id": "adamw",
+      "term": "AdamW",
+      "aliases": [],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch38"
+      ],
+      "related": [
+        "optimizer",
+        "learning-rate"
+      ],
+      "zh": {
+        "definition": "带解耦权重衰减的 Adam 优化器变体。",
+        "role": "是 Transformer 训练和微调中最常用的优化器之一。"
+      },
+      "en": {
+        "definition": "An Adam variant with decoupled weight decay.",
+        "role": "One of the most common Optimizers for Transformer training and fine-tuning."
+      }
+    },
+    {
+      "id": "warmup",
+      "term": "Warmup",
+      "aliases": [
+        "预热"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch15",
+        "ch18",
+        "ch23",
+        "ch38"
+      ],
+      "related": [
+        "learning-rate",
+        "optimizer"
+      ],
+      "zh": {
+        "definition": "训练初期让 Learning Rate 从较小值逐步升到目标值的过程。",
+        "role": "降低训练初期参数和优化器状态不稳定造成的发散风险。"
+      },
+      "en": {
+        "definition": "Gradually raising the Learning Rate from a small value to its target during early training.",
+        "role": "Reduces early-training divergence from unstable parameters and Optimizer state."
+      }
+    },
+    {
+      "id": "checkpoint",
+      "term": "Checkpoint",
+      "aliases": [
+        "检查点"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch22",
+        "ch39"
+      ],
+      "related": [
+        "resume",
+        "atomic-write",
+        "versioning"
+      ],
+      "zh": {
+        "definition": "训练中保存的权重、优化器状态、随机数状态和数据位置等恢复所需信息。",
+        "role": "支持断点续训、最优模型保留和失败回滚。"
+      },
+      "en": {
+        "definition": "Saved training state including weights, Optimizer state, RNG state, and data position.",
+        "role": "Supports resuming, keeping the best model, and rolling back failures."
+      }
+    },
+    {
+      "id": "resume",
+      "term": "Resume",
+      "aliases": [
+        "断点恢复",
+        "恢复训练"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch39"
+      ],
+      "related": [
+        "checkpoint",
+        "epoch",
+        "atomic-write"
+      ],
+      "zh": {
+        "definition": "从 Checkpoint 读回模型、优化器、随机状态和数据位置并继续训练。",
+        "role": "减少重跑成本，保证中断后的训练可以复现。"
+      },
+      "en": {
+        "definition": "Reloading model, Optimizer, RNG state, and data position from a Checkpoint to continue training.",
+        "role": "Cuts rerun cost and keeps interrupted training reproducible."
+      }
+    },
+    {
+      "id": "moe",
+      "term": "MoE",
+      "aliases": [
+        "混合专家",
+        "Mixture of Experts",
+        "混合专家架构"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch23",
+        "ch24"
+      ],
+      "related": [
+        "expert",
+        "router",
+        "top-k-routing",
+        "load-balancing"
+      ],
+      "zh": {
+        "definition": "把 FFN 拆成多个 Expert，并由 Router 为每个 Token 只激活少数 Expert 的稀疏架构。",
+        "role": "在扩大总参数量的同时控制每个 Token 的计算量。",
+        "pitfall": "总参数量决定显存预算，激活参数量才影响每 Token 算力，二者不能混为一谈。"
+      },
+      "en": {
+        "definition": "A sparse architecture that splits the FFN into multiple Experts and uses a Router to activate only a few Experts per Token.",
+        "role": "Increases total parameters while controlling per-Token computation.",
+        "pitfall": "Total parameters drive memory budget while activated parameters drive per-Token compute."
+      }
+    },
+    {
+      "id": "expert",
+      "term": "Expert",
+      "aliases": [
+        "专家"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch23"
+      ],
+      "related": [
+        "moe",
+        "router",
+        "ffn"
+      ],
+      "zh": {
+        "definition": "MoE 中独立的一组前馈子网络，通常由训练自行学会分工。",
+        "role": "作为可被 Router 选择性调用的参数子集。"
+      },
+      "en": {
+        "definition": "One independent feed-forward subnetwork inside an MoE, whose specialization is learned during training.",
+        "role": "A parameter subset that the Router can call selectively."
+      }
+    },
+    {
+      "id": "router",
+      "term": "Router",
+      "aliases": [
+        "路由器",
+        "门控网络"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch23"
+      ],
+      "related": [
+        "moe",
+        "expert",
+        "top-k-routing",
+        "load-balancing"
+      ],
+      "zh": {
+        "definition": "为每个 Token 给各个 Expert 打分并决定激活哪些 Expert 的小网络。",
+        "role": "决定 Token 的计算路径，是 MoE 稀疏激活的调度器。"
+      },
+      "en": {
+        "definition": "A small network that scores Experts for each Token and decides which ones to activate.",
+        "role": "Routes each Token's computation and schedules sparse MoE activation."
+      }
+    },
+    {
+      "id": "top-k-routing",
+      "term": "Top-k Routing",
+      "aliases": [
+        "top-k 路由"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch23"
+      ],
+      "related": [
+        "router",
+        "moe",
+        "load-balancing"
+      ],
+      "zh": {
+        "definition": "Router 只保留分数最高的 k 个 Expert 并忽略其余 Expert 的路由策略。",
+        "role": "用固定激活数量控制每 Token 计算量。"
+      },
+      "en": {
+        "definition": "A routing policy where the Router keeps only the k highest-scoring Experts and ignores the rest.",
+        "role": "Controls per-Token compute through a fixed activation count."
+      }
+    },
+    {
+      "id": "load-balancing",
+      "term": "Load Balancing",
+      "aliases": [
+        "负载均衡"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "进阶",
+      "chapters": [
+        "ch23"
+      ],
+      "related": [
+        "moe",
+        "router",
+        "top-k-routing"
+      ],
+      "zh": {
+        "definition": "通过辅助 Loss 或路由策略让各 Expert 分到的 Token 更均匀。",
+        "role": "避免少数 Expert 过载、其余 Expert 收不到训练信号。"
+      },
+      "en": {
+        "definition": "Using auxiliary Loss or routing policies to distribute Tokens more evenly across Experts.",
+        "role": "Prevents a few Experts from overloading while others receive no training signal."
+      }
+    },
+    {
+      "id": "sparse-activation",
+      "term": "Sparse Activation",
+      "aliases": [
+        "稀疏激活"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch23"
+      ],
+      "related": [
+        "moe",
+        "top-k-routing"
+      ],
+      "zh": {
+        "definition": "每个 Token 只经过总参数中的一小部分模块参与计算。",
+        "role": "把总模型容量与单 Token 计算成本解耦。"
+      },
+      "en": {
+        "definition": "Each Token is computed through only a small subset of the model's total parameters.",
+        "role": "Decouples total model capacity from per-Token computational cost."
+      }
+    },
+    {
+      "id": "lora",
+      "term": "LoRA",
+      "aliases": [
+        "低秩适配",
+        "Low-Rank Adaptation"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch27"
+      ],
+      "related": [
+        "qlora",
+        "rank",
+        "alpha",
+        "target-modules",
+        "adapter"
+      ],
+      "zh": {
+        "definition": "冻结原权重，只训练两个低秩矩阵 A、B 组成旁路的参数高效微调方法。",
+        "role": "显著减少可训练参数、梯度和优化器状态，降低微调成本。"
+      },
+      "en": {
+        "definition": "A parameter-efficient fine-tuning method that freezes original weights and trains a low-rank side path of matrices A and B.",
+        "role": "Greatly reduces trainable parameters, Gradients, and Optimizer state for cheaper fine-tuning."
+      }
+    },
+    {
+      "id": "qlora",
+      "term": "QLoRA",
+      "aliases": [
+        "量化 LoRA",
+        "量化低秩适配"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch27",
+        "ch31",
+        "ch36"
+      ],
+      "related": [
+        "lora",
+        "quantization",
+        "nf4",
+        "adapter"
+      ],
+      "zh": {
+        "definition": "把冻结底座量化到 4bit NF4，再在低精度底座上训练 LoRA Adapter 的方法。",
+        "role": "进一步降低微调显存门槛，让小显存设备也能微调较大模型。",
+        "pitfall": "QLoRA 主要省显存，训练速度往往慢于高精度 LoRA。"
+      },
+      "en": {
+        "definition": "A method that quantizes the frozen base model to 4bit NF4 and trains LoRA Adapters on top.",
+        "role": "Lowers fine-tuning memory enough to tune larger models on smaller GPUs.",
+        "pitfall": "QLoRA mainly saves memory; its training speed is often slower than high-precision LoRA."
+      }
+    },
+    {
+      "id": "rank",
+      "term": "Rank",
+      "aliases": [
+        "秩",
+        "LoRA rank"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch27"
+      ],
+      "related": [
+        "lora",
+        "alpha"
+      ],
+      "zh": {
+        "definition": "LoRA 旁路低秩矩阵的中间维度 r，决定可更新子空间的宽度。",
+        "role": "控制 LoRA 参数量与表达能力。"
+      },
+      "en": {
+        "definition": "The inner dimension r of LoRA's low-rank path, setting the width of the updatable subspace.",
+        "role": "Controls LoRA parameter count and capacity."
+      }
+    },
+    {
+      "id": "alpha",
+      "term": "Alpha",
+      "aliases": [
+        "LoRA alpha",
+        "缩放系数 alpha"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch27"
+      ],
+      "related": [
+        "lora",
+        "rank"
+      ],
+      "zh": {
+        "definition": "LoRA 中控制低秩旁路输出缩放幅度的超参数，常按 alpha / r 缩放。",
+        "role": "调整旁路更新相对原权重的强度。"
+      },
+      "en": {
+        "definition": "A LoRA hyperparameter controlling the scale of the low-rank path, often applied as alpha / r.",
+        "role": "Adjusts the strength of the side-path update relative to the base weights."
+      }
+    },
+    {
+      "id": "target-modules",
+      "term": "Target Modules",
+      "aliases": [
+        "目标模块",
+        "target_modules"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch27"
+      ],
+      "related": [
+        "lora",
+        "adapter"
+      ],
+      "zh": {
+        "definition": "LoRA 选择挂载旁路的具体层或投影矩阵，例如 Q、K、V、O 和 FFN 层。",
+        "role": "决定把可训练更新加在模型哪些位置。"
+      },
+      "en": {
+        "definition": "The specific layers or projection matrices where LoRA attaches side paths, such as Q, K, V, O, and FFN layers.",
+        "role": "Chooses where in the model trainable updates are added."
+      }
+    },
+    {
+      "id": "adapter",
+      "term": "Adapter",
+      "aliases": [
+        "适配器"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch27"
+      ],
+      "related": [
+        "lora",
+        "qlora",
+        "target-modules"
+      ],
+      "zh": {
+        "definition": "插在冻结底座旁边或内部的小型可训练模块。",
+        "role": "用少量新增参数承载任务适配能力。"
+      },
+      "en": {
+        "definition": "A small trainable module inserted beside or inside a frozen base model.",
+        "role": "Carries task adaptation with few added parameters."
+      }
+    },
+    {
+      "id": "quantization",
+      "term": "Quantization",
+      "aliases": [
+        "量化",
+        "4bit 量化",
+        "低比特量化"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch22",
+        "ch27",
+        "ch31"
+      ],
+      "related": [
+        "nf4",
+        "int8",
+        "scale",
+        "zero-point",
+        "dequantization"
+      ],
+      "zh": {
+        "definition": "用更少比特表示权重或激活的压缩方法。",
+        "role": "降低权重和 KV Cache 的显存占用与带宽需求。"
+      },
+      "en": {
+        "definition": "A compression method that represents weights or activations with fewer bits.",
+        "role": "Reduces GPU memory and bandwidth needs for weights and KV Cache."
+      }
+    },
+    {
+      "id": "nf4",
+      "term": "NF4",
+      "aliases": [
+        "4-bit NormalFloat",
+        "NormalFloat4"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "进阶",
+      "chapters": [
+        "ch27"
+      ],
+      "related": [
+        "qlora",
+        "quantization",
+        "scale"
+      ],
+      "zh": {
+        "definition": "面向近似正态分布权重设计的 4bit 分位数量化格式。",
+        "role": "在 QLoRA 中显著压缩冻结底座，同时尽量保留精度。"
+      },
+      "en": {
+        "definition": "A 4bit quantile format designed for approximately normal weight distributions.",
+        "role": "Compresses the frozen base in QLoRA while preserving accuracy as much as possible."
+      }
+    },
+    {
+      "id": "int8",
+      "term": "INT8",
+      "aliases": [
+        "int8",
+        "INT4",
+        "int4"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch22",
+        "ch31"
+      ],
+      "related": [
+        "quantization",
+        "scale",
+        "zero-point"
+      ],
+      "zh": {
+        "definition": "用 8 位或 4 位整数近似表示浮点权重的量化数据类型。",
+        "role": "INT8 每参数约 1 字节，INT4 每参数约半字节，用于压缩模型。"
+      },
+      "en": {
+        "definition": "Integer formats such as 8-bit or 4-bit used to approximate floating-point weights.",
+        "role": "INT8 uses about one byte per parameter and INT4 about half a byte to compress models."
+      }
+    },
+    {
+      "id": "scale",
+      "term": "Scale",
+      "aliases": [
+        "缩放系数",
+        "量化缩放因子"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch31"
+      ],
+      "related": [
+        "quantization",
+        "zero-point",
+        "dequantization"
+      ],
+      "zh": {
+        "definition": "把原浮点范围映射到整数格点范围的缩放因子。",
+        "role": "量化时缩小、反量化时还原数值尺度。"
+      },
+      "en": {
+        "definition": "The scaling factor that maps the original float range into the integer grid range.",
+        "role": "Shrinks values during Quantization and restores their scale during Dequantization."
+      }
+    },
+    {
+      "id": "zero-point",
+      "term": "Zero Point",
+      "aliases": [
+        "零点"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch31"
+      ],
+      "related": [
+        "quantization",
+        "scale",
+        "calibration"
+      ],
+      "zh": {
+        "definition": "非对称量化中用来平移数值区间的整数偏移量。",
+        "role": "让真实数值 0 落在量化格点上，适合不对称分布。"
+      },
+      "en": {
+        "definition": "An integer offset in asymmetric Quantization that shifts the representable range.",
+        "role": "Aligns real zero to the quantization grid for asymmetric distributions."
+      }
+    },
+    {
+      "id": "calibration",
+      "term": "Calibration",
+      "aliases": [
+        "校准",
+        "校准集"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "进阶",
+      "chapters": [
+        "ch31"
+      ],
+      "related": [
+        "quantization",
+        "scale",
+        "quantization-error"
+      ],
+      "zh": {
+        "definition": "用一小批代表性数据统计激活或权重范围，以确定 Scale 和 Zero Point 的过程。",
+        "role": "让量化范围贴合真实数据分布，减小量化误差。"
+      },
+      "en": {
+        "definition": "Using a small representative dataset to estimate activation or weight ranges for Scale and Zero Point.",
+        "role": "Fits the quantization range to real data and reduces quantization error."
+      }
+    },
+    {
+      "id": "dequantization",
+      "term": "Dequantization",
+      "aliases": [
+        "反量化"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch27",
+        "ch31"
+      ],
+      "related": [
+        "quantization",
+        "scale",
+        "zero-point"
+      ],
+      "zh": {
+        "definition": "把低比特整数还原成近似浮点值的过程。",
+        "role": "让量化后的权重或激活可以参与浮点计算。"
+      },
+      "en": {
+        "definition": "Converting low-bit integers back into approximate floating-point values.",
+        "role": "Lets quantized weights or activations participate in float computation."
+      }
+    },
+    {
+      "id": "quantization-error",
+      "term": "Quantization Error",
+      "aliases": [
+        "量化误差"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch31"
+      ],
+      "related": [
+        "quantization",
+        "outlier",
+        "calibration"
+      ],
+      "zh": {
+        "definition": "原浮点值与量化后再还原值之间的差异。",
+        "role": "衡量低比特压缩带来的精度损失。"
+      },
+      "en": {
+        "definition": "The difference between an original float value and its quantized-then-restored value.",
+        "role": "Measures the accuracy loss introduced by low-bit compression."
+      }
+    },
+    {
+      "id": "inference",
+      "term": "Inference",
+      "aliases": [
+        "推理",
+        "模型推理"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch0",
+        "ch21",
+        "ch41"
+      ],
+      "related": [
+        "autoregressive-generation",
+        "kv-cache",
+        "latency"
+      ],
+      "zh": {
+        "definition": "模型训练完成后，用固定参数对新输入做预测或生成的过程。",
+        "role": "把训练好的模型变成可实际使用的服务能力。"
+      },
+      "en": {
+        "definition": "Using a trained model with fixed parameters to predict or generate for new inputs.",
+        "role": "Turns a trained model into a usable service capability."
+      }
+    },
+    {
+      "id": "kv-cache",
+      "term": "KV Cache",
+      "aliases": [
+        "KV cache",
+        "键值缓存"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch21",
+        "ch22",
+        "ch24",
+        "ch32"
+      ],
+      "related": [
+        "inference",
+        "gqa",
+        "context-window"
+      ],
+      "zh": {
+        "definition": "缓存已生成 Token 的 Key 和 Value，生成下一个 Token 时不再重算前缀。",
+        "role": "显著降低自回归生成每步的重复计算。"
+      },
+      "en": {
+        "definition": "Caching the Key and Value of already generated Tokens so the prefix is not recomputed for the next Token.",
+        "role": "Greatly reduces repeated work during Autoregressive Generation."
+      }
+    },
+    {
+      "id": "gqa",
+      "term": "GQA",
+      "aliases": [
+        "Grouped-Query Attention",
+        "分组查询注意力"
+      ],
+      "category": "推理与部署",
+      "level": "进阶",
+      "chapters": [
+        "ch15",
+        "ch22",
+        "ch32"
+      ],
+      "related": [
+        "kv-cache",
+        "multi-head-attention"
+      ],
+      "zh": {
+        "definition": "把多个 Query 头分组共享少量 Key/Value 头的 Attention 变体。",
+        "role": "缩小 KV Cache，降低长上下文推理显存。"
+      },
+      "en": {
+        "definition": "An Attention variant where groups of Query heads share a smaller number of Key/Value heads.",
+        "role": "Shrinks KV Cache and lowers long-context Inference memory."
+      }
+    },
+    {
+      "id": "speculative-decoding",
+      "term": "Speculative Decoding",
+      "aliases": [
+        "推测解码"
+      ],
+      "category": "推理与部署",
+      "level": "进阶",
+      "chapters": [
+        "ch21"
+      ],
+      "related": [
+        "inference",
+        "throughput",
+        "latency"
+      ],
+      "zh": {
+        "definition": "先由小模型快速起草多个 Token，再由大模型并行校验接受或拒绝。",
+        "role": "在不改变目标分布的前提下降低自回归生成的延迟。"
+      },
+      "en": {
+        "definition": "A small draft model proposes several Tokens quickly, and the large model verifies them in parallel.",
+        "role": "Reduces Autoregressive Generation latency without changing the target distribution."
+      }
+    },
+    {
+      "id": "sliding-window-attention",
+      "term": "Sliding Window Attention",
+      "aliases": [
+        "滑窗注意力"
+      ],
+      "category": "推理与部署",
+      "level": "进阶",
+      "chapters": [
+        "ch32"
+      ],
+      "related": [
+        "attention",
+        "context-window",
+        "kv-cache"
+      ],
+      "zh": {
+        "definition": "每个位置只关注前后固定窗口内 Token 的 Attention 方式。",
+        "role": "把长序列 Attention 成本从平方级压到接近线性。"
+      },
+      "en": {
+        "definition": "Attention where each position looks only at Tokens inside a fixed local window.",
+        "role": "Brings long-sequence Attention cost from quadratic down toward linear."
+      }
+    },
+    {
+      "id": "position-extrapolation",
+      "term": "Position Extrapolation",
+      "aliases": [
+        "位置外推",
+        "长度外推"
+      ],
+      "category": "推理与部署",
+      "level": "进阶",
+      "chapters": [
+        "ch32"
+      ],
+      "related": [
+        "positional-encoding",
+        "rope",
+        "context-window"
+      ],
+      "zh": {
+        "definition": "模型在超过训练长度后仍保持合理位置关系的能力或方法。",
+        "role": "扩展有效 Context Window，处理更长的输入。"
+      },
+      "en": {
+        "definition": "A model's ability or method to preserve reasonable position relations beyond its training length.",
+        "role": "Extends the effective Context Window for longer inputs."
+      }
+    },
+    {
+      "id": "throughput",
+      "term": "Throughput",
+      "aliases": [
+        "吞吐量",
+        "吞吐"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch0",
+        "ch21",
+        "ch36"
+      ],
+      "related": [
+        "latency",
+        "batch",
+        "ttft"
+      ],
+      "zh": {
+        "definition": "系统在单位时间内能处理的请求数或生成的 Token 数。",
+        "role": "衡量服务整体产能与资源利用率。"
+      },
+      "en": {
+        "definition": "Requests processed or Tokens generated per unit time by a system.",
+        "role": "Measures overall service capacity and resource utilization."
+      }
+    },
+    {
+      "id": "latency",
+      "term": "Latency",
+      "aliases": [
+        "延迟",
+        "时延"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch21",
+        "ch29",
+        "ch41"
+      ],
+      "related": [
+        "throughput",
+        "ttft",
+        "tpot"
+      ],
+      "zh": {
+        "definition": "从请求发出到系统返回结果所消耗的时间。",
+        "role": "衡量用户等待时间，常拆成 TTFT 和 TPOT 分析。"
+      },
+      "en": {
+        "definition": "The time from sending a request to receiving the result.",
+        "role": "Measures user wait time and is often split into TTFT and TPOT."
+      }
+    },
+    {
+      "id": "ttft",
+      "term": "TTFT",
+      "aliases": [
+        "Time To First Token",
+        "首 Token 延迟"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch21"
+      ],
+      "related": [
+        "latency",
+        "tpot",
+        "streaming"
+      ],
+      "zh": {
+        "definition": "从请求开始到生成第一个 Token 所需的时间。",
+        "role": "衡量交互式对话中用户首次看到响应前的等待。"
+      },
+      "en": {
+        "definition": "The time from request start until the first Token is produced.",
+        "role": "Measures how long a user waits before seeing the first response."
+      }
+    },
+    {
+      "id": "tpot",
+      "term": "TPOT",
+      "aliases": [
+        "Time Per Output Token",
+        "每输出 Token 时间"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch21"
+      ],
+      "related": [
+        "latency",
+        "ttft",
+        "throughput"
+      ],
+      "zh": {
+        "definition": "生成阶段平均每产生一个 Token 所需的时间。",
+        "role": "衡量流式输出速度和长回答的等待成本。"
+      },
+      "en": {
+        "definition": "The average time to produce one additional Token during generation.",
+        "role": "Measures streaming speed and the wait cost of long answers."
+      }
+    },
+    {
+      "id": "streaming",
+      "term": "Streaming",
+      "aliases": [
+        "流式输出",
+        "流式"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch21",
+        "ch24",
+        "ch41"
+      ],
+      "related": [
+        "ttft",
+        "tpot",
+        "openai-compatible-api"
+      ],
+      "zh": {
+        "definition": "模型每生成一个或一小段 Token 就立即返回给客户端，而不是等全部生成完。",
+        "role": "降低感知延迟，让用户更快看到回复开始。"
+      },
+      "en": {
+        "definition": "Returning each Token or small chunk to the client immediately instead of waiting for the whole response.",
+        "role": "Reduces perceived latency so users see the response begin sooner."
+      }
+    },
+    {
+      "id": "openai-compatible-api",
+      "term": "OpenAI-compatible API",
+      "aliases": [
+        "OpenAI 兼容接口",
+        "OpenAI 兼容 API"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch21",
+        "ch41"
+      ],
+      "related": [
+        "inference",
+        "streaming",
+        "tool-calling"
+      ],
+      "zh": {
+        "definition": "遵循 OpenAI Chat Completions 等接口格式的推理服务接口。",
+        "role": "让现有 SDK、聊天前端和工具链可以直接接入本地模型服务。"
+      },
+      "en": {
+        "definition": "An Inference service interface following OpenAI formats such as Chat Completions.",
+        "role": "Lets existing SDKs, chat frontends, and toolchains connect directly to a local model service."
+      }
+    },
+    {
+      "id": "control-plane",
+      "term": "Control Plane",
+      "aliases": [
+        "控制面"
+      ],
+      "category": "推理与部署",
+      "level": "进阶",
+      "chapters": [
+        "ch41",
+        "ch42"
+      ],
+      "related": [
+        "rate-limit",
+        "health-check",
+        "state-machine"
+      ],
+      "zh": {
+        "definition": "负责任务、配额、状态、准入和运维的管理服务层。",
+        "role": "让推理和训练服务可管理、可审计、可恢复。"
+      },
+      "en": {
+        "definition": "A management layer responsible for tasks, quotas, state, admission, and operations.",
+        "role": "Makes Inference and training services manageable, auditable, and recoverable."
+      }
+    },
+    {
+      "id": "rate-limit",
+      "term": "Rate Limit",
+      "aliases": [
+        "限流"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch41"
+      ],
+      "related": [
+        "control-plane",
+        "health-check",
+        "throughput"
+      ],
+      "zh": {
+        "definition": "限制客户端在单位时间内可发送的请求量或 Token 量。",
+        "role": "保护后端不被突发流量压垮，并公平分配资源。"
+      },
+      "en": {
+        "definition": "Limiting how many requests or Tokens a client may send per unit time.",
+        "role": "Protects the backend from burst traffic and shares resources fairly."
+      }
+    },
+    {
+      "id": "health-check",
+      "term": "Health Check",
+      "aliases": [
+        "健康检查"
+      ],
+      "category": "推理与部署",
+      "level": "核心",
+      "chapters": [
+        "ch41"
+      ],
+      "related": [
+        "control-plane",
+        "rate-limit"
+      ],
+      "zh": {
+        "definition": "探测服务是否存活、是否就绪以及基础依赖是否正常的检查接口。",
+        "role": "让负载均衡和运维系统尽早发现异常实例。"
+      },
+      "en": {
+        "definition": "An endpoint that checks whether a service is alive, ready, and has healthy dependencies.",
+        "role": "Helps load balancers and operations detect unhealthy instances early."
+      }
+    },
+    {
+      "id": "data-cleaning",
+      "term": "Data Cleaning",
+      "aliases": [
+        "数据清洗",
+        "清洗"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch17b",
+        "ch37"
+      ],
+      "related": [
+        "deduplication",
+        "data-mixture",
+        "data-pipeline"
+      ],
+      "zh": {
+        "definition": "去除乱码、广告、模板噪声、重复和有害内容的数据处理步骤。",
+        "role": "提高训练语料质量，减少无效 Token 和噪声。"
+      },
+      "en": {
+        "definition": "Processing steps that remove garbled text, ads, boilerplate, duplicates, and harmful content.",
+        "role": "Improves corpus quality and reduces wasted Tokens and noise."
+      }
+    },
+    {
+      "id": "deduplication",
+      "term": "Deduplication",
+      "aliases": [
+        "数据去重",
+        "去重"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch17b",
+        "ch37"
+      ],
+      "related": [
+        "data-cleaning",
+        "data-contamination"
+      ],
+      "zh": {
+        "definition": "删除完全相同或高度相似的训练样本。",
+        "role": "防止模型重复背诵、分布偏移以及验证集泄漏。"
+      },
+      "en": {
+        "definition": "Removing identical or near-duplicate training samples.",
+        "role": "Prevents memorization, distribution skew, and validation leakage."
+      }
+    },
+    {
+      "id": "data-mixture",
+      "term": "Data Mixture",
+      "aliases": [
+        "数据配比",
+        "配比"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch17b",
+        "ch20",
+        "ch37"
+      ],
+      "related": [
+        "data-cleaning",
+        "data-pipeline",
+        "pretraining"
+      ],
+      "zh": {
+        "definition": "不同来源、语言和领域数据在训练中的采样比例。",
+        "role": "决定模型能力的分布与偏科程度。"
+      },
+      "en": {
+        "definition": "The sampling proportions of data from different sources, languages, and domains during training.",
+        "role": "Shapes the distribution and balance of model capabilities."
+      }
+    },
+    {
+      "id": "data-pipeline",
+      "term": "Data Pipeline",
+      "aliases": [
+        "数据管线"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch37"
+      ],
+      "related": [
+        "data-cleaning",
+        "memmap",
+        "data-mixture"
+      ],
+      "zh": {
+        "definition": "从原始数据采集、清洗、Tokenize、分桶到落盘的可复现流水线。",
+        "role": "让训练数据可复现、可检查、可断点续跑。"
+      },
+      "en": {
+        "definition": "A reproducible workflow from raw collection through cleaning, Tokenization, bucketing, and writing to disk.",
+        "role": "Makes training data reproducible, inspectable, and resumable."
+      }
+    },
+    {
+      "id": "data-contamination",
+      "term": "Data Contamination",
+      "aliases": [
+        "数据污染"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch17b",
+        "ch26"
+      ],
+      "related": [
+        "benchmark",
+        "deduplication"
+      ],
+      "zh": {
+        "definition": "评测题或答案出现在训练数据中，导致分数虚高、评估失真。",
+        "role": "提醒学习者检查训练与评测数据是否隔离。"
+      },
+      "en": {
+        "definition": "When evaluation questions or answers appear in training data, inflating scores and distorting evaluation.",
+        "role": "Reminds learners to verify separation between training and evaluation data."
+      }
+    },
+    {
+      "id": "benchmark",
+      "term": "Benchmark",
+      "aliases": [
+        "基准测试",
+        "评测基准"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch25",
+        "ch26"
+      ],
+      "related": [
+        "data-contamination",
+        "precision",
+        "recall"
+      ],
+      "zh": {
+        "definition": "一套标准化评测集与指标，用于横向比较模型能力。",
+        "role": "提供可重复的粗筛依据，但不能替代具体业务验收。"
+      },
+      "en": {
+        "definition": "A standardized evaluation dataset and metric set for comparing model capabilities.",
+        "role": "Provides repeatable coarse screening but cannot replace task-specific acceptance."
+      }
+    },
+    {
+      "id": "precision",
+      "term": "Precision",
+      "aliases": [
+        "精确率",
+        "查准率"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch26",
+        "ch40"
+      ],
+      "related": [
+        "recall",
+        "confusion-matrix"
+      ],
+      "zh": {
+        "definition": "预测为正的样本里真正为正的比例。",
+        "role": "衡量误报水平和输出结果的可靠性。"
+      },
+      "en": {
+        "definition": "The fraction of predicted-positive samples that are truly positive.",
+        "role": "Measures false-alarm rate and reliability of positive outputs."
+      }
+    },
+    {
+      "id": "recall",
+      "term": "Recall",
+      "aliases": [
+        "召回率",
+        "查全率"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch26",
+        "ch40"
+      ],
+      "related": [
+        "precision",
+        "confusion-matrix",
+        "retrieval"
+      ],
+      "zh": {
+        "definition": "真正为正的样本里被模型找回来的比例。",
+        "role": "衡量漏报水平和覆盖能力。"
+      },
+      "en": {
+        "definition": "The fraction of truly positive samples that the model finds.",
+        "role": "Measures miss rate and coverage."
+      }
+    },
+    {
+      "id": "confusion-matrix",
+      "term": "Confusion Matrix",
+      "aliases": [
+        "混淆矩阵"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch26",
+        "ch40"
+      ],
+      "related": [
+        "precision",
+        "recall"
+      ],
+      "zh": {
+        "definition": "按 TP、FP、FN、TN 四格统计分类结果的表。",
+        "role": "帮助看清模型具体把哪类样本判对或判错。"
+      },
+      "en": {
+        "definition": "A table counting classification outcomes in four cells: TP, FP, FN, and TN.",
+        "role": "Shows exactly which samples a model classifies correctly or incorrectly."
+      }
+    },
+    {
+      "id": "atomic-write",
+      "term": "Atomic Write",
+      "aliases": [
+        "原子写"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch39"
+      ],
+      "related": [
+        "checkpoint",
+        "resume"
+      ],
+      "zh": {
+        "definition": "先写临时文件，完成后再重命名替换目标文件的写入方式。",
+        "role": "避免断电或中断时留下半截文件，损坏 Checkpoint。"
+      },
+      "en": {
+        "definition": "Writing to a temporary file first, then renaming it over the target after completion.",
+        "role": "Prevents power loss or interruption from leaving a half-written Checkpoint."
+      }
+    },
+    {
+      "id": "ci",
+      "term": "CI",
+      "aliases": [
+        "持续集成",
+        "Continuous Integration"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch43"
+      ],
+      "related": [
+        "release-gate",
+        "exit-code",
+        "versioning"
+      ],
+      "zh": {
+        "definition": "每次代码变更自动执行构建、测试和检查的工程实践。",
+        "role": "在合并前尽早发现回归和文档不一致。"
+      },
+      "en": {
+        "definition": "The practice of automatically running builds, tests, and checks on every change.",
+        "role": "Catches regressions and documentation drift before merge."
+      }
+    },
+    {
+      "id": "release-gate",
+      "term": "Release Gate",
+      "aliases": [
+        "发布门禁",
+        "质量门禁"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch43"
+      ],
+      "related": [
+        "ci",
+        "exit-code",
+        "versioning"
+      ],
+      "zh": {
+        "definition": "合并或上线前必须通过的自动检查集合。",
+        "role": "防止未通过测试、链接或质量检查的版本进入发布。"
+      },
+      "en": {
+        "definition": "The set of automated checks that must pass before merge or release.",
+        "role": "Blocks versions with failing tests, links, or quality checks from release."
+      }
+    },
+    {
+      "id": "versioning",
+      "term": "Versioning",
+      "aliases": [
+        "版本号",
+        "版本管理"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch43"
+      ],
+      "related": [
+        "release-gate",
+        "checkpoint"
+      ],
+      "zh": {
+        "definition": "用可比较、可追踪的版本号标识代码、教程和模型产物的做法。",
+        "role": "保证发布、回滚和问题定位有明确依据。"
+      },
+      "en": {
+        "definition": "Identifying code, tutorial, and model artifacts with comparable, traceable version numbers.",
+        "role": "Gives release, rollback, and debugging a clear reference."
+      }
+    },
+    {
+      "id": "exit-code",
+      "term": "Exit Code",
+      "aliases": [
+        "退出码"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch36",
+        "ch43"
+      ],
+      "related": [
+        "ci",
+        "release-gate"
+      ],
+      "zh": {
+        "definition": "进程结束时返回给调用方的整数状态，通常 0 表示成功、非 0 表示失败。",
+        "role": "让脚本和 CI 能自动判断命令成功还是失败。"
+      },
+      "en": {
+        "definition": "The integer status a process returns on exit, usually 0 for success and non-zero for failure.",
+        "role": "Lets scripts and CI automatically judge success or failure."
+      }
+    },
+    {
+      "id": "memmap",
+      "term": "Memmap",
+      "aliases": [
+        "memory-mapped file",
+        "内存映射文件"
+      ],
+      "category": "数据、评估与工程",
+      "level": "进阶",
+      "chapters": [
+        "ch18",
+        "ch37"
+      ],
+      "related": [
+        "data-pipeline",
+        "batch"
+      ],
+      "zh": {
+        "definition": "把磁盘上的二进制数据映射成可按偏移随机读取的数组视图。",
+        "role": "无需把全量 Token 数据读进内存，也能高效按样本取数。"
+      },
+      "en": {
+        "definition": "A memory-mapped view that lets code read a binary file on disk by offset like an array.",
+        "role": "Samples Tokens efficiently without loading the entire dataset into RAM."
+      }
+    },
+    {
+      "id": "rag",
+      "term": "RAG",
+      "aliases": [
+        "检索增强生成",
+        "Retrieval-Augmented Generation"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch27",
+        "ch28",
+        "ch33"
+      ],
+      "related": [
+        "retrieval",
+        "chunking",
+        "rerank",
+        "citation"
+      ],
+      "zh": {
+        "definition": "先从外部知识库检索证据，再让模型基于证据生成回答的架构。",
+        "role": "补充模型知识、降低 Hallucination，并让答案可追溯。"
+      },
+      "en": {
+        "definition": "An architecture that first retrieves evidence from an external knowledge base, then has the model answer based on it.",
+        "role": "Adds knowledge, reduces Hallucination, and makes answers traceable."
+      }
+    },
+    {
+      "id": "chunking",
+      "term": "Chunking",
+      "aliases": [
+        "切块",
+        "文档切块"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch28"
+      ],
+      "related": [
+        "rag",
+        "retrieval",
+        "vector-retrieval"
+      ],
+      "zh": {
+        "definition": "把长文档切成大小合适、可检索的文本片段。",
+        "role": "平衡检索粒度、上下文长度和证据完整性。"
+      },
+      "en": {
+        "definition": "Splitting long documents into appropriately sized, retrievable text pieces.",
+        "role": "Balances retrieval granularity, context length, and evidence completeness."
+      }
+    },
+    {
+      "id": "retrieval",
+      "term": "Retrieval",
+      "aliases": [
+        "召回",
+        "检索"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch28"
+      ],
+      "related": [
+        "rag",
+        "vector-retrieval",
+        "rerank"
+      ],
+      "zh": {
+        "definition": "根据用户问题从知识库中找出可能相关的候选片段。",
+        "role": "为 RAG 缩小阅读范围并提供生成证据。"
+      },
+      "en": {
+        "definition": "Finding potentially relevant candidate passages from a knowledge base for a user question.",
+        "role": "Narrows what RAG reads and supplies evidence for generation."
+      }
+    },
+    {
+      "id": "rerank",
+      "term": "Rerank",
+      "aliases": [
+        "重排",
+        "重排序"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch28"
+      ],
+      "related": [
+        "retrieval",
+        "rag",
+        "citation"
+      ],
+      "zh": {
+        "definition": "用更精细的模型对初步召回候选重新打分排序。",
+        "role": "把最相关的片段排到前面，减少噪声证据。"
+      },
+      "en": {
+        "definition": "Rescoring and reordering initial Retrieval candidates with a finer model.",
+        "role": "Puts the most relevant passages first and reduces noisy evidence."
+      }
+    },
+    {
+      "id": "citation",
+      "term": "Citation",
+      "aliases": [
+        "引用",
+        "来源引用"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch28"
+      ],
+      "related": [
+        "rag",
+        "rerank"
+      ],
+      "zh": {
+        "definition": "在回答中标出所依据的文档片段或来源编号。",
+        "role": "让读者可以核查答案，降低无依据生成的风险。"
+      },
+      "en": {
+        "definition": "Marking the document passages or source IDs an answer relies on.",
+        "role": "Lets readers verify answers and reduces unsupported generation."
+      }
+    },
+    {
+      "id": "vector-retrieval",
+      "term": "Vector Retrieval",
+      "aliases": [
+        "向量检索",
+        "向量召回"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch12",
+        "ch28"
+      ],
+      "related": [
+        "embedding",
+        "cosine-similarity",
+        "retrieval"
+      ],
+      "zh": {
+        "definition": "用 Embedding 向量的相似度从向量库中检索相关片段。",
+        "role": "支持按语义而不是只看关键词找候选证据。"
+      },
+      "en": {
+        "definition": "Retrieving relevant passages from a vector store by Embedding similarity.",
+        "role": "Finds candidate evidence by meaning rather than keywords alone."
+      }
+    },
+    {
+      "id": "agent",
+      "term": "Agent",
+      "aliases": [
+        "智能体",
+        "AI Agent"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch27",
+        "ch29",
+        "ch33"
+      ],
+      "related": [
+        "tool-calling",
+        "react",
+        "state-machine",
+        "guardrail"
+      ],
+      "zh": {
+        "definition": "让模型在“观察 → 决策 → 调用工具 → 再观察”的受控循环中完成任务的系统。",
+        "role": "把模型能力接到查询、计算和外部操作上。"
+      },
+      "en": {
+        "definition": "A system where a model completes tasks in a controlled observe-decide-call tool-observe loop.",
+        "role": "Connects model capability to queries, computation, and external actions."
+      }
+    },
+    {
+      "id": "tool-calling",
+      "term": "Tool Calling",
+      "aliases": [
+        "工具调用",
+        "Function Calling"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch16",
+        "ch25",
+        "ch29",
+        "ch33"
+      ],
+      "related": [
+        "agent",
+        "tool-schema",
+        "react"
+      ],
+      "zh": {
+        "definition": "模型输出结构化的工具名称和参数请求，由执行层校验后真正执行。",
+        "role": "让模型可以查询、计算和操作外部系统。"
+      },
+      "en": {
+        "definition": "A model emits a structured tool name and argument request, which an execution layer validates and runs.",
+        "role": "Lets a model query, compute, and operate external systems."
+      }
+    },
+    {
+      "id": "tool-schema",
+      "term": "Tool Schema",
+      "aliases": [
+        "工具 Schema",
+        "工具 Schema 定义"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch29"
+      ],
+      "related": [
+        "tool-calling",
+        "agent",
+        "state-machine"
+      ],
+      "zh": {
+        "definition": "描述工具名称、参数类型、枚举和必填项的结构化约定。",
+        "role": "让模型生成合法调用，让执行层能严格校验。"
+      },
+      "en": {
+        "definition": "A structured contract describing a tool's name, parameter types, enums, and required fields.",
+        "role": "Lets models generate valid calls that the execution layer can validate strictly."
+      }
+    },
+    {
+      "id": "react",
+      "term": "ReAct",
+      "aliases": [
+        "ReAct 循环"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch29"
+      ],
+      "related": [
+        "agent",
+        "tool-calling",
+        "state-machine"
+      ],
+      "zh": {
+        "definition": "把推理步骤与工具动作交替进行的 Agent 循环范式。",
+        "role": "让 Agent 边想边查边做，并根据观察结果调整下一步。"
+      },
+      "en": {
+        "definition": "An Agent loop pattern that alternates reasoning steps with tool actions.",
+        "role": "Lets an Agent think, query, and act while adapting to observations."
+      }
+    },
+    {
+      "id": "state-machine",
+      "term": "State Machine",
+      "aliases": [
+        "状态机"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch29",
+        "ch42"
+      ],
+      "related": [
+        "agent",
+        "control-plane",
+        "react"
+      ],
+      "zh": {
+        "definition": "用有限状态和合法迁移条件描述流程的模型。",
+        "role": "限制 Agent 和控制面的非法跳转，保证流程可审计。"
+      },
+      "en": {
+        "definition": "A model describing a workflow as finite states and allowed transitions.",
+        "role": "Prevents illegal jumps in Agents and control planes and keeps flows auditable."
+      }
+    },
+    {
+      "id": "prompt-injection",
+      "term": "Prompt Injection",
+      "aliases": [
+        "提示注入",
+        "提示词注入"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch26",
+        "ch29",
+        "ch30",
+        "ch33"
+      ],
+      "related": [
+        "guardrail",
+        "tool-calling",
+        "red-teaming"
+      ],
+      "zh": {
+        "definition": "把恶意指令混进用户输入或外部文档，诱导模型违背原任务。",
+        "role": "提醒系统把外部内容当作不可信数据，而不是高优先级指令。"
+      },
+      "en": {
+        "definition": "Mixing malicious instructions into user input or external documents to make a model violate its task.",
+        "role": "Reminds systems to treat external content as untrusted data, not high-priority instructions."
+      }
+    },
+    {
+      "id": "guardrail",
+      "term": "Guardrail",
+      "aliases": [
+        "护栏",
+        "输入护栏",
+        "输出护栏"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch30",
+        "ch33",
+        "ch41"
+      ],
+      "related": [
+        "prompt-injection",
+        "red-teaming",
+        "tool-calling"
+      ],
+      "zh": {
+        "definition": "部署在输入、工具执行和输出层的规则、过滤与权限检查。",
+        "role": "限制 Prompt Injection、越权和敏感信息泄露的破坏半径。"
+      },
+      "en": {
+        "definition": "Rules, filters, and permission checks placed at input, tool execution, and output layers.",
+        "role": "Limits damage from Prompt Injection, privilege escalation, and data leakage."
+      }
+    },
+    {
+      "id": "red-teaming",
+      "term": "Red Teaming",
+      "aliases": [
+        "红队",
+        "红队测试"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch30"
+      ],
+      "related": [
+        "guardrail",
+        "prompt-injection"
+      ],
+      "zh": {
+        "definition": "主动模拟攻击者、寻找模型和系统绕过路径的测试活动。",
+        "role": "在上线前发现 Guardrail 漏洞和越权风险。"
+      },
+      "en": {
+        "definition": "Adversarial testing that simulates attackers to find bypasses in models and systems.",
+        "role": "Finds Guardrail gaps and privilege risks before launch."
+      }
+    },
+    {
+      "id": "hallucination",
+      "term": "Hallucination",
+      "aliases": [
+        "幻觉",
+        "模型幻觉"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch24",
+        "ch25",
+        "ch26",
+        "ch27",
+        "ch28"
+      ],
+      "related": [
+        "rag",
+        "citation",
+        "benchmark"
+      ],
+      "zh": {
+        "definition": "模型生成看似合理但与事实或证据不符的内容。",
+        "role": "提醒系统用检索、引用和人工核查降低事实错误。"
+      },
+      "en": {
+        "definition": "Plausible-looking content generated by a model that contradicts facts or evidence.",
+        "role": "Reminds systems to use Retrieval, Citations, and human verification to reduce factual errors."
+      }
+    },
+    {
+      "id": "multimodal",
+      "term": "Multimodal",
+      "aliases": [
+        "多模态",
+        "多模态模型"
+      ],
+      "category": "RAG、Agent 与安全",
+      "level": "核心",
+      "chapters": [
+        "ch25"
+      ],
+      "related": [
+        "embedding",
+        "transformer"
+      ],
+      "zh": {
+        "definition": "同时处理文本、图像、音频等两种或多种模态信息的模型或任务。",
+        "role": "让大模型不止能读写文字，还能理解视觉和语音输入。"
+      },
+      "en": {
+        "definition": "Models or tasks that process two or more modalities such as text, images, and audio together.",
+        "role": "Lets large models understand visual and audio inputs as well as text."
+      }
+    },
+    {
+      "id": "llm",
+      "term": "LLM",
+      "aliases": [
+        "大语言模型",
+        "大模型",
+        "Large Language Model"
+      ],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "ch0",
+        "ch24",
+        "ch25"
+      ],
+      "related": [
+        "transformer",
+        "token",
+        "pretraining"
+      ],
+      "zh": {
+        "definition": "在海量文本上训练、以 Token 预测为核心任务的大规模语言模型。",
+        "role": "把语言理解、生成和工具调用统一到一个模型接口中。"
+      },
+      "en": {
+        "definition": "A large language model trained on massive text with Token prediction as its core task.",
+        "role": "Unifies language understanding, generation, and tool use behind one model interface."
+      }
+    },
+    {
+      "id": "fully-connected-layer",
+      "term": "Fully Connected Layer",
+      "aliases": [
+        "全连接层",
+        "Linear Layer",
+        "线性层"
+      ],
+      "category": "基础与神经网络",
+      "level": "入门",
+      "chapters": [
+        "basics",
+        "ch3",
+        "ch6",
+        "ch10"
+      ],
+      "related": [
+        "linear-transformation",
+        "neuron",
+        "ffn"
+      ],
+      "zh": {
+        "definition": "每个输入特征都与每个输出特征相连的线性层，计算形式为 y = Wx + b。",
+        "role": "完成特征混合、升维或降维，是神经网络的基本线性部件。"
+      },
+      "en": {
+        "definition": "A linear layer where every input feature connects to every output feature, computed as y = Wx + b.",
+        "role": "Mixes, expands, or reduces features as a basic neural-network linear building block."
+      }
+    },
+    {
+      "id": "regularization",
+      "term": "Regularization",
+      "aliases": [
+        "正则化"
+      ],
+      "category": "基础与神经网络",
+      "level": "核心",
+      "chapters": [
+        "ch10"
+      ],
+      "related": [
+        "overfitting",
+        "gradient",
+        "fully-connected-layer"
+      ],
+      "zh": {
+        "definition": "通过限制模型复杂度来抑制 Overfitting 的一组方法。",
+        "role": "让模型在训练集之外的数据上保持稳定表现。"
+      },
+      "en": {
+        "definition": "Methods that suppress Overfitting by constraining model complexity.",
+        "role": "Keeps performance stable on data outside the training set."
+      }
+    },
+    {
+      "id": "word2vec",
+      "term": "Word2Vec",
+      "aliases": [],
+      "category": "Token 与序列模型",
+      "level": "入门",
+      "chapters": [
+        "ch12",
+        "ch12b",
+        "ch24"
+      ],
+      "related": [
+        "embedding",
+        "vector",
+        "cosine-similarity"
+      ],
+      "zh": {
+        "definition": "通过上下文预测任务学习词向量的经典方法家族。",
+        "role": "展示连续向量表示如何缓解 N-gram 的稀疏问题。"
+      },
+      "en": {
+        "definition": "A classic family of methods that learns word Embeddings through context-prediction tasks.",
+        "role": "Shows how continuous Vectors ease the sparsity of N-gram models."
+      }
+    },
+    {
+      "id": "gru",
+      "term": "GRU",
+      "aliases": [
+        "门控循环单元"
+      ],
+      "category": "Token 与序列模型",
+      "level": "进阶",
+      "chapters": [
+        "ch13"
+      ],
+      "related": [
+        "rnn",
+        "lstm"
+      ],
+      "zh": {
+        "definition": "用更新门和重置门控制隐状态的 RNN 变体，结构比 LSTM 更简洁。",
+        "role": "在序列建模中提供较轻量的门控记忆方案。"
+      },
+      "en": {
+        "definition": "An RNN variant using update and reset gates to control hidden state, simpler than LSTM.",
+        "role": "Offers a lighter gated-memory option for sequence modeling."
+      }
+    },
+    {
+      "id": "micro-batch",
+      "term": "Micro-Batch",
+      "aliases": [
+        "micro batch",
+        "微批次"
+      ],
+      "category": "训练与对齐",
+      "level": "核心",
+      "chapters": [
+        "ch22",
+        "ch38"
+      ],
+      "related": [
+        "batch",
+        "gradient-accumulation"
+      ],
+      "zh": {
+        "definition": "梯度累积中每次真正送进模型计算的一个小 Batch。",
+        "role": "决定单次前向和反向的显存峰值。"
+      },
+      "en": {
+        "definition": "One small Batch actually passed through the model during Gradient Accumulation.",
+        "role": "Sets the peak memory of one forward and backward pass."
+      }
+    },
+    {
+      "id": "outlier",
+      "term": "Outlier",
+      "aliases": [
+        "离群值",
+        "异常值"
+      ],
+      "category": "MoE、LoRA / QLoRA 与压缩",
+      "level": "核心",
+      "chapters": [
+        "ch31"
+      ],
+      "related": [
+        "quantization",
+        "calibration",
+        "quantization-error"
+      ],
+      "zh": {
+        "definition": "明显偏离主体分布的极端数值。",
+        "role": "会撑大量化范围并放大 Quantization Error，需要分通道或分块处理。"
+      },
+      "en": {
+        "definition": "An extreme value far from the main distribution.",
+        "role": "Forces wider quantization ranges and inflates Quantization Error unless handled per channel or block."
+      }
+    },
+    {
+      "id": "requirement",
+      "term": "Requirement",
+      "aliases": [
+        "需求",
+        "用户场景"
+      ],
+      "category": "数据、评估与工程",
+      "level": "入门",
+      "chapters": [
+        "ch33",
+        "ch34"
+      ],
+      "related": [
+        "scope",
+        "acceptance-criteria",
+        "architecture"
+      ],
+      "zh": {
+        "definition": "说明用户、场景、目标与边界的可检查描述。",
+        "role": "防止项目一开始就做错方向。"
+      },
+      "en": {
+        "definition": "A checkable description of users, scenarios, goals, and boundaries.",
+        "role": "Prevents a project from building in the wrong direction from the start."
+      }
+    },
+    {
+      "id": "scope",
+      "term": "Scope",
+      "aliases": [
+        "范围",
+        "不做清单"
+      ],
+      "category": "数据、评估与工程",
+      "level": "入门",
+      "chapters": [
+        "ch34"
+      ],
+      "related": [
+        "requirement",
+        "acceptance-criteria"
+      ],
+      "zh": {
+        "definition": "本次项目承诺交付的内容以及明确不做的内容。",
+        "role": "控制需求扩张，管理交付预期。"
+      },
+      "en": {
+        "definition": "What a project promises to deliver and what it explicitly will not do.",
+        "role": "Controls scope creep and manages delivery expectations."
+      }
+    },
+    {
+      "id": "acceptance-criteria",
+      "term": "Acceptance Criteria",
+      "aliases": [
+        "验收标准",
+        "验收"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch33",
+        "ch34"
+      ],
+      "related": [
+        "requirement",
+        "scope",
+        "release-gate"
+      ],
+      "zh": {
+        "definition": "包含指标、阈值和测试条件的可检查完成标准。",
+        "role": "把“感觉能用”变成可验证的交付判断。"
+      },
+      "en": {
+        "definition": "Checkable completion criteria with metrics, thresholds, and test conditions.",
+        "role": "Turns a vague feeling of done into a verifiable delivery decision."
+      }
+    },
+    {
+      "id": "architecture",
+      "term": "Architecture",
+      "aliases": [
+        "架构"
+      ],
+      "category": "数据、评估与工程",
+      "level": "入门",
+      "chapters": [
+        "ch33",
+        "ch35"
+      ],
+      "related": [
+        "layering",
+        "coupling",
+        "interface"
+      ],
+      "zh": {
+        "definition": "系统各模块的职责划分及它们之间的依赖关系设计。",
+        "role": "让分工、接口和替换边界清楚。"
+      },
+      "en": {
+        "definition": "The design of module responsibilities and dependencies in a system.",
+        "role": "Makes division of labor, interfaces, and replacement boundaries clear."
+      }
+    },
+    {
+      "id": "layering",
+      "term": "Layering",
+      "aliases": [
+        "分层"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch35"
+      ],
+      "related": [
+        "architecture",
+        "coupling",
+        "interface"
+      ],
+      "zh": {
+        "definition": "把接口、业务、数据和基础设施职责分到不同层的设计方式。",
+        "role": "降低 Coupling，让每层可以独立修改和测试。"
+      },
+      "en": {
+        "definition": "Separating interface, business, data, and infrastructure responsibilities into distinct layers.",
+        "role": "Reduces Coupling so each layer can change and be tested independently."
+      }
+    },
+    {
+      "id": "coupling",
+      "term": "Coupling",
+      "aliases": [
+        "耦合"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch35"
+      ],
+      "related": [
+        "layering",
+        "interface",
+        "architecture"
+      ],
+      "zh": {
+        "definition": "模块之间相互依赖、相互影响的程度。",
+        "role": "帮助判断改动一个模块时会影响多少其他部分。"
+      },
+      "en": {
+        "definition": "The degree to which modules depend on and affect one another.",
+        "role": "Helps judge how many other parts change when one module changes."
+      }
+    },
+    {
+      "id": "interface",
+      "term": "Interface",
+      "aliases": [
+        "接口"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch35",
+        "ch41"
+      ],
+      "related": [
+        "architecture",
+        "coupling",
+        "tool-schema"
+      ],
+      "zh": {
+        "definition": "模块或服务对外承诺的调用契约，包括输入、输出和错误约定。",
+        "role": "让实现可以替换，让调用方可以稳定接入。"
+      },
+      "en": {
+        "definition": "The calling contract a module or service exposes, including inputs, outputs, and errors.",
+        "role": "Lets implementations be replaced and callers integrate reliably."
+      }
+    },
+    {
+      "id": "minimum-runnable",
+      "term": "Minimum Runnable",
+      "aliases": [
+        "最小可运行"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch36"
+      ],
+      "related": [
+        "requirement",
+        "acceptance-criteria",
+        "exit-code"
+      ],
+      "zh": {
+        "definition": "只保留一条端到端主路径、能够先跑通的最小系统版本。",
+        "role": "先验证关键链路，再逐步增加功能。"
+      },
+      "en": {
+        "definition": "The smallest system version that keeps one end-to-end path running.",
+        "role": "Validates the critical path first before adding features."
+      }
+    },
+    {
+      "id": "configuration",
+      "term": "Configuration",
+      "aliases": [
+        "配置"
+      ],
+      "category": "数据、评估与工程",
+      "level": "入门",
+      "chapters": [
+        "ch36",
+        "ch37"
+      ],
+      "related": [
+        "minimum-runnable",
+        "versioning",
+        "data-pipeline"
+      ],
+      "zh": {
+        "definition": "控制模型、训练、数据和运行行为的键值集合。",
+        "role": "让实验不改代码也能复现和调整。"
+      },
+      "en": {
+        "definition": "A key-value set controlling model, training, data, and runtime behavior.",
+        "role": "Lets experiments be reproduced and adjusted without changing code."
+      }
+    },
+    {
+      "id": "cli-entrypoint",
+      "term": "CLI Entrypoint",
+      "aliases": [
+        "命令行入口",
+        "CLI"
+      ],
+      "category": "数据、评估与工程",
+      "level": "入门",
+      "chapters": [
+        "ch1",
+        "ch36"
+      ],
+      "related": [
+        "minimum-runnable",
+        "configuration",
+        "exit-code"
+      ],
+      "zh": {
+        "definition": "让用户用一条命令启动训练、评估或服务的命令行入口。",
+        "role": "降低使用门槛，并提供可脚本化的运行方式。"
+      },
+      "en": {
+        "definition": "A command-line entry point that starts training, evaluation, or serving with one command.",
+        "role": "Lowers the usage barrier and enables scriptable runs."
+      }
+    },
+    {
+      "id": "rollback",
+      "term": "Rollback",
+      "aliases": [
+        "回滚",
+        "回滚点"
+      ],
+      "category": "数据、评估与工程",
+      "level": "核心",
+      "chapters": [
+        "ch42",
+        "ch43"
+      ],
+      "related": [
+        "versioning",
+        "checkpoint",
+        "release-gate"
+      ],
+      "zh": {
+        "definition": "发布或变更出现问题时，恢复到上一个可用版本或状态的操作。",
+        "role": "限制故障影响范围，让系统可以安全迭代。"
+      },
+      "en": {
+        "definition": "Restoring the previous working version or state when a release or change fails.",
+        "role": "Limits incident impact and makes iteration safe."
+      }
+    }
+  ],
+  "chapter_terms": {
+    "ch0": [
+      "llm",
+      "throughput",
+      "loss",
+      "inference",
+      "transformer"
+    ],
+    "ch1": [
+      "cli-entrypoint",
+      "token",
+      "transformer",
+      "loss",
+      "backpropagation"
+    ],
+    "ch2": [
+      "vector",
+      "cosine-similarity",
+      "embedding",
+      "matrix",
+      "token"
+    ],
+    "ch3": [
+      "matrix",
+      "linear-transformation",
+      "vector",
+      "fully-connected-layer",
+      "gradient"
+    ],
+    "ch4": [
+      "gradient",
+      "learning-rate",
+      "backpropagation",
+      "optimizer",
+      "warmup"
+    ],
+    "ch5": [
+      "softmax",
+      "cross-entropy",
+      "logits",
+      "loss",
+      "perplexity"
+    ],
+    "ch6": [
+      "neuron",
+      "activation-function",
+      "relu",
+      "fully-connected-layer",
+      "loss"
+    ],
+    "ch7": [
+      "activation-function",
+      "relu",
+      "ffn",
+      "neuron",
+      "gradient"
+    ],
+    "ch8": [
+      "loss",
+      "mse",
+      "cross-entropy",
+      "softmax",
+      "perplexity"
+    ],
+    "ch9": [
+      "backpropagation",
+      "computation-graph",
+      "gradient",
+      "loss",
+      "optimizer"
+    ],
+    "ch10": [
+      "loss",
+      "mse",
+      "backpropagation",
+      "regularization",
+      "overfitting"
+    ],
+    "ch10b": [
+      "token",
+      "tokenizer",
+      "bpe",
+      "vocabulary",
+      "special-token"
+    ],
+    "ch11": [
+      "n-gram",
+      "perplexity",
+      "token",
+      "cross-entropy",
+      "context-window"
+    ],
+    "ch12": [
+      "embedding",
+      "word2vec",
+      "cosine-similarity",
+      "vector",
+      "vector-retrieval"
+    ],
+    "ch12b": [
+      "embedding",
+      "n-gram",
+      "context-window",
+      "perplexity",
+      "token"
+    ],
+    "ch13": [
+      "rnn",
+      "lstm",
+      "gru",
+      "embedding",
+      "context-window"
+    ],
+    "ch14": [
+      "attention",
+      "self-attention",
+      "query-key-value",
+      "causal-mask",
+      "multi-head-attention"
+    ],
+    "ch15": [
+      "rmsnorm",
+      "ffn",
+      "residual-connection",
+      "layernorm",
+      "positional-encoding"
+    ],
+    "ch16": [
+      "tokenizer",
+      "token",
+      "vocabulary",
+      "bpe",
+      "special-token"
+    ],
+    "ch17": [
+      "encoder",
+      "decoder",
+      "causal-mask",
+      "autoregressive-generation",
+      "transformer"
+    ],
+    "ch17b": [
+      "data-cleaning",
+      "deduplication",
+      "data-mixture",
+      "data-contamination",
+      "token"
+    ],
+    "ch18": [
+      "pretraining",
+      "scaling-law",
+      "epoch",
+      "mixed-precision",
+      "checkpoint"
+    ],
+    "ch18b": [
+      "scaling-law",
+      "token",
+      "pretraining",
+      "gradient-checkpointing",
+      "batch"
+    ],
+    "ch19": [
+      "sft",
+      "chat-template",
+      "fine-tuning",
+      "loss",
+      "checkpoint"
+    ],
+    "ch20": [
+      "dpo",
+      "rlhf",
+      "reward-model",
+      "ppo",
+      "preference-pair"
+    ],
+    "ch21": [
+      "inference",
+      "speculative-decoding",
+      "gqa",
+      "ttft",
+      "tpot"
+    ],
+    "ch22": [
+      "gradient-checkpointing",
+      "gradient-accumulation",
+      "int8",
+      "quantization",
+      "kv-cache"
+    ],
+    "ch23": [
+      "distillation",
+      "expert",
+      "router",
+      "top-k-routing",
+      "load-balancing"
+    ],
+    "ch24": [
+      "transformer",
+      "rnn",
+      "embedding",
+      "moe",
+      "attention"
+    ],
+    "ch25": [
+      "multimodal",
+      "hallucination",
+      "alignment",
+      "agent",
+      "benchmark"
+    ],
+    "ch26": [
+      "benchmark",
+      "data-contamination",
+      "precision",
+      "recall",
+      "confusion-matrix"
+    ],
+    "ch27": [
+      "lora",
+      "qlora",
+      "rank",
+      "alpha",
+      "target-modules"
+    ],
+    "ch28": [
+      "rag",
+      "chunking",
+      "retrieval",
+      "rerank",
+      "citation"
+    ],
+    "ch29": [
+      "latency",
+      "tool-calling",
+      "tool-schema",
+      "react",
+      "state-machine"
+    ],
+    "ch30": [
+      "prompt-injection",
+      "guardrail",
+      "red-teaming",
+      "alignment",
+      "hallucination"
+    ],
+    "ch31": [
+      "dequantization",
+      "nf4",
+      "scale",
+      "zero-point",
+      "calibration"
+    ],
+    "ch32": [
+      "flash-attention",
+      "position-extrapolation",
+      "sliding-window-attention",
+      "kv-cache",
+      "rope"
+    ],
+    "ch33": [
+      "rag",
+      "agent",
+      "guardrail",
+      "benchmark",
+      "citation"
+    ],
+    "ch34": [
+      "requirement",
+      "scope",
+      "acceptance-criteria",
+      "architecture",
+      "interface"
+    ],
+    "ch35": [
+      "architecture",
+      "layering",
+      "coupling",
+      "interface",
+      "control-plane"
+    ],
+    "ch36": [
+      "minimum-runnable",
+      "exit-code",
+      "data-pipeline",
+      "batch",
+      "memmap"
+    ],
+    "ch37": [
+      "data-pipeline",
+      "memmap",
+      "batch",
+      "tokenizer",
+      "deduplication"
+    ],
+    "ch38": [
+      "micro-batch",
+      "adamw",
+      "gradient-accumulation",
+      "gradient-clipping",
+      "mixed-precision"
+    ],
+    "ch39": [
+      "checkpoint",
+      "resume",
+      "atomic-write",
+      "versioning",
+      "configuration"
+    ],
+    "ch40": [
+      "precision",
+      "recall",
+      "confusion-matrix",
+      "benchmark",
+      "perplexity"
+    ],
+    "ch41": [
+      "control-plane",
+      "rate-limit",
+      "health-check",
+      "openai-compatible-api",
+      "streaming"
+    ],
+    "ch42": [
+      "control-plane",
+      "state-machine",
+      "rate-limit",
+      "health-check",
+      "rollback"
+    ],
+    "ch43": [
+      "ci",
+      "release-gate",
+      "versioning",
+      "exit-code",
+      "rollback"
+    ],
+    "basics": [
+      "vector",
+      "matrix",
+      "gradient",
+      "softmax",
+      "backpropagation"
+    ]
+  }
+}

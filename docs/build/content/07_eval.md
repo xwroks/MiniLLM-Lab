@@ -25,7 +25,7 @@ commands:
 
 | 指标 | 定义 | 陷阱 |
 |---|---|---|
-| loss | 平均交叉熵 | 按 batch 平均 vs 按 token 加权 |
+| loss | 平均Cross-Entropy | 按 batch 平均 vs 按 token 加权 |
 | perplexity | `exp(loss)` | 直接 `exp` 一个异常大的 loss 会溢出 |
 | 偏好准确率 | chosen 分数严格高于 rejected 的占比 | 用不同参考模型算两侧分数 |
 

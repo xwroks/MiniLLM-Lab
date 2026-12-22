@@ -198,7 +198,7 @@ def test_meta_pages_strip_doc_switch_lines_and_stay_bilingual():
 
 def test_english_tutorial_brand_drops_english_edition_suffix():
     pages = sorted((V1 / "site" / "en").glob("*.html"))
-    assert len(pages) == 56
+    assert len(pages) == 57
     problems = [
         page.name for page in pages if "English Edition" in page.read_text(encoding="utf-8")
     ]

@@ -468,11 +468,11 @@ This is exactly why depth must be supported by nonlinearity: if you only stack l
 
 ## Terminology Cards
 
-- **Matrix**: A table of numbers arranged in rows and columns, viewable as a linear transformation; Solves: batch coordinate transformations and projections.
-- **Linear transformation**: A coordinate transformation that preserves addition and scalar multiplication; Solves: a unified language for rotation, scaling, and projection.
-- **Eigenvalue / eigenvector**: A vector whose direction does not change after the transformation and which is only scaled; Solves: finding the "principal axes" of a transformation.
-- **Gradient** (extension): The direction in which a function rises fastest, pointing up the steepest slope; Solves: tells each parameter which way to adjust.
-- **Learning rate** (extension): How far each step moves along the gradient; Solves: controls the step size and prevents oscillation or slowness.
+- **Matrix**: A table of numbers arranged in rows and columns, also viewed as a linear transformation. Role: Performs projection, scaling, rotation, and feature mixing in batches. [Glossary](../site/en/glossary.html#term-matrix)
+- **Linear Transformation**: A coordinate transformation that preserves addition and scalar multiplication and can be represented by a Matrix. Role: Provides shared language for rotation, scaling, projection, and linear layers. [Glossary](../site/en/glossary.html#term-linear-transformation)
+- **Vector**: An ordered list of numbers that can represent direction, position, or features. Role: Turns objects into coordinates that can be computed and compared. [Glossary](../site/en/glossary.html#term-vector)
+- **Fully Connected Layer**: A linear layer where every input feature connects to every output feature, computed as y = Wx + b. Role: Mixes, expands, or reduces features as a basic neural-network linear building block. [Glossary](../site/en/glossary.html#term-fully-connected-layer)
+- **Gradient**: A vector of partial derivatives pointing in the direction of steepest increase. Role: Tells training which way and how much to adjust each parameter. [Glossary](../site/en/glossary.html#term-gradient)
 
 ## Summary
 

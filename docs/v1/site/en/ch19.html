@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch19.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch19.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -228,11 +229,11 @@ Move down the gradient.&lt;|im_end|&gt;
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>SFT</strong>: Supervised fine-tuning on instruction–response data; Solves: teaching the model to follow instructions.</li>
-<li><strong>Preference alignment</strong> (extension): Adjust outputs using human preference data; Solves: making the model more useful and safer.</li>
-<li><strong>DPO</strong> (extension): Directly optimizes a loss over preference pairs without a reward model; Solves: simplifying the RLHF pipeline.</li>
-<li><strong>GPU memory</strong> (extension): Memory on the GPU available to tensors; Solves: determining whether a model can run and how large a batch can be.</li>
-<li><strong>KV cache</strong> (extension): Caches the Key/Value of generated tokens; Solves: avoiding recomputing history at every step.</li>
+<li><strong>SFT</strong>: Supervised fine-tuning on instruction-answer pairs, usually computing Loss only on the answer span. Role: Turns a pretrained text continuer into an instruction-following model. <a href="glossary.html#term-sft">Glossary</a></li>
+<li><strong>Chat Template</strong>: A fixed format that turns system, user, and assistant messages into a Token sequence. Role: Keeps input formatting consistent between SFT training and Inference. <a href="glossary.html#term-chat-template">Glossary</a></li>
+<li><strong>Fine-tuning</strong>: Continuing training a pretrained model on task- or domain-specific data. Role: Adapts a general model to specific instructions, styles, or domains. <a href="glossary.html#term-fine-tuning">Glossary</a></li>
+<li><strong>Loss</strong>: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. <a href="glossary.html#term-loss">Glossary</a></li>
+<li><strong>Checkpoint</strong>: Saved training state including weights, Optimizer state, RNG state, and data position. Role: Supports resuming, keeping the best model, and rolling back failures. <a href="glossary.html#term-checkpoint">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Starting from &quot;a pretrained model can only continue text, not follow instructions,&quot; we fine-tuned it with instruction–answer pairs so it learns to understand instructions and give useful answers. SFT uses a smaller learning rate, fewer steps, and loss computed only on the answer part, turning a &quot;language model&quot; into an &quot;instruction-following model.&quot; But SFT can only imitate the training data; making answers better match human preferences still requires DPO.</p>

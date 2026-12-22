@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -51,17 +51,17 @@
   <div class="kicker">从零构建 · 项目式课程</div>
   <h1>从零构建 MiniLLM-Lab</h1>
   <p class="lead">不读一个现成的系统，而是从需求开始，一步一步把它写出来：
-  需求 → 架构 → 最小可运行 → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。
-  每一步都有可运行的增量与验收标准。</p>
+  需求 → 架构 → Minimum Runnable → 数据 → 训练 → 恢复 → 评估 → 服务 → 控制面 → 发布。
+  每一步都有可运行的增量与 Acceptance Criteria。</p>
   <p class="note">这门课与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立：
   AI 教程讲「大模型怎么训练出来」，这门课讲「训练平台怎么造出来」。</p>
 </div>
 <ol class="toc">
-<li><a href="01.html"><span class="num">第 01 步</span><strong>需求与边界</strong><span class="sub">先决定做什么，以及不做什么</span></a></li><li><a href="02.html"><span class="num">第 02 步</span><strong>架构与分层</strong><span class="sub">先定依赖方向，再定目录</span></a></li><li><a href="03.html"><span class="num">第 03 步</span><strong>最小可运行</strong><span class="sub">一条命令、一份配置、一次假训练</span></a></li><li><a href="04.html"><span class="num">第 04 步</span><strong>数据管线</strong><span class="sub">从原始 JSONL 到可复现的 batch</span></a></li><li><a href="05.html"><span class="num">第 05 步</span><strong>训练内核</strong><span class="sub">把假 loss 换成真梯度</span></a></li><li><a href="06.html"><span class="num">第 06 步</span><strong>可恢复性</strong><span class="sub">断电之后还能接着跑</span></a></li><li><a href="07.html"><span class="num">第 07 步</span><strong>评估</strong><span class="sub">指标口径比模型更影响结论</span></a></li><li><a href="08.html"><span class="num">第 08 步</span><strong>服务化</strong><span class="sub">把模型变成一个可调用的接口</span></a></li><li><a href="09.html"><span class="num">第 09 步</span><strong>控制面</strong><span class="sub">任务的状态、准入与对账</span></a></li><li><a href="10.html"><span class="num">第 10 步</span><strong>测试、门禁与发布</strong><span class="sub">把&quot;能跑&quot;变成&quot;可以交给别人&quot;</span></a></li>
+<li><a href="01.html"><span class="num">第 01 步</span><strong>需求与边界</strong><span class="sub">先决定做什么，以及不做什么</span></a></li><li><a href="02.html"><span class="num">第 02 步</span><strong>架构与分层</strong><span class="sub">先定依赖方向，再定目录</span></a></li><li><a href="03.html"><span class="num">第 03 步</span><strong>Minimum Runnable</strong><span class="sub">一条命令、一份配置、一次假训练</span></a></li><li><a href="04.html"><span class="num">第 04 步</span><strong>数据管线</strong><span class="sub">从原始 JSONL 到可复现的 batch</span></a></li><li><a href="05.html"><span class="num">第 05 步</span><strong>训练内核</strong><span class="sub">把假 loss 换成真Gradient</span></a></li><li><a href="06.html"><span class="num">第 06 步</span><strong>可恢复性</strong><span class="sub">断电之后还能接着跑</span></a></li><li><a href="07.html"><span class="num">第 07 步</span><strong>评估</strong><span class="sub">指标口径比模型更影响结论</span></a></li><li><a href="08.html"><span class="num">第 08 步</span><strong>服务化</strong><span class="sub">把模型变成一个可调用的Interface</span></a></li><li><a href="09.html"><span class="num">第 09 步</span><strong>控制面</strong><span class="sub">任务的状态、准入与对账</span></a></li><li><a href="10.html"><span class="num">第 10 步</span><strong>测试、门禁与发布</strong><span class="sub">把&quot;能跑&quot;变成&quot;可以交给别人&quot;</span></a></li>
 </ol>
 
 <footer class="foot">
-  <span>从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
+  <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>
 </main>
 </div>

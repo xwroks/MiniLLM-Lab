@@ -86,4 +86,4 @@ Chapter 30 is not on the main trunk of the three paths; it is best read after A 
 - For each chapter, first look at the "chapter objectives" and the first figure, then read the body; if you do not understand the figure, stop at it and do not push ahead.
 - You must run each chapter's "minimal approach" yourself; if it does not run, check "Common Mistakes" first, then go back to the code.
 - For the three self-check questions at the end of each chapter, make sure you can explain them without looking at the answers before moving to the next chapter; if you miss one, go back to "Common Mistakes" or the knowledge cards.
-- After finishing each module, cover the right column of `GLOSSARY.en.md` and test yourself on three terms.
+- After finishing each module, cover the definitions in [`GLOSSARY.en.md`](GLOSSARY.en.md) or the site glossary and test yourself on three terms.

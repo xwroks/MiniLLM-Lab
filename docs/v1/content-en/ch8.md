@@ -144,11 +144,11 @@ Cross-entropy encourages the model to push the probability of the correct class 
 
 ## Terminology Cards
 
-- **Loss function**: A scalar that measures the gap between predictions and targets. Solves: gives training an objective it can optimize.
-- **MSE**: Mean squared error, the average of the squared difference between prediction and target. Solves: it is a common loss for regression tasks.
-- **Backpropagation** (extension): Works backward from the loss to compute each parameter's gradient. Solves: lets millions of parameters be updated.
-- **Computation graph** (extension): Records operations as nodes and edges. Solves: it is the basis for automatic differentiation.
-- **Fully connected layer** (extension): Connects every input to every output. Solves: feature mixing and increasing or reducing dimensions.
+- **Loss**: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. [Glossary](../site/en/glossary.html#term-loss)
+- **MSE**: Mean squared error: the average squared difference between predictions and targets. Role: The most common differentiable Loss for regression tasks. [Glossary](../site/en/glossary.html#term-mse)
+- **Cross-Entropy**: A Loss measuring the gap between a predicted probability distribution and the true target. Role: The standard objective for classification and next-Token language modeling. [Glossary](../site/en/glossary.html#term-cross-entropy)
+- **Softmax**: A function that turns a set of real scores into a probability distribution summing to 1. Role: Turns Logits or Attention scores into interpretable probabilities or weights. [Glossary](../site/en/glossary.html#term-softmax)
+- **Perplexity**: The exponential of average Cross-Entropy, exp(L); roughly how many candidates the model hesitates among. Role: Tracks language-model prediction quality on a comparable scale. [Glossary](../site/en/glossary.html#term-perplexity)
 
 ## Summary
 

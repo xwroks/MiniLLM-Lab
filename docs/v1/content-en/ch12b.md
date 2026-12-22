@@ -158,11 +158,11 @@ uv run python labs/17_ffnn_lm.py
 
 ## Terminology Cards
 
-- **Feed-forward language model**: A fixed window plus word vectors plus a neural network to predict the next word; Solves: replaces counting with continuous representations.
-- **RNN** (extension): A network with a hidden state reused across time steps; Solves: handling variable-length sequences.
-- **LSTM** (extension): A gated RNN that mitigates forgetting over long dependencies; Solves: remembering earlier information.
-- **Attention** (extension): Assigns weights to positions by relevance; Solves: directly modeling long-distance dependencies.
-- **Self-attention** (extension): Each position in a sequence looks at all the others; Solves: the core of the Transformer.
+- **Embedding**: A lookup representation that maps discrete Token IDs to continuous Vectors. Role: Makes Token meaning and relationships computable with Vector operations. [Glossary](../site/en/glossary.html#term-embedding)
+- **N-gram**: A classical language model that predicts the next Token from statistics over the previous n-1 Tokens. Role: The smallest understandable language-model prototype for illustrating sparsity. [Glossary](../site/en/glossary.html#term-n-gram)
+- **Context Window**: The maximum number of Tokens a model can read in one Inference or training pass. Role: Limits single-input length and directly affects GPU memory and cost. [Glossary](../site/en/glossary.html#term-context-window)
+- **Perplexity**: The exponential of average Cross-Entropy, exp(L); roughly how many candidates the model hesitates among. Role: Tracks language-model prediction quality on a comparable scale. [Glossary](../site/en/glossary.html#term-perplexity)
+- **Token**: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. [Glossary](../site/en/glossary.html#term-token)
 
 ## Summary
 

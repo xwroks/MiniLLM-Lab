@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch23.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch23.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -250,11 +251,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>MoE</strong>: Several experts plus a router; each token activates only a few experts; Solves: large total parameters with low per-token compute.</li>
-<li><strong>Distillation</strong>: A small model learns a large model's output distribution; Solves: compressing capability into a small model.</li>
-<li><strong>Benchmark</strong> (extension): Standardized evaluation sets and metrics; Solves: comparing model capabilities across models.</li>
-<li><strong>Data contamination</strong> (extension): Test questions leak into the training corpus; Solves: inflated scores and distorted evaluation.</li>
-<li><strong>LoRA</strong> (extension): Freezes the original weights and trains only a low-rank side path; Solves: low-cost fine-tuning of large models.</li>
+<li><strong>Distillation</strong>: A compression method where a small student model learns a large teacher model's output distribution or soft labels. Role: Transfers large-model capability into a smaller, cheaper model. <a href="glossary.html#term-distillation">Glossary</a></li>
+<li><strong>Expert</strong>: One independent feed-forward subnetwork inside an MoE, whose specialization is learned during training. Role: A parameter subset that the Router can call selectively. <a href="glossary.html#term-expert">Glossary</a></li>
+<li><strong>Router</strong>: A small network that scores Experts for each Token and decides which ones to activate. Role: Routes each Token's computation and schedules sparse MoE activation. <a href="glossary.html#term-router">Glossary</a></li>
+<li><strong>Top-k Routing</strong>: A routing policy where the Router keeps only the k highest-scoring Experts and ignores the rest. Role: Controls per-Token compute through a fixed activation count. <a href="glossary.html#term-top-k-routing">Glossary</a></li>
+<li><strong>Load Balancing</strong>: Using auxiliary Loss or routing policies to distribute Tokens more evenly across Experts. Role: Prevents a few Experts from overloading while others receive no training signal. <a href="glossary.html#term-load-balancing">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Starting from &quot;large models are too expensive to run,&quot; we saw that not every parameter is useful for every token, which led to MoE. Each token calls only a subset of experts: total parameters are large, but per-token compute is small. Actual latency also depends on routing, communication, and implementation, so you cannot claim it is faster from the activation ratio alone. Another idea is distillation: use a large model's soft labels to teach a small model, giving the small model the large model's capabilities. Both are important engineering techniques for large models, and both must be validated with end-to-end metrics.</p>

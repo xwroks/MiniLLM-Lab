@@ -27,7 +27,7 @@ Not assumed:
 - Average sentence length ≤ 35 characters; ≤ 40 characters in any single chapter.
 - Long sentences (> 60 characters) ≤ 15%; ≤ 20% in any chapter.
 - One paragraph ≤ 3 sentences; each paragraph makes one point.
-- First use of a term: give the Chinese term, then the English term and a one-sentence explanation in parentheses.
+- First use of a term: use the canonical English main term, with a Chinese alias and a one-sentence explanation in parentheses when needed; terminology cards link to the glossary.
 - Do not use "obviously", "as everyone knows", "it is easy to see", "just", or "simply".
 
 ### Math

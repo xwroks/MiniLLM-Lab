@@ -11,15 +11,16 @@ V1 是当前维护的教程版：**单一内容源生成 HTML、Markdown、练�
 | 项目 | 状态 |
 |---|---|
 | 内容源 | `content/`，49 个章节源（01–49，其中 49 为基础卷） |
-| HTML 生成 | `site/`，含首页、章节页、练习索引、速查手册、目标-练习矩阵、学习关卡与搜索 |
+| HTML 生成 | `site/`，含首页、章节页、练习索引、速查手册、术语词典、目标-练习矩阵、学习关卡与搜索 |
 | 章节正文 | 全部章节为 Markdown；图、交互演示与折叠答案保留受控 HTML 片段，代码统一用围栏代码块 |
 | 章节元数据 | 49 章均有 level/duration/archetype/prereq/objectives/commands |
 | 知识卡 | 49 章共 150 张（每章 3 张，基础卷 6 张），每张固定 7 行 |
-| 术语卡 | 49 章共 245 张（每章 5 张），只用术语表/补充表规范词 |
+| 术语卡 | 49 章共 245 张（每章 5 张），全部显式映射到 151 个双语术语词条并链接到术语词典 |
 | 案例代码 | 沿用仓库 `labs/`、`experiments/`，章节 front matter 记录引用 |
 | 练习 | 每章源文件内保留「练习 + 折叠答案」；至少 3 题（第 4 章 5 题；第 2、8、9、13、19、29、30、31、37、40、43、44、45 章各 4 题） |
 | 搜索 | `site/search.html` + `site/search-index.js`，索引独立成脚本（`file://` 打开也能用） |
-| 速查手册 | `site/reference.html`：术语表 / 公式速查 / 命令速查 / 排错索引 |
+| 速查手册 | `site/reference.html`：术语词典入口 / 公式速查 / 命令速查 / 排错索引 |
+| 术语词典 | `site/glossary.html` 与 `site/en/glossary.html`：151 个术语、8 大分组，支持搜索与级别筛选 |
 | 目标-练习矩阵 | `site/matrix.html`：按每章 `objective_exercises` 人工审定映射展示目标与练习的对应关系 |
 | 学习关卡 | `site/checkpoints.html`：六道复习关，含自测题、任务、过关标准与本机得分面板 |
 | 选修专题 | `site/advanced.html`：六个前沿方向 + 3 个 CPU toy 模拟实验（非生产） |
@@ -42,6 +43,7 @@ docs/v1/site/ch0.html ...      分章 HTML（01–48 主线）
 docs/v1/site/basics.html       基础卷
 docs/v1/site/exercises.html    章节练习索引
 docs/v1/site/reference.html    速查手册（术语、公式、命令、排错）
+docs/v1/site/glossary.html     术语词典（151 个双语术语，搜索 + 级别筛选）
 docs/v1/site/matrix.html       目标-练习矩阵
 docs/v1/site/checkpoints.html  学习关卡（六道复习关）
 docs/v1/site/advanced.html     选修专题（六个方向 + 3 个 CPU toy）
@@ -92,9 +94,9 @@ commands:
 
 ## 内容质量
 
-质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)；零基础写法与四条闸门见 [`LEARNING.md`](LEARNING.md)；三条学习路径见 [`PATHWAYS.md`](PATHWAYS.md)；术语速查见 [`GLOSSARY.md`](GLOSSARY.md)。
+质量标准与当前状态见 [`QUALITY.md`](QUALITY.md)；零基础写法与四条闸门见 [`LEARNING.md`](LEARNING.md)；三条学习路径见 [`PATHWAYS.md`](PATHWAYS.md)；术语词典见 [`GLOSSARY.md`](GLOSSARY.md) 与站点 [`site/glossary.html`](site/glossary.html)。
 
-全 48 个非基础卷章节均通过自动化门槛：Markdown 正文、净字符 ≥ 1,200（实际最低 2,414；主线 30 章与实战 8 章 ≥ 1,800）、3 条目标、可运行命令、至少 3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复题目检测和练习类型校验。
+全 48 个非基础卷章节均通过自动化门槛：Markdown 正文、净字符 ≥ 1,200（实际最低 2,864；主线 30 章与实战 8 章 ≥ 1,800）、3 条目标、可运行命令、至少 3 题不重复练习，且每章最后一道练习都是可运行、可观察的任务，并配有专属的常见错误、自检与总结。门槛由 `tests/test_v1_quality.py` 执行，包含跨章重复题目检测和练习类型校验。
 
 ## 本地质量门禁
 
@@ -150,7 +152,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: 指定 8 个 worker
 
 站点版本保存在 `docs/v1/VERSION`，格式 `X.Y.Z`；V1 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V1 文档/站点版本，当前 `1.0.30`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
+- **教程版**：V1 文档/站点版本，当前 `1.0.31`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
 - **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.133`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v1/VERSION`；两者独立演进。
 

@@ -19,8 +19,8 @@ def prose_before(source_text: str, marker: str) -> str:
 
 def test_intro_defines_gradient_as_uphill_and_negative_gradient_as_descent():
     text = source("ch0.md")
-    assert "梯度指向最陡上坡方向" in text
-    assert "负梯度" in text
+    assert "Gradient 指向最陡上坡方向" in text
+    assert "负 Gradient 才是下坡" in text
 
 
 def test_softmax_chapter_teaches_stability_and_temperature_before_review_sections():
@@ -42,7 +42,7 @@ def test_ch10_describes_the_shipped_regression_lab_not_a_classifier():
 
 def test_transformer_chapter_uses_correct_preln_order_and_teaching_figure_label():
     text = source("ch15.md")
-    assert "LayerNorm → 注意力 → 残差 → LayerNorm → FFN → 残差" in text
+    assert "LayerNorm → Attention → 残差 → LayerNorm → FFN → 残差" in text
     assert "原始论文采用 Encoder-Decoder；BERT 是仅 Encoder，T5 是 Encoder-Decoder" in text
     assert "下面第一张图画的是生产版前向流程" not in text
     assert "教学版前向流程" in text
@@ -85,7 +85,7 @@ def test_basic_entropy_uses_nats_consistently_with_exp_perplexity():
     assert "0.802" in basic5
     assert "1.099" in basic5
     assert "1.157 bit" not in basic5
-    assert "困惑度 = exp(交叉熵)" in basic5
+    assert "Perplexity = exp(Cross-Entropy)" in basic5
 
 
 def test_ch7_has_three_objectives_and_covers_activation_families():
@@ -104,7 +104,7 @@ def test_mae_definition_distinguishes_single_absolute_error_from_batch_mean():
     text = source("ch8.md")
     assert "单个样本的绝对误差" in text
     assert "对多个样本取平均才是 MAE" in text
-    assert "次梯度" in text
+    assert "Subgradient" in text
 
 
 def test_ch9_has_one_explanation_of_reverse_propagation_and_correct_w1_gradient():

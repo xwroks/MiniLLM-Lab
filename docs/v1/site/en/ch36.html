@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch36.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch36.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -325,11 +326,11 @@ has to wait until Chapter 43 plugs in the real forward pass.</p>
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Config</strong>: A key-value set controlling the model and training parameters; Solves: adjust behavior without changing code.</li>
-<li><strong>Fake training</strong>: Runs the main training path on random data; Solves: verify the pipeline first.</li>
-<li><strong>Command-line entry point</strong>: The interface that starts the program with one command; Solves: lowers the barrier to use.</li>
-<li><strong>Output fields</strong>: Information the program prints, such as step, loss, and lr; Solves: makes runtime state readable.</li>
-<li><strong>Minimum runnable</strong>: A version that keeps only one end-to-end main path; Solves: get it running first, then add features.</li>
+<li><strong>Minimum Runnable</strong>: The smallest system version that keeps one end-to-end path running. Role: Validates the critical path first before adding features. <a href="glossary.html#term-minimum-runnable">Glossary</a></li>
+<li><strong>Exit Code</strong>: The integer status a process returns on exit, usually 0 for success and non-zero for failure. Role: Lets scripts and CI automatically judge success or failure. <a href="glossary.html#term-exit-code">Glossary</a></li>
+<li><strong>Data Pipeline</strong>: A reproducible workflow from raw collection through cleaning, Tokenization, bucketing, and writing to disk. Role: Makes training data reproducible, inspectable, and resumable. <a href="glossary.html#term-data-pipeline">Glossary</a></li>
+<li><strong>Batch</strong>: A group of samples used for one parameter update. Role: Improves throughput through parallel computation and affects Gradient noise and memory use. <a href="glossary.html#term-batch">Glossary</a></li>
+<li><strong>Memmap</strong>: A memory-mapped view that lets code read a binary file on disk by offset like an array. Role: Samples Tokens efficiently without loading the entire dataset into RAM. <a href="glossary.html#term-memmap">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>&quot;It runs&quot; is the minimum bar, but it has a clear structure: the command entry only parses, the config is validated in one place, and the execution loop decides the exit code. Once these three are separated, each can be tested on its own; mix them into one main function and, after connecting real training, you will be stuck asking &quot;which layer broke?&quot; Fake training is not laziness: it decouples the skeleton from the numbers so that only one class of problem appears at a time.</p>

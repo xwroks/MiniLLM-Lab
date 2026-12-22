@@ -2,102 +2,195 @@
 
 > 🌐 Language / 语言: [简体中文](GLOSSARY.md) · **English**
 
-Ordered by learning sequence. Each entry gives a one-sentence definition you can repeat, the problem it solves, and the chapter where it is first explained systematically.
-When you meet an unfamiliar term, look it up here first, then go back to the chapter to see the figure and the experiment.
+> Generated from `docs/v1/data/glossary.json`; same source as the site glossary (`site/en/glossary.html`). 151 terms in 8 groups.
 
-## Math and representation
+## Foundations & Neural Networks
 
-| Term | One-sentence definition | Problem it solves | Chapter |
-|---|---|---|---|
-| Vector | A sequence of ordered numbers that can represent direction, position, or features | Turns objects into computable coordinates | 02 |
-| Similarity | A measure of how close two vectors are | Decides whether two pieces of text or two images are the same kind | 02 |
-| Cosine similarity | The cosine of the angle between two vectors; it looks only at direction, not length | Compares texts of different lengths | 02 |
-| Matrix | A table of numbers laid out in rows and columns; can be viewed as a linear transformation | Applies coordinate transformations and projections in batches | 03 |
-| Linear transformation | A coordinate transformation that preserves addition and scalar multiplication | The shared language for rotation, scaling, and projection | 03 |
-| Eigenvalue / eigenvector | A vector whose direction is unchanged and is only scaled by a transformation | Finds the "principal axes" of a transformation | 03 |
-| Gradient | The direction in which a function rises fastest; it points up the steepest slope | Tells parameters which way to adjust | 04 |
-| Learning rate | How far each step moves along the gradient | Controls step size to prevent oscillation or crawling | 04 |
-| Probability | The likelihood of an event occurring, from 0 to 1 | Lets the model output comparable confidence | 05 |
-| Cross-entropy | The gap between the predicted distribution and the true distribution | The standard loss for classification and language models | 05 |
-| Softmax | Turns a set of scores into a probability distribution | Normalizes multi-class outputs | 05 |
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **Vector** | Beginner | An ordered list of numbers that can represent direction, position, or features. | Turns objects into coordinates that can be computed and compared. | - | [49](site/en/basics.html#basic0), [03](site/en/ch2.html#ch2) |
+| **Matrix** | Beginner | A table of numbers arranged in rows and columns, also viewed as a linear transformation. | Performs projection, scaling, rotation, and feature mixing in batches. | - | [49](site/en/basics.html#basic0), [04](site/en/ch3.html#ch3) |
+| **Cosine Similarity** | Beginner | The cosine of the angle between two vectors; it measures direction rather than length. | Compares semantic closeness between texts, Embeddings, or retrieved passages. | - | [49](site/en/basics.html#basic0), [03](site/en/ch2.html#ch2) |
+| **Linear Transformation** | Beginner | A coordinate transformation that preserves addition and scalar multiplication and can be represented by a Matrix. | Provides shared language for rotation, scaling, projection, and linear layers. | - | [49](site/en/basics.html#basic0), [04](site/en/ch3.html#ch3) |
+| **Gradient** | Core | A vector of partial derivatives pointing in the direction of steepest increase. | Tells training which way and how much to adjust each parameter. | - | [49](site/en/basics.html#basic0), [05](site/en/ch4.html#ch4), [10](site/en/ch9.html#ch9) |
+| **Learning Rate** | Core | The step size taken along the negative Gradient when updating parameters. | Controls training speed and stability: too large oscillates, too small crawls. | - | [49](site/en/basics.html#basic0), [05](site/en/ch4.html#ch4), [22](site/en/ch18.html#ch18) |
+| **Backpropagation** | Core | The process of applying the chain rule backward from Loss to compute every parameter's Gradient. | Gives all parameters in a large network an update direction. | - | [49](site/en/basics.html#basic0), [10](site/en/ch9.html#ch9) |
+| **Neuron** | Beginner | A computational unit that applies a weighted sum plus bias, then an Activation Function. | Serves as the basic computational node of a neural network. | - | [49](site/en/basics.html#basic0), [07](site/en/ch6.html#ch6) |
+| **Activation Function** | Core | A nonlinear function applied to a linear output, such as ReLU, GELU, or SwiGLU. | Lets a multi-layer network fit nonlinear relationships. | - | [49](site/en/basics.html#basic0), [08](site/en/ch7.html#ch7) |
+| **ReLU** | Beginner | The activation function max(0, x), keeping positives and zeroing negatives. | Simple and cheap; eases vanishing Gradients and was common in early Transformers. | - | [49](site/en/basics.html#basic0), [08](site/en/ch7.html#ch7) |
+| **Logits** | Core | Unnormalized scores from the final model layer, usually one per Vocabulary entry. | They become a comparable probability distribution after Softmax. | - | [06](site/en/ch5.html#ch5), [18](site/en/ch15.html#ch15), [22](site/en/ch18.html#ch18) |
+| **Softmax** | Core | A function that turns a set of real scores into a probability distribution summing to 1. | Turns Logits or Attention scores into interpretable probabilities or weights. | - | [49](site/en/basics.html#basic0), [06](site/en/ch5.html#ch5), [17](site/en/ch14.html#ch14), [22](site/en/ch18.html#ch18) |
+| **Cross-Entropy** | Core | A Loss measuring the gap between a predicted probability distribution and the true target. | The standard objective for classification and next-Token language modeling. | - | [49](site/en/basics.html#basic0), [06](site/en/ch5.html#ch5), [09](site/en/ch8.html#ch8), [22](site/en/ch18.html#ch18) |
+| **MSE** | Core | Mean squared error: the average squared difference between predictions and targets. | The most common differentiable Loss for regression tasks. | - | [49](site/en/basics.html#basic0), [09](site/en/ch8.html#ch8), [11](site/en/ch10.html#ch10) |
+| **Loss** | Core | A scalar measuring the gap between a model's prediction and the target. | Gives training an optimizable quantity to reduce. | Loss is an optimization target and is not necessarily the final business metric. | [01](site/en/ch0.html#ch0), [09](site/en/ch8.html#ch8), [11](site/en/ch10.html#ch10), [22](site/en/ch18.html#ch18), [43](site/en/ch38.html#ch38), [45](site/en/ch40.html#ch40) |
+| **Perplexity** (PPL) | Core | The exponential of average Cross-Entropy, exp(L); roughly how many candidates the model hesitates among. | Tracks language-model prediction quality on a comparable scale. | - | [13](site/en/ch11.html#ch11), [27](site/en/ch22.html#ch22), [36](site/en/ch31.html#ch31), [37](site/en/ch32.html#ch32) |
+| **Overfitting** | Core | When a model performs well on training data but degrades on new or validation data. | Reminds learners to judge generalization on a held-out validation set. | - | [11](site/en/ch10.html#ch10) |
+| **Computation Graph** | Core | A directed graph that records a forward computation as nodes and edges. | Provides the structure for automatic differentiation and Backpropagation. | - | [49](site/en/basics.html#basic0), [10](site/en/ch9.html#ch9) |
+| **LLM** (Large Language Model) | Beginner | A large language model trained on massive text with Token prediction as its core task. | Unifies language understanding, generation, and tool use behind one model interface. | - | [01](site/en/ch0.html#ch0), [29](site/en/ch24.html#ch24), [30](site/en/ch25.html#ch25) |
+| **Fully Connected Layer** (Linear Layer) | Beginner | A linear layer where every input feature connects to every output feature, computed as y = Wx + b. | Mixes, expands, or reduces features as a basic neural-network linear building block. | - | [49](site/en/basics.html#basic0), [04](site/en/ch3.html#ch3), [07](site/en/ch6.html#ch6), [11](site/en/ch10.html#ch10) |
+| **Regularization** | Core | Methods that suppress Overfitting by constraining model complexity. | Keeps performance stable on data outside the training set. | - | [11](site/en/ch10.html#ch10) |
 
-## Neural networks
+## Token & Sequence Models
 
-| Term | One-sentence definition | Problem it solves | Chapter |
-|---|---|---|---|
-| Neuron | A computational unit of weighted sum + bias + activation | Fits nonlinear relationships | 06 |
-| Activation function | An artificial gate that adds nonlinearity to a linear output | Keeps a multi-layer network from being one big linear transformation | 07 |
-| ReLU | `max(0, x)`; negative values become zero | Simple, cheap, and eases vanishing gradients | 07 |
-| Loss function | A scalar measuring the gap between prediction and target | Gives training a direction to optimize | 08 |
-| MSE | Mean squared error: the average squared difference between prediction and target | The common loss for regression tasks | 08 |
-| Backpropagation | Computes each parameter's gradient backward from the loss | Lets millions of parameters be updated | 09 |
-| Computation graph | Records operations as nodes and edges | The basis for automatic differentiation | 09 |
-| Fully connected layer | Every input is connected to every output | Mixes features and raises or lowers dimension | 10 |
-| Overfitting | Great on the training set, poor on new data | Reminds you to look at the validation set | 10 |
-| Regularization | Techniques that restrict model complexity | Suppresses overfitting | 10 |
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **Token** (token) | Core | The smallest unit of text the model reads and writes, such as a character, word, or subword piece. | Turns raw text into the integer sequence the model processes. | Token count is not character count; Chinese, English, and code tokenize at different ratios. | [01](site/en/ch0.html#ch0), [12](site/en/ch10b.html#ch10b), [19](site/en/ch16.html#ch16) |
+| **Tokenizer** (tokenizer) | Core | A tool that converts between text and Token sequences while maintaining the Vocabulary and split rules. | Keeps text segmentation consistent across training, fine-tuning, and Inference. | - | [12](site/en/ch10b.html#ch10b), [14](site/en/ch12.html#ch12), [19](site/en/ch16.html#ch16), [24](site/en/ch19.html#ch19) |
+| **Vocabulary** | Core | The complete set of Tokens and their integer IDs recognized by a Tokenizer. | Defines the discrete input and output space of the model. | - | [12](site/en/ch10b.html#ch10b), [19](site/en/ch16.html#ch16) |
+| **BPE** (Byte Pair Encoding) | Core | A Tokenizer algorithm that repeatedly merges frequent adjacent pieces to build a subword Vocabulary. | Balances Vocabulary size against unknown words. | - | [12](site/en/ch10b.html#ch10b), [19](site/en/ch16.html#ch16) |
+| **Special Token** | Core | Reserved Tokens with control or structural roles, such as beginning, end, padding, and role boundaries. | Provides structural signals for Chat Templates and training samples. | - | [12](site/en/ch10b.html#ch10b), [19](site/en/ch16.html#ch16), [24](site/en/ch19.html#ch19) |
+| **Chat Template** | Core | A fixed format that turns system, user, and assistant messages into a Token sequence. | Keeps input formatting consistent between SFT training and Inference. | - | [12](site/en/ch10b.html#ch10b), [19](site/en/ch16.html#ch16), [24](site/en/ch19.html#ch19), [25](site/en/ch20.html#ch20) |
+| **N-gram** | Beginner | A classical language model that predicts the next Token from statistics over the previous n-1 Tokens. | The smallest understandable language-model prototype for illustrating sparsity. | - | [13](site/en/ch11.html#ch11), [15](site/en/ch12b.html#ch12b), [29](site/en/ch24.html#ch24) |
+| **Embedding** | Core | A lookup representation that maps discrete Token IDs to continuous Vectors. | Makes Token meaning and relationships computable with Vector operations. | - | [03](site/en/ch2.html#ch2), [14](site/en/ch12.html#ch12), [15](site/en/ch12b.html#ch12b), [18](site/en/ch15.html#ch15) |
+| **RNN** | Beginner | A network that reuses a hidden state across time steps, reading one Token and updating memory at each step. | Handles variable-length sequences and serves as the pre-Transformer sequence-modeling baseline. | - | [16](site/en/ch13.html#ch13), [29](site/en/ch24.html#ch24) |
+| **LSTM** | Beginner | An RNN with input, forget, and output gates that eases forgetting over long dependencies. | Lets earlier sequence models remember older information. | - | [16](site/en/ch13.html#ch13), [29](site/en/ch24.html#ch24) |
+| **Context Window** | Core | The maximum number of Tokens a model can read in one Inference or training pass. | Limits single-input length and directly affects GPU memory and cost. | - | [01](site/en/ch0.html#ch0), [19](site/en/ch16.html#ch16), [26](site/en/ch21.html#ch21), [37](site/en/ch32.html#ch32) |
+| **Positional Encoding** | Core | An encoding that adds Token order information, using sine functions or learnable Vectors. | Tells order-insensitive Attention who comes before or after whom. | - | [18](site/en/ch15.html#ch15), [37](site/en/ch32.html#ch32) |
+| **Word2Vec** | Beginner | A classic family of methods that learns word Embeddings through context-prediction tasks. | Shows how continuous Vectors ease the sparsity of N-gram models. | - | [14](site/en/ch12.html#ch12), [15](site/en/ch12b.html#ch12b), [29](site/en/ch24.html#ch24) |
+| **GRU** | Advanced | An RNN variant using update and reset gates to control hidden state, simpler than LSTM. | Offers a lighter gated-memory option for sequence modeling. | - | [16](site/en/ch13.html#ch13) |
 
-## Language models
+## Transformer & Attention
 
-| Term | One-sentence definition | Problem it solves | Chapter |
-|---|---|---|---|
-| Token | The smallest unit the model processes from text | Turns strings into integer sequences | 11 |
-| Tokenizer | A tool that converts between text and token sequences | Keeps segmentation consistent between training and inference | 11, 18 |
-| BPE | A subword algorithm that repeatedly merges frequent adjacent pieces | Balances vocabulary size and unknown words | 11 |
-| N-gram | A statistical model that predicts the next word from the previous n-1 words | The smallest prototype of a language model | 12 |
-| Embedding | Maps discrete ids to continuous vectors | Makes word meaning computable | 13 |
-| Feed-forward language model | A fixed window + word vectors + a neural network predict the next word | Replaces counting with continuous representations | 14 |
-| RNN | A network with a hidden state reused across time steps | Handles variable-length sequences | 15 |
-| LSTM | A gated RNN that eases forgetting over long dependencies | Remembers earlier information | 15 |
-| Attention | Assigns weights to different positions by relevance | Builds long-range dependencies directly | 16 |
-| Self-attention | Each position in a sequence looks at every other position | The core of the Transformer | 16 |
-| Multi-head attention | Several attention heads run in parallel and attend to different subspaces | Captures several kinds of relationships at once | 16 |
-| Transformer | A parallelizable architecture with attention as its backbone | The foundation of the large-model era | 17 |
-| Encoder / decoder | The encoder reads the input; the decoder generates token by token | The division of labor between understanding and generation | 19 |
-| Pretraining | Learns language first on large-scale unlabeled corpora | Acquires general capabilities | 21 |
-| SFT | Supervised fine-tuning on instruction–answer data | Teaches the model to follow instructions | 23 |
-| Preference alignment | Adjusts outputs using human preference data | Makes the model more useful and safer | 24 |
-| DPO | A loss that directly optimizes preference pairs, without a reward model | Simplifies the RLHF pipeline | 24 |
-| Scaling laws | Loss falls as a power law with parameters, data, and compute | Guides budget allocation | 22 |
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **Transformer** | Core | A highly parallelizable sequence architecture built around Attention. | The shared backbone of modern large language models. | - | [02](site/en/ch1.html#ch1), [17](site/en/ch14.html#ch14), [18](site/en/ch15.html#ch15), [20](site/en/ch17.html#ch17), [29](site/en/ch24.html#ch24) |
+| **Attention** | Core | A mechanism that weights and aggregates information from different sequence positions by relevance scores. | Builds long-range dependencies directly instead of passing state through recurrence. | - | [17](site/en/ch14.html#ch14), [18](site/en/ch15.html#ch15), [20](site/en/ch17.html#ch17), [37](site/en/ch32.html#ch32) |
+| **Self-Attention** | Core | Attention where each position attends to other positions in the same sequence. | The core context-encoding operation inside a Transformer. | - | [17](site/en/ch14.html#ch14), [18](site/en/ch15.html#ch15), [20](site/en/ch17.html#ch17), [29](site/en/ch24.html#ch24) |
+| **Query / Key / Value** (Q/K/V / Q、K、V) | Core | The three projections in Attention: Query seeks matches, Key provides the index, and Value carries the content being weighted. | Separates relevance scoring from content retrieval into three learnable steps. | - | [17](site/en/ch14.html#ch14), [18](site/en/ch15.html#ch15) |
+| **Causal Mask** | Core | A mask that blocks future positions in generative Attention so position i sees only Tokens up to i. | Prevents looking at answers during training and keeps Autoregressive Generation consistent. | - | [17](site/en/ch14.html#ch14), [20](site/en/ch17.html#ch17) |
+| **Multi-Head Attention** | Core | Several Attention heads compute weights in parallel subspaces and concatenate their outputs. | Captures syntax, coreference, position, and other relations simultaneously. | - | [17](site/en/ch14.html#ch14), [18](site/en/ch15.html#ch15) |
+| **Encoder** | Core | The Transformer part that reads input and builds contextual representations, usually with bidirectional Attention. | Handles understanding for classification, retrieval, or a Decoder. | - | [20](site/en/ch17.html#ch17) |
+| **Decoder** | Core | The Transformer part that generates output step by step under a Causal Mask. | Handles Token-by-Token generation; GPT-style models are Decoder-only. | - | [20](site/en/ch17.html#ch17) |
+| **FFN** (Feed-Forward Network) | Core | The feed-forward sublayer in a Transformer layer that expands, activates, then projects back down. | Transforms and adds nonlinear capacity at each Token position independently. | - | [18](site/en/ch15.html#ch15) |
+| **Residual Connection** | Core | A shortcut that adds a sublayer's input directly to its output, x + Sublayer(x). | Provides a direct Gradient highway and stabilizes deep networks. | - | [18](site/en/ch15.html#ch15) |
+| **LayerNorm** | Core | Normalization that subtracts the mean and divides by standard deviation across a sample's features. | Stabilizes deep Transformer training; Pre-LN and Post-LN choose where it sits. | - | [18](site/en/ch15.html#ch15) |
+| **RMSNorm** | Advanced | A normalization variant that scales features by root mean square without subtracting the mean. | Replaces LayerNorm in many modern large models to cut computation while staying stable. | - | [18](site/en/ch15.html#ch15) |
+| **RoPE** (Rotary Position Embedding) | Advanced | A Positional Encoding method that rotates Query and Key to inject relative position information. | Used by many modern Decoder-only models and affects length extrapolation. | - | [18](site/en/ch15.html#ch15), [34](site/en/ch29.html#ch29), [37](site/en/ch32.html#ch32) |
+| **FlashAttention** | Advanced | An Attention implementation that tiles computation and reduces GPU memory reads and writes. | Lowers memory use and runtime cost for long-sequence Attention. | - | [27](site/en/ch22.html#ch22), [37](site/en/ch32.html#ch32) |
+| **Autoregressive Generation** | Core | Generating one Token at a time from existing Tokens, then appending the result and repeating. | The basic way Decoder-only models produce text step by step. | - | [20](site/en/ch17.html#ch17), [26](site/en/ch21.html#ch21) |
 
-## Training, inference, and optimization
+## Training & Alignment
 
-| Term | One-sentence definition | Problem it solves | Chapter |
-|---|---|---|---|
-| GPU memory | Memory on the GPU available to tensors | Decides whether a model can run and how large a batch can be | 26 |
-| KV Cache | Caches the Key/Value of tokens already generated | Avoids recomputing history at every step | 26 |
-| Quantization | Represents weights/activations with fewer bits | Reduces GPU memory and bandwidth | 35 |
-| LoRA | Freezes the original weights and trains only a low-rank side path | Fine-tunes large models at low cost | 31 |
-| Gradient accumulation | Accumulates gradients over several micro-batches before updating | Reaches a large batch on small memory | 26 |
-| Gradient checkpointing | Does not store all activations; recomputes them during the backward pass | Trades compute for memory | 26 |
-| Mixed precision | Computes in fp16/bf16 with fp32 as a fallback | Speeds up training and saves memory | 26 |
-| FlashAttention | Computes attention in tiles to reduce memory reads and writes | Makes long-sequence attention faster and leaner | 26 |
-| Speculative decoding | A small model drafts; a large model verifies | Reduces generation latency | 26 |
-| Length bucketing | Puts samples of similar length in one batch | Reduces padding waste | 26 |
-| MoE | Multiple experts + a router; each token activates only a few experts | Large total parameters with cheap per-token compute | 27 |
-| Distillation | A small model learns a large model's output distribution | Compresses capability into a small model | 27 |
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **Pretraining** (Pretrain) | Core | The stage that trains general language ability on large text corpora with next-Token prediction. | Builds the general foundation for later SFT and Alignment. | - | [22](site/en/ch18.html#ch18), [29](site/en/ch24.html#ch24) |
+| **Fine-tuning** | Core | Continuing training a pretrained model on task- or domain-specific data. | Adapts a general model to specific instructions, styles, or domains. | - | [24](site/en/ch19.html#ch19), [32](site/en/ch27.html#ch27) |
+| **SFT** (Supervised Fine-Tuning) | Core | Supervised fine-tuning on instruction-answer pairs, usually computing Loss only on the answer span. | Turns a pretrained text continuer into an instruction-following model. | - | [20](site/en/ch17.html#ch17), [24](site/en/ch19.html#ch19), [25](site/en/ch20.html#ch20) |
+| **RLHF** | Advanced | An Alignment pipeline that trains a Reward Model from human preferences, then optimizes a policy with reinforcement learning. | Makes model outputs better match human preferences and safety requirements. | - | [25](site/en/ch20.html#ch20) |
+| **Reward Model** | Advanced | A model trained on human preferences to score the quality of responses. | Provides comparable scalar rewards for RLHF or preference optimization. | - | [25](site/en/ch20.html#ch20) |
+| **PPO** (Proximal Policy Optimization) | Advanced | A family of reinforcement-learning algorithms that limits each policy update step. | Updates the language-model policy stably using Reward Model scores in RLHF. | - | [25](site/en/ch20.html#ch20) |
+| **DPO** (Direct Preference Optimization) | Core | An Alignment method that builds a Loss directly from chosen/rejected pairs without training a separate Reward Model. | Simplifies preference alignment and lowers training complexity. | - | [25](site/en/ch20.html#ch20) |
+| **Preference Pair** | Core | Two responses to the same Prompt labeled as better (chosen) and worse (rejected). | Provides comparison samples for DPO, Reward Models, and preference evaluation. | - | [25](site/en/ch20.html#ch20) |
+| **Alignment** | Core | The set of training and constraint techniques that make model behavior match human intent, preferences, and safety rules. | Makes models more useful, honest, and resistant to misuse. | - | [25](site/en/ch20.html#ch20), [35](site/en/ch30.html#ch30) |
+| **Distillation** (Knowledge Distillation) | Core | A compression method where a small student model learns a large teacher model's output distribution or soft labels. | Transfers large-model capability into a smaller, cheaper model. | - | [28](site/en/ch23.html#ch23) |
+| **Scaling Law** | Core | Empirical power-law relationships describing how Loss falls as parameters, data, and compute grow. | Guides how to allocate parameters, Tokens, and training budget under fixed compute. | - | [01](site/en/ch0.html#ch0), [23](site/en/ch18b.html#ch18b) |
+| **Epoch** | Beginner | One complete pass through the training dataset. | Describes training scale; large-model pretraining usually runs for less than one Epoch. | - | [22](site/en/ch18.html#ch18), [42](site/en/ch37.html#ch37) |
+| **Batch** | Core | A group of samples used for one parameter update. | Improves throughput through parallel computation and affects Gradient noise and memory use. | - | [11](site/en/ch10.html#ch10), [22](site/en/ch18.html#ch18), [42](site/en/ch37.html#ch37), [43](site/en/ch38.html#ch38) |
+| **Gradient Accumulation** | Core | Accumulating Gradients over several micro-batches before applying one parameter update. | Simulates a larger Batch under limited GPU memory. | - | [26](site/en/ch21.html#ch21), [27](site/en/ch22.html#ch22), [43](site/en/ch38.html#ch38) |
+| **Gradient Clipping** | Core | Capping the Gradient norm at a threshold so a single update cannot become too large. | Prevents exploding Gradients from making Loss diverge. | - | [43](site/en/ch38.html#ch38) |
+| **Gradient Checkpointing** | Advanced | Recomputing intermediate activations during the backward pass instead of storing all of them. | Trades extra computation for lower GPU memory use. | - | [26](site/en/ch21.html#ch21), [27](site/en/ch22.html#ch22) |
+| **Mixed Precision** (AMP) | Core | Using FP16 or BF16 for most computation while keeping key accumulation and state in FP32. | Reduces memory and improves training throughput while controlling numerical error. | - | [22](site/en/ch18.html#ch18), [26](site/en/ch21.html#ch21), [27](site/en/ch22.html#ch22), [43](site/en/ch38.html#ch38) |
+| **Optimizer** | Core | An algorithm such as SGD or AdamW that updates model parameters from Gradients. | Decides how parameters move each step and maintains momentum or second-order statistics. | - | [05](site/en/ch4.html#ch4), [43](site/en/ch38.html#ch38) |
+| **AdamW** | Core | An Adam variant with decoupled weight decay. | One of the most common Optimizers for Transformer training and fine-tuning. | - | [43](site/en/ch38.html#ch38) |
+| **Warmup** | Core | Gradually raising the Learning Rate from a small value to its target during early training. | Reduces early-training divergence from unstable parameters and Optimizer state. | - | [18](site/en/ch15.html#ch15), [22](site/en/ch18.html#ch18), [28](site/en/ch23.html#ch23), [43](site/en/ch38.html#ch38) |
+| **Checkpoint** | Core | Saved training state including weights, Optimizer state, RNG state, and data position. | Supports resuming, keeping the best model, and rolling back failures. | - | [27](site/en/ch22.html#ch22), [44](site/en/ch39.html#ch39) |
+| **Resume** | Core | Reloading model, Optimizer, RNG state, and data position from a Checkpoint to continue training. | Cuts rerun cost and keeps interrupted training reproducible. | - | [44](site/en/ch39.html#ch39) |
+| **Micro-Batch** (micro batch) | Core | One small Batch actually passed through the model during Gradient Accumulation. | Sets the peak memory of one forward and backward pass. | - | [27](site/en/ch22.html#ch22), [43](site/en/ch38.html#ch38) |
 
-## Applications and engineering
+## MoE, LoRA / QLoRA & Compression
 
-| Term | One-sentence definition | Problem it solves | Chapter |
-|---|---|---|---|
-| Benchmark | Standardized evaluation sets and metrics | Compares model capabilities across models | 30 |
-| Data contamination | Test questions leak into the training corpus | Inflated scores and distorted evaluation | 30 |
-| RAG | Retrieves external documents first, then lets the model answer based on them | Adds knowledge and reduces hallucination | 32 |
-| Vector retrieval | Uses Embedding similarity to find relevant passages | Recalls candidates from a huge document collection | 32 |
-| Agent | Lets the model propose tool calls; an execution layer validates and executes them | Connects the model to the real world | 33 |
-| Tool calling | The model outputs a structured call request | Queries, computes, and operates external systems | 33 |
-| Guardrails | Rules and filters at the input/output/tool layers | Limits the blast radius | 34 |
-| Privilege escalation | The model or a user does something outside its permissions | The core risk in security audits | 34, 46 |
-| Minimum runnable | A version that keeps only one end-to-end main path | Gets it running first, then adds features | 40 |
-| Data pipeline | A pipeline from collection → cleaning → deduplication → bucketing → writing to disk | Makes training data reproducible | 41 |
-| Checkpoint | Weights and optimizer state saved during training | Resumes from a breakpoint and rolls back | 43 |
-| Atomic write | Writes a temporary file first, then renames it, avoiding partial files | Prevents power loss from corrupting checkpoints | 43 |
-| Exit code | The integer status a process returns when it exits | Lets CI and scripts judge success or failure | 40 |
-| Control plane | The service layer that manages tasks, quotas, and state | Makes inference serving operable | 46 |
-| Release gate | Automated checks that must pass before merge or launch | Prevents regressions and incidents | 47 |
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **MoE** (Mixture of Experts) | Core | A sparse architecture that splits the FFN into multiple Experts and uses a Router to activate only a few Experts per Token. | Increases total parameters while controlling per-Token computation. | Total parameters drive memory budget while activated parameters drive per-Token compute. | [28](site/en/ch23.html#ch23), [29](site/en/ch24.html#ch24) |
+| **Expert** | Core | One independent feed-forward subnetwork inside an MoE, whose specialization is learned during training. | A parameter subset that the Router can call selectively. | - | [28](site/en/ch23.html#ch23) |
+| **Router** | Core | A small network that scores Experts for each Token and decides which ones to activate. | Routes each Token's computation and schedules sparse MoE activation. | - | [28](site/en/ch23.html#ch23) |
+| **Top-k Routing** | Core | A routing policy where the Router keeps only the k highest-scoring Experts and ignores the rest. | Controls per-Token compute through a fixed activation count. | - | [28](site/en/ch23.html#ch23) |
+| **Load Balancing** | Advanced | Using auxiliary Loss or routing policies to distribute Tokens more evenly across Experts. | Prevents a few Experts from overloading while others receive no training signal. | - | [28](site/en/ch23.html#ch23) |
+| **Sparse Activation** | Core | Each Token is computed through only a small subset of the model's total parameters. | Decouples total model capacity from per-Token computational cost. | - | [28](site/en/ch23.html#ch23) |
+| **LoRA** (Low-Rank Adaptation) | Core | A parameter-efficient fine-tuning method that freezes original weights and trains a low-rank side path of matrices A and B. | Greatly reduces trainable parameters, Gradients, and Optimizer state for cheaper fine-tuning. | - | [32](site/en/ch27.html#ch27) |
+| **QLoRA** | Core | A method that quantizes the frozen base model to 4bit NF4 and trains LoRA Adapters on top. | Lowers fine-tuning memory enough to tune larger models on smaller GPUs. | QLoRA mainly saves memory; its training speed is often slower than high-precision LoRA. | [32](site/en/ch27.html#ch27), [36](site/en/ch31.html#ch31), [41](site/en/ch36.html#ch36) |
+| **Rank** (LoRA rank) | Core | The inner dimension r of LoRA's low-rank path, setting the width of the updatable subspace. | Controls LoRA parameter count and capacity. | - | [32](site/en/ch27.html#ch27) |
+| **Alpha** (LoRA alpha) | Core | A LoRA hyperparameter controlling the scale of the low-rank path, often applied as alpha / r. | Adjusts the strength of the side-path update relative to the base weights. | - | [32](site/en/ch27.html#ch27) |
+| **Target Modules** (target_modules) | Core | The specific layers or projection matrices where LoRA attaches side paths, such as Q, K, V, O, and FFN layers. | Chooses where in the model trainable updates are added. | - | [32](site/en/ch27.html#ch27) |
+| **Adapter** | Core | A small trainable module inserted beside or inside a frozen base model. | Carries task adaptation with few added parameters. | - | [32](site/en/ch27.html#ch27) |
+| **Quantization** | Core | A compression method that represents weights or activations with fewer bits. | Reduces GPU memory and bandwidth needs for weights and KV Cache. | - | [27](site/en/ch22.html#ch22), [32](site/en/ch27.html#ch27), [36](site/en/ch31.html#ch31) |
+| **NF4** (4-bit NormalFloat / NormalFloat4) | Advanced | A 4bit quantile format designed for approximately normal weight distributions. | Compresses the frozen base in QLoRA while preserving accuracy as much as possible. | - | [32](site/en/ch27.html#ch27) |
+| **INT8** (int8 / INT4 / int4) | Core | Integer formats such as 8-bit or 4-bit used to approximate floating-point weights. | INT8 uses about one byte per parameter and INT4 about half a byte to compress models. | - | [27](site/en/ch22.html#ch22), [36](site/en/ch31.html#ch31) |
+| **Scale** | Core | The scaling factor that maps the original float range into the integer grid range. | Shrinks values during Quantization and restores their scale during Dequantization. | - | [36](site/en/ch31.html#ch31) |
+| **Zero Point** | Core | An integer offset in asymmetric Quantization that shifts the representable range. | Aligns real zero to the quantization grid for asymmetric distributions. | - | [36](site/en/ch31.html#ch31) |
+| **Calibration** | Advanced | Using a small representative dataset to estimate activation or weight ranges for Scale and Zero Point. | Fits the quantization range to real data and reduces quantization error. | - | [36](site/en/ch31.html#ch31) |
+| **Dequantization** | Core | Converting low-bit integers back into approximate floating-point values. | Lets quantized weights or activations participate in float computation. | - | [32](site/en/ch27.html#ch27), [36](site/en/ch31.html#ch31) |
+| **Quantization Error** | Core | The difference between an original float value and its quantized-then-restored value. | Measures the accuracy loss introduced by low-bit compression. | - | [36](site/en/ch31.html#ch31) |
+| **Outlier** | Core | An extreme value far from the main distribution. | Forces wider quantization ranges and inflates Quantization Error unless handled per channel or block. | - | [36](site/en/ch31.html#ch31) |
 
-## How to use this table
+## Inference & Deployment
 
-1. When you meet a new term, check its "one-sentence definition" first; continue once you can repeat it.
-2. If it still does not click, go to the chapter in the "Chapter" column and find the matching figure and smallest example.
-3. After finishing a chapter, cover the right columns and explain three terms from the left column in your own words; if you cannot, go back and review.
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **Inference** | Core | Using a trained model with fixed parameters to predict or generate for new inputs. | Turns a trained model into a usable service capability. | - | [01](site/en/ch0.html#ch0), [26](site/en/ch21.html#ch21), [46](site/en/ch41.html#ch41) |
+| **KV Cache** (KV cache) | Core | Caching the Key and Value of already generated Tokens so the prefix is not recomputed for the next Token. | Greatly reduces repeated work during Autoregressive Generation. | - | [26](site/en/ch21.html#ch21), [27](site/en/ch22.html#ch22), [29](site/en/ch24.html#ch24), [37](site/en/ch32.html#ch32) |
+| **GQA** (Grouped-Query Attention) | Advanced | An Attention variant where groups of Query heads share a smaller number of Key/Value heads. | Shrinks KV Cache and lowers long-context Inference memory. | - | [18](site/en/ch15.html#ch15), [27](site/en/ch22.html#ch22), [37](site/en/ch32.html#ch32) |
+| **Speculative Decoding** | Advanced | A small draft model proposes several Tokens quickly, and the large model verifies them in parallel. | Reduces Autoregressive Generation latency without changing the target distribution. | - | [26](site/en/ch21.html#ch21) |
+| **Sliding Window Attention** | Advanced | Attention where each position looks only at Tokens inside a fixed local window. | Brings long-sequence Attention cost from quadratic down toward linear. | - | [37](site/en/ch32.html#ch32) |
+| **Position Extrapolation** | Advanced | A model's ability or method to preserve reasonable position relations beyond its training length. | Extends the effective Context Window for longer inputs. | - | [37](site/en/ch32.html#ch32) |
+| **Throughput** | Core | Requests processed or Tokens generated per unit time by a system. | Measures overall service capacity and resource utilization. | - | [01](site/en/ch0.html#ch0), [26](site/en/ch21.html#ch21), [41](site/en/ch36.html#ch36) |
+| **Latency** | Core | The time from sending a request to receiving the result. | Measures user wait time and is often split into TTFT and TPOT. | - | [26](site/en/ch21.html#ch21), [34](site/en/ch29.html#ch29), [46](site/en/ch41.html#ch41) |
+| **TTFT** (Time To First Token) | Core | The time from request start until the first Token is produced. | Measures how long a user waits before seeing the first response. | - | [26](site/en/ch21.html#ch21) |
+| **TPOT** (Time Per Output Token) | Core | The average time to produce one additional Token during generation. | Measures streaming speed and the wait cost of long answers. | - | [26](site/en/ch21.html#ch21) |
+| **Streaming** | Core | Returning each Token or small chunk to the client immediately instead of waiting for the whole response. | Reduces perceived latency so users see the response begin sooner. | - | [26](site/en/ch21.html#ch21), [29](site/en/ch24.html#ch24), [46](site/en/ch41.html#ch41) |
+| **OpenAI-compatible API** | Core | An Inference service interface following OpenAI formats such as Chat Completions. | Lets existing SDKs, chat frontends, and toolchains connect directly to a local model service. | - | [26](site/en/ch21.html#ch21), [46](site/en/ch41.html#ch41) |
+| **Control Plane** | Advanced | A management layer responsible for tasks, quotas, state, admission, and operations. | Makes Inference and training services manageable, auditable, and recoverable. | - | [46](site/en/ch41.html#ch41), [47](site/en/ch42.html#ch42) |
+| **Rate Limit** | Core | Limiting how many requests or Tokens a client may send per unit time. | Protects the backend from burst traffic and shares resources fairly. | - | [46](site/en/ch41.html#ch41) |
+| **Health Check** | Core | An endpoint that checks whether a service is alive, ready, and has healthy dependencies. | Helps load balancers and operations detect unhealthy instances early. | - | [46](site/en/ch41.html#ch41) |
+
+## Data, Evaluation & Engineering
+
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **Data Cleaning** | Core | Processing steps that remove garbled text, ads, boilerplate, duplicates, and harmful content. | Improves corpus quality and reduces wasted Tokens and noise. | - | [21](site/en/ch17b.html#ch17b), [42](site/en/ch37.html#ch37) |
+| **Deduplication** | Core | Removing identical or near-duplicate training samples. | Prevents memorization, distribution skew, and validation leakage. | - | [21](site/en/ch17b.html#ch17b), [42](site/en/ch37.html#ch37) |
+| **Data Mixture** | Core | The sampling proportions of data from different sources, languages, and domains during training. | Shapes the distribution and balance of model capabilities. | - | [21](site/en/ch17b.html#ch17b), [25](site/en/ch20.html#ch20), [42](site/en/ch37.html#ch37) |
+| **Data Pipeline** | Core | A reproducible workflow from raw collection through cleaning, Tokenization, bucketing, and writing to disk. | Makes training data reproducible, inspectable, and resumable. | - | [42](site/en/ch37.html#ch37) |
+| **Data Contamination** | Core | When evaluation questions or answers appear in training data, inflating scores and distorting evaluation. | Reminds learners to verify separation between training and evaluation data. | - | [21](site/en/ch17b.html#ch17b), [31](site/en/ch26.html#ch26) |
+| **Benchmark** | Core | A standardized evaluation dataset and metric set for comparing model capabilities. | Provides repeatable coarse screening but cannot replace task-specific acceptance. | - | [30](site/en/ch25.html#ch25), [31](site/en/ch26.html#ch26) |
+| **Precision** | Core | The fraction of predicted-positive samples that are truly positive. | Measures false-alarm rate and reliability of positive outputs. | - | [31](site/en/ch26.html#ch26), [45](site/en/ch40.html#ch40) |
+| **Recall** | Core | The fraction of truly positive samples that the model finds. | Measures miss rate and coverage. | - | [31](site/en/ch26.html#ch26), [45](site/en/ch40.html#ch40) |
+| **Confusion Matrix** | Core | A table counting classification outcomes in four cells: TP, FP, FN, and TN. | Shows exactly which samples a model classifies correctly or incorrectly. | - | [31](site/en/ch26.html#ch26), [45](site/en/ch40.html#ch40) |
+| **Atomic Write** | Core | Writing to a temporary file first, then renaming it over the target after completion. | Prevents power loss or interruption from leaving a half-written Checkpoint. | - | [44](site/en/ch39.html#ch39) |
+| **CI** (Continuous Integration) | Core | The practice of automatically running builds, tests, and checks on every change. | Catches regressions and documentation drift before merge. | - | [48](site/en/ch43.html#ch43) |
+| **Release Gate** | Core | The set of automated checks that must pass before merge or release. | Blocks versions with failing tests, links, or quality checks from release. | - | [48](site/en/ch43.html#ch43) |
+| **Versioning** | Core | Identifying code, tutorial, and model artifacts with comparable, traceable version numbers. | Gives release, rollback, and debugging a clear reference. | - | [48](site/en/ch43.html#ch43) |
+| **Exit Code** | Core | The integer status a process returns on exit, usually 0 for success and non-zero for failure. | Lets scripts and CI automatically judge success or failure. | - | [41](site/en/ch36.html#ch36), [48](site/en/ch43.html#ch43) |
+| **Memmap** (memory-mapped file) | Advanced | A memory-mapped view that lets code read a binary file on disk by offset like an array. | Samples Tokens efficiently without loading the entire dataset into RAM. | - | [22](site/en/ch18.html#ch18), [42](site/en/ch37.html#ch37) |
+| **Requirement** | Beginner | A checkable description of users, scenarios, goals, and boundaries. | Prevents a project from building in the wrong direction from the start. | - | [38](site/en/ch33.html#ch33), [39](site/en/ch34.html#ch34) |
+| **Scope** | Beginner | What a project promises to deliver and what it explicitly will not do. | Controls scope creep and manages delivery expectations. | - | [39](site/en/ch34.html#ch34) |
+| **Acceptance Criteria** | Core | Checkable completion criteria with metrics, thresholds, and test conditions. | Turns a vague feeling of done into a verifiable delivery decision. | - | [38](site/en/ch33.html#ch33), [39](site/en/ch34.html#ch34) |
+| **Architecture** | Beginner | The design of module responsibilities and dependencies in a system. | Makes division of labor, interfaces, and replacement boundaries clear. | - | [38](site/en/ch33.html#ch33), [40](site/en/ch35.html#ch35) |
+| **Layering** | Core | Separating interface, business, data, and infrastructure responsibilities into distinct layers. | Reduces Coupling so each layer can change and be tested independently. | - | [40](site/en/ch35.html#ch35) |
+| **Coupling** | Core | The degree to which modules depend on and affect one another. | Helps judge how many other parts change when one module changes. | - | [40](site/en/ch35.html#ch35) |
+| **Interface** | Core | The calling contract a module or service exposes, including inputs, outputs, and errors. | Lets implementations be replaced and callers integrate reliably. | - | [40](site/en/ch35.html#ch35), [46](site/en/ch41.html#ch41) |
+| **Minimum Runnable** | Core | The smallest system version that keeps one end-to-end path running. | Validates the critical path first before adding features. | - | [41](site/en/ch36.html#ch36) |
+| **Configuration** | Beginner | A key-value set controlling model, training, data, and runtime behavior. | Lets experiments be reproduced and adjusted without changing code. | - | [41](site/en/ch36.html#ch36), [42](site/en/ch37.html#ch37) |
+| **CLI Entrypoint** (CLI) | Beginner | A command-line entry point that starts training, evaluation, or serving with one command. | Lowers the usage barrier and enables scriptable runs. | - | [02](site/en/ch1.html#ch1), [41](site/en/ch36.html#ch36) |
+| **Rollback** | Core | Restoring the previous working version or state when a release or change fails. | Limits incident impact and makes iteration safe. | - | [47](site/en/ch42.html#ch42), [48](site/en/ch43.html#ch43) |
+
+## RAG, Agent & Safety
+
+| Term | Level | Definition | Role | Common pitfall | Chapters |
+|---|---|---|---|---|---|
+| **RAG** (Retrieval-Augmented Generation) | Core | An architecture that first retrieves evidence from an external knowledge base, then has the model answer based on it. | Adds knowledge, reduces Hallucination, and makes answers traceable. | - | [32](site/en/ch27.html#ch27), [33](site/en/ch28.html#ch28), [38](site/en/ch33.html#ch33) |
+| **Chunking** | Core | Splitting long documents into appropriately sized, retrievable text pieces. | Balances retrieval granularity, context length, and evidence completeness. | - | [33](site/en/ch28.html#ch28) |
+| **Retrieval** | Core | Finding potentially relevant candidate passages from a knowledge base for a user question. | Narrows what RAG reads and supplies evidence for generation. | - | [33](site/en/ch28.html#ch28) |
+| **Rerank** | Core | Rescoring and reordering initial Retrieval candidates with a finer model. | Puts the most relevant passages first and reduces noisy evidence. | - | [33](site/en/ch28.html#ch28) |
+| **Citation** | Core | Marking the document passages or source IDs an answer relies on. | Lets readers verify answers and reduces unsupported generation. | - | [33](site/en/ch28.html#ch28) |
+| **Vector Retrieval** | Core | Retrieving relevant passages from a vector store by Embedding similarity. | Finds candidate evidence by meaning rather than keywords alone. | - | [14](site/en/ch12.html#ch12), [33](site/en/ch28.html#ch28) |
+| **Agent** (AI Agent) | Core | A system where a model completes tasks in a controlled observe-decide-call tool-observe loop. | Connects model capability to queries, computation, and external actions. | - | [32](site/en/ch27.html#ch27), [34](site/en/ch29.html#ch29), [38](site/en/ch33.html#ch33) |
+| **Tool Calling** (Function Calling) | Core | A model emits a structured tool name and argument request, which an execution layer validates and runs. | Lets a model query, compute, and operate external systems. | - | [19](site/en/ch16.html#ch16), [30](site/en/ch25.html#ch25), [34](site/en/ch29.html#ch29), [38](site/en/ch33.html#ch33) |
+| **Tool Schema** | Core | A structured contract describing a tool's name, parameter types, enums, and required fields. | Lets models generate valid calls that the execution layer can validate strictly. | - | [34](site/en/ch29.html#ch29) |
+| **ReAct** | Core | An Agent loop pattern that alternates reasoning steps with tool actions. | Lets an Agent think, query, and act while adapting to observations. | - | [34](site/en/ch29.html#ch29) |
+| **State Machine** | Core | A model describing a workflow as finite states and allowed transitions. | Prevents illegal jumps in Agents and control planes and keeps flows auditable. | - | [34](site/en/ch29.html#ch29), [47](site/en/ch42.html#ch42) |
+| **Prompt Injection** | Core | Mixing malicious instructions into user input or external documents to make a model violate its task. | Reminds systems to treat external content as untrusted data, not high-priority instructions. | - | [31](site/en/ch26.html#ch26), [34](site/en/ch29.html#ch29), [35](site/en/ch30.html#ch30), [38](site/en/ch33.html#ch33) |
+| **Guardrail** | Core | Rules, filters, and permission checks placed at input, tool execution, and output layers. | Limits damage from Prompt Injection, privilege escalation, and data leakage. | - | [35](site/en/ch30.html#ch30), [38](site/en/ch33.html#ch33), [46](site/en/ch41.html#ch41) |
+| **Red Teaming** | Core | Adversarial testing that simulates attackers to find bypasses in models and systems. | Finds Guardrail gaps and privilege risks before launch. | - | [35](site/en/ch30.html#ch30) |
+| **Hallucination** | Core | Plausible-looking content generated by a model that contradicts facts or evidence. | Reminds systems to use Retrieval, Citations, and human verification to reduce factual errors. | - | [29](site/en/ch24.html#ch24), [30](site/en/ch25.html#ch25), [31](site/en/ch26.html#ch26), [32](site/en/ch27.html#ch27), [33](site/en/ch28.html#ch28) |
+| **Multimodal** | Core | Models or tasks that process two or more modalities such as text, images, and audio together. | Lets large models understand visual and audio inputs as well as text. | - | [30](site/en/ch25.html#ch25) |

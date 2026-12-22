@@ -188,11 +188,11 @@ You do not need to derive backpropagation by hand. PyTorch's `autograd` records 
 
 ## Terminology Cards
 
-- **Backpropagation**: Works backward from the loss to compute each parameter's gradient. Solves: lets millions of parameters be updated.
-- **Computation graph**: Records operations as nodes and edges. Solves: it is the basis for automatic differentiation.
-- **Fully connected layer** (extension): Connects every input to every output. Solves: feature mixing and increasing or reducing dimensions.
-- **Overfitting** (extension): Great on the training set, poor on new data. Solves: reminds you to look at the validation set.
-- **Regularization** (extension): Methods that limit model complexity. Solves: suppresses overfitting.
+- **Backpropagation**: The process of applying the chain rule backward from Loss to compute every parameter's Gradient. Role: Gives all parameters in a large network an update direction. [Glossary](../site/en/glossary.html#term-backpropagation)
+- **Computation Graph**: A directed graph that records a forward computation as nodes and edges. Role: Provides the structure for automatic differentiation and Backpropagation. [Glossary](../site/en/glossary.html#term-computation-graph)
+- **Gradient**: A vector of partial derivatives pointing in the direction of steepest increase. Role: Tells training which way and how much to adjust each parameter. [Glossary](../site/en/glossary.html#term-gradient)
+- **Loss**: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. [Glossary](../site/en/glossary.html#term-loss)
+- **Optimizer**: An algorithm such as SGD or AdamW that updates model parameters from Gradients. Role: Decides how parameters move each step and maintains momentum or second-order statistics. [Glossary](../site/en/glossary.html#term-optimizer)
 
 ## Summary
 Starting from "how do we compute millions of gradients efficiently?", we found that numerical differentiation is too slow, so we used the chain rule to compute layer by layer from the end back to the start: backpropagation. One forward pass saves intermediate results, and one backward pass computes all gradients. This is the core algorithm of neural network training and the foundation that makes deep learning work.

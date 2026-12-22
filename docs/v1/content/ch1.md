@@ -16,7 +16,7 @@ duration: 25
 prereq: []
 objectives:
 - 能跑通 quickstart.py，并说出它从数据到生成经过哪几步
-- 会同时看 loss 和生成样本，判断模型有没有在学
+- 会同时看 Loss 和生成样本，判断模型有没有在学
 - 知道 tiny 和 small 两档在层数、参数、时间、显存上的差别
 objective_exercises:
 - [4]
@@ -64,7 +64,7 @@ uv run python quickstart.py
 
 <div class="callout callout-tip">
 <div class="callout-title">你应该看到</div>
-          <p style="margin:0 0 6px">先打印硬件信息，再出现训练 loss（从 8 左右往下走），最后输出一句模型续写的中文。</p>
+          <p style="margin:0 0 6px">先打印硬件信息，再出现训练 Loss（从 8 左右往下走），最后输出一句模型续写的中文。</p>
           <p style="margin:0">只要这三件事都出现，就说明流水线通了；数字有差异是正常的，脚本固定了 <code>seed=42</code>，不同硬件仍可能有浮点差异。</p>
         </div>
 
@@ -89,7 +89,7 @@ uv run python quickstart.py
   <rect x="470" y="68" width="180" height="92" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
   <text x="560" y="90" text-anchor="middle" font-size="14" fill="#5A6172">第 3 步</text>
   <text x="560" y="115" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">训练 200 步</text>
-  <text x="560" y="136" text-anchor="middle" font-size="14" fill="#5A6172">loss 从 ~8.7 降到 1 以下</text>
+  <text x="560" y="136" text-anchor="middle" font-size="14" fill="#5A6172">Loss 从 ~8.7 降到 1 以下</text>
   <rect x="690" y="68" width="180" height="92" rx="9" fill="#EEF2FF" stroke="#3B82F6" stroke-width="2"/>
   <text x="780" y="90" text-anchor="middle" font-size="14" fill="#5A6172">第 4 步</text>
   <text x="780" y="115" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">生成文本</text>
@@ -108,7 +108,7 @@ uv run python quickstart.py
         
 1. **检测硬件** — 打印你的 GPU 型号、显存大小、支持哪些加速技术
 2. **创建小模型** — 一个只有几百万参数的迷你 Transformer
-3. **训练 200 步** — 看着 loss（误差）从大变小
+3. **训练 200 步** — 看着 Loss（误差）从大变小
 4. **生成文本** — 训练后的模型试着写一句话
 
         
@@ -129,12 +129,12 @@ uv run python quickstart.py
 <marker id="pipeline-arrow-loop" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#7C3AED"/></marker>
 </defs>
 <rect x="8" y="52" width="216" height="96" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/><g class="pipeline-badge"><circle cx="27" cy="71" r="11" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/><text x="27" y="75" text-anchor="middle" font-size="14.5" font-weight="700" fill="#334155">1</text></g><text x="52" y="80" font-size="16" font-weight="700" fill="#334155">文字</text><text x="24" y="114" font-size="13.5" fill="#475569">输入一句话或一个开头</text>
-<rect x="258" y="52" width="216" height="96" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/><g class="pipeline-badge"><circle cx="277" cy="71" r="11" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/><text x="277" y="75" text-anchor="middle" font-size="14.5" font-weight="700" fill="#334155">2</text></g><text x="302" y="80" font-size="16" font-weight="700" fill="#334155">切成 Token</text><text x="274" y="114" font-size="13.5" fill="#475569">按词表切成片段</text>
+<rect x="258" y="52" width="216" height="96" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/><g class="pipeline-badge"><circle cx="277" cy="71" r="11" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/><text x="277" y="75" text-anchor="middle" font-size="14.5" font-weight="700" fill="#334155">2</text></g><text x="302" y="80" font-size="16" font-weight="700" fill="#334155">切成 Token</text><text x="274" y="114" font-size="13.5" fill="#475569">按Vocabulary切成片段</text>
 <rect x="508" y="52" width="216" height="96" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/><g class="pipeline-badge"><circle cx="527" cy="71" r="11" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/><text x="527" y="75" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1D4ED8">3</text></g><text x="552" y="80" font-size="16" font-weight="700" fill="#1D4ED8">变成向量</text><text x="524" y="114" font-size="13.5" fill="#475569">Embedding：查表得到向量</text>
-<rect x="758" y="52" width="216" height="96" rx="12" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/><g class="pipeline-badge"><circle cx="777" cy="71" r="11" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/><text x="777" y="75" text-anchor="middle" font-size="14.5" font-weight="700" fill="#4338CA">4</text></g><text x="802" y="80" font-size="16" font-weight="700" fill="#4338CA">Transformer 处理</text><text x="774" y="114" font-size="13.5" fill="#475569">注意力 + 前馈，逐层加工</text>
-<rect x="758" y="206" width="216" height="96" rx="12" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/><g class="pipeline-badge"><circle cx="777" cy="225" r="11" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5"/><text x="777" y="229" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0E7490">5</text></g><text x="802" y="234" font-size="16" font-weight="700" fill="#0E7490">预测下一个字</text><text x="774" y="268" font-size="13.5" fill="#475569">输出词表上的概率</text>
-<rect x="508" y="206" width="216" height="96" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><g class="pipeline-badge"><circle cx="527" cy="225" r="11" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/><text x="527" y="229" text-anchor="middle" font-size="14.5" font-weight="700" fill="#C2410C">6</text></g><text x="552" y="234" font-size="16" font-weight="700" fill="#C2410C">对比正确答案</text><text x="524" y="268" font-size="13.5" fill="#475569">算误差（loss）</text>
-<rect x="258" y="206" width="216" height="96" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><g class="pipeline-badge"><circle cx="277" cy="225" r="11" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/><text x="277" y="229" text-anchor="middle" font-size="14.5" font-weight="700" fill="#C2410C">7</text></g><text x="302" y="234" font-size="16" font-weight="700" fill="#C2410C">反向调整参数</text><text x="274" y="268" font-size="13.5" fill="#475569">梯度回传，更新权重</text>
+<rect x="758" y="52" width="216" height="96" rx="12" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/><g class="pipeline-badge"><circle cx="777" cy="71" r="11" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/><text x="777" y="75" text-anchor="middle" font-size="14.5" font-weight="700" fill="#4338CA">4</text></g><text x="802" y="80" font-size="16" font-weight="700" fill="#4338CA">Transformer 处理</text><text x="774" y="114" font-size="13.5" fill="#475569">Attention + 前馈，逐层加工</text>
+<rect x="758" y="206" width="216" height="96" rx="12" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/><g class="pipeline-badge"><circle cx="777" cy="225" r="11" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5"/><text x="777" y="229" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0E7490">5</text></g><text x="802" y="234" font-size="16" font-weight="700" fill="#0E7490">预测下一个字</text><text x="774" y="268" font-size="13.5" fill="#475569">输出Vocabulary上的概率</text>
+<rect x="508" y="206" width="216" height="96" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><g class="pipeline-badge"><circle cx="527" cy="225" r="11" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/><text x="527" y="229" text-anchor="middle" font-size="14.5" font-weight="700" fill="#C2410C">6</text></g><text x="552" y="234" font-size="16" font-weight="700" fill="#C2410C">对比正确答案</text><text x="524" y="268" font-size="13.5" fill="#475569">算误差（Loss）</text>
+<rect x="258" y="206" width="216" height="96" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><g class="pipeline-badge"><circle cx="277" cy="225" r="11" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/><text x="277" y="229" text-anchor="middle" font-size="14.5" font-weight="700" fill="#C2410C">7</text></g><text x="302" y="234" font-size="16" font-weight="700" fill="#C2410C">反向调整参数</text><text x="274" y="268" font-size="13.5" fill="#475569">Gradient回传，更新权重</text>
 <rect x="8" y="206" width="216" height="96" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/><g class="pipeline-badge"><circle cx="27" cy="225" r="11" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/><text x="27" y="229" text-anchor="middle" font-size="14.5" font-weight="700" fill="#6D28D9">8</text></g><text x="52" y="234" font-size="16" font-weight="700" fill="#6D28D9">重复</text><text x="24" y="268" font-size="13.5" fill="#475569">换下一批数据，再走一遍</text>
 <line x1="227" y1="100" x2="255" y2="100" stroke="#64748B" stroke-width="2" style="animation-delay:0.28s" marker-end="url(#pipeline-arrow)"/>
 <line x1="477" y1="100" x2="505" y2="100" stroke="#64748B" stroke-width="2" style="animation-delay:0.56s" marker-end="url(#pipeline-arrow)"/>
@@ -162,7 +162,7 @@ uv run python quickstart.py
 <rect x="46" y="130" width="296" height="70" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
 <g class="pipeline-badge" style="animation-delay:0.28s"><circle cx="78" cy="154" r="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/><text x="78" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">2</text></g>
 <text x="96" y="158" font-size="15" font-weight="700" fill="#334155">切成 Token</text>
-<text x="64" y="182" font-size="13" fill="#475569">按词表切成片段</text>
+<text x="64" y="182" font-size="13" fill="#475569">按Vocabulary切成片段</text>
 <rect x="46" y="224" width="296" height="70" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
 <g class="pipeline-badge" style="animation-delay:0.56s"><circle cx="78" cy="248" r="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/><text x="78" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">3</text></g>
 <text x="96" y="252" font-size="15" font-weight="700" fill="#1D4ED8">变成向量</text>
@@ -170,19 +170,19 @@ uv run python quickstart.py
 <rect x="46" y="318" width="296" height="70" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
 <g class="pipeline-badge" style="animation-delay:0.84s"><circle cx="78" cy="342" r="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/><text x="78" y="346" text-anchor="middle" font-size="13" font-weight="700" fill="#4338CA">4</text></g>
 <text x="96" y="346" font-size="15" font-weight="700" fill="#4338CA">Transformer 处理</text>
-<text x="64" y="370" font-size="13" fill="#475569">注意力 + 前馈，逐层加工</text>
+<text x="64" y="370" font-size="13" fill="#475569">Attention + 前馈，逐层加工</text>
 <rect x="46" y="412" width="296" height="70" rx="10" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
 <g class="pipeline-badge" style="animation-delay:1.12s"><circle cx="78" cy="436" r="10" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5"/><text x="78" y="440" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">5</text></g>
 <text x="96" y="440" font-size="15" font-weight="700" fill="#0E7490">预测下一个字</text>
-<text x="64" y="464" font-size="13" fill="#475569">输出词表上的概率</text>
+<text x="64" y="464" font-size="13" fill="#475569">输出Vocabulary上的概率</text>
 <rect x="46" y="506" width="296" height="70" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
 <g class="pipeline-badge" style="animation-delay:1.4s"><circle cx="78" cy="530" r="10" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/><text x="78" y="534" text-anchor="middle" font-size="13" font-weight="700" fill="#C2410C">6</text></g>
 <text x="96" y="534" font-size="15" font-weight="700" fill="#C2410C">对比正确答案</text>
-<text x="64" y="558" font-size="13" fill="#475569">算误差（loss）</text>
+<text x="64" y="558" font-size="13" fill="#475569">算误差（Loss）</text>
 <rect x="46" y="600" width="296" height="70" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
 <g class="pipeline-badge" style="animation-delay:1.68s"><circle cx="78" cy="624" r="10" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/><text x="78" y="628" text-anchor="middle" font-size="13" font-weight="700" fill="#C2410C">7</text></g>
 <text x="96" y="628" font-size="15" font-weight="700" fill="#C2410C">反向调整参数</text>
-<text x="64" y="652" font-size="13" fill="#475569">梯度回传，更新权重</text>
+<text x="64" y="652" font-size="13" fill="#475569">Gradient回传，更新权重</text>
 <rect x="46" y="694" width="296" height="70" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
 <g class="pipeline-badge" style="animation-delay:1.96s"><circle cx="78" cy="718" r="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/><text x="78" y="722" text-anchor="middle" font-size="13" font-weight="700" fill="#6D28D9">8</text></g>
 <text x="96" y="722" font-size="15" font-weight="700" fill="#6D28D9">重复</text>
@@ -204,7 +204,7 @@ uv run python quickstart.py
         
 ### tiny 和 small 差在哪？
 
-quickstart 固定使用 tiny 级配置：4 层、256 维、4 个注意力头，约 450 万参数，普通电脑也能在几分钟内跑完。正式训练入口 `uv run MiniLLM-Lab train pretrain` 不读这些常量，而是通过 `user_config.yaml` 的 `model.size_preset`（`core/config_schema.py` 定义 tiny / small / standard 三档）选择模型规模，`--profile` 只决定硬件档位（minimal / balanced / throughput）；改 quickstart 的 `hidden_size` 只影响这次演示。项目里的 **small** 档是 8 层、512 维，参数量、训练时间和显存都比 tiny 大几倍。先用 tiny 确认环境、数据和路径都没问题，再换 small 观察模型变大后 loss 和生成质量怎么变。
+quickstart 固定使用 tiny 级配置：4 层、256 维、4 个Attention头，约 450 万参数，普通电脑也能在几分钟内跑完。正式训练入口 `uv run MiniLLM-Lab train pretrain` 不读这些常量，而是通过 `user_config.yaml` 的 `model.size_preset`（`core/config_schema.py` 定义 tiny / small / standard 三档）选择模型规模，`--profile` 只决定硬件档位（minimal / balanced / throughput）；改 quickstart 的 `hidden_size` 只影响这次演示。项目里的 **small** 档是 8 层、512 维，参数量、训练时间和显存都比 tiny 大几倍。先用 tiny 确认环境、数据和路径都没问题，再换 small 观察模型变大后 Loss 和生成质量怎么变。
 
 ### 代码精读：quickstart.py 每一步在干什么
 
@@ -249,7 +249,7 @@ for step in range(200):
     optimizer.step()  # 更新参数
 ```
         
-这 4 行就是训练的核心：**前向算误差 → 反向求梯度 → 更新参数**。重复 200 次，loss 就从 ~8.7 降到 1 以下。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。
+这 4 行就是训练的核心：**前向算误差 → 反向求Gradient → 更新参数**。重复 200 次，Loss 就从 ~8.7 降到 1 以下。这个循环和训练 GPT-4 的循环本质上一模一样，只是规模不同。
 
         
 #### 第 4 步：生成文本（`GenerationEngine.generate`）
@@ -269,12 +269,12 @@ result = GenerationEngine(model, tokenizer).generate(
 
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/pipeline-overview.svg" alt="一次完整的前向与反向流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">文字 → Token → Embedding → Transformer → 预测 → 损失 → 更新：一次完整的前向与反向</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">文字 → Token → Embedding → Transformer → 预测 → Loss → 更新：一次完整的前向与反向</figcaption>
 </figure>
 
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/training-stages.svg" alt="三阶段训练" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">预训练 → SFT → DPO：每一阶段的输出，自动成为下一阶段的起点</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Pretraining → SFT → DPO：每一阶段的输出，自动成为下一阶段的起点</figcaption>
 </figure>
 
       
@@ -305,25 +305,25 @@ uv run python quickstart.py
 - **手算/演示**：把本章四条命令按顺序抄一遍，每一步写下“你应该看到”的一行。
 - **一句话定义**：安装依赖、准备数据、启动训练、生成样本，构成最小闭环。
 - **常见误会**：把生成的乱码当成 bug。
-- **检查题**：能解释 loss 不为 0 是正常的，以及该看哪两个信号判断模型在学。
+- **检查题**：能解释 Loss 不为 0 是正常的，以及该看哪两个信号判断模型在学。
 
-### 卡 3：loss 下降说明什么、不说明什么
+### 卡 3：Loss 下降说明什么、不说明什么
 
-- **问题**：loss 下降说明什么、不说明什么？
-- **30 秒直觉**：loss 像考试扣分：分低说明会做题，不代表每道新题都做对。
+- **问题**：Loss 下降说明什么、不说明什么？
+- **30 秒直觉**：Loss 像考试扣分：分低说明会做题，不代表每道新题都做对。
 - **看图**：图 2-1。先找输入、输出和结论，再读图注。
-- **手算/演示**：看本章 loss 从 2.3 降到 1.8，说出它证明了什么、没证明什么。
-- **一句话定义**：loss 衡量训练样本上的预测误差；下降说明拟合变好，不保证生成质量。
+- **手算/演示**：看本章 Loss 从 2.3 降到 1.8，说出它证明了什么、没证明什么。
+- **一句话定义**：Loss 衡量训练样本上的预测误差；下降说明拟合变好，不保证生成质量。
 - **常见误会**：改了 `hidden_size` 却忘了同步 `num_heads`。
 - **检查题**：知道 tiny / small 在参数、时间、显存上的大致差别。
 
 ## 本章术语卡
 
-- **终端**：输入命令并查看输出的文字界面；解决：让人和程序用命令交互。
-- **Python**：本教程使用的编程语言和解释器；解决：运行实验代码。
-- **uv**：管理 Python 版本、依赖和脚本的工具；解决：把环境和命令固定下来。
-- **虚拟环境**：项目专用的 Python 依赖目录；解决：避免不同项目互相污染。
-- **loss**：模型预测与目标差距的数值；解决：给训练一个可下降的指标。
+- **CLI Entrypoint**：让用户用一条命令启动训练、评估或服务的命令行入口。 作用：降低使用门槛，并提供可脚本化的运行方式。 [词典](../site/glossary.html#term-cli-entrypoint)
+- **Token**：模型读写文本的最小单位，可能对应一个字、词或子词片段。 作用：把原始文本变成模型可处理的整数序列。 [词典](../site/glossary.html#term-token)
+- **Transformer**：以 Attention 为主干、可高度并行训练的序列建模架构。 作用：现代大语言模型的通用底座。 [词典](../site/glossary.html#term-transformer)
+- **Loss**：衡量模型预测与目标之间差距的数值。 作用：给训练提供可优化、可下降的方向。 [词典](../site/glossary.html#term-loss)
+- **Backpropagation**：利用链式法则从 Loss 反向计算每个参数梯度的过程。 作用：让包含大量参数的网络都能得到更新方向。 [词典](../site/glossary.html#term-backpropagation)
 
 ## 总结
 
@@ -332,17 +332,17 @@ quickstart 的价值是先用最小代价看到全貌：准备数据、建模型
 ## 常见错误
 
 - **一上来就把 `hidden_size`/`num_layers` 调得很大**。显存和时间会成倍放大，先用默认配置把流程跑通，再逐项调大。
-- **把生成的乱码当成 bug**。几百步的小模型只学到字符频率，输出不通顺很正常，先看 loss 趋势。
+- **把生成的乱码当成 bug**。几百步的小模型只学到字符频率，输出不通顺很正常，先看 Loss 趋势。
 - **改了 `hidden_size` 却忘了同步 `num_heads`**。`head_dim = hidden_size // num_heads` 会向下取整：例如 250 维配 4 头时每头 62 维，Q/K/V 投影按 `4×62=248` 维计算，quickstart 不会因此报错，但模型结构和 250 维的预期不一致。改完最好让 `hidden_size` 能被 `num_heads` 整除。
 - **以为 quickstart 会留下 checkpoint**。它只在内存里训练和生成，不写 `checkpoints/`；要保存权重请走 `MiniLLM-Lab train`。
-- **只看 loss 不看生成样本**。loss 在降但输出反复重复同一个字，说明模型退化了，两个信号要一起看。
+- **只看 Loss 不看生成样本**。Loss 在降但输出反复重复同一个字，说明模型退化了，两个信号要一起看。
 
 ## 自检
 
 > 答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。
 
 - [ ] 能说出 quickstart 从数据到生成经过了哪几个阶段；
-- [ ] 能解释 loss 不为 0 是正常的，以及该看哪两个信号判断模型在学；
+- [ ] 能解释 Loss 不为 0 是正常的，以及该看哪两个信号判断模型在学；
 - [ ] 知道 tiny / small 在参数、时间、显存上的大致差别；
 - [ ] 能定位 quickstart 的入口脚本，并说清它为什么不需要 checkpoint（模型和训练数据都在内存里）；
 - [ ] 能独立重跑一次，并解释为什么每次运行都会重新创建模型、在内存里重新准备固定数据并训练，不会复用上一次的结果。
@@ -350,16 +350,16 @@ quickstart 的价值是先用最小代价看到全貌：准备数据、建模型
 <div class="think-box exercise-box" id="exercises-ch1">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>quickstart.py 训练 200 步后 loss 仍然不是 0，这正常吗？为什么？</li>
-            <li>把 `SEQ_LEN` 从 128 改成 64，训练速度、显存和 loss 会怎么变？为什么不能直接拿两次的 loss 比大小？</li>
+            <li>quickstart.py 训练 200 步后 Loss 仍然不是 0，这正常吗？为什么？</li>
+            <li>把 `SEQ_LEN` 从 128 改成 64，训练速度、显存和 Loss 会怎么变？为什么不能直接拿两次的 Loss 比大小？</li>
           <li>quickstart 固定 tiny（4 层、256 维、4 头），正式训练的 small 是 8 层、512 维。参数量大约相差多少倍？为什么不能只凭参数量判断哪个配置更好？</li>
           <li>运行 `uv run python quickstart.py`，把 `hidden_size` 从 256 改成 128，记录参数量、单步耗时和生成结果的变化，并说明为什么不能只凭参数量判断效果。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>正常。语言本身有不确定性，模型预测的是下一个 token 的分布，loss 不会降到 0；验证集 loss 稳定、生成文本通顺就说明学到了模式。</li>
-              <li>序列变短后每步的激活和注意力计算都变少，训练更快、显存更低；但模型能看到的上文也变短，而且每条样本的有效 token 数不同，loss 的统计口径变了，所以两次 loss 不能直接比大小，只能看各自的下降趋势。</li>
+              <li>正常。语言本身有不确定性，模型预测的是下一个 Token 的分布，Loss 不会降到 0；验证集 Loss 稳定、生成文本通顺就说明学到了模式。</li>
+              <li>序列变短后每步的激活和Attention计算都变少，训练更快、显存更低；但模型能看到的上文也变短，而且每条样本的有效 Token 数不同，Loss 的统计口径变了，所以两次 Loss 不能直接比大小，只能看各自的下降趋势。</li>
             <li>层数翻倍、宽度翻倍，线性层参数约按 2×2²=8 倍增长（嵌入与输出层接近 4 倍），不是简单的 2 倍。参数量只是容量上限，数据量、训练步数和任务难度共同决定最终效果。</li>
-            <li>参数量大约降到原来的四分之一（其余结构不变时），单步更快、显存更小；但容量下降后 loss 更高、生成更差。参数量只是容量上限，数据量、训练步数和任务难度共同决定最终效果，小模型在小任务上完全可能反超。</li></ol>
+            <li>参数量大约降到原来的四分之一（其余结构不变时），单步更快、显存更小；但容量下降后 Loss 更高、生成更差。参数量只是容量上限，数据量、训练步数和任务难度共同决定最终效果，小模型在小任务上完全可能反超。</li></ol>
           </details>
         </div>

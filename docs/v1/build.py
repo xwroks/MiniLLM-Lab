@@ -40,6 +40,7 @@ ROOT = BASE_DIR.parents[1]
 # Chinese sources (the original single-language layout).
 DEFAULT_CONTENT = BASE_DIR / "content"
 REFERENCE = BASE_DIR / "reference.md"
+GLOSSARY_DATA = BASE_DIR / "data" / "glossary.json"
 CHECKPOINTS = BASE_DIR / "checkpoints.md"
 ADVANCED = BASE_DIR / "advanced.md"
 DEFAULT_OUT = BASE_DIR / "site"
@@ -111,6 +112,7 @@ def versioned_asset(url: str, path: Path) -> str:
 def text_digest(text: str) -> str:
     return hashlib.md5(text.encode("utf-8")).hexdigest()[:10]
 
+
 LOCALE_SOURCES: dict[str, dict[str, Path]] = {
     "zh": {
         "content": DEFAULT_CONTENT,
@@ -181,6 +183,7 @@ L10N = {
             "tools_group": "练习与工具",
             "tools": (
                 ("search.html", "⌕ 搜索教程"),
+                ("glossary.html", "❖ 术语词典"),
                 ("exercises.html", "✎ 章节练习索引"),
                 ("reference.html", "⌘ 速查手册"),
                 ("matrix.html", "▦ 目标-练习矩阵"),
@@ -224,6 +227,7 @@ L10N = {
             "tools_group": "Practice &amp; tools",
             "tools": (
                 ("search.html", "⌕ Search tutorial"),
+                ("glossary.html", "❖ Glossary"),
                 ("exercises.html", "✎ Chapter exercise index"),
                 ("reference.html", "⌘ Quick reference"),
                 ("matrix.html", "▦ Objective–exercise matrix"),
@@ -457,6 +461,10 @@ def rewrite_for_site(body: str, locale: str = "zh") -> str:
     body = body.replace('src="site/assets/', 'src="assets/')
     body = body.replace('href="../site/demos/', 'href="demos/')
     body = body.replace('href="site/demos/', 'href="demos/')
+    body = body.replace('href="../site/glossary.html', 'href="glossary.html')
+    body = body.replace('href="site/glossary.html', 'href="glossary.html')
+    body = body.replace('href="../site/en/glossary.html', 'href="glossary.html')
+    body = body.replace('href="site/en/glossary.html', 'href="glossary.html')
     body = body.replace('src="../diagrams/', 'src="diagrams/')
     body = body.replace('href="../diagrams/', 'href="diagrams/')
     # Static fallback path for chart mount points: the runtime resolves them from
@@ -542,14 +550,11 @@ def page_shell(
     chart_js_url = versioned_asset("charts/runtime.js", sources["charts"] / "runtime.js")
     # Load the chart runtime only on pages that contain charts: three.js is about
     # 600 KB and should not slow down chapters without charts.
-    chart_head = (
-        f'<link rel="stylesheet" href="{chart_css_url}">' if has_charts else ""
-    )
+    chart_head = f'<link rel="stylesheet" href="{chart_css_url}">' if has_charts else ""
     chart_scripts = ""
     if has_charts:
         chart_scripts = (
-            f'\n<script src="{three_url}"></script>\n'
-            f'<script src="{chart_js_url}"></script>'
+            f'\n<script src="{three_url}"></script>\n<script src="{chart_js_url}"></script>'
         )
     return f"""<!DOCTYPE html>
 <html lang="{t["html_lang"]}">
@@ -1497,6 +1502,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
 <p class="tut-note">Pick a goal first, then follow a path. A is the main track, B adds theory on top of A, and C requires the Python and command-line lessons in the Basics volume. Chapter 30 (Frontier) is optional reading and is not on the main path of any of the three routes. When you get stuck, return to <a href="basics.html">Basics volume 49</a> to review the relevant lesson.</p>
 <div class="tut-grid" style="margin-bottom:22px">
   <a class="tut-card" href="search.html"><strong>⌕ Search tutorial</strong><span>Find chapters by title and body keywords</span></a>
+  <a class="tut-card" href="glossary.html"><strong>❖ AI &amp; LLM glossary</strong><span>Definitions, roles, related terms, and chapter links for every core term</span></a>
   <a class="tut-card" href="exercises.html"><strong>✎ Chapter exercise index</strong><span>Jump to each chapter's exercises and collapsible answers</span></a>
   <a class="tut-card" href="reference.html"><strong>⌘ Quick reference</strong><span>Index of terms, formulas, commands, and troubleshooting</span></a>
   <a class="tut-card" href="matrix.html"><strong>▦ Objective–exercise matrix</strong><span>Which exercise maps to each chapter objective</span></a>
@@ -1521,6 +1527,7 @@ def index_page(chapters: list[dict], locale: str = "zh") -> str:
 <p class="tut-note">先选目标，再按路径走。A 是主线，B 是 A 的原理加餐，C 需要基础卷的 Python/命令行。30 前沿为选读，不占三条路径主干。卡住时回 <a href="basics.html">基础卷 49</a> 补当前小节。</p>
 <div class="tut-grid" style="margin-bottom:22px">
   <a class="tut-card" href="search.html"><strong>⌕ 搜索教程</strong><span>按标题与正文关键词查找</span></a>
+  <a class="tut-card" href="glossary.html"><strong>❖ AI 大模型术语词典</strong><span>核心术语的定义、作用、关联词与章节入口</span></a>
   <a class="tut-card" href="exercises.html"><strong>✎ 章节练习索引</strong><span>按章跳转到练习与折叠答案</span></a>
   <a class="tut-card" href="reference.html"><strong>⌘ 速查手册</strong><span>术语、公式、命令与排错索引</span></a>
   <a class="tut-card" href="matrix.html"><strong>▦ 目标-练习矩阵</strong><span>每条章节目标对应哪道练习</span></a>
@@ -1604,6 +1611,20 @@ def search_entries(chapters: list[dict], locale: str = "zh") -> list[dict]:
     sources = LOCALE_SOURCES[locale]
     entries = []
     if locale == "en":
+        entries.append(
+            {
+                "id": "glossary",
+                "number": "T",
+                "title": "AI & LLM Glossary",
+                "subtitle": "Definitions, roles, related terms, and chapter links",
+                "section": "Reference & tools",
+                "level": "Optional",
+                "duration": 20,
+                "url": "glossary.html",
+                "text": "AI LLM glossary terms definitions vocabulary reference",
+            }
+        )
+        entries.extend(_glossary_term_search_entries("en"))
         if sources["reference"].is_file():
             entries.append(
                 {
@@ -1674,6 +1695,20 @@ def search_entries(chapters: list[dict], locale: str = "zh") -> list[dict]:
                 }
             )
         return entries
+    entries.append(
+        {
+            "id": "glossary",
+            "number": "T",
+            "title": "AI 大模型与训练术语词典",
+            "subtitle": "术语定义、作用、关联词与章节入口",
+            "section": "速查与工具",
+            "level": "选读",
+            "duration": 20,
+            "url": "glossary.html",
+            "text": "AI 大模型与训练术语词典 术语词典 glossary 术语 词汇 名词 词典",
+        }
+    )
+    entries.extend(_glossary_term_search_entries("zh"))
     if sources["reference"].is_file():
         entries.append(
             {
@@ -1812,9 +1847,7 @@ input.addEventListener('input', renderSearch);
 input.focus();
 </script>
 """
-        content = content.replace(
-            'src="search-index.js"', f'src="{search_index_src}"'
-        )
+        content = content.replace('src="search-index.js"', f'src="{search_index_src}"')
         return page_shell(
             "Search tutorial",
             chapters,
@@ -2048,6 +2081,379 @@ def strip_lang_switch(source: str) -> str:
     return LANG_SWITCH_LINE.sub("", source, count=1)
 
 
+def load_glossary() -> dict:
+    """Load the bilingual glossary source shared by the site page and audits."""
+    data = json.loads(GLOSSARY_DATA.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
+        raise ValueError("data/glossary.json 结构错误：缺少 entries 列表")
+    return data
+
+
+def _glossary_category_label(data: dict, category: str, locale: str) -> str:
+    labels = data.get("category_labels", {}).get(category, {})
+    return labels.get(locale, category)
+
+
+def _glossary_level_info(data: dict, level: str) -> dict:
+    return data.get("level_labels", {}).get(level, {"code": level, "zh": level, "en": level})
+
+
+def _glossary_aliases(entry: dict, locale: str) -> list[str]:
+    aliases = entry.get("aliases", [])
+    if locale == "en":
+        return [alias for alias in aliases if not re.search(r"[\u4e00-\u9fff]", alias)]
+    return aliases
+
+
+def _glossary_search_text(locale: str = "zh") -> str:
+    data = load_glossary()
+    parts: list[str] = []
+    for entry in data["entries"]:
+        text = entry[locale]
+        parts.extend(
+            [
+                entry["term"],
+                " ".join(_glossary_aliases(entry, locale)),
+                _glossary_category_label(data, entry["category"], locale),
+                text.get("definition", ""),
+                text.get("role", ""),
+                text.get("pitfall", ""),
+            ]
+        )
+    return " ".join(parts)
+
+
+def _glossary_term_search_entries(locale: str) -> list[dict]:
+    """每个术语单独成为搜索入口，直接跳到 glossary.html#term-<id>。"""
+    data = load_glossary()
+    entries = []
+    for entry in data["entries"]:
+        text = entry[locale]
+        aliases = _glossary_aliases(entry, locale)
+        category = _glossary_category_label(data, entry["category"], locale)
+        term_title = entry["term"]
+        if locale == "en":
+            section = "Reference & tools"
+            subtitle = f"Glossary · {category}"
+            level = "Optional"
+            search_text = " ".join(
+                [
+                    term_title,
+                    " ".join(aliases),
+                    category,
+                    text.get("definition", ""),
+                    text.get("role", ""),
+                    text.get("pitfall", ""),
+                ]
+            )
+        else:
+            section = "速查与工具"
+            subtitle = f"术语词典 · {category}"
+            level = "选读"
+            search_text = " ".join(
+                [
+                    term_title,
+                    " ".join(aliases),
+                    category,
+                    text.get("definition", ""),
+                    text.get("role", ""),
+                    text.get("pitfall", ""),
+                ]
+            )
+        entries.append(
+            {
+                "id": f"glossary-{entry['id']}",
+                "number": "T",
+                "title": term_title,
+                "subtitle": subtitle,
+                "section": section,
+                "level": level,
+                "duration": 3,
+                "url": f"glossary.html#term-{entry['id']}",
+                "text": search_text,
+            }
+        )
+    return entries
+
+
+def _glossary_chapter_link(chapter: dict, locale: str = "zh") -> tuple[str, str]:
+    anchor = "basic0" if chapter["id"] == "basics" else chapter["id"]
+    href = f"{page_name(chapter)}#{anchor}"
+    if locale == "en":
+        label = f"Ch. {chapter['number']} · {chapter['title']}"
+    else:
+        label = f"第 {chapter['number']} 章 · {chapter['title']}"
+    return href, label
+
+
+def glossary_page(chapters: list[dict], locale: str = "zh") -> str:
+    """Build the dedicated glossary page from the single bilingual JSON source."""
+    data = load_glossary()
+    entries = data["entries"]
+    lookup = {chapter["id"]: chapter for chapter in chapters}
+    term_index = {entry["id"]: entry for entry in entries}
+    categories: list[str] = []
+    for entry in entries:
+        if entry["category"] not in categories:
+            categories.append(entry["category"])
+    cat_ids = {category: f"cat-{index}" for index, category in enumerate(categories)}
+    category_labels = {
+        category: _glossary_category_label(data, category, locale) for category in categories
+    }
+    level_labels = tuple(
+        (
+            _glossary_level_info(data, level)["code"],
+            _glossary_level_info(data, level)[locale],
+        )
+        for level in ("入门", "核心", "进阶")
+    )
+    colon = ": " if locale == "en" else "："
+
+    def term_link(entry_id: str) -> str:
+        target = term_index.get(entry_id)
+        if not target:
+            return html.escape(entry_id)
+        return f'<a href="#term-{html.escape(target["id"])}">{html.escape(target["term"])}</a>'
+
+    if locale == "en":
+        page_title = "AI & LLM Glossary"
+        subtitle = (
+            f"{len(entries)} canonical terms across {len(categories)} groups: "
+            "definitions, roles, related terms, and chapter links"
+        )
+        kicker = "T · TERMINOLOGY"
+        back = '<div class="tut-back"><a href="index.html">← Tutorial home</a></div>'
+        search_label = "Search terms"
+        placeholder = "e.g. Token, Loss, MoE, LoRA, QLoRA"
+        count_template = "{shown} / {total} terms shown"
+        def_label = "Definition"
+        role_label = "Role"
+        pitfall_label = "Common pitfall"
+        chapter_label = "Chapters"
+        related_label = "Related"
+        aliases_label = "Search aliases"
+        toc_label = "Jump to category"
+        filter_label = "Level filter"
+        note = (
+            "The tutorial body uses the canonical English main term; "
+            "short Latin aliases and abbreviations remain searchable."
+        )
+    else:
+        page_title = "AI 大模型与训练术语词典"
+        subtitle = (
+            f"{len(entries)} 个规范术语 · {len(categories)} 大分组：定义、作用、关联术语与章节入口"
+        )
+        kicker = "T · 术语词典"
+        back = '<div class="tut-back"><a href="index.html">← 教程首页</a></div>'
+        search_label = "搜索术语"
+        placeholder = "例如：Token、Loss、MoE、LoRA、QLoRA"
+        count_template = "显示 {shown} / {total} 个术语"
+        def_label = "一句话定义"
+        role_label = "作用"
+        pitfall_label = "常见误解"
+        chapter_label = "章节"
+        related_label = "关联术语"
+        aliases_label = "检索别名"
+        toc_label = "分类导航"
+        filter_label = "级别筛选"
+        note = (
+            "教程正文统一使用规范英文主词；中文别名只用于检索和首次中文解释，不作为正文主词替代。"
+        )
+
+    toc_links = []
+    for category in categories:
+        count = sum(1 for entry in entries if entry["category"] == category)
+        toc_links.append(
+            f'<a href="#{cat_ids[category]}">{html.escape(category_labels[category])} '
+            f'<span class="glossary-toc-count">{count}</span></a>'
+        )
+    controls = [
+        '<div class="glossary-tools">',
+        '<label class="glossary-search">'
+        f"<span>{html.escape(search_label)}</span>"
+        f'<input id="glossarySearch" type="search" autocomplete="off" '
+        f'placeholder="{html.escape(placeholder)}" aria-label="{html.escape(search_label)}">'
+        "</label>",
+        f'<div class="glossary-filters" role="group" aria-label="{html.escape(filter_label)}">',
+    ]
+    all_label = "All" if locale == "en" else "全部"
+    controls.append(
+        f'<button type="button" class="glossary-filter is-active" '
+        f'data-level="">{html.escape(all_label)}</button>'
+    )
+    for value, label in level_labels:
+        controls.append(
+            f'<button type="button" class="glossary-filter" '
+            f'data-level="{html.escape(value)}">{html.escape(label)}</button>'
+        )
+    controls.append("</div>")
+    controls.append(
+        '<span id="glossaryCount" class="glossary-count" aria-live="polite">'
+        + html.escape(count_template.format(shown=len(entries), total=len(entries)))
+        + "</span>"
+    )
+    controls.append("</div>")
+
+    sections = []
+    for category in categories:
+        cid = cat_ids[category]
+        cat_entries = [entry for entry in entries if entry["category"] == category]
+        cards = []
+        for entry in cat_entries:
+            text = entry[locale]
+            chapter_links = []
+            for chapter_id in entry.get("chapters", []):
+                chapter = lookup.get(chapter_id)
+                if not chapter:
+                    continue
+                href, label = _glossary_chapter_link(chapter, locale)
+                chapter_links.append(f'<a href="{href}">{html.escape(label)}</a>')
+            related_links = [term_link(rid) for rid in entry.get("related", [])]
+            aliases = _glossary_aliases(entry, locale)
+            level_info = _glossary_level_info(data, entry["level"])
+            search_blob = " ".join(
+                [
+                    entry["term"],
+                    " ".join(aliases),
+                    category_labels[category],
+                    text.get("definition", ""),
+                    text.get("role", ""),
+                    text.get("pitfall", ""),
+                    " ".join(
+                        str(lookup[cid]["title"])
+                        for cid in entry.get("chapters", [])
+                        if cid in lookup
+                    ),
+                ]
+            ).lower()
+            pitfall = ""
+            if text.get("pitfall"):
+                pitfall = (
+                    f'<p class="glossary-pitfall"><strong>{html.escape(pitfall_label)}{colon}</strong>'
+                    f"{html.escape(text['pitfall'])}</p>"
+                )
+            aliases_html = ""
+            if aliases:
+                aliases_html = (
+                    f'<p class="glossary-aliases"><strong>{html.escape(aliases_label)}{colon}</strong>'
+                    f"{html.escape(' / '.join(aliases))}</p>"
+                )
+            related_html = ""
+            if related_links:
+                related_html = (
+                    f'<p class="glossary-related"><strong>{html.escape(related_label)}{colon}</strong>'
+                    + " · ".join(related_links)
+                    + "</p>"
+                )
+            chapter_html = ""
+            if chapter_links:
+                chapter_html = (
+                    f'<p class="glossary-chapters"><strong>{html.escape(chapter_label)}{colon}</strong>'
+                    + " · ".join(chapter_links)
+                    + "</p>"
+                )
+            cards.append(
+                f'<article class="glossary-entry" id="term-{html.escape(entry["id"])}" '
+                f'data-level="{html.escape(level_info["code"])}" '
+                f'data-search="{html.escape(search_blob, quote=True)}">'
+                '<div class="glossary-entry-head">'
+                f"<h3>{html.escape(entry['term'])}</h3>"
+                f'<span class="glossary-level">{html.escape(level_info[locale])}</span>'
+                "</div>"
+                f'<p class="glossary-def"><strong>{html.escape(def_label)}{colon}</strong>'
+                f"{html.escape(text.get('definition', ''))}</p>"
+                f'<p class="glossary-role"><strong>{html.escape(role_label)}{colon}</strong>'
+                f"{html.escape(text.get('role', ''))}</p>"
+                f"{pitfall}{chapter_html}{related_html}{aliases_html}"
+                "</article>"
+            )
+        sections.append(
+            f'<section class="glossary-category" id="{cid}">'
+            f'<h2>{html.escape(category_labels[category])} <span class="glossary-toc-count">{len(cat_entries)}</span></h2>'
+            f'<div class="glossary-grid">{"".join(cards)}</div>'
+            "</section>"
+        )
+
+    filter_hint = (
+        "Type keywords to filter terms; clear the box to show all."
+        if locale == "en"
+        else "输入关键词筛选术语；清空搜索框恢复全部词条。"
+    )
+    content = (
+        f"{back}"
+        '<section class="chapter glossary-page" id="glossary">'
+        '<div class="chapter-header">'
+        f'<span class="chapter-num">{html.escape(kicker)}</span>'
+        f"<h1>{html.escape(page_title)}</h1>"
+        f'<p class="chapter-subtitle">{html.escape(subtitle)}</p>'
+        "</div>"
+        f'<p class="tut-note">{html.escape(note)}</p>'
+        + "".join(controls)
+        + f'<p class="tut-note glossary-filter-hint">{html.escape(filter_hint)}</p>'
+        + f'<nav class="glossary-toc" aria-label="{html.escape(toc_label)}">'
+        + "".join(toc_links)
+        + "</nav>"
+        + f'<div id="glossaryList">{"".join(sections)}</div>'
+        + '<p class="tut-note glossary-empty" id="glossaryEmpty" hidden>'
+        + ("No matching terms." if locale == "en" else "没有匹配的术语。")
+        + "</p>"
+        + """
+<script>
+(function () {
+  var input = document.getElementById('glossarySearch');
+  var count = document.getElementById('glossaryCount');
+  var empty = document.getElementById('glossaryEmpty');
+  var entries = Array.prototype.slice.call(document.querySelectorAll('.glossary-entry'));
+  var cats = Array.prototype.slice.call(document.querySelectorAll('.glossary-category'));
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.glossary-filter'));
+  var activeLevel = '';
+  if (!input || !count) return;
+  var template = count.textContent;
+  function update() {
+    var q = input.value.trim().toLowerCase();
+    var shown = 0;
+    entries.forEach(function (el) {
+      var levelOk = !activeLevel || el.getAttribute('data-level') === activeLevel;
+      var textOk = !q || (el.getAttribute('data-search') || '').indexOf(q) !== -1;
+      var show = levelOk && textOk;
+      el.hidden = !show;
+      if (show) shown++;
+    });
+    cats.forEach(function (cat) {
+      var any = Array.prototype.slice.call(cat.querySelectorAll('.glossary-entry')).some(function (el) {
+        return !el.hidden;
+      });
+      cat.hidden = !any;
+    });
+    var total = entries.length;
+    count.textContent = template.replace(/\\d+\\s*\\/\\s*\\d+/, shown + ' / ' + total)
+      .replace(/\\d+/, shown);
+    if (empty) empty.hidden = shown !== 0;
+  }
+  input.addEventListener('input', update);
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeLevel = btn.getAttribute('data-level') || '';
+      buttons.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+      update();
+    });
+  });
+})();
+</script>
+"""
+        "</section>"
+    )
+    return page_shell(
+        page_title,
+        chapters,
+        None,
+        content,
+        active_page="glossary.html",
+        locale=locale,
+        page="glossary.html",
+    )
+
+
 def reference_page(chapters: list[dict], locale: str = "zh") -> str:
     """Build the quick reference page; its source lives outside content and has no chapter number."""
     sources = LOCALE_SOURCES[locale]
@@ -2278,6 +2684,9 @@ def _build_locale(
     (out_dir / "reference.html").write_text(
         reference_page(chapters, locale=locale), encoding="utf-8", newline="\n"
     )
+    (out_dir / "glossary.html").write_text(
+        glossary_page(chapters, locale=locale), encoding="utf-8", newline="\n"
+    )
     (out_dir / "matrix.html").write_text(
         matrix_page(chapters, locale=locale), encoding="utf-8", newline="\n"
     )
@@ -2303,6 +2712,7 @@ def _build_locale(
         out_dir / "index.html",
         out_dir / "exercises.html",
         out_dir / "reference.html",
+        out_dir / "glossary.html",
         out_dir / "matrix.html",
         out_dir / "checkpoints.html",
         out_dir / "advanced.html",
@@ -2327,7 +2737,7 @@ def build_site(
 ) -> list[Path]:
     """Build the Chinese site at ``out_dir`` and the English site at ``out_dir/en``.
 
-    Returns the 58 Chinese output paths (chapters, tool pages, search index and
+    Returns the 59 Chinese output paths (chapters, tool pages, search index and
     redirect) just like the single-language builder did.
     """
     written = _build_locale(

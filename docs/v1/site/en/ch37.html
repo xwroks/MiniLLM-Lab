@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch37.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch37.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -321,11 +322,11 @@ data fingerprint stop matching, so you need to retrain or re-export.</p>
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Collection</strong>: Acquire raw data from sources; Solves: feeds the pipeline.</li>
-<li><strong>Cleaning</strong>: Remove dirty data and harmful content; Solves: ensures data quality.</li>
-<li><strong>Tokenize</strong>: Split text into tokens and convert them to ids; Solves: lets the model read the text.</li>
-<li><strong>Batch</strong>: Group several samples into one input; Solves: improves parallel efficiency.</li>
-<li><strong>Resume point</strong>: A file recording the processed position and random state; Solves: supports resuming and reproducibility.</li>
+<li><strong>Data Pipeline</strong>: A reproducible workflow from raw collection through cleaning, Tokenization, bucketing, and writing to disk. Role: Makes training data reproducible, inspectable, and resumable. <a href="glossary.html#term-data-pipeline">Glossary</a></li>
+<li><strong>Memmap</strong>: A memory-mapped view that lets code read a binary file on disk by offset like an array. Role: Samples Tokens efficiently without loading the entire dataset into RAM. <a href="glossary.html#term-memmap">Glossary</a></li>
+<li><strong>Batch</strong>: A group of samples used for one parameter update. Role: Improves throughput through parallel computation and affects Gradient noise and memory use. <a href="glossary.html#term-batch">Glossary</a></li>
+<li><strong>Tokenizer</strong>: A tool that converts between text and Token sequences while maintaining the Vocabulary and split rules. Role: Keeps text segmentation consistent across training, fine-tuning, and Inference. <a href="glossary.html#term-tokenizer">Glossary</a></li>
+<li><strong>Deduplication</strong>: Removing identical or near-duplicate training samples. Role: Prevents memorization, distribution skew, and validation leakage. <a href="glossary.html#term-deduplication">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>The goal of the data pipeline is not to &quot;read the files in,&quot; but to make <strong>the same data + the same seed = the same training input</strong>.

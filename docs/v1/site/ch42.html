@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>控制面 · MiniLLM-Lab 教程</title>
+<title>Control Plane · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch42.html">
 <link rel="alternate" hreflang="en" href="en/ch42.html">
 <link rel="alternate" hreflang="x-default" href="ch42.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch42.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch42.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a class="active" data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a class="active" data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,14 +120,14 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch42.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch42"><div class="chapter-header"><span class="chapter-num">47 · MiniLLM-Lab设计与实现</span><h1>控制面</h1><p class="chapter-subtitle">状态、准入与对账</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch39.html">检查点与恢复</a>、<a href="ch41.html">推理服务</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch39.html">44 · 检查点与恢复</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch39.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能定义任务状态机，并说清哪些转移必须被拒绝、为什么需要中间态</li><li>能用幂等键与资源准入解决重复提交与超额并发</li><li>能用对账处理进程崩溃：接管还是标记，把账做平</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>控制面的状态机管什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像交通信号灯，状态和切换条件必须明确。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>画“创建→运行→失败→回滚”四态。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>控制面管理任务从创建、运行、失败到回滚的状态迁移。</p></details><a class="math-translator-card" href="#card-ch42-1">对应知识卡：卡 1 · 控制面的状态机管什么</a></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch42"><div class="chapter-header"><span class="chapter-num">47 · MiniLLM-Lab设计与实现</span><h1>Control Plane</h1><p class="chapter-subtitle">状态、准入与对账</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 50 分钟</span><span>前置：<a href="ch39.html">Checkpoint与恢复</a>、<a href="ch41.html">Inference 服务</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch39.html">44 · Checkpoint与恢复</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch39.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能定义任务State Machine，并说清哪些转移必须被拒绝、为什么需要中间态</li><li>能用幂等键与资源准入解决重复提交与超额并发</li><li>能用对账处理进程崩溃：接管还是标记，把账做平</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Control Plane的State Machine管什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像交通信号灯，状态和切换条件必须明确。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>画“创建→运行→失败→Rollback”四态。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Control Plane管理任务从创建、运行、失败到Rollback的状态迁移。</p></details><a class="math-translator-card" href="#card-ch42-1">对应知识卡：卡 1 · Control Plane的State Machine管什么</a></section><h3>开场问题</h3>
 <p>前几章都是“跑一次”的逻辑：训练、恢复、评估、服务。真实系统还要回答：</p>
 <ul>
 <li>谁在跑？跑到哪一步？能不能暂停？</li>
 <li>用户手抖点两次，会不会起两个训练进程？</li>
 <li>控制台重启后，那个“正在跑”的任务还算数吗？</li>
 </ul>
-<p>这些不是模型问题，而是<strong>控制面</strong>问题。控制面管任务，不管计算。</p>
+<p>这些不是模型问题，而是<strong>Control Plane</strong>问题。Control Plane管任务，不管计算。</p>
 <h3>最小方案：一个字典存状态</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">PYTHON</span><button class="copy-btn">复制</button></div>
@@ -145,7 +146,7 @@
 <tbody>
 <tr>
 <td>现在是什么状态</td>
-<td>显式状态机</td>
+<td>显式State Machine</td>
 <td>非法转移抛错</td>
 </tr>
 <tr>
@@ -171,9 +172,9 @@
 </tbody>
 </table>
 <div class="figure">
-<svg style="max-width:1000px" viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="任务状态机：排队进入运行，运行可暂停到 pausing 再 paused，也可恢复、取消、失败或完成；非法转移必须被拒绝">
-  <title>任务状态机：中间态不是多余</title>
-  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">状态机：只允许表里写过的转移</text>
+<svg style="max-width:1000px" viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="任务State Machine：排队进入运行，运行可暂停到 pausing 再 paused，也可恢复、取消、失败或完成；非法转移必须被拒绝">
+  <title>任务State Machine：中间态不是多余</title>
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">State Machine：只允许表里写过的转移</text>
   <g font-size="13" text-anchor="middle">
     <rect x="30" y="105" width="120" height="52" rx="9" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/>
     <text x="90" y="136" font-weight="700" fill="#334155">queued</text>
@@ -207,11 +208,11 @@
   <text x="500" y="250" text-anchor="middle" font-size="13" fill="#B91C1C">非法转移要抛错：queued 不能直接 pause，paused 不能直接 completed，completed 不能复活。</text>
   <text x="500" y="274" text-anchor="middle" font-size="13" fill="#15803D">pausing 让“正在停”可观察；重启时才知道是“停了”还是“还在写盘”。</text>
 </svg>
-<p class="figure-caption"><strong>图 47-2</strong> 任务状态机：queued → running → pausing → paused → running，另有 completed / failed / interrupted / canceled 终态；非法转移必须被拒绝，pausing 中间态用于可观察地保存 checkpoint。</p>
+<p class="figure-caption"><strong>图 47-2</strong> 任务State Machine：queued → running → pausing → paused → running，另有 completed / failed / interrupted / canceled 终态；非法转移必须被拒绝，pausing 中间态用于可观察地保存 checkpoint。</p>
 </div>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/design-control.svg" alt="控制面：幂等提交、状态机与重启对账" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">图 47-1　控制面：状态转移与重启对账</figcaption>
+<img src="diagrams/design-control.svg" alt="Control Plane：幂等提交、State Machine与重启对账" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">图 47-1　Control Plane：状态转移与重启对账</figcaption>
 </figure>
 <h3>为什么需要中间态</h3>
 <p><code>pausing</code> 不是多余的：从“请求暂停”到“真的停下”之间，worker 还要保存 checkpoint。
@@ -280,7 +281,7 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 </tbody>
 </table>
 <h3>控制台目录地图</h3>
-<p>控制面只是控制台的一部分，下表是控制台的核心子集，只列控制面相关模块。仓库同时还有
+<p>Control Plane只是控制台的一部分，下表是控制台的核心子集，只列Control Plane相关模块。仓库同时还有
 模型（<code>llm_lab/model/</code>）、训练（<code>llm_lab/training/</code>）、推理（<code>llm_lab/inference/</code>）、
 评估（<code>llm_lab/evaluation/</code>）与 HTTP 服务（<code>llm_lab/api/</code>）；不要因为表里没列就以为
 它们不存在。下面按职责分布——不必逐段读，知道去哪找即可：</p>
@@ -294,7 +295,7 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 <tbody>
 <tr>
 <td><code>llm_lab/console/domain/</code></td>
-<td>任务模型、状态机、事件与状态转移表（<code>state_machine.py</code> / <code>models.py</code> / <code>events.py</code>）</td>
+<td>任务模型、State Machine、事件与状态转移表（<code>state_machine.py</code> / <code>models.py</code> / <code>events.py</code>）</td>
 </tr>
 <tr>
 <td><code>llm_lab/console/supervisor/</code></td>
@@ -337,15 +338,15 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 <p>读控制台的顺序建议：<code>domain</code> → <code>supervisor</code> → <code>api</code> → <code>store</code> → <code>workers</code>，
 先看&quot;允许什么状态&quot;，再看&quot;谁去执行&quot;，最后看&quot;怎么持久化与暴露&quot;。</p>
 <h2 id="knowledge-cards">本章知识卡</h2>
-<h3 id="card-ch42-1">卡 1：控制面的状态机管什么</h3>
+<h3 id="card-ch42-1">卡 1：Control Plane的State Machine管什么</h3>
 <ul>
-<li><strong>问题</strong>：控制面的状态机管什么？</li>
+<li><strong>问题</strong>：Control Plane的State Machine管什么？</li>
 <li><strong>30 秒直觉</strong>：像交通信号灯，状态和切换条件必须明确。</li>
 <li><strong>看图</strong>：图 47-2。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：画“创建→运行→失败→回滚”四态。</li>
-<li><strong>一句话定义</strong>：控制面管理任务从创建、运行、失败到回滚的状态迁移。</li>
+<li><strong>手算/演示</strong>：画“创建→运行→失败→Rollback”四态。</li>
+<li><strong>一句话定义</strong>：Control Plane管理任务从创建、运行、失败到Rollback的状态迁移。</li>
 <li><strong>常见误会</strong>：直接改状态字段。</li>
-<li><strong>检查题</strong>：能画出状态机并指出两条非法转移。</li>
+<li><strong>检查题</strong>：能画出State Machine并指出两条非法转移。</li>
 </ul>
 <h3 id="card-ch42-2">卡 2：准入和对账为什么必须做</h3>
 <ul>
@@ -357,27 +358,27 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 <li><strong>常见误会</strong>：没有幂等键。</li>
 <li><strong>检查题</strong>：能解释幂等键、准入、对账各自解决哪个问题。</li>
 </ul>
-<h3 id="card-ch42-3">卡 3：漂移和回滚怎么配合</h3>
+<h3 id="card-ch42-3">卡 3：漂移和Rollback怎么配合</h3>
 <ul>
-<li><strong>问题</strong>：漂移和回滚怎么配合？</li>
+<li><strong>问题</strong>：漂移和Rollback怎么配合？</li>
 <li><strong>30 秒直觉</strong>：发现车跑偏就拉回原车道，别继续踩油门。</li>
 <li><strong>看图</strong>：图 47-2。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：给“错误率突增”写一个回滚触发条件。</li>
-<li><strong>一句话定义</strong>：漂移是实际状态偏离期望，回滚把版本/配置恢复到上一个稳定点。</li>
+<li><strong>手算/演示</strong>：给“错误率突增”写一个Rollback触发条件。</li>
+<li><strong>一句话定义</strong>：漂移是实际状态偏离期望，Rollback把版本/配置恢复到上一个稳定点。</li>
 <li><strong>常见误会</strong>：对账时「猜」任务还活着。</li>
 <li><strong>检查题</strong>：知道为什么对账要保守（标记优先于接管）。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>控制面</strong>：管理任务、配额、状态的服务层；解决：让系统可运维。</li>
-<li><strong>准入</strong>：创建任务前校验权限、配额和版本；解决：挡住非法请求。</li>
-<li><strong>对账</strong>：比较期望状态与实际状态；解决：发现漂移。</li>
-<li><strong>漂移</strong>：实际状态偏离期望状态；解决：触发修复或回滚。</li>
-<li><strong>回滚</strong>：恢复到上一个稳定版本；解决：控制故障影响。</li>
+<li><strong>Control Plane</strong>：负责任务、配额、状态、准入和运维的管理服务层。 作用：让推理和训练服务可管理、可审计、可恢复。 <a href="glossary.html#term-control-plane">词典</a></li>
+<li><strong>State Machine</strong>：用有限状态和合法迁移条件描述流程的模型。 作用：限制 Agent 和控制面的非法跳转，保证流程可审计。 <a href="glossary.html#term-state-machine">词典</a></li>
+<li><strong>Rate Limit</strong>：限制客户端在单位时间内可发送的请求量或 Token 量。 作用：保护后端不被突发流量压垮，并公平分配资源。 <a href="glossary.html#term-rate-limit">词典</a></li>
+<li><strong>Health Check</strong>：探测服务是否存活、是否就绪以及基础依赖是否正常的检查接口。 作用：让负载均衡和运维系统尽早发现异常实例。 <a href="glossary.html#term-health-check">词典</a></li>
+<li><strong>Rollback</strong>：发布或变更出现问题时，恢复到上一个可用版本或状态的操作。 作用：限制故障影响范围，让系统可以安全迭代。 <a href="glossary.html#term-rollback">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>控制面解决的不是&quot;训练怎么跑&quot;，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能
-说出真相&quot;。状态机让非法操作在入口被拒绝，幂等键与租约挡住重复与超额，对账在重启后
+<p>Control Plane解决的不是&quot;训练怎么跑&quot;，而是&quot;训练被打断、被重复提交、被关掉之后，系统还能不能
+说出真相&quot;。State Machine让非法操作在入口被拒绝，幂等键与租约挡住重复与超额，对账在重启后
 逐个判断接管还是标记，事件游标让前端可以续读。这四件事合起来，系统才具备可运维的最低条件。</p>
 <figure style="margin:24px 0;text-align:center">
   <img src="diagrams/design-control-reconcile.svg" alt="重启对账：先采用已验证 result.json；无结果时再看 pid、进程身份、存活" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
@@ -385,7 +386,7 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 </figure>
 <h2 id="common-errors">常见错误</h2>
 <ul>
-<li><strong>直接改状态字段</strong>。绕过状态机，completed 之后还能被改成 running。</li>
+<li><strong>直接改状态字段</strong>。绕过State Machine，completed 之后还能被改成 running。</li>
 <li><strong>没有幂等键</strong>。重试会创建重复任务，两个进程抢同一张卡。</li>
 <li><strong>对账时「猜」任务还活着</strong>。猜错会有两个进程写同一份 checkpoint。</li>
 <li><strong>暂停只发信号不等确认</strong>。worker 还在写盘就被杀，会留下半个文件。</li>
@@ -395,14 +396,14 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
 <ul>
-<li>[ ] 能画出状态机并指出两条非法转移；</li>
+<li>[ ] 能画出State Machine并指出两条非法转移；</li>
 <li>[ ] 能解释幂等键、准入、对账各自解决哪个问题；</li>
 <li>[ ] 知道为什么对账要保守（标记优先于接管）。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch42">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>为什么状态机要把“用户动作”和“内部推进”分开？合成一张表会怎样？</li>
+            <li>为什么State Machine要把“用户动作”和“内部推进”分开？合成一张表会怎样？</li>
             <li>对账只看 pid、不看进程身份，会误接管什么情况？</li>
             <li>运行 <code>uv run python labs/39_control_plane.py</code>，把 <code>MAX_ACTIVE</code> 从 <code>2</code> 改成 <code>1</code>，观察三个任务的状态分布并解释。</li></ol>
           <details>
@@ -412,10 +413,10 @@ Lab 39 把对账简化为心跳一项；生产实现还多一层“先读结果�
               <li>pid 会被系统复用。旧任务崩溃后 pid 可能已分配给无关进程，只看 pid 存活就接管，会把别人的进程当成自己的任务，甚至向它发控制信号。</li>
               <li>上限改成 1 后只有第一个任务 running，后两个停在 queued。说明准入按当前活跃数逐个放行，不是一次性批量启动。</li></ol>
           </details>
-        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch42-1">卡 1 · 控制面的状态机管什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch42-2">卡 2 · 准入和对账为什么必须做</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch42-3">卡 3 · 漂移和回滚怎么配合</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch42-1">卡 1 · 控制面的状态机管什么</a></li><li><a href="#card-ch42-2">卡 2 · 准入和对账为什么必须做</a></li><li><a href="#card-ch42-3">卡 3 · 漂移和回滚怎么配合</a></li></ol><a class="chapter-map-top" href="#ch42">回本章开头</a></div></aside></div></section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch42-1">卡 1 · Control Plane的State Machine管什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch42-2">卡 2 · 准入和对账为什么必须做</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch42-3">卡 3 · 漂移和Rollback怎么配合</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch42-1">卡 1 · Control Plane的State Machine管什么</a></li><li><a href="#card-ch42-2">卡 2 · 准入和对账为什么必须做</a></li><li><a href="#card-ch42-3">卡 3 · 漂移和Rollback怎么配合</a></li></ol><a class="chapter-map-top" href="#ch42">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch41.html">← 46 推理服务</a>
+<a href="ch41.html">← 46 Inference 服务</a>
 <a href="ch43.html">48 测试与发布 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agent 与工具调用 · MiniLLM-Lab 教程</title>
+<title>Agent 与 Tools · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch29.html">
 <link rel="alternate" hreflang="en" href="en/ch29.html">
 <link rel="alternate" hreflang="x-default" href="ch29.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch29.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch29.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a class="active" data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a class="active" data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,9 +120,9 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch29.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">34 · 评估与扩展</span><h1>Agent 与工具调用</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与向量检索</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch28.html">33 · RAG 与向量检索</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch28.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出智能体（Agent）循环的四步，并说出每一步的输入输出</li><li>能给一个工具写出包含类型、枚举和必填项的参数模式（schema）</li><li>能列出至少三种失败类型，并给出对应的停止或重试策略</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>工具 schema 为什么必须写清楚？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像给同事一张委托单：函数名、参数、类型、必填项都要写明白。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给“查天气”写一个含 city、unit 的 JSON schema。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>工具 schema 描述可调用函数及参数约束，供模型生成合法调用。</p></details><a class="math-translator-card" href="#card-ch29-1">对应知识卡：卡 1 · 工具 schema 为什么必须写清楚</a></section><div class="callout callout-warning">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch29"><div class="chapter-header"><span class="chapter-num">34 · 评估与扩展</span><h1>Agent 与 Tools</h1><p class="chapter-subtitle">让模型学会调用工具，而不是只聊天</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch28.html">RAG 与 Retrieval</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch28.html">33 · RAG 与 Retrieval</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch28.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出Agent循环的四步，并说出每一步的输入输出</li><li>能给一个工具写出包含类型、枚举和必填项的参数模式（schema）</li><li>能列出至少三种失败类型，并给出对应的停止或重试策略</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>工具 schema 为什么必须写清楚？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像给同事一张委托单：函数名、参数、类型、必填项都要写明白。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给“查天气”写一个含 city、unit 的 JSON schema。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>工具 schema 描述可调用函数及参数约束，供模型生成合法调用。</p></details><a class="math-translator-card" href="#card-ch29-1">对应知识卡：卡 1 · 工具 schema 为什么必须写清楚</a></section><div class="callout callout-warning">
 <div class="callout-title">本章定位：技术专题</div>
-<p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线，**没有** Agent 与工具调用 模块。本章用 <code>labs/26_tool_agent.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 48 章的流程补规格、实现与测试。</p>
+<p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「Pretraining → SFT → DPO → 推理 → 控制台」这条主线，**没有** Agent 与Tool Calling 模块。本章用 <code>labs/26_tool_agent.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 48 章的流程补规格、实现与测试。</p>
 </div>
 <div class="callout callout-tip">
 <div class="callout-title">实验边界：规则规划器，不是模型 function calling</div>
@@ -146,9 +147,9 @@
 </code></pre>
 </div><p>Agent 的核心不是“自由发挥”，而是 <strong>在有限工具集里做可验证的动作</strong>。三个词最关键：有限、可验证、可停止。</p>
 <div class="figure">
-<svg style="max-width:1000px" viewBox="0 0 1000 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Agent 工具调用时序：模型提出工具与参数，执行层校验 schema 与权限，工具返回结果或结构化错误，结果回到上下文，模型决定继续或停止">
-  <title>一次工具调用：模型提议，执行层把关</title>
-  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">工具调用不是“模型直接执行”，中间永远有一道执行层</text>
+<svg style="max-width:1000px" viewBox="0 0 1000 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Agent Tool Calling时序：模型提出工具与参数，执行层校验 schema 与权限，工具返回结果或结构化错误，结果回到上下文，模型决定继续或停止">
+  <title>一次Tool Calling：模型提议，执行层把关</title>
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">Tool Calling不是“模型直接执行”，中间永远有一道执行层</text>
   <g font-size="14">
     <rect x="20" y="60" width="150" height="56" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
     <text x="95" y="84" text-anchor="middle" font-weight="700" fill="#1D4ED8">模型</text>
@@ -179,7 +180,7 @@
   <text x="500" y="190" text-anchor="middle" font-size="13" fill="#5A6172">执行层不信任模型：参数要校验，权限要最小化，错误要结构化返回。</text>
   <text x="500" y="220" text-anchor="middle" font-size="13" fill="#15803D">有限工具集 + 可验证动作 + 可停止条件 = 受控循环。</text>
 </svg>
-<p class="figure-caption"><strong>图 34-2</strong> 一次工具调用的时序：模型提议工具与参数，执行层校验 schema 与权限，工具返回结果或结构化错误，结果回到上下文，模型再决定继续或停止。</p>
+<p class="figure-caption"><strong>图 34-2</strong> 一次Tool Calling的时序：模型提议工具与参数，执行层校验 schema 与权限，工具返回结果或结构化错误，结果回到上下文，模型再决定继续或停止。</p>
 </div>
 <ul>
 <li><strong>有限</strong>：只暴露完成任务需要的工具；</li>
@@ -208,7 +209,7 @@
 <li><strong>描述写清边界</strong>：不只写“能做什么”，还要写“什么时候不该用”；</li>
 <li><strong>返回结构化结果</strong>：<code>{&quot;ok&quot;: true, &quot;data&quot;: ...}</code> 或 <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>，不要返回一段模糊文本。</li>
 </ol>
-<p>自由字符串的问题不只是格式：它把“参数”变成了“指令”，提示注入可以直接从参数钻进你的系统。</p>
+<p>自由字符串的问题不只是格式：它把“参数”变成了“指令”，Prompt Injection可以直接从参数钻进你的系统。</p>
 <h3>权限：能力控制，不是提示词</h3>
 <p>“请不要删除文件”写在 system prompt 里，不是安全措施。真正的权限控制在执行层：</p>
 <ul>
@@ -316,10 +317,10 @@
 <li><strong><code>max_steps</code> 是兜底</strong>：前面所有检查都可能漏，步数上限保证它一定会停。</li>
 </ul>
 <h3>从单轮到长任务：记忆与 MCP</h3>
-<p>单轮工具调用只需要当前任务；长任务还要把状态带下去：</p>
+<p>单轮Tool Calling只需要当前任务；长任务还要把状态带下去：</p>
 <ul>
 <li><strong>工作记忆</strong>：目标、已完成步骤、失败原因和待确认项，放进受控上下文，按预算裁剪；</li>
-<li><strong>长期记忆</strong>：用户偏好、历史结论和文档索引；写入前要去重、打标签、设过期时间；</li>
+<li><strong>长期记忆</strong>：用户偏好、历史结论和文档索引；写入前要Deduplication、打标签、设过期时间；</li>
 <li><strong>MCP</strong>：用统一协议暴露工具和数据源，降低「每个工具写一套适配器」的成本。</li>
 </ul>
 <p>记忆和 MCP 都绕不开授权。工具发现不等于允许调用；记忆写入不等于事实入库。错误记忆会被后续步骤反复放大，所以必须能删除、能审计、能区分「用户说的」「工具返回的」和「模型推测的」。MCP 只解决连接方式，白名单、schema、权限和终止条件仍由执行层负责。</p>
@@ -344,23 +345,23 @@
 <li><strong>常见误会</strong>：让模型自由生成 SQL、shell 或 URL。</li>
 <li><strong>检查题</strong>：能给一个工具写出包含类型、枚举和必填项的 schema。</li>
 </ul>
-<h3 id="card-ch29-3">卡 3：状态机和权限为什么不能省</h3>
+<h3 id="card-ch29-3">卡 3：State Machine和权限为什么不能省</h3>
 <ul>
-<li><strong>问题</strong>：状态机和权限为什么不能省？</li>
+<li><strong>问题</strong>：State Machine和权限为什么不能省？</li>
 <li><strong>30 秒直觉</strong>：像电梯只能在楼层间停，不能直接开门进别人家。</li>
 <li><strong>看图</strong>：图 34-2。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：给“查订单→退款”画状态，标出需要人工确认的节点。</li>
-<li><strong>一句话定义</strong>：状态机限制合法状态迁移，权限校验限制工具能碰的资源。</li>
+<li><strong>一句话定义</strong>：State Machine限制合法状态迁移，权限校验限制工具能碰的资源。</li>
 <li><strong>常见误会</strong>：没有最大步数。</li>
 <li><strong>检查题</strong>：能解释为什么权限检查必须在工具执行前，且不能只靠 system prompt。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>工具 Schema</strong>：描述工具名称、参数和类型的结构化说明；解决：让模型生成合法调用。</li>
-<li><strong>ReAct</strong>：推理与动作交替进行的 Agent 循环；解决：边想边查边做。</li>
-<li><strong>状态机</strong>：用有限状态和迁移条件描述流程；解决：防止流程乱跳。</li>
-<li><strong>失败恢复</strong>：工具报错后重试、换路或交给人；解决：让任务能继续。</li>
-<li><strong>权限</strong>：规定 Agent 能访问哪些资源和操作；解决：限制破坏半径。</li>
+<li><strong>Latency</strong>：从请求发出到系统返回结果所消耗的时间。 作用：衡量用户等待时间，常拆成 TTFT 和 TPOT 分析。 <a href="glossary.html#term-latency">词典</a></li>
+<li><strong>Tool Calling</strong>：模型输出结构化的工具名称和参数请求，由执行层校验后真正执行。 作用：让模型可以查询、计算和操作外部系统。 <a href="glossary.html#term-tool-calling">词典</a></li>
+<li><strong>Tool Schema</strong>：描述工具名称、参数类型、枚举和必填项的结构化约定。 作用：让模型生成合法调用，让执行层能严格校验。 <a href="glossary.html#term-tool-schema">词典</a></li>
+<li><strong>ReAct</strong>：把推理步骤与工具动作交替进行的 Agent 循环范式。 作用：让 Agent 边想边查边做，并根据观察结果调整下一步。 <a href="glossary.html#term-react">词典</a></li>
+<li><strong>State Machine</strong>：用有限状态和合法迁移条件描述流程的模型。 作用：限制 Agent 和控制面的非法跳转，保证流程可审计。 <a href="glossary.html#term-state-machine">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
 <p>Agent 的工程难点不在“让模型会调用工具”，而在“让它在受限空间里可靠地调用”。工具要有 schema，权限要在执行层，失败要变成可读的观察，循环要有步数上限和重复检测，全过程要留 trace。做到这些，agent 才是一个可运维的系统，而不是一个会花钱的演示。</p>
@@ -373,7 +374,7 @@
 <li><strong>把工具结果直接当最终答案</strong>。工具返回 JSON，用户要的是自然语言总结；中间少了一层，回答会很难读。</li>
 <li><strong>让模型自由生成 SQL、shell 或 URL</strong>。这不是“灵活”，是把注入面直接开到数据库和操作系统。</li>
 <li><strong>没有最大步数</strong>。模型会礼貌地反复调用同一个工具，直到烧完额度。</li>
-<li><strong>工具权限过大</strong>。一个“读文件”工具如果根目录可读，提示注入就能把密钥读出来。</li>
+<li><strong>工具权限过大</strong>。一个“读文件”工具如果根目录可读，Prompt Injection就能把密钥读出来。</li>
 <li><strong>吞掉错误、返回空字符串</strong>。模型无法区分“没查到”和“查到了空”，只能编。</li>
 <li><strong>不记录 trace</strong>。出问题时无法定位是决策错、参数错还是工具错。</li>
 </ul>
@@ -404,11 +405,11 @@
       <li><code>max_steps=1</code> 时，搜索超时、订单轮询、schema 被拒和算术错误都没有第二步可用；计算器、天气和订单 A101 只有一次调用就能完成，不受影响。A100 首次返回“处理中”，第二轮相同签名触发 loop-guard；A101 首次就返回“已完成并签收”，agent 直接结束。重复调用的根因是“工具没有给出终态”，不是循环本身——终止条件要同时包含“任务完成”和“防重复”。</li>
     </ol>
   </details>
-<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch29-1">卡 1 · 工具 schema 为什么必须写清楚</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch29-2">卡 2 · ReAct 循环怎么转</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch29-3">卡 3 · 状态机和权限为什么不能省</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch29-1">卡 1 · 工具 schema 为什么必须写清楚</a></li><li><a href="#card-ch29-2">卡 2 · ReAct 循环怎么转</a></li><li><a href="#card-ch29-3">卡 3 · 状态机和权限为什么不能省</a></li></ol><a class="chapter-map-top" href="#ch29">回本章开头</a></div></aside></div></section>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch29-1">卡 1 · 工具 schema 为什么必须写清楚</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch29-2">卡 2 · ReAct 循环怎么转</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch29-3">卡 3 · State Machine和权限为什么不能省</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch29-1">卡 1 · 工具 schema 为什么必须写清楚</a></li><li><a href="#card-ch29-2">卡 2 · ReAct 循环怎么转</a></li><li><a href="#card-ch29-3">卡 3 · State Machine和权限为什么不能省</a></li></ol><a class="chapter-map-top" href="#ch29">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch28.html">← 33 RAG 与向量检索</a>
-<a href="ch30.html">35 安全与对齐 →</a>
+<a href="ch28.html">← 33 RAG 与 Retrieval</a>
+<a href="ch30.html">35 安全与 Alignment →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

@@ -18,7 +18,7 @@ prereq:
 objectives:
 - 知道怎样用一串数字表示一个词的特征
 - 能手算两个向量的点积、模长和余弦相似度
-- 能说清余弦相似度和欧氏距离的区别，以及词向量为什么常用余弦
+- 能说清余弦相似度和欧氏距离的区别，以及Embedding为什么常用余弦
 objective_exercises:
 - [1]
 - [1]
@@ -244,7 +244,7 @@ format: markdown---
           <p style="margin:0">距离(猫,兔子) = √((0.25-0.26)² + (0.20-0.05)²) = √(0.0001 + 0.0225) ≈ <strong>0.150</strong></p>
         </div>
         
-欧氏距离看的是「绝对位置差」，余弦相似度看的是「方向差」。在大模型中，词向量通常用余弦相似度，因为我们关心的是语义方向，而不是向量的绝对长度。
+欧氏距离看的是「绝对位置差」，余弦相似度看的是「方向差」。在大模型中，Embedding通常用余弦相似度，因为我们关心的是语义方向，而不是向量的绝对长度。
 
         
 ### 向量加法：把特征组合在一起
@@ -260,16 +260,16 @@ format: markdown---
           <p style="margin:0">含义：既会飞又会水的「飞鱼」——向量加法能组合出自然界不存在的概念</p>
         </div>
         
-更经典的例子是词向量的「类比推理」：**国王 - 男人 + 女人 ≈ 女王**。这说明向量空间里藏着语义关系——减去「男性」特征、加上「女性」特征，就能从「国王」得到「女王」。大模型的词向量能自动学到这种关系，不需要人为指定。
+更经典的例子是Embedding的「类比推理」：**国王 - 男人 + 女人 ≈ 女王**。这说明向量空间里藏着语义关系——减去「男性」特征、加上「女性」特征，就能从「国王」得到「女王」。大模型的Embedding能自动学到这种关系，不需要人为指定。
 
         
-### 高维向量：大模型里的词向量
+### 高维向量：大模型里的Embedding
 
         
 上面的例子只用了 4 个维度（大小、凶猛、会飞、水生），但真实的词含义远比 4 个特征复杂。比如「猫」这个词，还包含：有没有毛、会不会抓老鼠、是不是宠物、叫声是什么、和人类的关系……这些都需要维度来表达。
 
 <div class="callout callout-tip">
-<div class="callout-title">不同模型的词向量维度</div>
+<div class="callout-title">不同模型的Embedding维度</div>
           <p style="margin:0 0 6px">本项目 quickstart 教学模型：<strong>256 维</strong>（4 层 4 头）</p>
           <p style="margin:0 0 6px">本项目默认 small 预设：<strong>512 维</strong>（8 层 8 头）</p>
           <p style="margin:0 0 6px">GPT-2：<strong>768 维</strong></p>
@@ -305,23 +305,23 @@ format: markdown---
 - **常见误会**：把余弦当成「一定是正数」。
 - **检查题**：能说出余弦相似度的取值范围，以及 1、0、-1 分别代表什么。
 
-### 卡 3：词向量是从哪来的
+### 卡 3：Embedding是从哪来的
 
-- **问题**：词向量是从哪来的？
+- **问题**：Embedding是从哪来的？
 - **30 秒直觉**：不是老师手填的词典，而是模型从大量句子里自己学出的坐标。
 - **看图**：图 3-3。先找输入、输出和结论，再读图注。
 - **手算/演示**：跑 `labs/01_vector.py`，比较猫–老虎和猫–金鱼的余弦。
-- **一句话定义**：词向量是训练得到的参数，常让上下文相近的词在空间中靠近。
+- **一句话定义**：Embedding是训练得到的参数，常让上下文相近的词在空间中靠近。
 - **常见误会**：向量入库前忘了归一化。
-- **检查题**：能解释为什么词向量通常用余弦而不是原始点积。
+- **检查题**：能解释为什么Embedding通常用余弦而不是原始点积。
 
 ## 本章术语卡
 
-- **向量**：一串有序数字，可表示方向、位置或特征；解决：把对象变成可计算的坐标。
-- **相似度**：两个向量有多接近的度量；解决：判断两段文本/两张图是否同类。
-- **余弦相似度**：两向量夹角的余弦，只看方向不看长度；解决：文本长度不同也能比较。
-- **矩阵**（延伸）：按行列排布的数字表，可看作线性变换；解决：批量做坐标变换与投影。
-- **线性变换**（延伸）：保持加法与数乘的坐标变换；解决：旋转、缩放、投影的统一语言。
+- **Vector**：按顺序排列的一串数字，可以表示方向、位置或特征。 作用：把对象变成可计算、可比较的坐标。 [词典](../site/glossary.html#term-vector)
+- **Cosine Similarity**：两个向量夹角的余弦值，只看方向是否接近，不看长度。 作用：比较文本、Embedding 或检索片段之间的语义接近程度。 [词典](../site/glossary.html#term-cosine-similarity)
+- **Embedding**：把离散 Token ID 映射成连续向量的查表表示。 作用：让 Token 的语义和关系可以用向量运算刻画。 [词典](../site/glossary.html#term-embedding)
+- **Matrix**：按行列排布的数字表，也可以看作一次线性变换。 作用：批量完成投影、缩放、旋转和特征混合。 [词典](../site/glossary.html#term-matrix)
+- **Token**：模型读写文本的最小单位，可能对应一个字、词或子词片段。 作用：把原始文本变成模型可处理的整数序列。 [词典](../site/glossary.html#term-token)
 
 ## 总结
 
@@ -336,7 +336,7 @@ format: markdown---
 5. **余弦相似度**：归一化后只看方向 → 成熟方案，大模型的标准做法
 
         
-向量是大模型处理语言的最基础工具——每个词、每个字、每个 token 都变成一个向量，所有计算（注意力、前馈网络、训练）都在向量空间中进行。理解了向量，就理解了大模型 80% 的数学基础。
+向量是大模型处理语言的最基础工具——每个词、每个字、每个 Token 都变成一个向量，所有计算（Attention、FFN、训练）都在向量空间中进行。理解了向量，就理解了大模型 80% 的数学基础。
 
 <div class="hands-on">
 <div class="hands-on-title">
@@ -369,9 +369,9 @@ dist = torch.norm(cat - tiger)  # 欧氏距离 ≈ 0.919
 <div class="code-ref">对应代码：labs/01_vector.py</div>
       
 <figure class="chart-figure" data-chart="vector-similarity" data-fallback="../diagrams/vector-similarity.svg">
-  <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的词向量与它们的余弦相似度"></div>
+  <div class="chart-stage" role="img" aria-label="三维坐标系里 7 种动物的Embedding与它们的余弦相似度"></div>
   <noscript><img src="../diagrams/vector-similarity.svg" alt="静态回退图只画三个代表：猫与老虎方向几乎相同，猫与金鱼近乎垂直"></noscript>
-  <figcaption>图 3-3　7 种动物词向量的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
+  <figcaption>图 3-3　7 种动物Embedding的「大小 / 凶猛 / 水生」三维视图（「会飞」维未画出；静态回退图只画三个代表）。猫与老虎余弦 0.997，猫与金鱼只有 0.0515——余弦只看方向。</figcaption>
 </figure>
 
 <div class="callout callout-tip" style="margin-top:18px">
@@ -389,9 +389,9 @@ uv run python labs/01_vector.py
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">输出里的动物向量只显示 2 位小数：PyTorch 默认用 float32 存小数，0.2 在二进制里无法精确表示，内部实际是 0.2000000029…；点积、余弦等计算仍使用完整精度。</p>
         </div>
 <figure class="chart-figure" data-chart="vector-evolution" data-fallback="../diagrams/vector-evolution.svg">
-  <div class="chart-stage" role="img" aria-label="从词表编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></div>
+  <div class="chart-stage" role="img" aria-label="从Vocabulary编号到 one-hot 再到稠密向量，最后用点积/余弦度量相似度"></div>
   <noscript><img src="../diagrams/vector-evolution.svg" alt="从编号到 one-hot 再到稠密向量：one-hot 两两正交，稠密向量让猫与老虎方向接近"></noscript>
-  <figcaption>图 3-4　从词表编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎方向接近（图中取前 3 维，会飞维全为 0）。两套坐标轴含义不同：one-hot 的轴是三个词表位置，稠密向量的轴是前三个语义维度，这里放进同一个示意盒子对比。</figcaption>
+  <figcaption>图 3-4　从Vocabulary编号到 one-hot 再到稠密向量：one-hot 的三个向量两两正交、彼此等距，只表示「是谁」；稠密向量才让猫与老虎方向接近（图中取前 3 维，会飞维全为 0）。两套坐标轴含义不同：one-hot 的轴是三个Vocabulary位置，稠密向量的轴是前三个语义维度，这里放进同一个示意盒子对比。</figcaption>
 </figure>
 
 ## 常见错误
@@ -408,7 +408,7 @@ uv run python labs/01_vector.py
 
 - [ ] 能手算两个 4 维向量的点积、模长和余弦相似度；
 - [ ] 能说出余弦相似度的取值范围，以及 1、0、-1 分别代表什么；
-- [ ] 能解释为什么词向量通常用余弦而不是原始点积；
+- [ ] 能解释为什么Embedding通常用余弦而不是原始点积；
 - [ ] 能说明「向量先归一化再用内积」和「直接算余弦」的关系；
 - [ ] 能跑通 `labs/01_vector.py`，并解释猫–老虎与猫–金鱼的分数差异。
 

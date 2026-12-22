@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>词向量（Embedding） · MiniLLM-Lab 教程</title>
+<title>Embedding 与词向量 · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch12.html">
 <link rel="alternate" hreflang="en" href="en/ch12.html">
 <link rel="alternate" hreflang="x-default" href="ch12.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch12.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch12.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a class="active" data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a class="active" data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,42 +120,42 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch12.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">14 · 语言模型演进</span><h1>词向量（Embedding）</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch11.html">13 · N-gram 语言模型</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch11.html">前置章节</a>，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及词向量（Embedding）怎么解决</li><li>知道为什么要给词向量做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>词向量地图怎么看？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像把词摆到一张地图上，意思近的住得近。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>在二维图上标出猫、狗、老虎、汽车，指出谁离谁近。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Embedding 把离散词 id 映射成连续向量，距离表达语义相似。</p></details><a class="math-translator-card" href="#card-ch12-1">对应知识卡：卡 1 · 词向量地图怎么看</a></section><figure class="chart-figure" data-chart="embedding-space" data-fallback="diagrams/embedding-space.svg">
-  <div class="chart-stage" role="img" aria-label="训练前 3 个 token 的随机三维向量：方向互不相关，还没有语义"></div>
-  <noscript><img src="diagrams/embedding-space.svg" alt="训练前 3 个 token 的随机三维向量：方向互不相关，还没有语义"></noscript>
-  <figcaption>图 14-1　训练前的 embedding 只是一张 1000×64 的随机查找表：每个 token 落在一个随机方向，还没有语义。</figcaption>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch12"><div class="chapter-header"><span class="chapter-num">14 · 语言模型演进</span><h1>Embedding 与词向量</h1><p class="chapter-subtitle">国王 − 男人 + 女人 ≈ 女王</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：坐标、向量、矩阵">数学 L2</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 30 分钟</span><span>前置：<a href="ch11.html">N-gram 语言模型</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch11.html">13 · N-gram 语言模型</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch11.html">前置章节</a>，或看 <a href="basics.html#basic1">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能说出独热编码（one-hot）的三个缺点，以及Embedding怎么解决</li><li>知道为什么要给Embedding做归一化或限制范数</li><li>能解释「国王 − 男人 + 女人 ≈ 女王」为什么只是近似</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Embedding地图怎么看？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>像把词摆到一张地图上，意思近的住得近。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>在二维图上标出猫、狗、老虎、汽车，指出谁离谁近。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Embedding 把离散词 id 映射成连续向量，距离表达语义相似。</p></details><a class="math-translator-card" href="#card-ch12-1">对应知识卡：卡 1 · Embedding地图怎么看</a></section><figure class="chart-figure" data-chart="embedding-space" data-fallback="diagrams/embedding-space.svg">
+  <div class="chart-stage" role="img" aria-label="训练前 3 个 Token 的随机三维向量：方向互不相关，还没有语义"></div>
+  <noscript><img src="diagrams/embedding-space.svg" alt="训练前 3 个 Token 的随机三维向量：方向互不相关，还没有语义"></noscript>
+  <figcaption>图 14-1　训练前的 Embedding 只是一张 1000×64 的随机查找表：每个 Token 落在一个随机方向，还没有语义。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">hidden_size</th><td>64</td></tr><tr><th scope="row">params</th><td>64000</td></tr><tr><th scope="row">vocab_size</th><td>1000</td></tr></tbody></table></details></figure>
 <h3>开场问题</h3>
 <p>N-gram 把词当成离散符号：每个词只是一个计数键，词与词之间没有相似度，它只记录「这个符号后面跟过什么符号」。当神经网络要处理这种离散符号时，常见做法是 one-hot 编码——每个词是一个很长的向量，只有一个位置是 1，其余是 0。但「猫」和「狗」的 one-hot 向量完全不同，点积为 0——模型完全不知道它们都是动物。怎么让模型知道词和词之间的语义关系？为什么「国王 − 男人 + 女人」会得到「女王」？</p>
 <h3>最小方案：One-hot编码</h3>
-<p>最朴素的表示：词表有V个词，每个词用一个V维向量表示，只有对应位置是1。比如词表[猫,狗,苹果]，猫=[1,0,0]，狗=[0,1,0]。简单、无歧义。</p>
+<p>最朴素的表示：Vocabulary有V个词，每个词用一个V维向量表示，只有对应位置是1。比如Vocabulary[猫,狗,苹果]，猫=[1,0,0]，狗=[0,1,0]。简单、无歧义。</p>
 <h3>发现不足：语义信息完全丢失</h3>
-<p>One-hot有三个致命问题：第一，维度太高——词表1万个词，每个词就是1万维向量；第二，极其稀疏——每个向量只有一个位置是1，存储和计算都浪费；第三，<strong>任何两个词的向量都是正交的</strong>（点积为0），模型无法知道「猫」和「狗」比「猫」和「苹果」更像。语义信息完全丢失。</p>
+<p>One-hot有三个致命问题：第一，维度太高——Vocabulary1万个词，每个词就是1万维向量；第二，极其稀疏——每个向量只有一个位置是1，存储和计算都浪费；第三，<strong>任何两个词的向量都是正交的</strong>（点积为0），模型无法知道「猫」和「狗」比「猫」和「苹果」更像。语义信息完全丢失。</p>
 <h3>迭代：用低维稠密向量表示词</h3>
-<p>既然one-hot太稀疏、没有语义，那就用一个低维的、稠密的向量来表示每个词——这就是<strong>词向量（Word Embedding）</strong>。每个词映射到一个d维向量（比如d=100或300），向量的每个维度代表一个潜在的语义特征。</p>
+<p>既然one-hot太稀疏、没有语义，那就用一个低维的、稠密的向量来表示每个词——这就是<strong>Embedding</strong>。每个词映射到一个d维向量（比如d=100或300），向量的每个维度代表一个潜在的语义特征。</p>
 <p>关键是：这些向量不是人为指定的，而是<strong>从数据中学习出来的</strong>。学习的目标是「上下文相似的词，向量也相似」——因为出现在相似语境中的词，含义往往也相似。</p>
-<h3>怎么学习词向量：Word2Vec</h3>
-<p>2013年Google提出的Word2Vec是最经典的词向量学习方法，有两种模式：</p>
+<h3>怎么学习Embedding：Word2Vec</h3>
+<p>2013年Google提出的Word2Vec是最经典的Embedding学习方法，有两种模式：</p>
 <ul>
 <li><strong>CBOW（连续词袋）</strong>：用上下文的词预测中心词。比如「我 __ 苹果」，中间是「吃」，用「我」和「苹果」预测「吃」。</li>
 <li><strong>Skip-gram</strong>：用中心词预测上下文。比如中心词是「吃」，预测周围的「我」和「苹果」。</li>
 </ul>
 <p>训练完成后，每个词就有了一个向量。语义相近的词，在向量空间里距离也近。</p>
-<p>工程上还常做两件事：一是对词向量做 <strong>L2 归一化</strong>，把长度统一成 1，这样内积就等于余弦相似度；二是训练时做 <strong>范数裁剪</strong>（限制每个向量的最大长度），防止少数向量越训越大、把 softmax 推爆。前者统一尺度，后者防数值失控。</p>
-<h3>词向量的神奇性质：向量运算有语义意义</h3>
+<p>工程上还常做两件事：一是对Embedding做 <strong>L2 归一化</strong>，把长度统一成 1，这样内积就等于余弦相似度；二是训练时做 <strong>范数裁剪</strong>（限制每个向量的最大长度），防止少数向量越训越大、把 Softmax 推爆。前者统一尺度，后者防数值失控。</p>
+<h3>Embedding的神奇性质：向量运算有语义意义</h3>
 <div class="callout callout-tip">
 <div class="callout-title">经典例子</div>
           <p style="margin:0 0 8px">国王 − 男人 + 女人 ≈ 女王</p>
           <p style="margin:0 0 8px">巴黎 − 法国 + 意大利 ≈ 罗马</p>
           <p style="margin:0">大 − 更大 ≈ 小 − 更小</p>
         </div>
-<p>这说明词向量空间里藏着语义关系：「国王」和「女王」的差异，恰好是「男人」和「女人」的差异。向量的加减法对应了语义的类比关系。这是one-hot永远做不到的。</p>
-<h3>从Word2Vec到预训练Embedding</h3>
-<p>Word2Vec之后，GloVe、FastText等方法进一步改进了词向量。但这些都是「静态」词向量——一个词不管在什么上下文里，向量都一样。无法解决多义词问题（「苹果」可以是水果也可以是公司）。后来的ELMo、BERT、GPT用「上下文相关的词向量」解决了这个问题——同一个词在不同句子里有不同的表示。</p>
+<p>这说明Embedding空间里藏着语义关系：「国王」和「女王」的差异，恰好是「男人」和「女人」的差异。向量的加减法对应了语义的类比关系。这是one-hot永远做不到的。</p>
+<h3>从Word2Vec到PretrainingEmbedding</h3>
+<p>Word2Vec之后，GloVe、FastText等方法进一步改进了Embedding。但这些都是「静态」Embedding——一个词不管在什么上下文里，向量都一样。无法解决多义词问题（「苹果」可以是水果也可以是公司）。后来的ELMo、BERT、GPT用「上下文相关的Embedding」解决了这个问题——同一个词在不同句子里有不同的表示。</p>
 <h2 id="knowledge-cards">本章知识卡</h2>
-<h3 id="card-ch12-1">卡 1：词向量地图怎么看</h3>
+<h3 id="card-ch12-1">卡 1：Embedding地图怎么看</h3>
 <ul>
-<li><strong>问题</strong>：词向量地图怎么看？</li>
+<li><strong>问题</strong>：Embedding地图怎么看？</li>
 <li><strong>30 秒直觉</strong>：像把词摆到一张地图上，意思近的住得近。</li>
 <li><strong>看图</strong>：图 14-1。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：在二维图上标出猫、狗、老虎、汽车，指出谁离谁近。</li>
@@ -169,39 +170,39 @@
 <li><strong>看图</strong>：图 14-2。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：用二维坐标画 king−man+woman，看是否落在 queen 附近。</li>
 <li><strong>一句话定义</strong>：类比利用向量差的方向关系，但只在部分词对上成立。</li>
-<li><strong>常见误会</strong>：以为词向量维度越高越好。</li>
+<li><strong>常见误会</strong>：以为Embedding维度越高越好。</li>
 <li><strong>检查题</strong>：能解释 Embedding 层本质上是一张可训练的表。</li>
 </ul>
-<h3 id="card-ch12-3">卡 3：词向量为什么必须训练得到</h3>
+<h3 id="card-ch12-3">卡 3：Embedding为什么必须训练得到</h3>
 <ul>
-<li><strong>问题</strong>：词向量为什么必须训练得到？</li>
+<li><strong>问题</strong>：Embedding为什么必须训练得到？</li>
 <li><strong>30 秒直觉</strong>：手工填坐标像手画全国地图，规模一大就画不动。</li>
 <li><strong>看图</strong>：图 14-1。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：说出一个手工定义不了、但语料能学出的语义关系。</li>
-<li><strong>一句话定义</strong>：词向量由预测任务反向传播学出，坐标反映语料中的共现规律。</li>
+<li><strong>一句话定义</strong>：Embedding由预测任务Backpropagation学出，坐标反映语料中的共现规律。</li>
 <li><strong>常见误会</strong>：把类比运算当严格代数。</li>
 <li><strong>检查题</strong>：能说清归一化和限制范数分别防的是什么。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>Embedding</strong>：把离散 id 映射成连续向量；解决：让词义可以计算。</li>
-<li><strong>前馈语言模型</strong>（延伸）：固定窗口 + 词向量 + 神经网络预测下一个词；解决：用连续表示替代计数。</li>
-<li><strong>RNN</strong>（延伸）：带隐状态、按时间步复用的网络；解决：处理变长序列。</li>
-<li><strong>LSTM</strong>（延伸）：带门控的 RNN，缓解长依赖遗忘；解决：记住更早的信息。</li>
-<li><strong>注意力</strong>（延伸）：按相关性给不同位置分配权重；解决：直接建立远距离依赖。</li>
+<li><strong>Embedding</strong>：把离散 Token ID 映射成连续向量的查表表示。 作用：让 Token 的语义和关系可以用向量运算刻画。 <a href="glossary.html#term-embedding">词典</a></li>
+<li><strong>Word2Vec</strong>：通过上下文预测任务学习词向量的经典方法家族。 作用：展示连续向量表示如何缓解 N-gram 的稀疏问题。 <a href="glossary.html#term-word2vec">词典</a></li>
+<li><strong>Cosine Similarity</strong>：两个向量夹角的余弦值，只看方向是否接近，不看长度。 作用：比较文本、Embedding 或检索片段之间的语义接近程度。 <a href="glossary.html#term-cosine-similarity">词典</a></li>
+<li><strong>Vector</strong>：按顺序排列的一串数字，可以表示方向、位置或特征。 作用：把对象变成可计算、可比较的坐标。 <a href="glossary.html#term-vector">词典</a></li>
+<li><strong>Vector Retrieval</strong>：用 Embedding 向量的相似度从向量库中检索相关片段。 作用：支持按语义而不是只看关键词找候选证据。 <a href="glossary.html#term-vector-retrieval">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>从「one-hot没有语义」出发，我们发明了词向量——用低维稠密向量表示词，从数据中学习，让语义相近的词向量也相近。词向量不仅解决了稀疏问题，还展现出神奇的语义运算性质。它是神经网络语言模型和大模型的基础——大模型的第一层就是Embedding。</p>
+<p>从「one-hot没有语义」出发，我们发明了Embedding——用低维稠密向量表示词，从数据中学习，让语义相近的Embedding也相近。Embedding不仅解决了稀疏问题，还展现出神奇的语义运算性质。它是神经网络语言模型和大模型的基础——大模型的第一层就是Embedding。</p>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            跑起来：训练词向量并观察数值变化
+            跑起来：训练Embedding并观察数值变化
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/11_word_embedding.py</code></pre>
 </div>
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">创建一个 Embedding 层，观察 token id 如何变成向量、同一 id 的向量为何固定，以及一步训练后参数怎样变化。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">创建一个 Embedding 层，观察 Token id 如何变成向量、同一 id 的向量为何固定，以及一步训练后参数怎样变化。</p>
         </div>
 <h3>代码精读：11_word_embedding.py 核心</h3>
 <div class="code-block">
@@ -221,8 +222,8 @@
           <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">看同一个 id 的向量如何保持固定、不同 id 的向量如何不同。</p>
         </div>
 <figure style="margin:24px 0;text-align:center">
-  <img src="diagrams/embedding-training.svg" alt="词向量训练：Skip-gram 与 CBOW 两个方向，负采样是训练技巧" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">两种方向算的是同一个矩阵的两侧：Skip-gram 用中心词当输入，CBOW 用邻居平均当输入；负采样把 O(V) 的 softmax 换成 1 正 k 负。</figcaption>
+  <img src="diagrams/embedding-training.svg" alt="Embedding训练：Skip-gram 与 CBOW 两个方向，负采样是训练技巧" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">两种方向算的是同一个矩阵的两侧：Skip-gram 用中心词当输入，CBOW 用邻居平均当输入；负采样把 O(V) 的 Softmax 换成 1 正 k 负。</figcaption>
 </figure>
 <p>把本章主线压缩成四步（图 14-2）：<strong>one-hot → 共现或训练 → 低维向量 → 余弦比较</strong>。</p>
 <div class="figure">
@@ -251,8 +252,8 @@
 </div>
 <h2 id="common-errors">常见错误</h2>
 <ul>
-<li><strong>直接把 one-hot 喂给大模型</strong>。维度等于词表大小、极度稀疏，且任意两词相似度都是 0。</li>
-<li><strong>以为词向量维度越高越好</strong>。维度高能装更多信息，但参数、过拟合和存储成本也一起涨。</li>
+<li><strong>直接把 one-hot 喂给大模型</strong>。维度等于Vocabulary大小、极度稀疏，且任意两词相似度都是 0。</li>
+<li><strong>以为Embedding维度越高越好</strong>。维度高能装更多信息，但参数、Overfitting和存储成本也一起涨。</li>
 <li><strong>把类比运算当严格代数</strong>。「国王 − 男人 + 女人 ≈ 女王」是近似现象，不是恒等式。</li>
 <li><strong>把「向量相近」等同于「语义等价」</strong>。反义词、同领域词也可能很近。</li>
 </ul>
@@ -271,20 +272,20 @@
 <div class="think-box-title">练习</div>
           <ol>
             <li>one-hot 表示有什么缺点？Embedding 如何解决？</li>
-            <li>为什么词向量常做归一化或限制范数？「国王 − 男人 + 女人 ≈ 女王」说明了什么？</li>
+            <li>为什么Embedding常做归一化或限制范数？「国王 − 男人 + 女人 ≈ 女王」说明了什么？</li>
           <li>运行 <code>labs/11_word_embedding.py</code>，把 <code>hidden_size</code> 从 64 改成 8，记录参数量和向量维度的变化，并说明维度变小的代价。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>one-hot 维度等于词表大小、非常稀疏，任意两个词的相似度都是 0；Embedding 用低维稠密向量，让语义相近的词靠近。</li>
-              <li>归一化能稳定训练、让余弦相似度更可靠；向量方向可以承载语义关系，词向量空间支持这种类比运算。</li>
-            <li>参数量从 1000×64=64,000 降到 1000×8=8,000，显存和计算都更省；但维度越低能装下的语义区分越少，近邻更容易混在一起。维度不是越大越好，要和词表规模、数据量匹配。</li></ol>
+              <li>one-hot 维度等于Vocabulary大小、非常稀疏，任意两个词的相似度都是 0；Embedding 用低维稠密向量，让语义相近的词靠近。</li>
+              <li>归一化能稳定训练、让余弦相似度更可靠；向量方向可以承载语义关系，Embedding空间支持这种类比运算。</li>
+            <li>参数量从 1000×64=64,000 降到 1000×8=8,000，显存和计算都更省；但维度越低能装下的语义区分越少，近邻更容易混在一起。维度不是越大越好，要和Vocabulary规模、数据量匹配。</li></ol>
           </details>
-        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch12-1">卡 1 · 词向量地图怎么看</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch12-2">卡 2 · 类比为什么能用向量加减</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch12-3">卡 3 · 词向量为什么必须训练得到</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch12-1">卡 1 · 词向量地图怎么看</a></li><li><a href="#card-ch12-2">卡 2 · 类比为什么能用向量加减</a></li><li><a href="#card-ch12-3">卡 3 · 词向量为什么必须训练得到</a></li></ol><a class="chapter-map-top" href="#ch12">回本章开头</a></div></aside></div></section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch12-1">卡 1 · Embedding地图怎么看</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch12-2">卡 2 · 类比为什么能用向量加减</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch12-3">卡 3 · Embedding为什么必须训练得到</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch12-1">卡 1 · Embedding地图怎么看</a></li><li><a href="#card-ch12-2">卡 2 · 类比为什么能用向量加减</a></li><li><a href="#card-ch12-3">卡 3 · Embedding为什么必须训练得到</a></li></ol><a class="chapter-map-top" href="#ch12">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch11.html">← 13 N-gram 语言模型</a>
-<a href="ch12b.html">15 前馈语言模型 →</a>
+<a href="ch12b.html">15 FFN 语言模型 →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

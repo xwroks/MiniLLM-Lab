@@ -16,7 +16,7 @@ duration: 10
 prereq: []
 objectives:
 - 区分普通程序与机器学习，并说明大模型属于哪一类
-- 解释「预测下一个 token」如何生成完整文本
+- 解释「预测下一个 Token」如何生成完整文本
 - 知道 Token、训练和推理分别是什么
 objective_exercises:
 - [1]
@@ -141,16 +141,16 @@ format: markdown---
 <p class="figure-caption"><strong>图 1-1</strong> AI 的家族树：AI 包含规则系统和机器学习；机器学习包含传统机器学习和深度学习；大语言模型是深度学习的一个分支。看懂分支关系，就不会再把「AI、机器学习、深度学习、大模型」当成四个并列的词。</p>
 </div>
         
-**大模型的本质只有一句话**：给它前面的文字。它预测下一个 token（文本的最小单位，可以粗略理解为一个字或一个词片段）最可能是什么。反复预测，就生成了一段完整的话。
+**大模型的本质只有一句话**：给它前面的文字。它预测下一个 Token（文本的最小单位，可以粗略理解为一个字或一个词片段）最可能是什么。反复预测，就生成了一段完整的话。
 
         
-比如输入「今天天气真」，模型算出下一个 token 的概率（这里按字示意）。「好」60%、「热」20%、「冷」5%……它挑概率最高的「好」，然后输入变成「今天天气真好」，再猜下一个 token。
+比如输入「今天天气真」，模型算出下一个 Token 的概率（这里按字示意）。「好」60%、「热」20%、「冷」5%……它挑概率最高的「好」，然后输入变成「今天天气真好」，再猜下一个 Token。
 
         
 ### 三个关键词：Token、训练、推理
 
-- **Token**：模型读写文本的最小单位，不等于一个字。中文里一个 token 可能是一个字或一个词，英文里可能只是半个单词；上下文窗口、计费和截断都按 token 算。分词细节见 <a href="ch16.html">第 19 章 分词器与词表</a>。
-- **训练**：拿大量文本反复做「预测下一个 token」的练习，算 loss、反向传播、更新参数。训练会改变模型参数。
+- **Token**：模型读写文本的最小单位，不等于一个字。中文里一个 Token 可能是一个字或一个词，英文里可能只是半个单词；Context Window、计费和截断都按 Token 算。分词细节见 <a href="ch16.html">第 19 章 Tokenizer与Vocabulary</a>。
+- **训练**：拿大量文本反复做「预测下一个 Token」的练习，算 Loss、Backpropagation、更新参数。训练会改变模型参数。
 - **推理**：训练完成后，用固定参数根据输入生成输出。推理不改参数，只是反复做前向计算；日常聊天、调用 API 都属于推理。
 
 一句话：训练是「改参数」，推理是「用参数」，Token 是两者共同处理的文本单位。
@@ -164,8 +164,8 @@ format: markdown---
 - **向量**：就是一串数字。比如「[0.2, -0.5, 0.8]」是一个 3 维向量。大模型里一个词就用一串数字表示，数字越多，描述越精细。
 - **矩阵**：就是数字排成的表格。向量是一行，矩阵是好多行。模型里的「参数」就是一个大矩阵。
 - **相似度**：两个向量有多「像」。意思接近的词，它们的向量方向就接近，相似度就高。
-- **梯度**：想象你蒙着眼下山，脚往四周探一探，找到最陡的上坡方向；梯度指向最陡上坡方向，负梯度才是下坡。模型沿负梯度更新参数，所以知道该往哪调。
-- **损失（Loss）**：模型预测错了多少。Loss 越大，错得越离谱；训练就是想办法让 Loss 越来越小。
+- **Gradient**：想象你蒙着眼下山，脚往四周探一探，找到最陡的上坡方向；Gradient 指向最陡上坡方向，负 Gradient 才是下坡。模型沿负 Gradient 更新参数，所以知道该往哪调。
+- **Loss**：模型预测错了多少。Loss 越大，错得越离谱；训练就是想办法让 Loss 越来越小。
 
         
 ### 环境怎么搭
@@ -197,7 +197,7 @@ chmod +x setup-macos.sh
 ./setup-macos.sh --with-data
 ```
         
-这些平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和预训练就绪检查。重复运行是安全的。
+这些平台脚本都会自动完成：定位 uv → 用 uv 安装 Python 3.12 → 同步锁定依赖 → 下载并预处理训练数据 → 运行环境体检和Pretraining就绪检查。重复运行是安全的。
 
 > **macOS 注意**：仅支持 Apple Silicon（arm64）+ macOS 11 或更新版本；PyTorch 从 PyPI 安装 CPU 轮子，项目未接入 MPS，实际以 CPU 运行。`setup-macos.sh` 会自动允许 CPU 兜底；Intel Mac 不在支持范围。
 
@@ -208,7 +208,7 @@ chmod +x setup-macos.sh
 
 #### 最低配置与推荐配置
 
-不同目标对硬件的要求差别很大：只想跑通概念实验，普通笔记本就够；要完整跑通预训练 → SFT → DPO，建议准备一张 NVIDIA 显卡。下表的数值来自项目自身的门禁与自动档位规则，装好后可用 `uv run MiniLLM-Lab doctor` 核对。
+不同目标对硬件的要求差别很大：只想跑通概念实验，普通笔记本就够；要完整跑通Pretraining → SFT → DPO，建议准备一张 NVIDIA 显卡。下表的数值来自项目自身的门禁与自动档位规则，装好后可用 `uv run MiniLLM-Lab doctor` 核对。
 
 | 项目 | 最低（跑通概念 / 教学实验） | 推荐（完整三阶段训练） |
 |---|---|---|
@@ -236,7 +236,7 @@ uv run MiniLLM-Lab doctor
 ```
           <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">这是项目自带的环境体检命令，会打印 Python/PyTorch 版本、GPU 型号、显存、CUDA 可用性，并附一张 pretrain/sft/dpo 的显存预算表（建议 micro_batch、预估显存、安全状态）。如果显示 CUDA 可用和 GPU 型号，说明环境就绪。如果没检测到 NVIDIA 显卡，会自动用 CPU 兜底（速度慢很多）并打印醒目警告。</p>
           <p style="margin-top:8px;font-size:13px;color:var(--text-muted)"><strong>预期输出（关键部分）：</strong><br>[PASS] python: Python 3.12.x (Windows)<br>[PASS] dependency.torch: torch x.x.x<br>[PASS] hardware.cuda: NVIDIA GeForce RTX xxxx，显存 xx.x GB<br>结果: READY<br>[pretrain] micro_batch_size: xx / 预估总显存: xx.x GB ✅ 安全<br>[sft] ...<br>[dpo] ...</p>
-          <p style="margin-top:6px;font-size:13px;color:var(--text-secondary)">注意：`doctor` 只查环境和显存，不查数据。要确认预训练数据可用，再运行 `uv run MiniLLM-Lab ready --stage pretrain`，它会额外打印 `[PASS] data.pretrain`。</p>
+          <p style="margin-top:6px;font-size:13px;color:var(--text-secondary)">注意：`doctor` 只查环境和显存，不查数据。要确认Pretraining数据可用，再运行 `uv run MiniLLM-Lab ready --stage pretrain`，它会额外打印 `[PASS] data.pretrain`。</p>
           <p style="margin:0;font-size:14px;color:var(--text-secondary)"></p>
         </div>
 
@@ -253,7 +253,7 @@ uv run MiniLLM-Lab doctor
 <div class="code-ref">对应代码：setup.bat / setup-linux.sh / setup-macos.sh（三平台一键环境部署）、pyproject.toml（项目配置与依赖清单）</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/learning-map.svg" alt="49 章学习路线：10 组主线与基础补强路线图" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">10 组主线 + 基础补强：入门（01–02）→ 数学基础（03–06）→ 神经网络（07–11）→ 语言模型演进（12–16）→ Transformer 与分词（17–20）→ 训练与推理（21–28，含数据工程与规模定律）→ 全景与前沿（29–30）→ 评估与扩展（31–35）→ 工程与项目（36–38）→ MiniLLM-Lab设计与实现（39–48）。基础补强 49 可随时插读，不计入主线顺序。</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">10 组主线 + 基础补强：入门（01–02）→ 数学基础（03–06）→ 神经网络（07–11）→ 语言模型演进（12–16）→ Transformer 与分词（17–20）→ 训练与推理（21–28，含数据工程与Scaling Law）→ 全景与前沿（29–30）→ 评估与扩展（31–35）→ 工程与项目（36–38）→ MiniLLM-Lab设计与实现（39–48）。基础补强 49 可随时插读，不计入主线顺序。</figcaption>
 </figure>
 
 <div class="callout callout-tip">
@@ -284,7 +284,7 @@ uv run MiniLLM-Lab doctor
 - **手算/演示**：分别用 if 规则和样本，判断“这封邮件是不是垃圾邮件”。
 - **一句话定义**：规则系统由人写判断条件，学习系统从样本中调参数；大模型属于后者。
 - **常见误会**：用「它理解了」解释一切。
-- **检查题**：能用自己的话说清「预测下一个 token」如何变成一段完整回答。
+- **检查题**：能用自己的话说清「预测下一个 Token」如何变成一段完整回答。
 
 ### 卡 3：next-token 预测为什么能生成整段话
 
@@ -292,27 +292,27 @@ uv run MiniLLM-Lab doctor
 - **30 秒直觉**：像接龙：每次只猜下一个词，猜完把它接到句尾，再猜下一个。
 - **看图**：图 1-2。先找输入、输出和结论，再读图注。
 - **手算/演示**：给“今天天气真”接三个候选词，比较概率大小。
-- **一句话定义**：语言模型输出下一个 token 的概率分布，抽样一个接上去，循环直到结束。
+- **一句话定义**：语言模型输出下一个 Token 的概率分布，抽样一个接上去，循环直到结束。
 - **常见误会**：以为训练和推理是一回事。
 - **检查题**：能区分 Token、训练、推理三个词，并说出各自发生在哪一步。
 
 ## 本章术语卡
 
-- **人工智能（AI）**：让机器完成通常需要人类智能的任务；解决：给整个领域划边界。
-- **机器学习**：从样本中调参数，而不是由人写死规则；解决：让程序从数据里改进。
-- **深度学习**：用多层神经网络学习表示；解决：自动提取层层特征。
-- **大语言模型（LLM）**：在海量文本上训练、按 token 生成文本的模型；解决：把语言能力做成通用接口。
-- **推理**：模型训练完成后用固定参数回答新输入；解决：区分学习阶段和使用阶段。
+- **LLM**：在海量文本上训练、以 Token 预测为核心任务的大规模语言模型。 作用：把语言理解、生成和工具调用统一到一个模型接口中。 [词典](../site/glossary.html#term-llm)
+- **Throughput**：系统在单位时间内能处理的请求数或生成的 Token 数。 作用：衡量服务整体产能与资源利用率。 [词典](../site/glossary.html#term-throughput)
+- **Loss**：衡量模型预测与目标之间差距的数值。 作用：给训练提供可优化、可下降的方向。 [词典](../site/glossary.html#term-loss)
+- **Inference**：模型训练完成后，用固定参数对新输入做预测或生成的过程。 作用：把训练好的模型变成可实际使用的服务能力。 [词典](../site/glossary.html#term-inference)
+- **Transformer**：以 Attention 为主干、可高度并行训练的序列建模架构。 作用：现代大语言模型的通用底座。 [词典](../site/glossary.html#term-transformer)
 
 ## 总结
 
-AI、机器学习、深度学习、大语言模型是层层包含的关系：大模型用海量文本训练，本质是反复预测下一个 token。它不存储事实，而是把语言规律压进参数，所以既能流畅作答，也会编造细节。理解这一点，后面的 tokenizer、训练、推理和评估才有落点。
+AI、机器学习、深度学习、大语言模型是层层包含的关系：大模型用海量文本训练，本质是反复预测下一个 Token。它不存储事实，而是把语言规律压进参数，所以既能流畅作答，也会编造细节。理解这一点，后面的 Tokenizer、训练、推理和评估才有落点。
 
-把本章主线压缩成四步（图 1-2）：**规则写死 → 从数据学习 → 多层神经网络 → 预训练大模型**。
+把本章主线压缩成四步（图 1-2）：**规则写死 → 从数据学习 → 多层神经网络 → Pretraining大模型**。
 
 <div class="figure">
 <svg style="max-width:900px" viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" role="img" data-static="true" aria-label="本章主线四步：规则→学习→网络→大模型">
-  <title>本章主线：规则写死 → 从数据学习 → 多层神经网络 → 预训练大模型</title>
+  <title>本章主线：规则写死 → 从数据学习 → 多层神经网络 → Pretraining大模型</title>
   <text x="450" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1A1F2E">本章主线：规则→学习→网络→大模型</text>
   <rect x="30" y="66" width="165" height="82" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
   <text x="112" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">第 1 步</text>
@@ -328,7 +328,7 @@ AI、机器学习、深度学习、大语言模型是层层包含的关系：大
   <line x1="645" y1="107" x2="705" y2="107" stroke="#64748B" stroke-width="2" marker-end="url(#arr0)"/>
   <rect x="705" y="66" width="165" height="82" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
   <text x="787" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#C2410C">第 4 步</text>
-  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">预训练大模型</text>
+  <text x="787" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1A1F2E">Pretraining大模型</text>
   <defs><marker id="arr0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#64748B"/></marker></defs>
   <text x="450" y="190" text-anchor="middle" font-size="13" fill="#5A6172">能按顺序复述这四步，就抓住了本章的主干；细节再回正文补。</text>
 </svg>
@@ -339,16 +339,16 @@ AI、机器学习、深度学习、大语言模型是层层包含的关系：大
 ## 常见错误
 
 - **把大模型当成数据库**。它不存原文，参数是压缩后的统计规律；问到训练里没有的细节，它会编一个通顺的答案。
-- **用「它理解了」解释一切**。预测下一个 token 是机制描述，「理解」是拟人化说法，混用会让你误判能力边界。
+- **用「它理解了」解释一切**。预测下一个 Token 是机制描述，「理解」是拟人化说法，混用会让你误判能力边界。
 - **以为训练和推理是一回事**。训练改参数，推理不改参数，只是重复前向；线上出问题先分清是哪一侧。
-- **忽略 token 与字的差别**。窗口、计费、截断都按 token 算，按字数估算会系统性偏小。
+- **忽略 Token 与字的差别**。窗口、计费、截断都按 Token 算，按字数估算会系统性偏小。
 
 ## 自检
 
 > 答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。
 
 - [ ] 能举一个「规则写死」和「从数据中学」的例子，并说明大模型属于哪一类；
-- [ ] 能用自己的话说清「预测下一个 token」如何变成一段完整回答；
+- [ ] 能用自己的话说清「预测下一个 Token」如何变成一段完整回答；
 - [ ] 能区分 Token、训练、推理三个词，并说出各自发生在哪一步；
 - [ ] 能解释大模型为什么会「一本正经地胡说」，而不是查不到就说没有；
 - [ ] 能跑通 `uv run python quickstart.py`，并指出输出里哪部分是输入、哪部分是生成。
@@ -357,13 +357,13 @@ AI、机器学习、深度学习、大语言模型是层层包含的关系：大
 <div class="think-box-title">练习</div>
           <ol>
             <li>普通程序和机器学习程序的核心区别是什么？大模型属于哪一种？</li>
-            <li>为什么说「大模型的本质是预测下一个 token」？这和「理解语言」矛盾吗？</li>
-          <li>运行 `uv run python quickstart.py`，把训练步数从 200 改成 20 和 500 各跑一次，记录 loss 和生成文本的变化，并解释为什么步数翻倍不等于质量翻倍。</li></ol>
+            <li>为什么说「大模型的本质是预测下一个 Token」？这和「理解语言」矛盾吗？</li>
+          <li>运行 `uv run python quickstart.py`，把训练步数从 200 改成 20 和 500 各跑一次，记录 Loss 和生成文本的变化，并解释为什么步数翻倍不等于质量翻倍。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
               <li>普通程序由人把规则写死；机器学习从数据中找规律。大模型是机器学习/深度学习的一种，用海量文本训练。</li>
-              <li>生成时每一步都根据前文计算下一个 token 的概率。能稳定预测合理的下一个 token，说明模型压缩了语言规律；这不等同于人类理解，但足以完成很多语言任务。</li>
-            <li>20 步时 loss 还很高，输出基本是高频字和重复片段；500 步 loss 更低、文本更连贯，但提升幅度递减，甚至开始复述训练语料。原因是模型在有限数据上快速拟合，收益随步数递减，继续加步数会转向过拟合。判断标准是验证 loss 和样本质量，而不是步数多少。</li></ol>
+              <li>生成时每一步都根据前文计算下一个 Token 的概率。能稳定预测合理的下一个 Token，说明模型压缩了语言规律；这不等同于人类理解，但足以完成很多语言任务。</li>
+            <li>20 步时 Loss 还很高，输出基本是高频字和重复片段；500 步 Loss 更低、文本更连贯，但提升幅度递减，甚至开始复述训练语料。原因是模型在有限数据上快速拟合，收益随步数递减，继续加步数会转向Overfitting。判断标准是验证 Loss 和样本质量，而不是步数多少。</li></ol>
           </details>
         </div>

@@ -318,11 +318,11 @@ This is the magic of deep learning: **we only provide data and objectives, and t
 
 ## Terminology Cards
 
-- **Vector**: An ordered sequence of numbers that can represent a direction, position, or features; Solves: turns objects into computable coordinates.
-- **Similarity**: A measure of how close two vectors are; Solves: decides whether two texts or two images belong to the same category.
-- **Cosine similarity**: The cosine of the angle between two vectors, looking only at direction and not length; Solves: lets texts of different lengths be compared.
-- **Matrix** (extension): A table of numbers arranged in rows and columns, viewable as a linear transformation; Solves: batch coordinate transformations and projections.
-- **Linear transformation** (extension): A coordinate transformation that preserves addition and scalar multiplication; Solves: a unified language for rotation, scaling, and projection.
+- **Vector**: An ordered list of numbers that can represent direction, position, or features. Role: Turns objects into coordinates that can be computed and compared. [Glossary](../site/en/glossary.html#term-vector)
+- **Cosine Similarity**: The cosine of the angle between two vectors; it measures direction rather than length. Role: Compares semantic closeness between texts, Embeddings, or retrieved passages. [Glossary](../site/en/glossary.html#term-cosine-similarity)
+- **Embedding**: A lookup representation that maps discrete Token IDs to continuous Vectors. Role: Makes Token meaning and relationships computable with Vector operations. [Glossary](../site/en/glossary.html#term-embedding)
+- **Matrix**: A table of numbers arranged in rows and columns, also viewed as a linear transformation. Role: Performs projection, scaling, rotation, and feature mixing in batches. [Glossary](../site/en/glossary.html#term-matrix)
+- **Token**: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. [Glossary](../site/en/glossary.html#term-token)
 
 ## Summary
 

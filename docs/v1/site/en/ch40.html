@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch40.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch40.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -347,11 +348,11 @@ is no way to compare runs.</p>
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Metric tree</strong>: A structure that decomposes a business goal into computable sub-metrics. Solves: keeps evaluation on target.</li>
-<li><strong>Precision</strong>: Of the samples predicted positive, the fraction that are truly positive. Solves: measures false positives.</li>
-<li><strong>Recall</strong>: Of the samples that are truly positive, the fraction that are found. Solves: measures false negatives.</li>
-<li><strong>Confusion matrix</strong>: A four-cell count table of TP/FP/FN/TN. Solves: computes classification metrics.</li>
-<li><strong>Significance</strong>: A difference is unlikely to be caused by random fluctuation. Solves: avoids mistaking noise for improvement.</li>
+<li><strong>Precision</strong>: The fraction of predicted-positive samples that are truly positive. Role: Measures false-alarm rate and reliability of positive outputs. <a href="glossary.html#term-precision">Glossary</a></li>
+<li><strong>Recall</strong>: The fraction of truly positive samples that the model finds. Role: Measures miss rate and coverage. <a href="glossary.html#term-recall">Glossary</a></li>
+<li><strong>Confusion Matrix</strong>: A table counting classification outcomes in four cells: TP, FP, FN, and TN. Role: Shows exactly which samples a model classifies correctly or incorrectly. <a href="glossary.html#term-confusion-matrix">Glossary</a></li>
+<li><strong>Benchmark</strong>: A standardized evaluation dataset and metric set for comparing model capabilities. Role: Provides repeatable coarse screening but cannot replace task-specific acceptance. <a href="glossary.html#term-benchmark">Glossary</a></li>
+<li><strong>Perplexity</strong>: The exponential of average Cross-Entropy, exp(L); roughly how many candidates the model hesitates among. Role: Tracks language-model prediction quality on a comparable scale. <a href="glossary.html#term-perplexity">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>The first trap in evaluation is not the model; it is the denominator. Weighting by valid tokens is what comes close to &quot;average performance per token.&quot; Perplexity is the exponential of loss, so it must guard against overflow. Preference accuracy uses strict comparison, not the score margin. Only by writing metrics as a report rather than a log can you make &quot;what was the number for this version?&quot; reproducible.</p>

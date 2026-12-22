@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li class="active"><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li class="active"><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -46,7 +46,7 @@
   </div>
 </aside>
 <main class="content">
-<div id="chapter-06"><div class="kicker">第 06 步 · 50 分钟</div><h1>可恢复性</h1><p class="subtitle">断电之后还能接着跑</p><div class="objectives"><strong>本章目标</strong><ul><li>能列出可恢复训练必须保存的五样东西，并说清各自缺失后的症状</li><li>能实现原子写与指纹校验，避免半个 checkpoint 与&quot;用错数据续训&quot;</li><li>能通过&quot;续训 vs 连续训练&quot;逐位对比，证明恢复逻辑是对的</li></ul></div><article><h2>这一步要解决什么</h2>
+<div id="chapter-06"><div class="kicker">第 06 步 · 50 分钟</div><h1>可恢复性</h1><p class="subtitle">断电之后还能接着跑</p><div class="objectives"><strong>本章目标</strong><ul><li>能列出可恢复训练必须保存的五样东西，并说清各自缺失后的症状</li><li>能实现Atomic Write与指纹校验，避免半个 checkpoint 与&quot;用错数据续训&quot;</li><li>能通过&quot;续训 vs 连续训练&quot;逐位对比，证明恢复逻辑是对的</li></ul></div><article><h2>这一步要解决什么</h2>
 <p>训练可能跑几小时，中间会断电、被 Ctrl+C、被 OOM 打断。如果恢复之后 loss 跳一下，
 或者干脆从头开始，前面就白跑了。</p>
 <p>这一步的目标很具体：<strong>让&quot;跑 12 步&quot;和&quot;跑 6 步 → 存 → 读 → 再跑 6 步&quot;得到同一条 loss 序列。</strong></p>
@@ -64,16 +64,16 @@
 <td>完全从头开始</td>
 </tr>
 <tr>
-<td>优化器状态</td>
+<td>Optimizer状态</td>
 <td>动量/二阶矩清零，恢复点方向突变</td>
 </tr>
 <tr>
 <td>调度器状态</td>
-<td>学习率跳回初始值，相当于突然放大</td>
+<td>Learning Rate跳回初始值，相当于突然放大</td>
 </tr>
 <tr>
 <td>随机状态（RNG）</td>
-<td>Dropout 掩码、数据打散不同，梯度不同</td>
+<td>Dropout 掩码、数据打散不同，Gradient不同</td>
 </tr>
 <tr>
 <td>数据位置</td>
@@ -82,8 +82,8 @@
 </tbody>
 </table>
 <p>还有一个&quot;半件&quot;：fp16 的 <code>GradScaler</code> 状态。用 fp16 时它维护动态缩放因子，
-不存它，恢复后前几步的梯度尺度就变了。</p>
-<h2>原子写：先临时文件，再替换</h2>
+不存它，恢复后前几步的Gradient尺度就变了。</p>
+<h2>Atomic Write：先临时文件，再替换</h2>
 <pre><code class="language-python"><span class="n">tmp</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">".tmp"</span><span class="p">)</span>
 <span class="n">torch</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">tmp</span><span class="p">)</span>
 <span class="n">tmp</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>  <span class="c1"># 同文件系统内是原子操作</span></code></pre>
@@ -93,7 +93,7 @@
 <h2>指纹：换机器能续，换实验不能</h2>
 <p>checkpoint 里再放一份指纹，加载前比较：</p>
 <ul>
-<li><strong>语义指纹</strong>：模型结构、学习率、<code>seq_len</code>、数据规模、seed —— 变了就是另一个实验，必须拒绝；</li>
+<li><strong>语义指纹</strong>：模型结构、Learning Rate、<code>seq_len</code>、数据规模、seed —— 变了就是另一个实验，必须拒绝；</li>
 <li><strong>运行时指纹</strong>：设备、精度、显存策略 —— 变了只是换台机器，允许续训。</li>
 </ul>
 <p>这一步的示例只做最小版（数据指纹），但你要记住这个区分。</p>
@@ -115,12 +115,12 @@
 <li>[ ] 加载时能发现指纹不一致并拒绝。</li>
 </ul>
 <figure class="figure">
-  <img src="diagrams/checkpoint-resume.svg" alt="检查点与恢复：五件套、原子写、语义指纹与运行时指纹">
-  <figcaption>检查点五件套 + 原子写 + 双指纹：换机器允许续训，换实验拒绝加载；验收判据是 loss 逐步一致（差值 < 1e-6）。</figcaption>
+  <img src="diagrams/checkpoint-resume.svg" alt="Checkpoint与恢复：五件套、Atomic Write、语义指纹与运行时指纹">
+  <figcaption>Checkpoint五件套 + Atomic Write + 双指纹：换机器允许续训，换实验拒绝加载；验收判据是 loss 逐步一致（差值 < 1e-6）。</figcaption>
 </figure>
 <h2>常见错误</h2>
 <ul>
-<li><strong>只存 <code>model.state_dict()</code></strong>。权重一样，但动量和学习率不对，曲线仍然分叉。</li>
+<li><strong>只存 <code>model.state_dict()</code></strong>。权重一样，但动量和Learning Rate不对，曲线仍然分叉。</li>
 <li><strong>直接覆盖目标文件</strong>。写到一半就是半个文件，下次启动可能读不出来。</li>
 <li><strong>恢复后重新 <code>manual_seed</code></strong>。那会覆盖 checkpoint 里的随机状态，Dropout 掩码全变。</li>
 <li><strong>不校验指纹</strong>。换了一份数据还接着训，loss 曲线无法归因，甚至掩盖数据错误。</li>
@@ -140,14 +140,14 @@
 <details>
 <summary>参考答案</summary>
 <ol>
-<li><code>manual_seed</code> 会重置全局随机数生成器，覆盖掉从 checkpoint 恢复的 RNG 状态。之后 Dropout 掩码、数据打散顺序都会变，梯度与&quot;没停过&quot;的那次不同，loss 立刻分叉。正确做法是恢复 RNG 状态，而不是重新播种。</li>
+<li><code>manual_seed</code> 会重置全局随机数生成器，覆盖掉从 checkpoint 恢复的 RNG 状态。之后 Dropout 掩码、数据打散顺序都会变，Gradient与&quot;没停过&quot;的那次不同，loss 立刻分叉。正确做法是恢复 RNG 状态，而不是重新播种。</li>
 <li>数据加载器会从第 0 条重新开始，模型把已经学过的样本再学一遍，表现为恢复后 loss 先降得很快、随后进入平台；同时 epoch 计数错乱，原本 3 个 epoch 可能实际跑了 4 个。看起来&quot;收敛更快&quot;，实际上分布被重复加权了。</li>
 <li>改小中断点时，两条时间线的步数都变短，但&quot;逐步一致&quot;是局部性质，最大差值仍应为 0。删掉 <code>rng</code> 后，恢复后的 Dropout 掩码无法复现，通常从恢复后的第一步就开始分叉（差值在 1e-2 量级），之后越来越大。</li>
 </ol>
 </details>
 </article><nav class="pager"><a class="prev" href="05.html">← 训练内核</a><a class="next" href="07.html">评估 →</a></nav></div>
 <footer class="foot">
-  <span>从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
+  <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>
 </main>
 </div>

@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch31.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch31.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -333,11 +334,11 @@ group-32    int8: 1 byte/parameter + 4 bytes × groups
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Range</strong>: The interval from the smallest to the largest value in a group. Solves: sets the quantization scale factor.</li>
-<li><strong>4-bit quantization</strong>: Represents floating-point weights approximately with 4-bit integers. Solves: cuts storage to about a quarter.</li>
-<li><strong>Grid point</strong>: A discrete numerical value allowed after quantization. Solves: maps continuous values to a finite set.</li>
-<li><strong>Quantization error</strong>: The difference between the original value and its quantized grid point. Solves: measures precision loss.</li>
-<li><strong>Dequantization</strong>: Restores low-bit integers to approximate floating-point values. Solves: brings computation back to the floating-point domain.</li>
+<li><strong>Dequantization</strong>: Converting low-bit integers back into approximate floating-point values. Role: Lets quantized weights or activations participate in float computation. <a href="glossary.html#term-dequantization">Glossary</a></li>
+<li><strong>NF4</strong>: A 4bit quantile format designed for approximately normal weight distributions. Role: Compresses the frozen base in QLoRA while preserving accuracy as much as possible. <a href="glossary.html#term-nf4">Glossary</a></li>
+<li><strong>Scale</strong>: The scaling factor that maps the original float range into the integer grid range. Role: Shrinks values during Quantization and restores their scale during Dequantization. <a href="glossary.html#term-scale">Glossary</a></li>
+<li><strong>Zero Point</strong>: An integer offset in asymmetric Quantization that shifts the representable range. Role: Aligns real zero to the quantization grid for asymmetric distributions. <a href="glossary.html#term-zero-point">Glossary</a></li>
+<li><strong>Calibration</strong>: Using a small representative dataset to estimate activation or weight ranges for Scale and Zero Point. Role: Fits the quantization range to real data and reduces quantization error. <a href="glossary.html#term-calibration">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Quantization compresses continuous weights into discrete grid points; the error comes from rounding and clipping, and the culprit behind clipping is outliers. The way to fight outliers is finer granularity: per-channel and group-wise. But the scales themselves cost storage, so finer is not always better. Activation quantization also needs a calibration set. Finally, the GPU memory bill must count weights, the KV cache, and concurrency together; quantization is only one item in it.</p>

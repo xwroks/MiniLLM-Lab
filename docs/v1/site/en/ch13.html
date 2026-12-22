@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch13.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch13.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -273,11 +274,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>RNN</strong>: A network with a hidden state reused across time steps; Solves: handling variable-length sequences.</li>
-<li><strong>LSTM</strong>: A gated RNN that mitigates forgetting over long dependencies; Solves: remembering earlier information.</li>
-<li><strong>Attention</strong> (extension): Assigns weights to positions by relevance; Solves: directly modeling long-distance dependencies.</li>
-<li><strong>Self-attention</strong> (extension): Each position in a sequence looks at all the others; Solves: the core of the Transformer.</li>
-<li><strong>Multi-head attention</strong> (extension): Several attention heads run in parallel and focus on different subspaces; Solves: capturing several kinds of relationships at once.</li>
+<li><strong>RNN</strong>: A network that reuses a hidden state across time steps, reading one Token and updating memory at each step. Role: Handles variable-length sequences and serves as the pre-Transformer sequence-modeling baseline. <a href="glossary.html#term-rnn">Glossary</a></li>
+<li><strong>LSTM</strong>: An RNN with input, forget, and output gates that eases forgetting over long dependencies. Role: Lets earlier sequence models remember older information. <a href="glossary.html#term-lstm">Glossary</a></li>
+<li><strong>GRU</strong>: An RNN variant using update and reset gates to control hidden state, simpler than LSTM. Role: Offers a lighter gated-memory option for sequence modeling. <a href="glossary.html#term-gru">Glossary</a></li>
+<li><strong>Embedding</strong>: A lookup representation that maps discrete Token IDs to continuous Vectors. Role: Makes Token meaning and relationships computable with Vector operations. <a href="glossary.html#term-embedding">Glossary</a></li>
+<li><strong>Context Window</strong>: The maximum number of Tokens a model can read in one Inference or training pass. Role: Limits single-input length and directly affects GPU memory and cost. <a href="glossary.html#term-context-window">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Starting from &quot;a fixed window cannot see earlier words,&quot; we invented the RNN: a hidden state serves as memory, and shared parameters handle variable-length sequences. But the RNN suffers from vanishing gradients, so we iterated to the LSTM, which uses gating and a cell-state conveyor belt to mitigate them. Still, RNN-family models cannot parallelize and remain weak on long-range dependencies, so the Transformer eventually replaced them. Understanding RNNs and LSTMs helps you see better why the Transformer is the &quot;better solution.&quot;</p>

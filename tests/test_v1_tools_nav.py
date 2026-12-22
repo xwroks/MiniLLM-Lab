@@ -16,6 +16,7 @@ TOOLS = (
     "search.html",
     "exercises.html",
     "reference.html",
+    "glossary.html",
     "matrix.html",
     "checkpoints.html",
     "advanced.html",
@@ -49,7 +50,7 @@ def test_each_tool_page_marks_its_sidebar_entry_active():
         active = re.search(rf'<a class="active"[^>]*href="{re.escape(tool)}"', text)
         assert active, f"{tool} 侧栏没有 active 状态"
         assert f'data-page="{tool}"' in text, f"{tool} 侧栏缺少 data-page"
-        assert text.count("data-page=") == 6, f"{tool} 工具链接数量不是 6"
+        assert text.count("data-page=") == 7, f"{tool} 工具链接数量不是 7"
 
 
 def test_tool_page_sidebar_scrolls_active_entry_into_view(tmp_path: Path):

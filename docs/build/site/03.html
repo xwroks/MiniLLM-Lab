@@ -18,7 +18,7 @@
   document.documentElement.setAttribute('data-theme', theme);
 })();
 </script>
-<title>最小可运行 · 从零构建 MiniLLM-Lab</title>
+<title>Minimum Runnable · 从零构建 MiniLLM-Lab</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=f060c7bd04">
 </head>
@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li class="active"><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li class="active"><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -46,7 +46,7 @@
   </div>
 </aside>
 <main class="content">
-<div id="chapter-03"><div class="kicker">第 03 步 · 45 分钟</div><h1>最小可运行</h1><p class="subtitle">一条命令、一份配置、一次假训练</p><div class="objectives"><strong>本章目标</strong><ul><li>能把&quot;能跑起来&quot;拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能识别&quot;假训练&quot;的价值：先把骨架跑通，再替换里面每一步</li></ul></div><article><h2>这一步要解决什么</h2>
+<div id="chapter-03"><div class="kicker">第 03 步 · 45 分钟</div><h1>Minimum Runnable</h1><p class="subtitle">一条命令、一份配置、一次假训练</p><div class="objectives"><strong>本章目标</strong><ul><li>能把&quot;能跑起来&quot;拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用Exit Code表达成功/失败，而不是让人读日志判断</li><li>能识别&quot;假训练&quot;的价值：先把骨架跑通，再替换里面每一步</li></ul></div><article><h2>这一步要解决什么</h2>
 <p>需求有了、分层有了，接下来要一个<strong>能跑的最小系统</strong>。注意是&quot;能跑&quot;，不是&quot;能训&quot;。</p>
 <p>很多项目卡在这里：想一次把训练写好，结果环境、数据、显存、日志同时出问题，
 分不清是哪一层坏了。正确做法是先让一条命令从头跑到尾，里面每一步都是<strong>假的</strong>：
@@ -73,7 +73,7 @@
 </tr>
 <tr>
 <td><strong>执行循环</strong></td>
-<td>迭代、打印、决定退出码</td>
+<td>迭代、打印、决定Exit Code</td>
 <td>一个 <code>for</code> 循环</td>
 </tr>
 </tbody>
@@ -82,7 +82,7 @@
 <ol>
 <li><strong>入口只做解析</strong>，不实现训练——否则换一个入口就要复制一遍；</li>
 <li><strong>配置只在一处校验</strong>，错误一次报全，别让用户改五遍才启动；</li>
-<li><strong>退出码即结论</strong>：0 成功、1 业务失败、2 参数错误。脚本与 CI 只看这个。</li>
+<li><strong>Exit Code即结论</strong>：0 成功、1 业务失败、2 参数错误。脚本与 CI 只看这个。</li>
 </ol>
 <h2>为什么先做&quot;假训练&quot;</h2>
 <p>真实训练会引入 torch、CUDA、显存、数据格式四个变量。假训练把它们全部替换成常量：</p>
@@ -98,9 +98,9 @@ uv run python docs/build/examples/step03_cli.py check
 </code></pre>
 <p><code>step03_cli.py</code> 有三个子命令：</p>
 <ul>
-<li><code>check</code>：校验配置，打印生效值，失败退出码 1；</li>
+<li><code>check</code>：校验配置，打印生效值，失败Exit Code 1；</li>
 <li><code>train</code>：跑假训练循环，打印 loss 曲线；</li>
-<li><code>--help</code>：参数错误时退出码 2（argparse 的默认行为）。</li>
+<li><code>--help</code>：参数错误时Exit Code 2（argparse 的默认行为）。</li>
 </ul>
 <p>配置采用&quot;默认值 + 命令行覆盖&quot;的深合并，并把 <code>lr</code>、<code>steps</code>、<code>device</code> 三个字段纳入校验。</p>
 <h2>验收标准</h2>
@@ -113,33 +113,33 @@ uv run python docs/build/examples/step03_cli.py check
 <h2>常见错误</h2>
 <ul>
 <li><strong>一上来就接真实模型</strong>。环境/数据/显存同时出问题，定位成本翻倍。</li>
-<li><strong>用日志判断成败</strong>。日志给人看，退出码给机器看；两者都要有。</li>
+<li><strong>用日志判断成败</strong>。日志给人看，Exit Code给机器看；两者都要有。</li>
 <li><strong>配置散落在各处</strong>。<code>get(&quot;lr&quot;, 5e-4)</code> 写十个地方，默认值就有十个版本。</li>
 <li><strong>入口层做业务</strong>。CLI 里直接写训练循环，HTTP 入口只能复制。</li>
 </ul>
 <h2>自检</h2>
 <ul>
 <li>[ ] 我能说出这三个最小件各自的一句话职责；</li>
-<li>[ ] 我知道参数错误为什么用退出码 2，而不是 1；</li>
-<li>[ ] 我能在不接真实模型的情况下，验证配置、日志、退出码三件事。</li>
+<li>[ ] 我知道参数错误为什么用Exit Code 2，而不是 1；</li>
+<li>[ ] 我能在不接真实模型的情况下，验证配置、日志、Exit Code三件事。</li>
 </ul>
 <h2>练习</h2>
 <ol>
-<li>为什么&quot;假训练&quot;能验证配置与日志，却验证不了梯度是否正确？</li>
+<li>为什么&quot;假训练&quot;能验证配置与日志，却验证不了Gradient是否正确？</li>
 <li>如果把配置校验从&quot;一次报全&quot;改成&quot;遇到第一个错误就退出&quot;，对使用者有什么影响？</li>
-<li>运行 <code>uv run python docs/build/examples/step03_cli.py train --steps 3 --lr -1</code>，观察退出码与错误信息；再把 <code>--lr</code> 改回正数，确认退出码变为 0。</li>
+<li>运行 <code>uv run python docs/build/examples/step03_cli.py train --steps 3 --lr -1</code>，观察Exit Code与错误信息；再把 <code>--lr</code> 改回正数，确认Exit Code变为 0。</li>
 </ol>
 <details>
 <summary>参考答案</summary>
 <ol>
-<li>假训练替换掉的正是梯度计算：loss 是常量函数，没有反向传播，所以无法暴露梯度错误、数值溢出、显存估算偏差。它验证的是&quot;骨架&quot;——参数传递、配置生效、日志格式、退出码、异常路径。</li>
+<li>假训练替换掉的正是Gradient计算：loss 是常量函数，没有Backpropagation，所以无法暴露Gradient错误、数值溢出、显存估算偏差。它验证的是&quot;骨架&quot;——参数传递、配置生效、日志格式、Exit Code、异常路径。</li>
 <li>使用者要改一处、跑一次、再改一处，反复启动；更糟的是可能改完第五处才发现第一处还有错。一次报全把&quot;启动次数&quot;从 N 次降到 1 次，也让错误信息更完整、更容易被脚本解析。</li>
-<li><code>--lr -1</code> 会触发配置校验失败，打印字段与原因并以退出码 1 结束；改回正数后校验通过，训练循环正常结束并返回 0。这验证了&quot;退出码即结论&quot;：不需要读日志就能判断这次运行是否成功。</li>
+<li><code>--lr -1</code> 会触发配置校验失败，打印字段与原因并以Exit Code 1 结束；改回正数后校验通过，训练循环正常结束并返回 0。这验证了&quot;Exit Code即结论&quot;：不需要读日志就能判断这次运行是否成功。</li>
 </ol>
 </details>
 </article><nav class="pager"><a class="prev" href="02.html">← 架构与分层</a><a class="next" href="04.html">数据管线 →</a></nav></div>
 <footer class="foot">
-  <span>从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
+  <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>
 </main>
 </div>

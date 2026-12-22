@@ -37,7 +37,7 @@
     </div>
   </div>
   <ol class="nav">
-  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">最小可运行</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li class="active"><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
+  <li><a href="01.html#chapter-01"><span class="num">01</span><span class="name">需求与边界</span></a></li><li><a href="02.html#chapter-02"><span class="num">02</span><span class="name">架构与分层</span></a></li><li><a href="03.html#chapter-03"><span class="num">03</span><span class="name">Minimum Runnable</span></a></li><li><a href="04.html#chapter-04"><span class="num">04</span><span class="name">数据管线</span></a></li><li><a href="05.html#chapter-05"><span class="num">05</span><span class="name">训练内核</span></a></li><li><a href="06.html#chapter-06"><span class="num">06</span><span class="name">可恢复性</span></a></li><li><a href="07.html#chapter-07"><span class="num">07</span><span class="name">评估</span></a></li><li class="active"><a href="08.html#chapter-08"><span class="num">08</span><span class="name">服务化</span></a></li><li><a href="09.html#chapter-09"><span class="num">09</span><span class="name">控制面</span></a></li><li><a href="10.html#chapter-10"><span class="num">10</span><span class="name">测试、门禁与发布</span></a></li>
   </ol>
   <div class="nav-extra">
     <a href="index.html">课程首页</a>
@@ -46,13 +46,13 @@
   </div>
 </aside>
 <main class="content">
-<div id="chapter-08"><div class="kicker">第 08 步 · 50 分钟</div><h1>服务化</h1><p class="subtitle">把模型变成一个可调用的接口</p><div class="objectives"><strong>本章目标</strong><ul><li>能设计一个最小推理接口：请求契约、参数校验、错误码、健康检查</li><li>能用并发闸门限制同时处理的请求数，并在超限时返回 429</li><li>能用进程内测试客户端验证接口行为，而不是手动 curl</li></ul></div><article><h2>这一步要解决什么</h2>
+<div id="chapter-08"><div class="kicker">第 08 步 · 50 分钟</div><h1>服务化</h1><p class="subtitle">把模型变成一个可调用的Interface</p><div class="objectives"><strong>本章目标</strong><ul><li>能设计一个最小推理Interface：请求契约、参数校验、错误码、Health Check</li><li>能用并发闸门限制同时处理的请求数，并在超限时返回 429</li><li>能用进程内测试客户端验证Interface行为，而不是手动 curl</li></ul></div><article><h2>这一步要解决什么</h2>
 <p>模型训练完只是权重文件，别人用不了。要把它变成&quot;可调用&quot;，需要一个服务：</p>
 <ul>
 <li>别人怎么描述请求（契约）；</li>
 <li>参数不合法时返回什么（校验与错误码）；</li>
 <li>同时来十个请求会怎样（并发控制）；</li>
-<li>服务活着吗（健康检查）。</li>
+<li>服务活着吗（Health Check）。</li>
 </ul>
 <p>这一步做的是<strong>能上线的骨架</strong>，不是完整产品：生成逻辑可以先用确定性替身。</p>
 <h2>设计：四件事</h2>
@@ -91,7 +91,7 @@
 <ol>
 <li><strong>错误码要能区分&quot;你错了&quot;和&quot;我忙&quot;</strong>：参数错误 4xx（422），资源不足 429，内部异常 500。
 客户端据此决定&quot;改参数&quot;还是&quot;等一会重试&quot;，而不是靠解析错误文本。</li>
-<li><strong>健康检查不要做重活</strong>：它会被每分钟调用多次，不能每次都加载模型或查库。</li>
+<li><strong>Health Check不要做重活</strong>：它会被每分钟调用多次，不能每次都加载模型或查库。</li>
 </ol>
 <h2>并发：不是线程越多越快</h2>
 <p>推理是计算密集型，同时跑太多请求只会互相抢资源、把每个请求都拖慢。
@@ -102,7 +102,7 @@
 <p>真实推理要加载模型、tokenizer、KV Cache。这一步先不接，用一个确定性函数代替：</p>
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">max_tokens</span><span class="p">):</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"[demo] </span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s2">"</span><span class="p">[:</span> <span class="n">max_tokens</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span></code></pre>
-<p>它让接口层可以独立测试——等第 9 步把模型接进来时，接口契约完全不用改。
+<p>它让Interface层可以独立测试——等第 9 步把模型接进来时，Interface契约完全不用改。
 <strong>先定契约，再换实现</strong>，这是服务化最常见的顺序。</p>
 <h2>实现</h2>
 <pre><code class="language-text">uv run python docs/build/examples/step08_serve.py
@@ -126,8 +126,8 @@
 <ul>
 <li><strong>参数错误返回 500</strong>。客户端无法区分&quot;自己写错了&quot;和&quot;服务坏了&quot;。</li>
 <li><strong>无限排队</strong>。延迟无上限增长，最后所有请求一起超时。</li>
-<li><strong>健康检查里加载模型</strong>。探活频繁调用，会把服务拖垮。</li>
-<li><strong>把生成逻辑写进路由函数</strong>。接口层与模型耦合，换模型要改路由。</li>
+<li><strong>Health Check里加载模型</strong>。探活频繁调用，会把服务拖垮。</li>
+<li><strong>把生成逻辑写进路由函数</strong>。Interface层与模型Coupling，换模型要改路由。</li>
 </ul>
 <h2>自检</h2>
 <ul>
@@ -151,7 +151,7 @@
 </details>
 </article><nav class="pager"><a class="prev" href="07.html">← 评估</a><a class="next" href="09.html">控制面 →</a></nav></div>
 <footer class="foot">
-  <span>从零构建 MiniLLM-Lab · 与 <a href="../../v1/site/index.html">AI 教程</a> 相互独立 · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
+  <span>从零构建 MiniLLM-Lab · 配套 <a href="../../v1/site/index.html">AI 教程</a> 与 <a href="../../v1/site/glossary.html">术语词典</a> · <a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">开源主页：https://github.com/xwroks/MiniLLM-Lab</a></span>
 </footer>
 </main>
 </div>

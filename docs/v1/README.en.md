@@ -11,15 +11,16 @@ V1 is the currently maintained tutorial edition: **a single content source gener
 | Item | Status |
 |---|---|
 | Content source | `content/`, 49 chapter sources (01–49, where 49 is the Basics volume) |
-| HTML build | `site/`, including the home page, chapter pages, exercise index, quick reference, objective–exercise matrix, checkpoints, and search |
+| HTML build | `site/`, including the home page, chapter pages, exercise index, quick reference, glossary, objective–exercise matrix, checkpoints, and search |
 | Chapter body | Every chapter uses Markdown; figures, interactive demos, and collapsible answers keep controlled HTML fragments; code always uses fenced blocks |
 | Chapter metadata | All 49 chapters have level/duration/archetype/prereq/objectives/commands |
 | Knowledge cards | 150 across 49 chapters (3 per chapter, 6 in the Basics volume), 7 fixed lines each |
-| Terminology cards | 245 across 49 chapters (5 per chapter), using only canonical terms from the glossary and supplemental tables |
+| Terminology cards | 245 across 49 chapters (5 per chapter), each explicitly mapped to one of the 151 bilingual entries and linked to the glossary |
 | Example code | Reuses the repository's `labs/` and `experiments/`; chapter front matter records the references |
 | Exercises | Every chapter source keeps "exercises + collapsible answers"; at least 3 questions (chapter 4 has 5; chapters 2, 8, 9, 13, 19, 29, 30, 31, 37, 40, 43, 44, 45 have 4) |
 | Search | `site/search.html` + `site/search-index.js`; the index is a standalone script (also works when opened via `file://`) |
-| Quick reference | `site/reference.html`: glossary / formula reference / command reference / troubleshooting index |
+| Quick reference | `site/reference.html`: glossary entry point / formula reference / command reference / troubleshooting index |
+| Glossary | `site/glossary.html` and `site/en/glossary.html`: 151 terms in 8 groups, with search and level filters |
 | Objective–exercise matrix | `site/matrix.html`: shows the mapping between objectives and exercises according to each chapter's manually reviewed `objective_exercises` |
 | Checkpoints | `site/checkpoints.html`: six review checkpoints, with self-test questions, tasks, pass criteria, and a local score panel |
 | Elective topics | `site/advanced.html`: six frontier directions + 3 CPU toy simulation labs (not production) |
@@ -42,6 +43,7 @@ docs/v1/site/ch0.html ...      Chapter pages (main track, 01–48)
 docs/v1/site/basics.html       Basics volume
 docs/v1/site/exercises.html    Chapter exercise index
 docs/v1/site/reference.html    Quick reference (terms, formulas, commands, troubleshooting)
+docs/v1/site/glossary.html     Glossary (151 bilingual terms, search + level filters)
 docs/v1/site/matrix.html       Objective–exercise matrix
 docs/v1/site/checkpoints.html  Checkpoints (six review checkpoints)
 docs/v1/site/advanced.html     Elective topics (six directions + 3 CPU toys)
@@ -89,9 +91,9 @@ An `id="exercises-*"` in the body is automatically collected into the exercise i
 
 ## Content Quality
 
-Quality standards and current status are in [`QUALITY.en.md`](QUALITY.en.md); zero-background writing and the four gates are in [`LEARNING.en.md`](LEARNING.en.md); the three learning paths are in [`PATHWAYS.en.md`](PATHWAYS.en.md); the glossary is in [`GLOSSARY.en.md`](GLOSSARY.en.md).
+Quality standards and current status are in [`QUALITY.en.md`](QUALITY.en.md); zero-background writing and the four gates are in [`LEARNING.en.md`](LEARNING.en.md); the three learning paths are in [`PATHWAYS.en.md`](PATHWAYS.en.md); the glossary is in [`GLOSSARY.en.md`](GLOSSARY.en.md) and the site page [`site/en/glossary.html`](site/en/glossary.html).
 
-All 48 non-Basics chapters pass the automated gates: Markdown body, net characters ≥ 1,200 (actual minimum 2,414; main-track 30 chapters and practice 8 chapters ≥ 1,800), 3 objectives, runnable commands, at least 3 non-repeating exercises, and the last exercise of every chapter is a runnable, observable task, accompanied by chapter-specific common mistakes, self-check, and summary. The gates are enforced by `tests/test_v1_quality.py`, including cross-chapter duplicate question detection and exercise-type checks.
+All 48 non-Basics chapters pass the automated gates: Markdown body, net characters ≥ 1,200 (actual minimum 2,864; main-track 30 chapters and practice 8 chapters ≥ 1,800), 3 objectives, runnable commands, at least 3 non-repeating exercises, and the last exercise of every chapter is a runnable, observable task, accompanied by chapter-specific common mistakes, self-check, and summary. The gates are enforced by `tests/test_v1_quality.py`, including cross-chapter duplicate question detection and exercise-type checks.
 
 ## Local Quality Gates
 
@@ -147,7 +149,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: specify 8 workers
 
 The site version is stored in `docs/v1/VERSION` in the format `X.Y.Z`; the V1 tutorial version is independent of the shared code version. The sidebar shows both the **tutorial version** and the **code version** (from `pyproject.toml`).
 
-- **Tutorial version**: the V1 docs/site version, currently `1.0.30`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
+- **Tutorial version**: the V1 docs/site version, currently `1.0.31`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
 - **Code version**: `pyproject.toml` / `llm_lab.__version__`, currently `1.26.133`; managed centrally by `scripts/bump_code_version.py`.
 - **Do not** use the code release script to change `docs/v1/VERSION`; the two evolve independently.
 

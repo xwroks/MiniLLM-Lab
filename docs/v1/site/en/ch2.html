@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch2.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch2.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -346,11 +347,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Vector</strong>: An ordered sequence of numbers that can represent a direction, position, or features; Solves: turns objects into computable coordinates.</li>
-<li><strong>Similarity</strong>: A measure of how close two vectors are; Solves: decides whether two texts or two images belong to the same category.</li>
-<li><strong>Cosine similarity</strong>: The cosine of the angle between two vectors, looking only at direction and not length; Solves: lets texts of different lengths be compared.</li>
-<li><strong>Matrix</strong> (extension): A table of numbers arranged in rows and columns, viewable as a linear transformation; Solves: batch coordinate transformations and projections.</li>
-<li><strong>Linear transformation</strong> (extension): A coordinate transformation that preserves addition and scalar multiplication; Solves: a unified language for rotation, scaling, and projection.</li>
+<li><strong>Vector</strong>: An ordered list of numbers that can represent direction, position, or features. Role: Turns objects into coordinates that can be computed and compared. <a href="glossary.html#term-vector">Glossary</a></li>
+<li><strong>Cosine Similarity</strong>: The cosine of the angle between two vectors; it measures direction rather than length. Role: Compares semantic closeness between texts, Embeddings, or retrieved passages. <a href="glossary.html#term-cosine-similarity">Glossary</a></li>
+<li><strong>Embedding</strong>: A lookup representation that maps discrete Token IDs to continuous Vectors. Role: Makes Token meaning and relationships computable with Vector operations. <a href="glossary.html#term-embedding">Glossary</a></li>
+<li><strong>Matrix</strong>: A table of numbers arranged in rows and columns, also viewed as a linear transformation. Role: Performs projection, scaling, rotation, and feature mixing in batches. <a href="glossary.html#term-matrix">Glossary</a></li>
+<li><strong>Token</strong>: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. <a href="glossary.html#term-token">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>We started from the question &quot;How does a computer know how similar two words are?&quot; and went through a complete iterative process:</p>

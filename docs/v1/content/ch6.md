@@ -32,12 +32,12 @@ format: markdown---
 
 <div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
-          <p style="margin:0">先看 <a href="basics.html#basic7">基础卷 7：神经元与激活函数</a>，把加权求和 + 激活手算一遍再回来。</p>
+          <p style="margin:0">先看 <a href="basics.html#basic7">基础卷 7：神经元与Activation Function</a>，把加权求和 + 激活手算一遍再回来。</p>
         </div>
 
         
 <div class="figure">
-<svg style="max-width:1000px" viewBox="0 0 1000 400" role="img" aria-label="一个神经元：输入 x1、x2、x3 分别乘权重 w1、w2、w3 后求和并加偏置 b 得到 z，再经过激活函数 f 得到输出 y" xmlns="http://www.w3.org/2000/svg">
+<svg style="max-width:1000px" viewBox="0 0 1000 400" role="img" aria-label="一个神经元：输入 x1、x2、x3 分别乘权重 w1、w2、w3 后求和并加偏置 b 得到 z，再经过Activation Function f 得到输出 y" xmlns="http://www.w3.org/2000/svg">
   <title>一个神经元：加权求和 + 偏置 → 激活 → 输出</title>
   <style>@media (prefers-reduced-motion: reduce) { }</style>
   <defs>
@@ -67,7 +67,7 @@ format: markdown---
   <text x="560" y="187" text-anchor="middle" font-size="14" fill="#5A6172">z</text>
   <rect x="600" y="155" width="150" height="90" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="2"/>
   <text x="675" y="190" text-anchor="middle" font-size="16" font-weight="700" fill="#1D4ED8">f(·)</text>
-  <text x="675" y="215" text-anchor="middle" font-size="14" fill="#5A6172">激活函数</text>
+  <text x="675" y="215" text-anchor="middle" font-size="14" fill="#5A6172">Activation Function</text>
   <line x1="750" y1="200" x2="830" y2="200" stroke="#3B82F6" stroke-width="2.5" marker-end="url(#arrow6)"/>
   <text x="790" y="187" text-anchor="middle" font-size="14" fill="#5A6172">y = f(z)</text>
   <rect x="830" y="170" width="110" height="60" rx="10" fill="#F0FDF4" stroke="#22C55E" stroke-width="2"/>
@@ -76,7 +76,7 @@ format: markdown---
   <text x="500" y="348" text-anchor="middle" font-size="15" fill="#1A1F2E">z = Σᵢ wᵢxᵢ + b，y = f(z)</text>
   <text x="500" y="374" text-anchor="middle" font-size="14" fill="#5A6172">w 与 b 是这一神经元中可学习的参数</text>
 </svg>
-          <p class="figure-caption"><strong>图 7-1</strong> 一个神经元：输入×权重求和→加偏置→激活函数→输出。这就是神经网络的基本单元</p>
+          <p class="figure-caption"><strong>图 7-1</strong> 一个神经元：输入×权重求和→加偏置→Activation Function→输出。这就是神经网络的基本单元</p>
         </div>
         
 ### 开场问题
@@ -102,13 +102,13 @@ format: markdown---
 ### 发现不足：只有「开/关」，学不了复杂的东西
 
         
-感知机只有0和1两种输出，是一个硬阈值。这导致两个问题：第一，不可导——阈值跳变无法用梯度下降优化；第二，表达能力有限——单个感知机只能解决线性可分问题（比如AND、OR），连XOR（异或）都解决不了。
+感知机只有0和1两种输出，是一个硬阈值。这导致两个问题：第一，不可导——阈值跳变无法用Gradient Descent优化；第二，表达能力有限——单个感知机只能解决线性可分问题（比如AND、OR），连XOR（异或）都解决不了。
 
         
-### 迭代：把硬阈值换成平滑的激活函数
+### 迭代：把硬阈值换成平滑的Activation Function
 
         
-把「超过阈值就输出1」换成一个平滑的函数，让输出不再是硬生生的0或1。这个函数叫**激活函数（Activation Function）**，比如把值压到 0~1 的 sigmoid，或只保留正值的 ReLU。这样神经元的输出是连续的、可导的，可以用梯度下降来学习权重。
+把「超过阈值就输出1」换成一个平滑的函数，让输出不再是硬生生的0或1。这个函数叫**Activation Function**，比如把值压到 0~1 的 sigmoid，或只保留正值的 ReLU。这样神经元的输出是连续的、可导的，可以用Gradient Descent来学习权重。
 
         
 加上一个**偏置（Bias）**——相当于阈值的可学习版本，让神经元可以自己调整「什么时候该激活」。
@@ -122,7 +122,7 @@ format: markdown---
         
 - **权重（Weights）**：每个输入的重要程度，是训练中要学习的参数。
 - **偏置（Bias）**：调整激活的门槛，也是可学习的参数。
-- **激活函数**：引入非线性，让网络能学复杂的模式。下一章详细讲。
+- **Activation Function**：引入非线性，让网络能学复杂的模式。下一章详细讲。
 
         
 ### 为什么叫「神经网络」
@@ -143,7 +143,7 @@ format: markdown---
 - **30 秒直觉**：像评委打分：每个输入按权重算分量，再加一个基础分。
 - **看图**：图 7-1。先找输入、输出和结论，再读图注。
 - **手算/演示**：x=(1,2)，w=(0.5,0.3)，b=−0.2，算 0.5+0.6−0.2=0.9。
-- **一句话定义**：神经元先算 w·x+b，再经过激活函数得到输出。
+- **一句话定义**：神经元先算 w·x+b，再经过Activation Function得到输出。
 - **常见误会**：把偏置当成可选装饰。
 - **检查题**：能写出 `y = activation(w·x + b)` 并说明每个符号的形状。
 
@@ -169,16 +169,16 @@ format: markdown---
 
 ## 本章术语卡
 
-- **神经元**：加权求和 + 偏置 + 激活的计算单元；解决：拟合非线性关系。
-- **激活函数**（延伸）：给线性输出加非线性的人工门；解决：让多层网络不只是一个大线性变换。
-- **ReLU**（延伸）：`max(0, x)`，负值归零；解决：简单、便宜、缓解梯度消失。
-- **损失函数**（延伸）：衡量预测与目标差距的标量；解决：给训练一个可优化的方向。
-- **MSE**（延伸）：均方误差，预测减目标的平方平均；解决：回归任务的常用损失。
+- **Neuron**：先做加权求和、加偏置，再通过 Activation Function 的计算单元。 作用：构成神经网络的基本计算节点。 [词典](../site/glossary.html#term-neuron)
+- **Activation Function**：作用在线性输出上的非线性函数，如 ReLU、GELU、SwiGLU。 作用：让多层网络具备拟合非线性关系的能力。 [词典](../site/glossary.html#term-activation-function)
+- **ReLU**：把负数变成 0、正数保持不变的激活函数，即 max(0, x)。 作用：计算简单，能缓解梯度消失，常用于早期 Transformer。 [词典](../site/glossary.html#term-relu)
+- **Fully Connected Layer**：每个输入特征都与每个输出特征相连的线性层，计算形式为 y = Wx + b。 作用：完成特征混合、升维或降维，是神经网络的基本线性部件。 [词典](../site/glossary.html#term-fully-connected-layer)
+- **Loss**：衡量模型预测与目标之间差距的数值。 作用：给训练提供可优化、可下降的方向。 [词典](../site/glossary.html#term-loss)
 
 ## 总结
 
         
-从「人脑神经元怎么工作」出发，我们先做了最简单的感知机（加权求和+硬阈值），发现它不可导、表达能力弱，于是换成平滑的激活函数+可学习的偏置。一个神经元就是「加权求和+激活」，很多神经元叠起来就是神经网络。
+从「人脑神经元怎么工作」出发，我们先做了最简单的感知机（加权求和+硬阈值），发现它不可导、表达能力弱，于是换成平滑的Activation Function+可学习的偏置。一个神经元就是「加权求和+激活」，很多神经元叠起来就是神经网络。
 
 <div class="hands-on">
 <div class="hands-on-title">
@@ -188,7 +188,7 @@ format: markdown---
 ```text
 uv run python labs/05_neuron.py
 ```
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手构建一个神经元，理解权重、偏置和激活函数的作用。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">亲手构建一个神经元，理解权重、偏置和Activation Function的作用。</p>
         </div>
         
         
@@ -207,7 +207,7 @@ output = torch.relu(z)  # 激活函数：负值截断为 0，正值原样保留
 <div class="code-ref">对应代码：labs/05_neuron.py</div>
 <figure style="margin:24px 0;text-align:center">
 <img src="../diagrams/neuron-flow.svg" alt="单个神经元的计算" style="width:100%;max-width:900px;border-radius:10px;border:1px solid var(--border)">
-  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-2</strong>　加权求和 z = w·x + b，再过激活函数 y = activation(z)</figcaption>
+  <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px"><strong>图 7-2</strong>　加权求和 z = w·x + b，再过Activation Function y = activation(z)</figcaption>
 </figure>
 
       
@@ -248,7 +248,7 @@ uv run python labs/05_neuron.py
 ## 常见错误
 
 - **把偏置当成可选装饰**。没有 `b`，分类边界被迫过原点，很多数据根本分不开。
-- **用阶跃函数直接训练**。阶跃几乎处处梯度为 0，参数收不到任何更新信号。
+- **用阶跃函数直接训练**。阶跃几乎处处Gradient为 0，参数收不到任何更新信号。
 - **以为单层能解 XOR**。一条直线分不开异或的两类点，必须加隐藏层。
 - **把「神经元」当成生物神经元**。它只是一个加权求和加非线性，别用生物学直觉推断能力。
 

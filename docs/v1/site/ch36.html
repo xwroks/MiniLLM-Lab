@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>最小可运行 · MiniLLM-Lab 教程</title>
+<title>Minimum Runnable · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch36.html">
 <link rel="alternate" hreflang="en" href="en/ch36.html">
 <link rel="alternate" hreflang="x-default" href="ch36.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch36.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch36.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a class="active" data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a class="active" data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,7 +120,7 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch36.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">41 · MiniLLM-Lab设计与实现</span><h1>最小可运行</h1><p class="chapter-subtitle">一条命令、一份配置、一次假训练</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">架构与分层</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch35.html">40 · 架构与分层</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch35.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、配置对象、执行循环</li><li>能用退出码表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>配置和建模型先做什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>先填好菜单再开火，配置决定模型长什么样。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>写一个含 4 个字段的最小配置。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>配置含词表、层数、维度、batch；建模型按配置实例化参数。</p></details><a class="math-translator-card" href="#card-ch36-1">对应知识卡：卡 1 · 配置和建模型先做什么</a></section><h3>开场问题</h3>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch36"><div class="chapter-header"><span class="chapter-num">41 · MiniLLM-Lab设计与实现</span><h1>Minimum Runnable</h1><p class="chapter-subtitle">一条命令、一份Configuration、一次假训练</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">工程</span><span class="tut-level" title="数学：四则与百分比">数学 L1</span><span class="tut-level" title="代码：读多文件工程代码">代码 L3</span><span>⏱ 45 分钟</span><span>前置：<a href="ch35.html">Architecture 与分层</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch35.html">40 · Architecture 与分层</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch35.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能把“能跑起来”拆成三个最小件：命令入口、Configuration对象、执行循环</li><li>能用Exit Code表达成功/失败，而不是让人读日志判断</li><li>能解释“假训练”能验证什么、不能验证什么</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>Configuration和建模型先做什么？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>先填好菜单再开火，Configuration决定模型长什么样。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>写一个含 4 个字段的最小Configuration。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Configuration含Vocabulary、层数、维度、batch；建模型按Configuration实例化参数。</p></details><a class="math-translator-card" href="#card-ch36-1">对应知识卡：卡 1 · Configuration和建模型先做什么</a></section><h3>开场问题</h3>
 <p>需求和分层都定了，怎么证明这套结构真的能跑？很多人这时直接接真实模型，
 结果环境、数据、显存、日志四个问题同时爆发，分不清是哪一层坏了。</p>
 <p>正确顺序是相反的：<strong>先让一条命令从头跑到尾，里面每一步都可以是假的。</strong></p>
@@ -129,7 +130,7 @@
 <pre><code class="language-python"><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">()</span>
     <span class="n">train</span><span class="p">(</span><span class="n">model</span><span class="p">)</span></code></pre>
-</div><p>它的问题是：参数写死在代码里、配置散落在各处、失败时只能看 traceback、
+</div><p>它的问题是：参数写死在代码里、Configuration散落在各处、失败时只能看 traceback、
 换一个入口就要复制一遍。这些与模型无关，却会在接上真实训练后一起变成麻烦。</p>
 <h3>设计：三个最小件 + 一条约定</h3>
 <table>
@@ -147,27 +148,27 @@
 <td><code>argparse</code> + 子命令</td>
 </tr>
 <tr>
-<td>配置对象</td>
+<td>Configuration对象</td>
 <td>schema 默认值 + 用户字段覆盖 + 校验</td>
 <td>dataclass 默认值 + 字段覆盖</td>
 </tr>
 <tr>
 <td>执行循环</td>
-<td>迭代、打印、决定退出码</td>
+<td>迭代、打印、决定Exit Code</td>
 <td>一个 <code>for</code> 循环</td>
 </tr>
 </tbody>
 </table>
-<p>约定只有一条：<strong>退出码即结论</strong>。0 成功；1 门禁没通过（<code>ready</code> / <code>doctor</code>）；
-2 参数、配置或文件错误（argparse 与 <code>ValueError</code> / <code>FileNotFoundError</code> 统一处理）。
+<p>约定只有一条：<strong>Exit Code即结论</strong>。0 成功；1 门禁没通过（<code>ready</code> / <code>doctor</code>）；
+2 参数、Configuration或文件错误（argparse 与 <code>ValueError</code> / <code>FileNotFoundError</code> 统一处理）。
 脚本与 CI 只看这个；日志给人看，不承担判断职责。</p>
 <div class="figure">
-<svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="退出码决策：0 表示成功，1 表示门禁未通过，2 表示参数、配置或文件错误；脚本和 CI 只看退出码">
-  <title>退出码即结论：0 / 1 / 2 三种结局</title>
+<svg style="max-width:900px" viewBox="0 0 900 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Exit Code决策：0 表示成功，1 表示门禁未通过，2 表示参数、Configuration或文件错误；脚本和 CI 只看Exit Code">
+  <title>Exit Code即结论：0 / 1 / 2 三种结局</title>
   <rect x="310" y="24" width="280" height="48" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
   <text x="450" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="#1D4ED8">一次命令执行结束</text>
   <line x1="450" y1="72" x2="450" y2="96" stroke="#64748B" stroke-width="2"/>
-  <text x="450" y="92" text-anchor="middle" font-size="13" fill="#5A6172">用退出码告诉脚本 / CI 结果</text>
+  <text x="450" y="92" text-anchor="middle" font-size="13" fill="#5A6172">用Exit Code告诉脚本 / CI 结果</text>
   <g font-size="14">
     <rect x="55" y="116" width="230" height="96" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
     <text x="170" y="146" text-anchor="middle" font-size="24" font-weight="700" fill="#15803D">0</text>
@@ -179,13 +180,13 @@
     <text x="450" y="194" text-anchor="middle" font-size="13" fill="#5A6172">ready / doctor 的结论</text>
     <rect x="615" y="116" width="230" height="96" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
     <text x="730" y="146" text-anchor="middle" font-size="24" font-weight="700" fill="#B91C1C">2</text>
-    <text x="730" y="172" text-anchor="middle" font-weight="700" fill="#B91C1C">参数 / 配置 / 文件错误</text>
+    <text x="730" y="172" text-anchor="middle" font-weight="700" fill="#B91C1C">参数 / Configuration / 文件错误</text>
     <text x="730" y="190" text-anchor="middle" font-size="13" fill="#5A6172">argparse / ValueError</text>
     <text x="730" y="205" text-anchor="middle" font-size="13" fill="#5A6172">FileNotFoundError</text>
   </g>
-  <text x="450" y="244" text-anchor="middle" font-size="13" fill="#5A6172">日志给人看；脚本和 CI 只认退出码。不要让“日志里看起来成功”代替 0。</text>
+  <text x="450" y="244" text-anchor="middle" font-size="13" fill="#5A6172">日志给人看；脚本和 CI 只认Exit Code。不要让“日志里看起来成功”代替 0。</text>
 </svg>
-<p class="figure-caption"><strong>图 41-1</strong> 退出码即结论：0 成功、1 门禁未通过、2 参数/配置/文件错误；脚本与 CI 只看退出码，不看日志猜结果。</p>
+<p class="figure-caption"><strong>图 41-1</strong> Exit Code即结论：0 成功、1 门禁未通过、2 参数/Configuration/文件错误；脚本与 CI 只看Exit Code，不看日志猜结果。</p>
 </div>
 <h3>为什么先做假训练</h3>
 <p>真实训练会引入 torch、CUDA、显存、数据格式四个变量。假训练把它们全换成常量：</p>
@@ -194,25 +195,25 @@
 <pre><code class="language-text">for step in range(steps):
     loss = 8.0 * 0.82 ** step
 </code></pre>
-</div><p>它能验证：参数是否传对、配置是否生效、日志是否可读、异常路径是否干净退出。
-它<strong>不能</strong>验证：梯度是否正确、显存估算是否准确、数值是否溢出。这两类问题的验证
+</div><p>它能验证：参数是否传对、Configuration是否生效、日志是否可读、异常路径是否干净退出。
+它<strong>不能</strong>验证：Gradient是否正确、显存估算是否准确、数值是否溢出。这两类问题的验证
 要等第 43 章把真实前向接进来。</p>
 <h3>实现</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/33_minimal_runnable.py
 </code></pre>
-</div><p>Lab 用一个最小 CLI 演示四条路径：<code>train</code> 正常返回 0、配置非法返回 1、
+</div><p>Lab 用一个最小 CLI 演示四条路径：<code>train</code> 正常返回 0、Configuration非法返回 1、
 参数错误返回 2、<code>check</code> 只校验不训练。这里的 1 是 Lab 为把三类结果分开做的教学约定；
-真实 CLI 把配置与文件错误归到 2（<code>llm_lab/cli.py</code> 的 <code>main()</code> 捕获 <code>ValueError</code> /
-<code>FileNotFoundError</code>），1 只留给 <code>ready</code> / <code>doctor</code> 的门禁结论。配置不是递归深合并：
+真实 CLI 把Configuration与文件错误归到 2（<code>llm_lab/cli.py</code> 的 <code>main()</code> 捕获 <code>ValueError</code> /
+<code>FileNotFoundError</code>），1 只留给 <code>ready</code> / <code>doctor</code> 的门禁结论。Configuration不是递归深合并：
 <code>core/config_schema.py</code> 的 <code>from_mapping()</code> 先给每个字段填 schema 默认值，再用 YAML
 里出现的字段逐个覆盖；没写的字段保留默认值，写错的未知键会被忽略，也不会和默认值
 “合并”出第三种形状。唯一的逐键更新例外是 <code>data.files</code>：它先复制默认文件名映射，
 再用用户给出的阶段文件名覆盖对应键。</p>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/design-runnable.svg" alt="最小可运行链路" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
-<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">最小可运行：参数 → CLI → 配置 → 循环 → 退出码</figcaption>
+<img src="diagrams/design-runnable.svg" alt="Minimum Runnable链路" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">Minimum Runnable：参数 → CLI → Configuration → 循环 → Exit Code</figcaption>
 </figure>
 <h3>运行时档位：默认值是一组，不是硬编码</h3>
 <p>同一份代码要跑在 4GB 的旧卡和 24GB 的新卡上。档位把“这台机器该用多大 seq_len、
@@ -258,7 +259,7 @@
 <ol>
 <li><strong>理论估算</strong>：GPU 上调用 <code>auto_calculate_batch_size(model, usable_vram, seq_len, stage, precision, gradient_checkpointing)</code>，从 1 开始翻倍，直到显存预算（默认留 12%）放不下，再被档位的 <code>auto_tune_max_batch</code> 截断。训练入口在 CPU 兜底时固定用 2；不加载模型的纯计划 <code>resolve_runtime_plan</code> 更保守，无 GPU 时从 1 起。</li>
 <li><strong>GPU 实测校准</strong>：若 <code>hardware.auto_tune</code> 未关闭且用户没手写 <code>micro_batch_size</code>，训练前会用真实前向+反向探测峰值显存，上限同样是 <code>auto_tune_max_batch</code>；实测值覆盖理论值。同一档位在不同显卡、不同 PyTorch/CUDA 版本上可能得到不同 batch。</li>
-<li><strong>凑等效 batch</strong>：<code>compute_accumulation_steps(micro_batch, target_effective_batch)</code> 求梯度累积步数；目标等效 batch 也按“用户显式 &gt; 档位默认”选取（16/32/64）。</li>
+<li><strong>凑等效 batch</strong>：<code>compute_accumulation_steps(micro_batch, target_effective_batch)</code> 求Gradient Accumulation步数；目标等效 batch 也按“用户显式 &gt; 档位默认”选取（16/32/64）。</li>
 </ol>
 <p>用户显式写 <code>micro_batch_size</code> 时，既不截断也不做实测校准——人的决定优先。</p>
 <h3>本项目的实现（指路）</h3>
@@ -275,11 +276,11 @@
 <td><code>llm_lab/cli.py</code> 的 <code>build_parser()</code></td>
 </tr>
 <tr>
-<td>配置读取（schema 默认值 + 字段覆盖）</td>
+<td>Configuration读取（schema 默认值 + 字段覆盖）</td>
 <td><code>core/config_loader.py</code> 的 <code>load_experiment_config()</code> → <code>core/config_schema.py</code> 的 <code>from_mapping()</code></td>
 </tr>
 <tr>
-<td>配置校验（一次报全）</td>
+<td>Configuration校验（一次报全）</td>
 <td><code>core/config_schema.py</code> 的 <code>ExperimentConfig.validate()</code></td>
 </tr>
 <tr>
@@ -305,13 +306,13 @@
 </tbody>
 </table>
 <h2 id="knowledge-cards">本章知识卡</h2>
-<h3 id="card-ch36-1">卡 1：配置和建模型先做什么</h3>
+<h3 id="card-ch36-1">卡 1：Configuration和建模型先做什么</h3>
 <ul>
-<li><strong>问题</strong>：配置和建模型先做什么？</li>
-<li><strong>30 秒直觉</strong>：先填好菜单再开火，配置决定模型长什么样。</li>
+<li><strong>问题</strong>：Configuration和建模型先做什么？</li>
+<li><strong>30 秒直觉</strong>：先填好菜单再开火，Configuration决定模型长什么样。</li>
 <li><strong>看图</strong>：图 41-1。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：写一个含 4 个字段的最小配置。</li>
-<li><strong>一句话定义</strong>：配置含词表、层数、维度、batch；建模型按配置实例化参数。</li>
+<li><strong>手算/演示</strong>：写一个含 4 个字段的最小Configuration。</li>
+<li><strong>一句话定义</strong>：Configuration含Vocabulary、层数、维度、batch；建模型按Configuration实例化参数。</li>
 <li><strong>常见误会</strong>：一上来就接真实模型。</li>
 <li><strong>检查题</strong>：能说出三个最小件各自的一句话职责。</li>
 </ul>
@@ -320,10 +321,10 @@
 <li><strong>问题</strong>：假训练为什么有价值？</li>
 <li><strong>30 秒直觉</strong>：先空车跑一遍路线，确认红绿灯和加油站都没问题。</li>
 <li><strong>看图</strong>：图 41-2。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：用随机 batch 跑一次，检查 loss 是否为有限数。</li>
-<li><strong>一句话定义</strong>：假训练用随机数据跑通前向、loss、反向、更新和日志。</li>
+<li><strong>手算/演示</strong>：用随机 batch 跑一次，检查 Loss 是否为有限数。</li>
+<li><strong>一句话定义</strong>：假训练用随机数据跑通前向、Loss、反向、更新和日志。</li>
 <li><strong>常见误会</strong>：用日志判断成败。</li>
-<li><strong>检查题</strong>：知道参数错误为什么用退出码 2，而不是 1。</li>
+<li><strong>检查题</strong>：知道参数错误为什么用Exit Code 2，而不是 1。</li>
 </ul>
 <h3 id="card-ch36-3">卡 3：一条命令和输出怎么读</h3>
 <ul>
@@ -331,21 +332,21 @@
 <li><strong>30 秒直觉</strong>：一条命令是总开关，输出是仪表盘。</li>
 <li><strong>看图</strong>：图 41-1。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：跑本章命令，抄下 3 行输出并解释每个字段。</li>
-<li><strong>一句话定义</strong>：最小可运行只保留主路径，输出应含 step、loss、lr、耗时。</li>
-<li><strong>常见误会</strong>：配置默认值散落各处。</li>
-<li><strong>检查题</strong>：能在不接真实模型的情况下验证配置、日志、退出码三件事。</li>
+<li><strong>一句话定义</strong>：Minimum Runnable只保留主路径，输出应含 step、Loss、lr、耗时。</li>
+<li><strong>常见误会</strong>：Configuration默认值散落各处。</li>
+<li><strong>检查题</strong>：能在不接真实模型的情况下验证Configuration、日志、Exit Code三件事。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>配置</strong>：控制模型和训练参数的键值集合；解决：不改代码就能调整行为。</li>
-<li><strong>假训练</strong>：用随机数据跑通训练主路径；解决：先验证管线。</li>
-<li><strong>命令行入口</strong>：用一条命令启动程序的接口；解决：降低使用门槛。</li>
-<li><strong>输出字段</strong>：程序打印的 step、loss、lr 等信息；解决：让人读懂运行状态。</li>
-<li><strong>最小可运行</strong>：只保留一条端到端主路径的版本；解决：先跑通再加功能。</li>
+<li><strong>Minimum Runnable</strong>：只保留一条端到端主路径、能够先跑通的最小系统版本。 作用：先验证关键链路，再逐步增加功能。 <a href="glossary.html#term-minimum-runnable">词典</a></li>
+<li><strong>Exit Code</strong>：进程结束时返回给调用方的整数状态，通常 0 表示成功、非 0 表示失败。 作用：让脚本和 CI 能自动判断命令成功还是失败。 <a href="glossary.html#term-exit-code">词典</a></li>
+<li><strong>Data Pipeline</strong>：从原始数据采集、清洗、Tokenize、分桶到落盘的可复现流水线。 作用：让训练数据可复现、可检查、可断点续跑。 <a href="glossary.html#term-data-pipeline">词典</a></li>
+<li><strong>Batch</strong>：一次参数更新所使用的一组样本。 作用：用并行计算提高吞吐，同时影响梯度噪声和显存占用。 <a href="glossary.html#term-batch">词典</a></li>
+<li><strong>Memmap</strong>：把磁盘上的二进制数据映射成可按偏移随机读取的数组视图。 作用：无需把全量 Token 数据读进内存，也能高效按样本取数。 <a href="glossary.html#term-memmap">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>“能跑”是最低标准，但它有明确的结构：命令入口只解析、配置只在一处校验、执行循环
-决定退出码。把这三件事拆开后，每一件都能单独测试；而把它们混在一个 main 里，
+<p>“能跑”是最低标准，但它有明确的结构：命令入口只解析、Configuration只在一处校验、执行循环
+决定Exit Code。把这三件事拆开后，每一件都能单独测试；而把它们混在一个 main 里，
 你会在接入真实训练后被“到底是哪一层坏了”困住。假训练不是偷懒，而是把骨架
 和数值解耦，让问题一次只出现一类。</p>
 <figure class="chart-figure" data-chart="design-runtime-tiers" data-fallback="diagrams/design-runtime-tiers.svg">
@@ -356,8 +357,8 @@
 <h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>一上来就接真实模型</strong>。环境/数据/显存同时出问题，定位成本翻倍。</li>
-<li><strong>用日志判断成败</strong>。脚本没法读中文，退出码才是机器能用的结论。</li>
-<li><strong>配置默认值散落各处</strong>。<code>get(&quot;lr&quot;, 5e-4)</code> 写十个地方，就有十个版本。</li>
+<li><strong>用日志判断成败</strong>。脚本没法读中文，Exit Code才是机器能用的结论。</li>
+<li><strong>Configuration默认值散落各处</strong>。<code>get(&quot;lr&quot;, 5e-4)</code> 写十个地方，就有十个版本。</li>
 <li><strong>入口层做业务</strong>。CLI 里直接训练，HTTP 入口只能复制。</li>
 </ul>
 <h2 id="self-check">自检</h2>
@@ -366,27 +367,27 @@
 </blockquote>
 <ul>
 <li>[ ] 能说出三个最小件各自的一句话职责；</li>
-<li>[ ] 知道参数错误为什么用退出码 2，而不是 1；</li>
-<li>[ ] 能在不接真实模型的情况下验证配置、日志、退出码三件事。</li>
+<li>[ ] 知道参数错误为什么用Exit Code 2，而不是 1；</li>
+<li>[ ] 能在不接真实模型的情况下验证Configuration、日志、Exit Code三件事。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch36">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>为什么假训练能验证配置与退出码，却验证不了梯度？</li>
-            <li>如果把配置校验改成“遇到第一个错误就退出”，对使用者有什么影响？</li>
-            <li>运行 <code>uv run python labs/33_minimal_runnable.py</code>，把 <code>validate</code> 里的 <code>lr</code> 检查删掉，观察 <code>train --lr -1</code> 的退出码变化。</li></ol>
+            <li>为什么假训练能验证Configuration与Exit Code，却验证不了Gradient？</li>
+            <li>如果把Configuration校验改成“遇到第一个错误就退出”，对使用者有什么影响？</li>
+            <li>运行 <code>uv run python labs/33_minimal_runnable.py</code>，把 <code>validate</code> 里的 <code>lr</code> 检查删掉，观察 <code>train --lr -1</code> 的Exit Code变化。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>假训练的 loss 是常量函数，没有反向传播，因此无法暴露梯度错误、数值溢出与显存估算偏差。它验证的是骨架：参数传递、配置生效、日志格式、退出码、异常路径。</li>
+              <li>假训练的 Loss 是常量函数，没有Backpropagation，因此无法暴露Gradient错误、数值溢出与显存估算偏差。它验证的是骨架：参数传递、Configuration生效、日志格式、Exit Code、异常路径。</li>
               <li>使用者要改一处、跑一次、再改一处，反复启动；更糟的是改完第五处才发现第一处还有错。一次报全把启动次数从 N 次降到 1 次，也让错误信息更容易被脚本解析。</li>
-              <li>删掉后 <code>--lr -1</code> 不再被拦截，退出码从 1 变成 0，非法配置被放行。这说明退出码是“校验真的执行了”的可观察证据。</li></ol>
+              <li>删掉后 <code>--lr -1</code> 不再被拦截，Exit Code从 1 变成 0，非法Configuration被放行。这说明Exit Code是“校验真的执行了”的可观察证据。</li></ol>
           </details>
-        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch36-1">卡 1 · 配置和建模型先做什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch36-2">卡 2 · 假训练为什么有价值</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch36-3">卡 3 · 一条命令和输出怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch36-1">卡 1 · 配置和建模型先做什么</a></li><li><a href="#card-ch36-2">卡 2 · 假训练为什么有价值</a></li><li><a href="#card-ch36-3">卡 3 · 一条命令和输出怎么读</a></li></ol><a class="chapter-map-top" href="#ch36">回本章开头</a></div></aside></div></section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch36-1">卡 1 · Configuration和建模型先做什么</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch36-2">卡 2 · 假训练为什么有价值</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch36-3">卡 3 · 一条命令和输出怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch36-1">卡 1 · Configuration和建模型先做什么</a></li><li><a href="#card-ch36-2">卡 2 · 假训练为什么有价值</a></li><li><a href="#card-ch36-3">卡 3 · 一条命令和输出怎么读</a></li></ol><a class="chapter-map-top" href="#ch36">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch35.html">← 40 架构与分层</a>
-<a href="ch37.html">42 数据管线 →</a>
+<a href="ch35.html">← 40 Architecture 与分层</a>
+<a href="ch37.html">42 Data Pipeline →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

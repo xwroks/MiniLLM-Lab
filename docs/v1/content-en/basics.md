@@ -359,11 +359,11 @@ for s in scores:
 
 ## Terminology Cards
 
-- **Vector**: An ordered list of numbers that can represent a direction, position, or features; Solves: turns objects into computable coordinates.
-- **Matrix**: A table of numbers arranged in rows and columns, viewable as a linear transformation; Solves: batch coordinate transformations.
-- **Gradient**: The direction in which a function rises fastest; Solves: tells parameters which way to move.
-- **Softmax**: Turns a set of scores into a probability distribution; Solves: normalizes multiclass outputs.
-- **Backpropagation**: Works backward from the loss to compute each parameter's gradient; Solves: makes parameters updatable.
+- **Vector**: An ordered list of numbers that can represent direction, position, or features. Role: Turns objects into coordinates that can be computed and compared. [Glossary](../site/en/glossary.html#term-vector)
+- **Matrix**: A table of numbers arranged in rows and columns, also viewed as a linear transformation. Role: Performs projection, scaling, rotation, and feature mixing in batches. [Glossary](../site/en/glossary.html#term-matrix)
+- **Gradient**: A vector of partial derivatives pointing in the direction of steepest increase. Role: Tells training which way and how much to adjust each parameter. [Glossary](../site/en/glossary.html#term-gradient)
+- **Softmax**: A function that turns a set of real scores into a probability distribution summing to 1. Role: Turns Logits or Attention scores into interpretable probabilities or weights. [Glossary](../site/en/glossary.html#term-softmax)
+- **Backpropagation**: The process of applying the chain rule backward from Loss to compute every parameter's Gradient. Role: Gives all parameters in a large network an update direction. [Glossary](../site/en/glossary.html#term-backpropagation)
 
 ## Summary
 

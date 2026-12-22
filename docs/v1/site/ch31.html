@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>量化与低比特推理 · MiniLLM-Lab 教程</title>
+<title>Quantization 与推理 · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch31.html">
 <link rel="alternate" hreflang="en" href="en/ch31.html">
 <link rel="alternate" hreflang="x-default" href="ch31.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch31.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch31.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a class="active" data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a class="active" data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,27 +120,27 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch31.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">36 · 工程与项目</span><h1>量化与低比特推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch21.html">26 · 推理与部署</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch21.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出对称量化的缩放系数（scale）公式，并解释最大值 127（qmax）是怎么来的</li><li>能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存，以及键值缓存（KV Cache）大小</li><li>能说清离群值、逐通道（per-channel）粒度和校准集如何影响量化误差，以及零点什么时候用</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>数值范围和格点是什么意思？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>把连续尺子换成有限刻度的格子尺，只能落在格点上。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>把 0–1 分成 4 个格点，写出 0.3 最接近哪个。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>量化把浮点数映射到有限个离散格点，用缩放因子和零点表示。</p></details><a class="math-translator-card" href="#card-ch31-1">对应知识卡：卡 1 · 数值范围和格点是什么意思</a></section><div class="callout callout-warning">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch31"><div class="chapter-header"><span class="chapter-num">36 · 工程与项目</span><h1>Quantization 与推理</h1><p class="chapter-subtitle">用更小的权重换更低的显存</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">进阶</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch21.html">推理与部署</a>、<a href="ch22.html">显存优化</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch21.html">26 · 推理与部署</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch21.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能写出对称Quantization的缩放系数（scale）公式，并解释最大值 127（qmax）是怎么来的</li><li>能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存，以及KV Cache大小</li><li>能说清离群值、逐通道（per-channel）粒度和Calibration集如何影响Quantization Error，以及Zero Point什么时候用</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>数值范围和格点是什么意思？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>把连续尺子换成有限刻度的格子尺，只能落在格点上。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>把 0–1 分成 4 个格点，写出 0.3 最接近哪个。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>Quantization把浮点数映射到有限个离散格点，用Scale和Zero Point表示。</p></details><a class="math-translator-card" href="#card-ch31-1">对应知识卡：卡 1 · 数值范围和格点是什么意思</a></section><div class="callout callout-warning">
 <div class="callout-title">本章定位：技术专题</div>
-<p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「预训练 → SFT → DPO → 推理 → 控制台」这条主线。**没有** 量化推理 模块。本章用 <code>labs/28_quantization.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 48 章的流程补规格、实现与测试。</p>
+<p style="margin:0">MiniLLM-Lab 主仓（<code>llm_lab/</code>）实现的是「Pretraining → SFT → DPO → 推理 → 控制台」这条主线。**没有** Quantization推理 模块。本章用 <code>labs/28_quantization.py</code> 的最小实现讲清原理与取舍；要把它接进生产路径，需要自己按第 48 章的流程补规格、实现与测试。</p>
 </div>
 <h3>开场问题</h3>
 <p>一个 7B 模型用 fp16 存权重就要约 14GB，还没算 KV Cache 和中间激活。如果只有 8GB 显存，能不能把权重压小？</p>
-<p>能，这就是量化：<strong>用更少的 bit 表示同一个数</strong>。但压小不是免费的——误差会进来，而且误差在离群值面前会被放大得很难看。</p>
+<p>能，这就是Quantization：<strong>用更少的 bit 表示同一个数</strong>。但压小不是免费的——误差会进来，而且误差在离群值面前会被放大得很难看。</p>
 <h3>最小方案：把浮点数映射到整数</h3>
 <figure style="margin:24px 0;text-align:center">
-<img src="diagrams/quantization-flow.svg" alt="量化与低比特推理：权重映射流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
+<img src="diagrams/quantization-flow.svg" alt="Quantization与低比特推理：权重映射流程" style="width:100%;max-width:1024px;border-radius:10px;border:1px solid var(--border)">
   <figcaption style="color:var(--text-muted);font-size:13px;margin-top:8px">fp16 权重 → scale + round → int8 / 4bit：用更小的权重换更低的显存</figcaption>
 </figure>
-<p>以 int8 对称量化为例：</p>
+<p>以 int8 对称Quantization为例：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">scale = max(|W|) / 127
 W_int8 = round(W / scale)        # 量化
 W_restored = W_int8 * scale      # 反量化
 </code></pre>
-</div><p>保存时只存 <code>int8</code> 权重和 <code>scale</code>，计算前再反量化。8bit 每个参数 1 字节，权重直接变成 fp32 的 1/4。</p>
-<p>如果数值分布不对称（比如激活值全是正的），可以用<strong>非对称量化</strong>，多存一个零点：</p>
+</div><p>保存时只存 <code>int8</code> 权重和 <code>scale</code>，计算前再Dequantization。8bit 每个参数 1 字节，权重直接变成 fp32 的 1/4。</p>
+<p>如果数值分布不对称（比如激活值全是正的），可以用<strong>非对称Quantization</strong>，多存一个Zero Point：</p>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">scale = (max - min) / (2^b - 1)
@@ -147,9 +148,9 @@ zero_point = round(-min / scale)                 # 取整到 [0, 2^b - 1]
 W_int8 = clip(round(W / scale) + zero_point, 0, 2^b - 1)
 W_restored = (W_int8 - zero_point) * scale
 </code></pre>
-</div><p>零点把 <code>[min, max]</code> 平移到 <code>[0, 2^b-1]</code>：scale 由区间宽度决定，zero_point 让 0 落在格子里，量化后必须 <code>clip</code> 到合法范围，反量化时先减零点。代价是多存一个参数、多一点计算。权重通常近似对称，所以常见做法仍是对称量化（zero_point = 0）。</p>
+</div><p>Zero Point把 <code>[min, max]</code> 平移到 <code>[0, 2^b-1]</code>：scale 由区间宽度决定，zero_point 让 0 落在格子里，Quantization 后必须 <code>clip</code> 到合法范围，Dequantization时先减Zero Point。代价是多存一个参数、多一点计算。权重通常近似对称，所以常见做法仍是对称Quantization（zero_point = 0）。</p>
 <h3>误差从哪来</h3>
-<p>量化误差有两个来源：</p>
+<p>Quantization Error有两个来源：</p>
 <ol>
 <li><strong>舍入误差</strong>：<code>round</code> 把连续值压到有限个格子里——int8 有 256 个可表示值、4bit 只有 16 个，格子越粗误差越大；</li>
 <li><strong>截断误差</strong>：超出 <code>±max</code> 的值被 <code>clamp</code> 掉，直接丢失。</li>
@@ -160,9 +161,9 @@ W_restored = (W_int8 - zero_point) * scale
 <pre><code class="language-text">per-tensor: scale = 50 / 127 ≈ 0.39
 正常权重 0.3 / 0.39 ≈ 0.77 → round 成 1 → 反量化 0.39
 </code></pre>
-</div><p>正常值几乎全被压成 0 或 ±0.39，这一层基本废了。<strong>离群值撑大 scale，把所有正常值挤到格子边缘</strong>——这就是量化最核心的矛盾。</p>
+</div><p>正常值几乎全被压成 0 或 ±0.39，这一层基本废了。<strong>离群值撑大 scale，把所有正常值挤到格子边缘</strong>——这就是Quantization最核心的矛盾。</p>
 <div class="figure">
-<svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="离群值如何撑大 scale：per-tensor 时一个 +50 的离群值把正常权重挤到零点附近；per-channel 时离群值只影响自己的通道">
+<svg style="max-width:900px" viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="离群值如何撑大 scale：per-tensor 时一个 +50 的离群值把正常权重挤到Zero Point附近；per-channel 时离群值只影响自己的通道">
   <title>离群值撑大 scale：为什么粒度能救回正常值</title>
   <text x="225" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#B91C1C">per-tensor：一个离群值毁掉一层</text>
   <text x="675" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">per-channel：离群值关进小房间</text>
@@ -175,7 +176,7 @@ W_restored = (W_int8 - zero_point) * scale
     <circle cx="390" cy="80" r="5" fill="#DC2626"/>
     <text x="330" y="62" fill="#B91C1C">+50 离群值</text>
     <text x="190" y="104" text-anchor="middle" fill="#5A6172">正常值多在 ±0.5</text>
-    <text x="40" y="142" fill="#5A6172">量化格子</text>
+    <text x="40" y="142" fill="#5A6172">Quantization格子</text>
     <line x1="40" y1="160" x2="410" y2="160" stroke="#94A3B8" stroke-width="1.5"/>
     <g stroke="#CBD5E1">
       <line x1="150" y1="150" x2="150" y2="170"/><line x1="180" y1="150" x2="180" y2="170"/><line x1="210" y1="150" x2="210" y2="170"/><line x1="240" y1="150" x2="240" y2="170"/><line x1="270" y1="150" x2="270" y2="170"/><line x1="300" y1="150" x2="300" y2="170"/>
@@ -194,7 +195,7 @@ W_restored = (W_int8 - zero_point) * scale
     <text x="670" y="216" text-anchor="middle" fill="#5A6172">粒度越细，误差越小，但元数据越多</text>
   </g>
   <text x="450" y="262" text-anchor="middle" font-size="13" fill="#B91C1C">先看离群值，再选粒度：per-tensor 最省，per-channel / group-wise 更稳但要多存 scale。</text>
-  <text x="450" y="286" text-anchor="middle" font-size="13" fill="#5A6172">量化误差 = 舍入误差 + 截断误差；截断更危险，因为超出 ±max 的信息直接丢失。</text>
+  <text x="450" y="286" text-anchor="middle" font-size="13" fill="#5A6172">Quantization Error = 舍入误差 + 截断误差；截断更危险，因为超出 ±max 的信息直接丢失。</text>
 </svg>
 <p class="figure-caption"><strong>图 36-1</strong> 离群值撑大 scale 的示意：per-tensor 时一个 +50 会把正常权重挤到 0 附近；per-channel/group-wise 把离群值关进自己的通道或分组，代价是多存 scale。</p>
 </div>
@@ -202,7 +203,7 @@ W_restored = (W_int8 - zero_point) * scale
 <ul>
 <li><strong>per-tensor</strong>：整个张量一个 scale，最简单，最怕离群值；</li>
 <li><strong>per-channel</strong>：每个输出通道一个 scale，离群通道不再影响别人；</li>
-<li><strong>group-wise</strong>：每 32/64/128 个权重一组，4bit 量化的标准做法。</li>
+<li><strong>group-wise</strong>：每 32/64/128 个权重一组，4bit Quantization的标准做法。</li>
 </ul>
 <p>粒度越细，误差越小，但<strong>scale 本身也要存</strong>：</p>
 <div class="code-block">
@@ -212,15 +213,15 @@ per-channel int8: 1 byte/参数 + 4 bytes × 行数
 group-32    int8: 1 byte/参数 + 4 bytes × 组数
 </code></pre>
 </div><p>组太小，scale 开销会吃掉收益。lab 里 8,192 个参数、int8 group=32 时，存储从 8.0 KiB 涨到 9.0 KiB。4bit 下实测更清楚：group 16/32/64/128 的存储分别是 6.0/5.0/4.5/4.2 KiB，<code>mean_error</code> 分别是 0.028/0.032/0.037/0.041。组越细误差越小，但 scale 数量成倍增加。group=32 是常见折中，不是无条件最优；group=8 的存储已到 8.0 KiB（约为 fp16 16 KiB 的一半），再细到 group=1 才会超过 fp16。是否值得更细，应按实测的误差/存储比决定，不能只说“越细越好”。</p>
-<h3>校准：scale 不能拍脑袋</h3>
-<p>权重的 <code>max(|W|)</code> 可以直接算，激活值的范围却依赖输入。所以激活量化需要<strong>校准集</strong>：</p>
+<h3>Calibration：scale 不能拍脑袋</h3>
+<p>权重的 <code>max(|W|)</code> 可以直接算，激活值的范围却依赖输入。所以激活Quantization需要<strong>Calibration集</strong>：</p>
 <ol>
 <li>取 100–500 条有代表性的真实输入；</li>
 <li>跑一遍前向，统计每层激活的分布；</li>
 <li>用 min-max 或百分位（如 99.9%）确定 scale；</li>
-<li>用校准集之外的样本验证误差。</li>
+<li>用Calibration集之外的样本验证误差。</li>
 </ol>
-<p>用 min-max 容易被极端值带偏；用百分位会截断少量尾部值，反而更稳。校准集分布和线上不一致，是量化后效果骤降的常见原因。</p>
+<p>用 min-max 容易被极端值带偏；用百分位会截断少量尾部值，反而更稳。Calibration集分布和线上不一致，是Quantization 后效果骤降的常见原因。</p>
 <h3>显存账：权重只是第一项</h3>
 <p>7B 模型按参数量估算：</p>
 <table>
@@ -261,14 +262,14 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <pre><code class="language-text">KV bytes = 2 × layers × kv_heads × head_dim × seq_len × batch × bytes
 </code></pre>
 </div><p>以 32 层、32 头、head_dim=128、序列 4096、batch=1、fp16 为例，约 <strong>2.1GB</strong>。上下文翻倍，它就翻倍；并发翻倍，它也翻倍。</p>
-<p>所以“4bit 权重 3.5GB（十进制），8GB 卡能不能跑”取决于上下文和并发，而不是只看权重。KV Cache 量化（把缓存压到 int8）省的就是这一块。</p>
+<p>所以“4bit 权重 3.5GB（十进制），8GB 卡能不能跑”取决于上下文和并发，而不是只看权重。KV Cache Quantization（把缓存压到 int8）省的就是这一块。</p>
 <h3>权重、激活、缓存是三件事</h3>
 <ul>
-<li><strong>W4A16</strong>：权重 4bit，激活 fp16。最常见的推理方案，实现简单，精度损失小；</li>
-<li><strong>W8A8</strong>：权重和激活都 8bit，需要校准，速度和显存都更好，但精度风险更高；</li>
-<li><strong>KV Cache 量化</strong>：只压缓存，长上下文收益最大。</li>
+<li><strong>W4A16</strong>：权重 4bit，激活 fp16。最常见的推理方案，实现简单，精度Loss小；</li>
+<li><strong>W8A8</strong>：权重和激活都 8bit，需要Calibration，速度和显存都更好，但精度风险更高；</li>
+<li><strong>KV Cache Quantization</strong>：只压缓存，长上下文收益最大。</li>
 </ul>
-<p>它们可以叠加，但误差也会叠加。上线前必须用同一套评估集比较量化前后的任务指标，而不是只看困惑度。</p>
+<p>它们可以叠加，但误差也会叠加。上线前必须用同一套评估集比较Quantization前后的任务指标，而不是只看Perplexity。</p>
 <h3>跑起来</h3>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
@@ -297,7 +298,7 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <ul>
 <li><strong><code>qmax = 127</code> 而不是 128</strong>：对称区间是 <code>[-127, 127]</code>，用 128 会溢出；</li>
 <li><strong><code>clamp</code> 必不可少</strong>：<code>round</code> 之后仍可能超出范围，尤其在有离群值时；</li>
-<li><strong>group 的 reshape 顺序</strong>：按最后一维分组，等价于“同一行相邻的 32 个权重共享 scale”，和真实量化库的布局一致。</li>
+<li><strong>group 的 reshape 顺序</strong>：按最后一维分组，等价于“同一行相邻的 32 个权重共享 scale”，和真实Quantization库的布局一致。</li>
 </ul>
 <h2 id="knowledge-cards">本章知识卡</h2>
 <h3 id="card-ch31-1">卡 1：数值范围和格点是什么意思</h3>
@@ -306,9 +307,9 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>30 秒直觉</strong>：把连续尺子换成有限刻度的格子尺，只能落在格点上。</li>
 <li><strong>看图</strong>：图 36-1。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：把 0–1 分成 4 个格点，写出 0.3 最接近哪个。</li>
-<li><strong>一句话定义</strong>：量化把浮点数映射到有限个离散格点，用缩放因子和零点表示。</li>
+<li><strong>一句话定义</strong>：Quantization把浮点数映射到有限个离散格点，用Scale和Zero Point表示。</li>
 <li><strong>常见误会</strong>：只算权重，不算 KV Cache。</li>
-<li><strong>检查题</strong>：能写出对称量化的 scale 公式，并解释 <code>qmax</code> 为什么是 127。</li>
+<li><strong>检查题</strong>：能写出对称Quantization的 scale 公式，并解释 <code>qmax</code> 为什么是 127。</li>
 </ul>
 <h3 id="card-ch31-2">卡 2：4bit 为什么大约省 4 倍</h3>
 <ul>
@@ -317,77 +318,77 @@ group-32    int8: 1 byte/参数 + 4 bytes × 组数
 <li><strong>看图</strong>：图 36-2。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：7B 参数 fp16 约 14GB，4bit 约多少 GB？</li>
 <li><strong>一句话定义</strong>：位宽从 16 降到 4，权重存储约为原来的 1/4。</li>
-<li><strong>常见误会</strong>：用未校准的激活量化直接上生产。</li>
+<li><strong>常见误会</strong>：用未Calibration的激活Quantization直接上生产。</li>
 <li><strong>检查题</strong>：能说清离群值如何通过 scale 影响整层，以及 per-channel 为什么能缓解。</li>
 </ul>
-<h3 id="card-ch31-3">卡 3：量化误差从哪来</h3>
+<h3 id="card-ch31-3">卡 3：Quantization Error从哪来</h3>
 <ul>
-<li><strong>问题</strong>：量化误差从哪来？</li>
+<li><strong>问题</strong>：Quantization Error从哪来？</li>
 <li><strong>30 秒直觉</strong>：像用粗格子量身高，落在两格之间的部分只能四舍五入。</li>
 <li><strong>看图</strong>：图 36-1。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：给 0.27 用 0.25 格点表示，算绝对误差。</li>
 <li><strong>一句话定义</strong>：误差来自截断/舍入、异常值挤压和激活动态范围。</li>
-<li><strong>常见误会</strong>：把量化当无损压缩。</li>
+<li><strong>常见误会</strong>：把Quantization当无损压缩。</li>
 <li><strong>检查题</strong>：能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>数值范围</strong>：一组数最小到最大的区间；解决：决定量化缩放因子。</li>
-<li><strong>4bit 量化</strong>：用 4 位整数近似表示浮点权重；解决：把存储压到约四分之一。</li>
-<li><strong>格点</strong>：量化后允许取的离散数值点；解决：把连续值映射到有限集合。</li>
-<li><strong>量化误差</strong>：原值与量化后格点的差；解决：衡量精度损失。</li>
-<li><strong>反量化</strong>：把低比特整数还原成浮点近似值；解决：让计算回到浮点域。</li>
+<li><strong>Dequantization</strong>：把低比特整数还原成近似浮点值的过程。 作用：让量化后的权重或激活可以参与浮点计算。 <a href="glossary.html#term-dequantization">词典</a></li>
+<li><strong>NF4</strong>：面向近似正态分布权重设计的 4bit 分位数量化格式。 作用：在 QLoRA 中显著压缩冻结底座，同时尽量保留精度。 <a href="glossary.html#term-nf4">词典</a></li>
+<li><strong>Scale</strong>：把原浮点范围映射到整数格点范围的缩放因子。 作用：量化时缩小、反量化时还原数值尺度。 <a href="glossary.html#term-scale">词典</a></li>
+<li><strong>Zero Point</strong>：非对称量化中用来平移数值区间的整数偏移量。 作用：让真实数值 0 落在量化格点上，适合不对称分布。 <a href="glossary.html#term-zero-point">词典</a></li>
+<li><strong>Calibration</strong>：用一小批代表性数据统计激活或权重范围，以确定 Scale 和 Zero Point 的过程。 作用：让量化范围贴合真实数据分布，减小量化误差。 <a href="glossary.html#term-calibration">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>量化是把连续的权重压到离散格子里，误差来自舍入和截断，而截断的元凶是离群值。对抗离群值的办法是细化粒度：per-channel、group-wise，但 scale 本身有开销，粒度不是越细越好。激活量化还需要校准集。最后，显存账要同时算权重、KV Cache 和并发，量化只是其中一项。</p>
+<p>Quantization 是把连续的权重压到离散格子里，误差来自舍入和截断，而截断的元凶是离群值。对抗离群值的办法是细化粒度：per-channel、group-wise，但 scale 本身有开销，粒度不是越细越好。激活Quantization还需要Calibration集。最后，显存账要同时算权重、KV Cache 和并发，Quantization只是其中一项。</p>
 <figure class="chart-figure" data-chart="quantize-grid" data-fallback="diagrams/quantize-grid.svg">
-  <div class="chart-stage" role="img" aria-label="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></div>
-  <noscript><img src="diagrams/quantize-grid.svg" alt="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度损失"></noscript>
-  <figcaption>图 36-2　量化格点：8bit 有 256 个可表示值（255 段间隔）、4bit 只有 16 个（15 段间隔）；离群值撑大 scale 后，普通权重被压进同一个格点。</figcaption>
+  <div class="chart-stage" role="img" aria-label="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度Loss"></div>
+  <noscript><img src="diagrams/quantize-grid.svg" alt="8bit 与 4bit 的格点密度、离群值撑大 scale 导致的精度Loss"></noscript>
+  <figcaption>图 36-2　Quantization格点：8bit 有 256 个可表示值（255 段间隔）、4bit 只有 16 个（15 段间隔）；离群值撑大 scale 后，普通权重被压进同一个格点。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">fp32_kib</th><td>32</td></tr></tbody></table></details></figure>
-<h4>交互演示：量化格点与离群值</h4>
-<p><a href="demos/quantize.html">打开量化格点演示 →</a></p>
+<h4>交互演示：Quantization格点与离群值</h4>
+<p><a href="demos/quantize.html">打开Quantization格点演示 →</a></p>
 <p>拖动位数与离群值滑块，直接看 scale、最大误差与「正常值还能用几个格子」怎么变。</p>
 <h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>只算权重，不算 KV Cache</strong>。4bit 权重 3.5GB（十进制），长上下文下 KV Cache 可能比权重还大。</li>
-<li><strong>用未校准的激活量化直接上生产</strong>。校准集和线上分布不一致，精度会掉得莫名其妙。</li>
-<li><strong>把量化当无损压缩</strong>。4bit 一定丢信息，区别只是丢多丢少。</li>
+<li><strong>用未Calibration的激活Quantization直接上生产</strong>。Calibration集和线上分布不一致，精度会掉得莫名其妙。</li>
+<li><strong>把Quantization当无损压缩</strong>。4bit 一定丢信息，区别只是丢多丢少。</li>
 <li><strong>忽略硬件支持</strong>。不是所有 GPU 都有高效的 int8/4bit 算子，纸面省显存不等于实际更快。</li>
-<li><strong>只看困惑度，不看任务指标</strong>。困惑度涨一点，分类或抽取任务可能已经崩了。</li>
+<li><strong>只看Perplexity，不看任务指标</strong>。Perplexity涨一点，分类或抽取任务可能已经崩了。</li>
 </ul>
 <h2 id="self-check">自检</h2>
 <blockquote>
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
 <ul>
-<li>[ ] 能写出对称量化的 scale 公式，并解释 <code>qmax</code> 为什么是 127；</li>
+<li>[ ] 能写出对称Quantization的 scale 公式，并解释 <code>qmax</code> 为什么是 127；</li>
 <li>[ ] 能说清离群值如何通过 scale 影响整层，以及 per-channel 为什么能缓解；</li>
 <li>[ ] 能估算 7B 模型在 fp16 / int8 / 4bit 下的权重显存；</li>
-<li>[ ] 能写出 KV Cache 的估算公式，并说明它和上下文长度的关系；</li>
+<li>[ ] 能写出 KV Cache 的估算公式，并说明它和Context Window的关系；</li>
 <li>[ ] 能跑通 lab，并解释为什么 group 越小误差越小、存储却可能更大。</li>
 </ul>
 <h2>练习</h2>
 <div class="think-box exercise-box" id="exercises-ch31">
   <div class="think-box-title">练习</div>
   <ol>
-    <li>一层权重里只有一个极大的离群值，为什么 per-tensor 量化的 <code>mean_error</code> 会明显变差，而 <code>max_error</code> 变化不大？</li>
+    <li>一层权重里只有一个极大的离群值，为什么 per-tensor Quantization的 <code>mean_error</code> 会明显变差，而 <code>max_error</code> 变化不大？</li>
     <li>7B 模型用 4bit 权重（约 3.5GB，十进制），在 8GB 卡上跑 8K 上下文，为什么仍可能 OOM？需要再估算哪一项？</li>
     <li>运行 <code>labs/28_quantization.py</code>，把 <code>group_size</code> 改成 8 和 256，记录误差与存储；再把第 0 行的放大倍数从 20 改成 2，观察 per-tensor 的误差如何变化。</li>
   </ol>
   <details>
     <summary>参考答案</summary>
     <ol>
-      <li>per-tensor 的 scale 由最大值决定，离群值把 scale 撑大，所有正常值被压到很少的几个格子上，整体舍入误差上升，所以 <code>mean_error</code> 变差；而 <code>max_error</code> 主要由离群值自身的量化步长决定，步长本来就大，变化不明显。这正是“平均值才能看出精度崩塌”的原因。</li>
-      <li>还要算 KV Cache：32 层、32 头、head_dim=128、8K 上下文、fp16 时约 4.3 GB（十进制；4 GiB），加上 3.5GB 权重、激活和框架开销，8GB 很容易不够。应缩短上下文、降并发、做 KV Cache 量化，或换更大显存。</li>
-      <li>group 越小，scale 越贴近局部数值范围，误差越小，但 scale 数量成倍增加。本 lab 的 4bit 实测：group=16 存储 6.0 KiB、<code>mean_error</code> 0.028；group=32 为 5.0 KiB / 0.032；group=64 为 4.5 KiB / 0.037；group=128 为 4.2 KiB / 0.041。group=8 存储升到 8.0 KiB，仍低于 fp16 的 16 KiB，但 scale 开销已占一半；group=1 才会超过 fp16。把离群倍数从 20 降到 2 后，per-tensor 的 scale 不再被极端值主导，<code>mean_error</code> 会明显下降。说明量化效果取决于数据分布，不只是算法。</li>
+      <li>per-tensor 的 scale 由最大值决定，离群值把 scale 撑大，所有正常值被压到很少的几个格子上，整体舍入误差上升，所以 <code>mean_error</code> 变差；而 <code>max_error</code> 主要由离群值自身的Quantization步长决定，步长本来就大，变化不明显。这正是“平均值才能看出精度崩塌”的原因。</li>
+      <li>还要算 KV Cache：32 层、32 头、head_dim=128、8K 上下文、fp16 时约 4.3 GB（十进制；4 GiB），加上 3.5GB 权重、激活和框架开销，8GB 很容易不够。应缩短上下文、降并发、做 KV Cache Quantization，或换更大显存。</li>
+      <li>group 越小，scale 越贴近局部数值范围，误差越小，但 scale 数量成倍增加。本 lab 的 4bit 实测：group=16 存储 6.0 KiB、<code>mean_error</code> 0.028；group=32 为 5.0 KiB / 0.032；group=64 为 4.5 KiB / 0.037；group=128 为 4.2 KiB / 0.041。group=8 存储升到 8.0 KiB，仍低于 fp16 的 16 KiB，但 scale 开销已占一半；group=1 才会超过 fp16。把离群倍数从 20 降到 2 后，per-tensor 的 scale 不再被极端值主导，<code>mean_error</code> 会明显下降。说明Quantization效果取决于数据分布，不只是算法。</li>
     </ol>
   </details>
-<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch31-1">卡 1 · 数值范围和格点是什么意思</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch31-2">卡 2 · 4bit 为什么大约省 4 倍</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch31-3">卡 3 · 量化误差从哪来</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch31-1">卡 1 · 数值范围和格点是什么意思</a></li><li><a href="#card-ch31-2">卡 2 · 4bit 为什么大约省 4 倍</a></li><li><a href="#card-ch31-3">卡 3 · 量化误差从哪来</a></li></ol><a class="chapter-map-top" href="#ch31">回本章开头</a></div></aside></div></section>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch31-1">卡 1 · 数值范围和格点是什么意思</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch31-2">卡 2 · 4bit 为什么大约省 4 倍</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch31-3">卡 3 · Quantization Error从哪来</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch31-1">卡 1 · 数值范围和格点是什么意思</a></li><li><a href="#card-ch31-2">卡 2 · 4bit 为什么大约省 4 倍</a></li><li><a href="#card-ch31-3">卡 3 · Quantization Error从哪来</a></li></ol><a class="chapter-map-top" href="#ch31">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch30.html">← 35 安全与对齐</a>
-<a href="ch32.html">37 长上下文与位置外推 →</a>
+<a href="ch30.html">← 35 安全与 Alignment</a>
+<a href="ch32.html">37 Context Window →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch14.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch14.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -394,11 +395,11 @@ MultiHead(X) = Concat(head_1, …, head_h) W_O
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Attention</strong>: Assigns weights to positions by relevance; Solves: directly modeling long-distance dependencies.</li>
-<li><strong>Self-attention</strong>: Each position in a sequence looks at all the others; Solves: the core of the Transformer.</li>
-<li><strong>Multi-head attention</strong>: Several attention heads run in parallel and focus on different subspaces; Solves: capturing multiple kinds of relationships at once.</li>
-<li><strong>Transformer</strong> (extension): A parallelizable architecture built around attention; Solves: the foundation of the large-model era.</li>
-<li><strong>Encoder / decoder</strong> (extension): The encoder reads the input, and the decoder generates token by token; Solves: separating understanding from generation.</li>
+<li><strong>Attention</strong>: A mechanism that weights and aggregates information from different sequence positions by relevance scores. Role: Builds long-range dependencies directly instead of passing state through recurrence. <a href="glossary.html#term-attention">Glossary</a></li>
+<li><strong>Self-Attention</strong>: Attention where each position attends to other positions in the same sequence. Role: The core context-encoding operation inside a Transformer. <a href="glossary.html#term-self-attention">Glossary</a></li>
+<li><strong>Query / Key / Value</strong>: The three projections in Attention: Query seeks matches, Key provides the index, and Value carries the content being weighted. Role: Separates relevance scoring from content retrieval into three learnable steps. <a href="glossary.html#term-query-key-value">Glossary</a></li>
+<li><strong>Causal Mask</strong>: A mask that blocks future positions in generative Attention so position i sees only Tokens up to i. Role: Prevents looking at answers during training and keeps Autoregressive Generation consistent. <a href="glossary.html#term-causal-mask">Glossary</a></li>
+<li><strong>Multi-Head Attention</strong>: Several Attention heads compute weights in parallel subspaces and concatenate their outputs. Role: Captures syntax, coreference, position, and other relations simultaneously. <a href="glossary.html#term-multi-head-attention">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Attention turns &quot;every word looks at every other word&quot; from an averaging operation into a learnable dynamic weighted average: Q and K compute matching scores, softmax turns the scores into weights that sum to 1 per row, and the weights take a weighted sum of V. Dividing by √d_k controls the variance of the dot product, the causal mask lets the decoder see only the past, multi-head lets the model divide work across several subspaces in parallel and then fuse it with W_O. It buys short paths and parallel training, at the cost of O(n²) compute and GPU memory; KV cache, FlashAttention, and sparse attention are engineering trade-offs built around that cost.</p>

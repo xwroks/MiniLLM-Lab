@@ -24,7 +24,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=7e3a03984d">
-<link rel="stylesheet" href="tutorial.css?v=3b3d55b3c5">
+<link rel="stylesheet" href="tutorial.css?v=e82513bbf0">
 <link rel="stylesheet" href="diagram-anim.css?v=1e57258003">
 <link rel="stylesheet" href="charts/runtime.css?v=a06c85b619">
 </head>
@@ -32,7 +32,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="Close table of contents">×</button>
-<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.30 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch4.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
+<div class="tut-brand"><a href="index.html" title="Back to tutorial home"><strong>MiniLLM-Lab</strong><span>AI large language model development tutorial for beginners</span><span>V1 Tutorial</span><span>Author: Peng Tao</span><span class="tut-version-line">Tutorial v1.0.31 · Code v1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch between light and dark themes"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">Dark</span></button><a class="tut-lang-switch" href="../ch4.html" data-lang-switch="zh" aria-label="Switch to Chinese" title="Switch to Chinese" lang="zh-CN">中文</a></div>
 <nav class="tut-nav">
 <div class="tut-group">Getting Started</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>What AI Is</a>
@@ -107,6 +107,7 @@
 </div>
 <div class="tut-group">Practice &amp; tools</div><div>
 <a data-page="search.html" href="search.html">⌕ Search tutorial</a>
+<a data-page="glossary.html" href="glossary.html">❖ Glossary</a>
 <a data-page="exercises.html" href="exercises.html">✎ Chapter exercise index</a>
 <a data-page="reference.html" href="reference.html">⌘ Quick reference</a>
 <a data-page="matrix.html" href="matrix.html">▦ Objective–exercise matrix</a>
@@ -271,11 +272,11 @@
 </ul>
 <h2 id="term-cards">Terminology Cards</h2>
 <ul>
-<li><strong>Gradient</strong>: The direction in which a function rises fastest, pointing up the steepest slope; Solves: tells each parameter which way to move.</li>
-<li><strong>Learning rate</strong>: How far each step moves along the gradient; Solves: controls the step size and prevents oscillation or slowness.</li>
-<li><strong>Probability</strong> (extension): The likelihood that an event occurs, ranging from 0 to 1; Solves: gives model outputs comparable confidence scores.</li>
-<li><strong>Cross-entropy</strong> (extension): The gap between the predicted distribution and the true distribution; Solves: the standard loss for classification and language models.</li>
-<li><strong>Softmax</strong> (extension): Turns a set of scores into a probability distribution; Solves: normalizes multiclass outputs.</li>
+<li><strong>Gradient</strong>: A vector of partial derivatives pointing in the direction of steepest increase. Role: Tells training which way and how much to adjust each parameter. <a href="glossary.html#term-gradient">Glossary</a></li>
+<li><strong>Learning Rate</strong>: The step size taken along the negative Gradient when updating parameters. Role: Controls training speed and stability: too large oscillates, too small crawls. <a href="glossary.html#term-learning-rate">Glossary</a></li>
+<li><strong>Backpropagation</strong>: The process of applying the chain rule backward from Loss to compute every parameter's Gradient. Role: Gives all parameters in a large network an update direction. <a href="glossary.html#term-backpropagation">Glossary</a></li>
+<li><strong>Optimizer</strong>: An algorithm such as SGD or AdamW that updates model parameters from Gradients. Role: Decides how parameters move each step and maintains momentum or second-order statistics. <a href="glossary.html#term-optimizer">Glossary</a></li>
+<li><strong>Warmup</strong>: Gradually raising the Learning Rate from a small value to its target during early training. Role: Reduces early-training divergence from unstable parameters and Optimizer state. <a href="glossary.html#term-warmup">Glossary</a></li>
 </ul>
 <h2 id="summary">Summary</h2>
 <p>Starting from &quot;how do you get down a hill blindfolded?&quot;, we found that random wandering is inefficient, so we used slope information: the gradient. The gradient points uphill, its opposite points downhill, and walking that way is gradient descent. The learning rate controls the step size, and optimizers such as Adam make the walk smarter. This is the core algorithm behind neural network training.</p>

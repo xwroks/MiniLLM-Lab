@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>损失函数 · MiniLLM-Lab 教程</title>
+<title>Loss 函数 · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch8.html">
 <link rel="alternate" hreflang="en" href="en/ch8.html">
 <link rel="alternate" hreflang="x-default" href="ch8.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch8.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch8.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a class="active" data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a class="active" data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,49 +120,49 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch8.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch8"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>损失函数</h1><p class="chapter-subtitle">把「错得多离谱」变成一个数</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 20 分钟</span><span>前置：<a href="ch7.html">激活函数</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch7.html">08 · 激活函数</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch7.html">前置章节</a>，或看 <a href="basics.html#basic8">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按任务选损失：回归用均方误差（MSE），分类用交叉熵</li><li>能解释为什么「自信且错误」会被重罚</li><li>能说清标签平滑改了什么、代价是什么</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>MSE 在惩罚什么样的错误？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>预测差多少就平方多少，差得越远罚得越重。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>预测 3、目标 5，误差平方 4；预测 4.5，误差平方 0.25。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>MSE 是预测减目标的平方再取平均，常用于回归。</p></details><a class="math-translator-card" href="#card-ch8-1">对应知识卡：卡 1 · MSE 在惩罚什么样的错误</a></section><div class="callout callout-tip">
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch8"><div class="chapter-header"><span class="chapter-num">09 · 神经网络</span><h1>Loss 函数</h1><p class="chapter-subtitle">把「错得多离谱」变成一个数</p></div><div class="chapter-meta"><span class="tut-badge">核心</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 20 分钟</span><span>前置：<a href="ch7.html">Activation 函数</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch7.html">08 · Activation 函数</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch7.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能按任务选Loss：回归用MSE，分类用Cross-Entropy</li><li>能解释为什么「自信且错误」会被重罚</li><li>能说清标签平滑改了什么、代价是什么</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>MSE 在惩罚什么样的错误？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>预测差多少就平方多少，差得越远罚得越重。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>预测 3、目标 5，误差平方 4；预测 4.5，误差平方 0.25。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>MSE 是预测减目标的平方再取平均，常用于回归。</p></details><a class="math-translator-card" href="#card-ch8-1">对应知识卡：卡 1 · MSE 在惩罚什么样的错误</a></section><div class="callout callout-tip">
 <div class="callout-title">卡住了？</div>
-          <p style="margin:0">先看 <a href="basics.html#basic8">基础卷 8：损失与反向传播</a>，理解误差怎么传回去再回来。</p>
+          <p style="margin:0">先看 <a href="basics.html#basic8">基础卷 8：Loss与Backpropagation</a>，理解误差怎么传回去再回来。</p>
         </div>
 <h3>开场问题</h3>
-<p>神经网络预测了一个结果，和真实答案有差距。但「差距」是模糊的——差多少算好？怎么告诉模型「你这次错得很离谱，下次要改」？我们需要一个明确的数字，来衡量预测的好坏，并且这个数字要能指导梯度下降优化参数。</p>
+<p>神经网络预测了一个结果，和真实答案有差距。但「差距」是模糊的——差多少算好？怎么告诉模型「你这次错得很离谱，下次要改」？我们需要一个明确的数字，来衡量预测的好坏，并且这个数字要能指导Gradient Descent优化参数。</p>
 <h3>最小方案：直接算差值</h3>
 <p>最朴素的想法：预测值减真实值，取绝对值。比如预测价格105元，真实100元，差5元——这是<strong>单个样本的绝对误差</strong>；对多个样本取平均才是 MAE（平均绝对误差）。</p>
 <h3>发现不足：尖点不可导，大错误惩罚太轻</h3>
-<p>MAE 有两个问题：第一，绝对值在 0 点不可导。工程上可以用<strong>次梯度</strong>（例如把 0 点的导数取 0）继续优化，但尖点附近的更新不如平滑损失稳定；第二，对大错误的惩罚不够——差10和差100，MAE只是10倍，但实际影响可能远大于10倍。我们希望「大错特错」时模型能收到强烈信号。</p>
-<h3>迭代：均方误差（MSE）</h3>
-<p>把差值平方再取平均：<code>MSE = (预测-真实)² 的平均</code>。平方有两个好处：第一，处处可导（包括 0 点），梯度下降友好；第二，大错误被放大——差10是100，差100是10000，惩罚力度按平方增长。回归任务（预测数值）常用MSE。</p>
-<h3>分类任务：交叉熵损失</h3>
-<p>但大模型是分类任务——从词表里选一个词。<a href="ch5.html">第 6 章</a>讲过，模型输出的是每个词的概率，我们用<strong>交叉熵损失</strong>：loss = -log(正确答案的概率)。</p>
+<p>MAE 有两个问题：第一，绝对值在 0 点不可导。工程上可以用<strong>Subgradient</strong>（例如把 0 点的导数取 0）继续优化，但尖点附近的更新不如平滑Loss稳定；第二，对大错误的惩罚不够——差10和差100，MAE只是10倍，但实际影响可能远大于10倍。我们希望「大错特错」时模型能收到强烈信号。</p>
+<h3>迭代：MSE</h3>
+<p>把差值平方再取平均：<code>MSE = (预测-真实)² 的平均</code>。平方有两个好处：第一，处处可导（包括 0 点），Gradient Descent友好；第二，大错误被放大——差10是100，差100是10000，惩罚力度按平方增长。回归任务（预测数值）常用MSE。</p>
+<h3>分类任务：Cross-Entropy Loss</h3>
+<p>但大模型是分类任务——从Vocabulary里选一个词。<a href="ch5.html">第 6 章</a>讲过，模型输出的是每个词的概率，我们用<strong>Cross-Entropy Loss</strong>：Loss = -log(正确答案的概率)。</p>
 <div class="callout callout-tip">
 <div class="callout-title">为什么分类不用MSE</div>
-          <p style="margin:0">MSE假设误差服从高斯分布，适合回归。分类任务的输出是概率分布，误差服从多项分布，交叉熵是对应的最大似然估计。用MSE训练分类模型，梯度会很小，收敛很慢。</p>
+          <p style="margin:0">MSE假设误差服从高斯分布，适合回归。分类任务的输出是概率分布，误差服从多项分布，Cross-Entropy是对应的最大似然估计。用MSE训练分类模型，Gradient会很小，收敛很慢。</p>
         </div>
 <figure class="chart-figure" data-chart="loss-curves" data-fallback="diagrams/loss-curves.svg">
-  <div class="chart-stage" role="img" aria-label="交叉熵、MAE、MSE 随正确类概率 p 的变化"></div>
-  <noscript><img src="diagrams/loss-curves.svg" alt="交叉熵、MAE、MSE 随正确类概率变化的对比曲线"></noscript>
-  <figcaption>图 9-1　三种损失随正确类概率 p 的变化。p=0.01 时交叉熵 4.61，MAE 0.99、MSE 0.98——自信且错误会被重罚。</figcaption>
+  <div class="chart-stage" role="img" aria-label="Cross-Entropy、MAE、MSE 随正确类概率 p 的变化"></div>
+  <noscript><img src="diagrams/loss-curves.svg" alt="Cross-Entropy、MAE、MSE 随正确类概率变化的对比曲线"></noscript>
+  <figcaption>图 9-1　三种Loss随正确类概率 p 的变化。p=0.01 时Cross-Entropy 4.61，MAE 0.99、MSE 0.98——自信且错误会被重罚。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><caption>ce</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0.01</td><td>4.60517</td></tr><tr><td>0.02</td><td>3.91202</td></tr><tr><td>0.03</td><td>3.50656</td></tr><tr><td>0.04</td><td>3.21888</td></tr><tr><td>0.05</td><td>2.99573</td></tr><tr><td>0.06</td><td>2.81341</td></tr><tr><td>0.07</td><td>2.65926</td></tr><tr><td>0.08</td><td>2.52573</td></tr><tr><td>0.09</td><td>2.40795</td></tr><tr><td>0.1</td><td>2.30259</td></tr><tr><td>0.11</td><td>2.20728</td></tr><tr><td>0.12</td><td>2.12026</td></tr><tr><td>0.13</td><td>2.04022</td></tr><tr><td>0.14</td><td>1.96611</td></tr><tr><td>0.15</td><td>1.89712</td></tr><tr><td>0.16</td><td>1.83258</td></tr><tr><td>0.17</td><td>1.77196</td></tr><tr><td>0.18</td><td>1.7148</td></tr><tr><td>0.19</td><td>1.66073</td></tr><tr><td>0.2</td><td>1.60944</td></tr><tr><td>0.21</td><td>1.56065</td></tr><tr><td>0.22</td><td>1.51413</td></tr><tr><td>0.23</td><td>1.46968</td></tr><tr><td>0.24</td><td>1.42712</td></tr><tr><td>0.25</td><td>1.38629</td></tr><tr><td>0.26</td><td>1.34707</td></tr><tr><td>0.27</td><td>1.30933</td></tr><tr><td>0.28</td><td>1.27297</td></tr><tr><td>0.29</td><td>1.23787</td></tr><tr><td>0.3</td><td>1.20397</td></tr><tr><td>0.31</td><td>1.17118</td></tr><tr><td>0.32</td><td>1.13943</td></tr><tr><td>0.33</td><td>1.10866</td></tr><tr><td>0.34</td><td>1.07881</td></tr><tr><td>0.35</td><td>1.04982</td></tr><tr><td>0.36</td><td>1.02165</td></tr><tr><td>0.37</td><td>0.994252</td></tr><tr><td>0.38</td><td>0.967584</td></tr><tr><td>0.39</td><td>0.941609</td></tr><tr><td>0.4</td><td>0.916291</td></tr><tr><td>0.41</td><td>0.891598</td></tr><tr><td>0.42</td><td>0.867501</td></tr><tr><td>0.43</td><td>0.84397</td></tr><tr><td>0.44</td><td>0.820981</td></tr><tr><td>0.45</td><td>0.798508</td></tr><tr><td>0.46</td><td>0.776529</td></tr><tr><td>0.47</td><td>0.755023</td></tr><tr><td>0.48</td><td>0.733969</td></tr><tr><td>0.49</td><td>0.71335</td></tr><tr><td>0.5</td><td>0.693147</td></tr><tr><td>0.51</td><td>0.673345</td></tr><tr><td>0.52</td><td>0.653926</td></tr><tr><td>0.53</td><td>0.634878</td></tr><tr><td>0.54</td><td>0.616186</td></tr><tr><td>0.55</td><td>0.597837</td></tr><tr><td>0.56</td><td>0.579818</td></tr><tr><td>0.57</td><td>0.562119</td></tr><tr><td>0.58</td><td>0.544727</td></tr><tr><td>0.59</td><td>0.527633</td></tr><tr><td>0.6</td><td>0.510826</td></tr><tr><td>0.61</td><td>0.494296</td></tr><tr><td>0.62</td><td>0.478036</td></tr><tr><td>0.63</td><td>0.462035</td></tr><tr><td>0.64</td><td>0.446287</td></tr><tr><td>0.65</td><td>0.430783</td></tr><tr><td>0.66</td><td>0.415515</td></tr><tr><td>0.67</td><td>0.400478</td></tr><tr><td>0.68</td><td>0.385662</td></tr><tr><td>0.69</td><td>0.371064</td></tr><tr><td>0.7</td><td>0.356675</td></tr><tr><td>0.71</td><td>0.34249</td></tr><tr><td>0.72</td><td>0.328504</td></tr><tr><td>0.73</td><td>0.314711</td></tr><tr><td>0.74</td><td>0.301105</td></tr><tr><td>0.75</td><td>0.287682</td></tr><tr><td>0.76</td><td>0.274437</td></tr><tr><td>0.77</td><td>0.261365</td></tr><tr><td>0.78</td><td>0.248461</td></tr><tr><td>0.79</td><td>0.235722</td></tr><tr><td>0.8</td><td>0.223144</td></tr><tr><td>0.81</td><td>0.210721</td></tr><tr><td>0.82</td><td>0.198451</td></tr><tr><td>0.83</td><td>0.18633</td></tr><tr><td>0.84</td><td>0.174353</td></tr><tr><td>0.85</td><td>0.162519</td></tr><tr><td>0.86</td><td>0.150823</td></tr><tr><td>0.87</td><td>0.139262</td></tr><tr><td>0.88</td><td>0.127833</td></tr><tr><td>0.89</td><td>0.116534</td></tr><tr><td>0.9</td><td>0.105361</td></tr><tr><td>0.91</td><td>0.094311</td></tr><tr><td>0.92</td><td>0.083382</td></tr><tr><td>0.93</td><td>0.072571</td></tr><tr><td>0.94</td><td>0.061875</td></tr><tr><td>0.95</td><td>0.051293</td></tr><tr><td>0.96</td><td>0.040822</td></tr><tr><td>0.97</td><td>0.030459</td></tr><tr><td>0.98</td><td>0.020203</td></tr><tr><td>0.99</td><td>0.01005</td></tr><tr><td>1</td><td>0</td></tr></tbody></table><table><caption>mae</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0.01</td><td>0.99</td></tr><tr><td>0.02</td><td>0.98</td></tr><tr><td>0.03</td><td>0.97</td></tr><tr><td>0.04</td><td>0.96</td></tr><tr><td>0.05</td><td>0.95</td></tr><tr><td>0.06</td><td>0.94</td></tr><tr><td>0.07</td><td>0.93</td></tr><tr><td>0.08</td><td>0.92</td></tr><tr><td>0.09</td><td>0.91</td></tr><tr><td>0.1</td><td>0.9</td></tr><tr><td>0.11</td><td>0.89</td></tr><tr><td>0.12</td><td>0.88</td></tr><tr><td>0.13</td><td>0.87</td></tr><tr><td>0.14</td><td>0.86</td></tr><tr><td>0.15</td><td>0.85</td></tr><tr><td>0.16</td><td>0.84</td></tr><tr><td>0.17</td><td>0.83</td></tr><tr><td>0.18</td><td>0.82</td></tr><tr><td>0.19</td><td>0.81</td></tr><tr><td>0.2</td><td>0.8</td></tr><tr><td>0.21</td><td>0.79</td></tr><tr><td>0.22</td><td>0.78</td></tr><tr><td>0.23</td><td>0.77</td></tr><tr><td>0.24</td><td>0.76</td></tr><tr><td>0.25</td><td>0.75</td></tr><tr><td>0.26</td><td>0.74</td></tr><tr><td>0.27</td><td>0.73</td></tr><tr><td>0.28</td><td>0.72</td></tr><tr><td>0.29</td><td>0.71</td></tr><tr><td>0.3</td><td>0.7</td></tr><tr><td>0.31</td><td>0.69</td></tr><tr><td>0.32</td><td>0.68</td></tr><tr><td>0.33</td><td>0.67</td></tr><tr><td>0.34</td><td>0.66</td></tr><tr><td>0.35</td><td>0.65</td></tr><tr><td>0.36</td><td>0.64</td></tr><tr><td>0.37</td><td>0.63</td></tr><tr><td>0.38</td><td>0.62</td></tr><tr><td>0.39</td><td>0.61</td></tr><tr><td>0.4</td><td>0.6</td></tr><tr><td>0.41</td><td>0.59</td></tr><tr><td>0.42</td><td>0.58</td></tr><tr><td>0.43</td><td>0.57</td></tr><tr><td>0.44</td><td>0.56</td></tr><tr><td>0.45</td><td>0.55</td></tr><tr><td>0.46</td><td>0.54</td></tr><tr><td>0.47</td><td>0.53</td></tr><tr><td>0.48</td><td>0.52</td></tr><tr><td>0.49</td><td>0.51</td></tr><tr><td>0.5</td><td>0.5</td></tr><tr><td>0.51</td><td>0.49</td></tr><tr><td>0.52</td><td>0.48</td></tr><tr><td>0.53</td><td>0.47</td></tr><tr><td>0.54</td><td>0.46</td></tr><tr><td>0.55</td><td>0.45</td></tr><tr><td>0.56</td><td>0.44</td></tr><tr><td>0.57</td><td>0.43</td></tr><tr><td>0.58</td><td>0.42</td></tr><tr><td>0.59</td><td>0.41</td></tr><tr><td>0.6</td><td>0.4</td></tr><tr><td>0.61</td><td>0.39</td></tr><tr><td>0.62</td><td>0.38</td></tr><tr><td>0.63</td><td>0.37</td></tr><tr><td>0.64</td><td>0.36</td></tr><tr><td>0.65</td><td>0.35</td></tr><tr><td>0.66</td><td>0.34</td></tr><tr><td>0.67</td><td>0.33</td></tr><tr><td>0.68</td><td>0.32</td></tr><tr><td>0.69</td><td>0.31</td></tr><tr><td>0.7</td><td>0.3</td></tr><tr><td>0.71</td><td>0.29</td></tr><tr><td>0.72</td><td>0.28</td></tr><tr><td>0.73</td><td>0.27</td></tr><tr><td>0.74</td><td>0.26</td></tr><tr><td>0.75</td><td>0.25</td></tr><tr><td>0.76</td><td>0.24</td></tr><tr><td>0.77</td><td>0.23</td></tr><tr><td>0.78</td><td>0.22</td></tr><tr><td>0.79</td><td>0.21</td></tr><tr><td>0.8</td><td>0.2</td></tr><tr><td>0.81</td><td>0.19</td></tr><tr><td>0.82</td><td>0.18</td></tr><tr><td>0.83</td><td>0.17</td></tr><tr><td>0.84</td><td>0.16</td></tr><tr><td>0.85</td><td>0.15</td></tr><tr><td>0.86</td><td>0.14</td></tr><tr><td>0.87</td><td>0.13</td></tr><tr><td>0.88</td><td>0.12</td></tr><tr><td>0.89</td><td>0.11</td></tr><tr><td>0.9</td><td>0.1</td></tr><tr><td>0.91</td><td>0.09</td></tr><tr><td>0.92</td><td>0.08</td></tr><tr><td>0.93</td><td>0.07</td></tr><tr><td>0.94</td><td>0.06</td></tr><tr><td>0.95</td><td>0.05</td></tr><tr><td>0.96</td><td>0.04</td></tr><tr><td>0.97</td><td>0.03</td></tr><tr><td>0.98</td><td>0.02</td></tr><tr><td>0.99</td><td>0.01</td></tr><tr><td>1</td><td>0</td></tr></tbody></table><table><caption>mse</caption><thead><tr><th scope="col">x</th><th scope="col">y</th></tr></thead><tbody><tr><td>0.01</td><td>0.9801</td></tr><tr><td>0.02</td><td>0.9604</td></tr><tr><td>0.03</td><td>0.9409</td></tr><tr><td>0.04</td><td>0.9216</td></tr><tr><td>0.05</td><td>0.9025</td></tr><tr><td>0.06</td><td>0.8836</td></tr><tr><td>0.07</td><td>0.8649</td></tr><tr><td>0.08</td><td>0.8464</td></tr><tr><td>0.09</td><td>0.8281</td></tr><tr><td>0.1</td><td>0.81</td></tr><tr><td>0.11</td><td>0.7921</td></tr><tr><td>0.12</td><td>0.7744</td></tr><tr><td>0.13</td><td>0.7569</td></tr><tr><td>0.14</td><td>0.7396</td></tr><tr><td>0.15</td><td>0.7225</td></tr><tr><td>0.16</td><td>0.7056</td></tr><tr><td>0.17</td><td>0.6889</td></tr><tr><td>0.18</td><td>0.6724</td></tr><tr><td>0.19</td><td>0.6561</td></tr><tr><td>0.2</td><td>0.64</td></tr><tr><td>0.21</td><td>0.6241</td></tr><tr><td>0.22</td><td>0.6084</td></tr><tr><td>0.23</td><td>0.5929</td></tr><tr><td>0.24</td><td>0.5776</td></tr><tr><td>0.25</td><td>0.5625</td></tr><tr><td>0.26</td><td>0.5476</td></tr><tr><td>0.27</td><td>0.5329</td></tr><tr><td>0.28</td><td>0.5184</td></tr><tr><td>0.29</td><td>0.5041</td></tr><tr><td>0.3</td><td>0.49</td></tr><tr><td>0.31</td><td>0.4761</td></tr><tr><td>0.32</td><td>0.4624</td></tr><tr><td>0.33</td><td>0.4489</td></tr><tr><td>0.34</td><td>0.4356</td></tr><tr><td>0.35</td><td>0.4225</td></tr><tr><td>0.36</td><td>0.4096</td></tr><tr><td>0.37</td><td>0.3969</td></tr><tr><td>0.38</td><td>0.3844</td></tr><tr><td>0.39</td><td>0.3721</td></tr><tr><td>0.4</td><td>0.36</td></tr><tr><td>0.41</td><td>0.3481</td></tr><tr><td>0.42</td><td>0.3364</td></tr><tr><td>0.43</td><td>0.3249</td></tr><tr><td>0.44</td><td>0.3136</td></tr><tr><td>0.45</td><td>0.3025</td></tr><tr><td>0.46</td><td>0.2916</td></tr><tr><td>0.47</td><td>0.2809</td></tr><tr><td>0.48</td><td>0.2704</td></tr><tr><td>0.49</td><td>0.2601</td></tr><tr><td>0.5</td><td>0.25</td></tr><tr><td>0.51</td><td>0.2401</td></tr><tr><td>0.52</td><td>0.2304</td></tr><tr><td>0.53</td><td>0.2209</td></tr><tr><td>0.54</td><td>0.2116</td></tr><tr><td>0.55</td><td>0.2025</td></tr><tr><td>0.56</td><td>0.1936</td></tr><tr><td>0.57</td><td>0.1849</td></tr><tr><td>0.58</td><td>0.1764</td></tr><tr><td>0.59</td><td>0.1681</td></tr><tr><td>0.6</td><td>0.16</td></tr><tr><td>0.61</td><td>0.1521</td></tr><tr><td>0.62</td><td>0.1444</td></tr><tr><td>0.63</td><td>0.1369</td></tr><tr><td>0.64</td><td>0.1296</td></tr><tr><td>0.65</td><td>0.1225</td></tr><tr><td>0.66</td><td>0.1156</td></tr><tr><td>0.67</td><td>0.1089</td></tr><tr><td>0.68</td><td>0.1024</td></tr><tr><td>0.69</td><td>0.0961</td></tr><tr><td>0.7</td><td>0.09</td></tr><tr><td>0.71</td><td>0.0841</td></tr><tr><td>0.72</td><td>0.0784</td></tr><tr><td>0.73</td><td>0.0729</td></tr><tr><td>0.74</td><td>0.0676</td></tr><tr><td>0.75</td><td>0.0625</td></tr><tr><td>0.76</td><td>0.0576</td></tr><tr><td>0.77</td><td>0.0529</td></tr><tr><td>0.78</td><td>0.0484</td></tr><tr><td>0.79</td><td>0.0441</td></tr><tr><td>0.8</td><td>0.04</td></tr><tr><td>0.81</td><td>0.0361</td></tr><tr><td>0.82</td><td>0.0324</td></tr><tr><td>0.83</td><td>0.0289</td></tr><tr><td>0.84</td><td>0.0256</td></tr><tr><td>0.85</td><td>0.0225</td></tr><tr><td>0.86</td><td>0.0196</td></tr><tr><td>0.87</td><td>0.0169</td></tr><tr><td>0.88</td><td>0.0144</td></tr><tr><td>0.89</td><td>0.0121</td></tr><tr><td>0.9</td><td>0.01</td></tr><tr><td>0.91</td><td>0.0081</td></tr><tr><td>0.92</td><td>0.0064</td></tr><tr><td>0.93</td><td>0.0049</td></tr><tr><td>0.94</td><td>0.0036</td></tr><tr><td>0.95</td><td>0.0025</td></tr><tr><td>0.96</td><td>0.0016</td></tr><tr><td>0.97</td><td>0.0009</td></tr><tr><td>0.98</td><td>0.0004</td></tr><tr><td>0.99</td><td>0.0001</td></tr><tr><td>1</td><td>0</td></tr></tbody></table></details></figure>
-<h3>常见损失函数一览</h3>
+<h3>常见Loss 函数一览</h3>
 <div class="table-wrap">
 <table>
             <colgroup><col style="width:25%"><col style="width:35%"><col style="width:40%"></colgroup>
-            <thead><tr><th>损失函数</th><th>适用场景</th><th>特点</th></tr></thead>
+            <thead><tr><th>Loss 函数</th><th>适用场景</th><th>特点</th></tr></thead>
             <tbody>
-              <tr><td>MSE 均方误差</td><td>回归（预测数值）</td><td>大错误惩罚重，处处可导</td></tr>
-              <tr><td>MAE 平均绝对误差</td><td>回归，对异常值鲁棒</td><td>0点不可导（可用次梯度），大错误惩罚线性</td></tr>
-              <tr><td>交叉熵</td><td>分类（大模型主流）</td><td>概率分布的自然距离，梯度形式简单</td></tr>
-              <tr><td>对比损失</td><td>embedding学习</td><td>让相似的靠近，不相似的远离</td></tr>
-              <tr><td>DPO损失</td><td>偏好对齐</td><td>直接用偏好对优化，不需要训练奖励模型</td></tr>
+              <tr><td>MSE MSE</td><td>回归（预测数值）</td><td>大错误惩罚重，处处可导</td></tr>
+              <tr><td>MAE 平均绝对误差</td><td>回归，对异常值鲁棒</td><td>0点不可导（可用 Subgradient），大错误惩罚线性</td></tr>
+              <tr><td>Cross-Entropy</td><td>分类（大模型主流）</td><td>概率分布的自然距离，Gradient形式简单</td></tr>
+              <tr><td>对比Loss</td><td>Embedding学习</td><td>让相似的靠近，不相似的远离</td></tr>
+              <tr><td>DPOLoss</td><td>Alignment</td><td>直接用Preference Pair优化，不需要训练Reward Model</td></tr>
             </tbody>
           </table>
         </div>
-<h3>损失函数和梯度下降的关系</h3>
-<p>损失函数是「目标」——我们要最小化它。梯度下降是「方法」——算损失对每个参数的梯度，往反方向走。两者配合：前向传播算损失，反向传播算梯度，优化器更新参数。损失函数选得好不好，直接决定模型能不能学好。</p>
-<h3>为什么损失函数必须可导</h3>
-<p>梯度下降要沿导数走，所以损失函数必须对参数可导——这就是为什么分类任务不用「预测对了几个」这种离散计数：它要么对要么错，导数处处为 0，模型不知道该往哪改。交叉熵把「正确类的概率」平滑地映射成一个连续值，概率偏离正确方向一点点，loss 就变大一点点，梯度才有方向。MSE 处处可导，MAE 除 0 点外可导（0 点可用次梯度），二者都是「错得多离谱」的可导代理，而不是最终业务指标本身。</p>
+<h3>Loss 函数和Gradient Descent的关系</h3>
+<p>Loss 函数是「目标」——我们要最小化它。Gradient Descent是「方法」——算Loss对每个参数的Gradient，往反方向走。两者配合：前向传播算Loss，Backpropagation算Gradient，Optimizer更新参数。Loss 函数选得好不好，直接决定模型能不能学好。</p>
+<h3>为什么Loss 函数必须可导</h3>
+<p>Gradient Descent要沿导数走，所以Loss 函数必须对参数可导——这就是为什么分类任务不用「预测对了几个」这种离散计数：它要么对要么错，导数处处为 0，模型不知道该往哪改。Cross-Entropy把「正确类的概率」平滑地映射成一个连续值，概率偏离正确方向一点点，Loss 就变大一点点，Gradient才有方向。MSE 处处可导，MAE 除 0 点外可导（0 点可用 Subgradient），二者都是「错得多离谱」的可导代理，而不是最终业务指标本身。</p>
 <h3>标签平滑：别让模型太自信</h3>
-<p>交叉熵会鼓励模型把正确类概率推到 1——只要训练得够久，模型会对每个样本都「押满」。但真实数据里有标注噪声，过度自信会让模型在遇到难样本时错得很惨，输出分布也过度尖锐。<strong>标签平滑</strong>（Label Smoothing）的做法是：不再把正确类的目标设成 1、其余设成 0，而是设成 <code>1-ε</code> 和 <code>ε/(类别数-1)</code>。比如 5 分类、ε=0.1 时，正确类目标 0.9，其余四类各 0.025。这样 loss 不再逼模型输出 100% 的确定性，泛化通常更稳。代价是模型输出的概率会被系统性压低，做概率校准时要考虑这一点。</p>
+<p>Cross-Entropy会鼓励模型把正确类概率推到 1——只要训练得够久，模型会对每个样本都「押满」。但真实数据里有标注噪声，过度自信会让模型在遇到难样本时错得很惨，输出分布也过度尖锐。<strong>标签平滑</strong>（Label Smoothing）的做法是：不再把正确类的目标设成 1、其余设成 0，而是设成 <code>1-ε</code> 和 <code>ε/(类别数-1)</code>。比如 5 分类、ε=0.1 时，正确类目标 0.9，其余四类各 0.025。这样 Loss 不再逼模型输出 100% 的确定性，泛化通常更稳。代价是模型输出的概率会被系统性压低，做概率校准时要考虑这一点。</p>
 <h2 id="knowledge-cards">本章知识卡</h2>
 <h3 id="card-ch8-1">卡 1：MSE 在惩罚什么样的错误</h3>
 <ul>
@@ -170,49 +171,49 @@
 <li><strong>看图</strong>：图 9-1。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：预测 3、目标 5，误差平方 4；预测 4.5，误差平方 0.25。</li>
 <li><strong>一句话定义</strong>：MSE 是预测减目标的平方再取平均，常用于回归。</li>
-<li><strong>常见误会</strong>：回归用交叉熵、分类用 MSE。</li>
-<li><strong>检查题</strong>：能说出 MSE 与交叉熵分别适合什么任务，以及为什么。</li>
+<li><strong>常见误会</strong>：回归用Cross-Entropy、分类用 MSE。</li>
+<li><strong>检查题</strong>：能说出 MSE 与Cross-Entropy分别适合什么任务，以及为什么。</li>
 </ul>
-<h3 id="card-ch8-2">卡 2：交叉熵和 MSE 对分类错误有何不同</h3>
+<h3 id="card-ch8-2">卡 2：Cross-Entropy和 MSE 对分类错误有何不同</h3>
 <ul>
-<li><strong>问题</strong>：交叉熵和 MSE 对分类错误有何不同？</li>
-<li><strong>30 秒直觉</strong>：分类错得很自信时，交叉熵像抓住“又错又嘴硬”重罚。</li>
+<li><strong>问题</strong>：Cross-Entropy和 MSE 对分类错误有何不同？</li>
+<li><strong>30 秒直觉</strong>：分类错得很自信时，Cross-Entropy像抓住“又错又嘴硬”重罚。</li>
 <li><strong>看图</strong>：图 9-2。先找输入、输出和结论，再读图注。</li>
 <li><strong>手算/演示</strong>：正确类概率 0.1 时，分别算 CE 和 MSE，比较大小。</li>
-<li><strong>一句话定义</strong>：交叉熵直接惩罚正确类概率过低，MSE 对概率误差惩罚更平。</li>
+<li><strong>一句话定义</strong>：Cross-Entropy直接惩罚正确类概率过低，MSE 对概率误差惩罚更平。</li>
 <li><strong>常见误会</strong>：忘记对 batch 取平均。</li>
 <li><strong>检查题</strong>：能解释「自信且错误」为什么会被重罚。</li>
 </ul>
-<h3 id="card-ch8-3">卡 3：loss 地形和“取平均”有什么用</h3>
+<h3 id="card-ch8-3">卡 3：Loss 地形和“取平均”有什么用</h3>
 <ul>
-<li><strong>问题</strong>：loss 地形和“取平均”有什么用？</li>
+<li><strong>问题</strong>：Loss 地形和“取平均”有什么用？</li>
 <li><strong>30 秒直觉</strong>：地形图告诉你哪里有坑；取平均让每个样本的发言权差不多。</li>
 <li><strong>看图</strong>：图 9-1。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：两个样本 loss 为 0.2 和 1.8，算平均 1.0，再说为什么不能只看总和。</li>
-<li><strong>一句话定义</strong>：loss 地形是参数变化时损失的形状，平均让批量大小不影响量级。</li>
+<li><strong>手算/演示</strong>：两个样本 Loss 为 0.2 和 1.8，算平均 1.0，再说为什么不能只看总和。</li>
+<li><strong>一句话定义</strong>：Loss 地形是参数变化时Loss的形状，平均让批量大小不影响量级。</li>
 <li><strong>常见误会</strong>：类别不均衡只看 accuracy。</li>
-<li><strong>检查题</strong>：能手算一个小 batch 的交叉熵并取平均。</li>
+<li><strong>检查题</strong>：能手算一个小 batch 的Cross-Entropy并取平均。</li>
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>损失函数</strong>：衡量预测与目标差距的标量；解决：给训练一个可优化的方向。</li>
-<li><strong>MSE</strong>：均方误差，预测减目标的平方平均；解决：回归任务的常用损失。</li>
-<li><strong>反向传播</strong>（延伸）：从损失往回算每个参数的梯度；解决：让上百万参数都能被更新。</li>
-<li><strong>计算图</strong>（延伸）：把运算记录成节点与边；解决：自动求导的依据。</li>
-<li><strong>全连接层</strong>（延伸）：每个输入都连到每个输出；解决：特征混合与升维/降维。</li>
+<li><strong>Loss</strong>：衡量模型预测与目标之间差距的数值。 作用：给训练提供可优化、可下降的方向。 <a href="glossary.html#term-loss">词典</a></li>
+<li><strong>MSE</strong>：预测值与目标值之差的平方取平均，即均方误差。 作用：回归任务最常用的可导 Loss。 <a href="glossary.html#term-mse">词典</a></li>
+<li><strong>Cross-Entropy</strong>：衡量预测概率分布与真实目标分布差距的 Loss。 作用：分类与语言模型下一个 Token 预测的标准优化目标。 <a href="glossary.html#term-cross-entropy">词典</a></li>
+<li><strong>Softmax</strong>：把一组实数分数转成总和为 1 的概率分布的函数。 作用：让 Logits 或 Attention 分数可以被解释为概率或权重。 <a href="glossary.html#term-softmax">词典</a></li>
+<li><strong>Perplexity</strong>：平均 Cross-Entropy 取指数得到 exp(L)，可理解为模型平均在多少个候选间犹豫。 作用：用统一尺度观察语言模型预测质量。 <a href="glossary.html#term-perplexity">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>从「怎么衡量预测好坏」出发，我们从简单的差值开始，发现不可导、对大错误不敏感，于是迭代出MSE（回归）和交叉熵（分类）。损失函数把「错得多离谱」变成一个可优化的数字，是训练的指挥棒。</p>
+<p>从「怎么衡量预测好坏」出发，我们从简单的差值开始，发现不可导、对大错误不敏感，于是迭代出MSE（回归）和Cross-Entropy（分类）。Loss 函数把「错得多离谱」变成一个可优化的数字，是训练的指挥棒。</p>
 <div class="hands-on">
 <div class="hands-on-title">
 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            跑起来：对比不同损失函数
+            跑起来：对比不同Loss 函数
           </div>
 <div class="code-block">
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/07_loss_function.py</code></pre>
 </div>
-          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比 MSE、MAE、交叉熵在同一批预测上的数值，理解不同损失函数的行为差异。</p>
+          <p style="margin-bottom:0;font-size:14px;color:var(--text-secondary)">对比 MSE、MAE、Cross-Entropy在同一批预测上的数值，理解不同Loss 函数的行为差异。</p>
         </div>
 <h3>代码精读：07_loss_function.py 核心</h3>
 <div class="code-block">
@@ -226,7 +227,7 @@
 <span class="c1"># 交叉熵：分类任务用（大模型预测下一个词就是分类）</span>
 <span class="n">ce_loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>  <span class="c1"># 内部自动做 softmax + 负对数似然</span>
 <span class="c1"># 训练时：loss.backward() 自动算每个参数对 loss 的梯度</span></code></pre>
-</div><p>MSE 算“预测值和真实值差多少”，MAE 用绝对值衡量同一个差距，交叉熵算“预测概率和真实分布差多少”。实验中用 <code>F.mse_loss</code>、<code>F.l1_loss</code> 和 <code>F.cross_entropy</code> 直接调用，不需要手动写公式。大模型用交叉熵——预测下一个词本质是分类问题。</p>
+</div><p>MSE 算“预测值和真实值差多少”，MAE 用绝对值衡量同一个差距，Cross-Entropy算“预测概率和真实分布差多少”。实验中用 <code>F.mse_loss</code>、<code>F.l1_loss</code> 和 <code>F.cross_entropy</code> 直接调用，不需要手动写公式。大模型用Cross-Entropy——预测下一个词本质是分类问题。</p>
 <div class="code-ref">对应代码：labs/07_loss_function.py</div>
 <div class="callout callout-tip" style="margin-top:18px">
 <div class="callout-title">跑起来（对应实验）</div>
@@ -234,17 +235,17 @@
 <div class="code-header"><span class="code-lang">TEXT</span><button class="copy-btn">复制</button></div>
 <pre><code class="language-text">uv run python labs/07_loss_function.py</code></pre>
 </div>
-          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE、MAE 与交叉熵在同一批预测上的数值，看谁罚得更重。</p>
+          <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">对比 MSE、MAE 与Cross-Entropy在同一批预测上的数值，看谁罚得更重。</p>
         </div>
 <figure class="chart-figure" data-chart="loss-logits-vs-prob" data-fallback="diagrams/loss-logits-vs-prob.svg">
-  <div class="chart-stage" role="img" aria-label="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></div>
-  <noscript><img src="diagrams/loss-logits-vs-prob.svg" alt="交叉熵与 MSE 在分类任务上的梯度差异：交叉熵梯度为 p−y，MSE 梯度被 sigmoid 压扁"></noscript>
-  <figcaption>图 9-2　同样的错误，谁的梯度更大：交叉熵梯度是 |p−y|，MSE 的被 sigmoid 导数压到约 0.296 峰值。</figcaption>
+  <div class="chart-stage" role="img" aria-label="Cross-Entropy与 MSE 在分类任务上的Gradient差异：Cross-EntropyGradient为 p−y，MSE Gradient被 sigmoid 压扁"></div>
+  <noscript><img src="diagrams/loss-logits-vs-prob.svg" alt="Cross-Entropy与 MSE 在分类任务上的Gradient差异：Cross-EntropyGradient为 p−y，MSE Gradient被 sigmoid 压扁"></noscript>
+  <figcaption>图 9-2　同样的错误，谁的Gradient更大：Cross-EntropyGradient是 |p−y|，MSE 的被 sigmoid 导数压到约 0.296 峰值。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">target</th><td>1</td></tr></tbody></table></details></figure>
 <h2 id="common-errors">常见错误</h2>
 <ul>
-<li><strong>回归用交叉熵、分类用 MSE</strong>。损失和输出层不匹配，梯度会很小甚至方向错误。</li>
-<li><strong>忘记对 batch 取平均</strong>。loss 随 batch 大小线性变化，等效学习率也跟着漂移。</li>
+<li><strong>回归用Cross-Entropy、分类用 MSE</strong>。Loss和输出层不匹配，Gradient会很小甚至方向错误。</li>
+<li><strong>忘记对 batch 取平均</strong>。Loss 随 batch 大小线性变化，等效Learning Rate也跟着漂移。</li>
 <li><strong>类别不均衡只看 accuracy</strong>。全预测多数类也能有 95%，但少数类全错。</li>
 <li><strong>在不该平滑的地方做标签平滑</strong>。需要精确概率或校准的场景，平滑会系统性压低置信度。</li>
 </ul>
@@ -253,32 +254,32 @@
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
 <ul>
-<li>[ ] 能说出 MSE 与交叉熵分别适合什么任务，以及为什么；</li>
+<li>[ ] 能说出 MSE 与Cross-Entropy分别适合什么任务，以及为什么；</li>
 <li>[ ] 能解释「自信且错误」为什么会被重罚；</li>
-<li>[ ] 能手算一个小 batch 的交叉熵并取平均；</li>
+<li>[ ] 能手算一个小 batch 的Cross-Entropy并取平均；</li>
 <li>[ ] 能说清标签平滑改变了什么、代价是什么；</li>
-<li>[ ] 能跑通 <code>labs/07_loss_function.py</code>，并解释不同预测下的 loss 差异。</li>
+<li>[ ] 能跑通 <code>labs/07_loss_function.py</code>，并解释不同预测下的 Loss 差异。</li>
 </ul>
 <div class="think-box exercise-box" id="exercises-ch8">
 <div class="think-box-title">练习</div>
           <ol>
-            <li>MSE 和交叉熵分别适合什么任务？为什么分类通常用交叉熵？</li>
-            <li>模型对错误类别给出 0.99 的自信预测，为什么 loss 会非常大？</li>
+            <li>MSE 和Cross-Entropy分别适合什么任务？为什么分类通常用Cross-Entropy？</li>
+            <li>模型对错误类别给出 0.99 的自信预测，为什么 Loss 会非常大？</li>
             <li>5 分类、ε=0.1 时，标签平滑给正确类和其余类的目标概率分别是多少？它为什么能抑制过度自信，代价是什么？</li>
-          <li>运行 <code>labs/07_loss_function.py</code>，把第一个样本的 logits 第一行改成 <code>[0.1, 5.0, 4.0, 3.0, 2.0]</code>（正确答案仍是第 0 类），记录该样本的概率、单样本 loss 和总 loss 的变化，并解释为什么「自信且错误」比「不确定」更糟。</li></ol>
+          <li>运行 <code>labs/07_loss_function.py</code>，把第一个样本的 Logits 第一行改成 <code>[0.1, 5.0, 4.0, 3.0, 2.0]</code>（正确答案仍是第 0 类），记录该样本的概率、单样本 Loss 和总 Loss 的变化，并解释为什么「自信且错误」比「不确定」更糟。</li></ol>
           <details>
             <summary>参考答案</summary>
             <ol>
-              <li>MSE 适合回归；交叉熵适合分类/概率输出，对「自信且错误」的惩罚更强，梯度也更适合 softmax。</li>
-              <li>交叉熵是 −log(正确类概率)，正确类概率接近 0 时 −log p 会急剧增大。</li>
+              <li>MSE 适合回归；Cross-Entropy适合分类/概率输出，对「自信且错误」的惩罚更强，Gradient也更适合 Softmax。</li>
+              <li>Cross-Entropy是 −log(正确类概率)，正确类概率接近 0 时 −log p 会急剧增大。</li>
               <li>正确类目标 0.9，其余四类各 0.025；硬目标 0/1 会逼模型把概率推到极端，平滑后的目标更平缓，对标注噪声更稳；代价是输出概率被系统性压低，需要精确概率或校准的场景要慎用。</li>
-            <li>样本 1 给正确类的概率从约 0.520 掉到约 0.0048，单样本 loss 从约 0.654 涨到约 5.345，总 loss 从约 0.576 涨到约 2.140；模型越自信地押错，惩罚和一阶修正信号越强。若给正确类 0.5，loss 约 0.69，介于两者之间，说明「不确定」的代价远小于「自信地错」。</li></ol>
+            <li>样本 1 给正确类的概率从约 0.520 掉到约 0.0048，单样本 Loss 从约 0.654 涨到约 5.345，总 Loss 从约 0.576 涨到约 2.140；模型越自信地押错，惩罚和一阶修正信号越强。若给正确类 0.5，Loss 约 0.69，介于两者之间，说明「不确定」的代价远小于「自信地错」。</li></ol>
           </details>
-        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch8-1">卡 1 · MSE 在惩罚什么样的错误</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch8-2">卡 2 · 交叉熵和 MSE 对分类错误有何不同</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch8-3">卡 3 · loss 地形和“取平均”有什么用</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch8-3">卡 3 · loss 地形和“取平均”有什么用</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch8-1">卡 1 · MSE 在惩罚什么样的错误</a></li><li><a href="#card-ch8-2">卡 2 · 交叉熵和 MSE 对分类错误有何不同</a></li><li><a href="#card-ch8-3">卡 3 · loss 地形和“取平均”有什么用</a></li></ol><a class="chapter-map-top" href="#ch8">回本章开头</a></div></aside></div></section>
+        <div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch8-1">卡 1 · MSE 在惩罚什么样的错误</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch8-2">卡 2 · Cross-Entropy和 MSE 对分类错误有何不同</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch8-3">卡 3 · Loss 地形和“取平均”有什么用</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch8-3">卡 3 · Loss 地形和“取平均”有什么用</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch8-1">卡 1 · MSE 在惩罚什么样的错误</a></li><li><a href="#card-ch8-2">卡 2 · Cross-Entropy和 MSE 对分类错误有何不同</a></li><li><a href="#card-ch8-3">卡 3 · Loss 地形和“取平均”有什么用</a></li></ol><a class="chapter-map-top" href="#ch8">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
-<a href="ch7.html">← 08 激活函数</a>
-<a href="ch9.html">10 反向传播 →</a>
+<a href="ch7.html">← 08 Activation 函数</a>
+<a href="ch9.html">10 Backpropagation →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

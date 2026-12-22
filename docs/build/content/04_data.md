@@ -6,7 +6,7 @@ subtitle: 从原始 JSONL 到可复现的 batch
 duration: 50
 level: 基础
 objectives:
-- 能把杂乱的原始记录规范化、去重、按种子打散，并说明每一步失败的后果
+- 能把杂乱的原始记录规范化、Deduplication、按种子打散，并说明每一步失败的后果
 - 能设计"memmap + 索引 + manifest 指纹"的落盘方案，并算出文件大小
 - 能用长度分桶回答"padding 浪费了多少算力"
 example: examples/step04_data.py
@@ -30,7 +30,7 @@ commands:
 | 环节 | 如果不做 | 判据 |
 |---|---|---|
 | 规范化 | 三种 schema 混在一起，训练脚本要写分支 | 每条记录形状一致 |
-| 去重 | 重复样本被反复学习，分布被悄悄改变 | 去重后条数 = 唯一内容数 |
+| Deduplication | 重复样本被反复学习，分布被悄悄改变 | Deduplication后条数 = 唯一内容数 |
 | 带 seed 打散 | 两次 prepare 顺序不同，"同一个实验"不成立 | 同 seed 两次结果一致 |
 | memmap 落盘 | 每次训练重新 tokenize，慢且吃内存 | 文件大小 = 4 字节 × token 数 |
 | 分桶 | padding 占掉大量算力 | padding 比例显著下降 |
@@ -81,7 +81,7 @@ manifest 记录的是"这份数据是什么"：条数、`seq_len`、文件清单
 uv run python docs/build/examples/step04_data.py
 ```
 
-示例会在临时目录里完整跑一遍五段流水线，并验证四个判据：去重条数、同 seed 一致、
+示例会在临时目录里完整跑一遍五段流水线，并验证四个判据：Deduplication条数、同 seed 一致、
 文件大小、分桶后的 padding 比例。跑完自动清理，不会在仓库里留下数据。
 
 ## 验收标准
@@ -99,7 +99,7 @@ uv run python docs/build/examples/step04_data.py
 
 ## 常见错误
 
-- **不打散就去重**。先去重再打散，顺序更稳定；反过来会让"保留哪一条"随 seed 变化。
+- **不打散就Deduplication**。先Deduplication再打散，顺序更稳定；反过来会让"保留哪一条"随 seed 变化。
 - **把 shuffle 写成无种子**。同一次 prepare 都可能得到两个顺序。
 - **直接读整个 JSON**。数据一大就吃满内存，且每次都要重新解析。
 - **不写 manifest**。换了 tokenizer 没人知道，checkpoint 复用时 loss 会莫名其妙地偏。
@@ -113,15 +113,15 @@ uv run python docs/build/examples/step04_data.py
 
 ## 练习
 
-1. 为什么"先规范化再去重"比"先去重再规范化"更可靠？举一个会漏掉重复的例子。
+1. 为什么"先规范化再Deduplication"比"先Deduplication再规范化"更可靠？举一个会漏掉重复的例子。
 2. 一个数据集有 12,000 条序列、平均 40 token，用 int32 落盘大约多大？如果改成 int16 会有什么风险？
 3. 运行 `uv run python docs/build/examples/step04_data.py`，把 `SEQ_BATCH` 从 `8` 改成 `2`，记录随机与分桶的 padding 比例，并解释为什么两者的差距会变化。
 
 <details>
 <summary>参考答案</summary>
 
-1. 去重依赖"什么算同一条"，而这由规范化定义。如果先去重，`{"text": "a b"}` 与 `{"text": "a  b"}`（两个空格）会被当成两条；规范化统一空白与字段后再去重，才能识别它们是同一条。先规范化也让"保留哪一条"的规则更稳定。
-2. 12,000 × 40 × 4 字节 ≈ 1.92 MB。改成 int16 会把文件减半，但 int16 只能表示 65,536 个不同值；词表大于这个数就会溢出（不同 token 映射到同一个值），必须在词表规模与精度之间权衡，并做越界检查。
+1. Deduplication依赖"什么算同一条"，而这由规范化定义。如果先Deduplication，`{"text": "a b"}` 与 `{"text": "a  b"}`（两个空格）会被当成两条；规范化统一空白与字段后再Deduplication，才能识别它们是同一条。先规范化也让"保留哪一条"的规则更稳定。
+2. 12,000 × 40 × 4 字节 ≈ 1.92 MB。改成 int16 会把文件减半，但 int16 只能表示 65,536 个不同值；Vocabulary大于这个数就会溢出（不同 token 映射到同一个值），必须在Vocabulary规模与精度之间权衡，并做越界检查。
 3. batch 变小后，随机分组更容易出现"一条长样本带一条短样本"，padding 比例通常会上升；分桶仍然把长度相近的放在一起，比例变化不大。两者差距因此可能扩大。这说明分桶的收益与 batch 大小、长度分布都相关。
 
 </details>

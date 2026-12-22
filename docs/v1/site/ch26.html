@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>评估与基准 · MiniLLM-Lab 教程</title>
+<title>评估与 Benchmark · MiniLLM-Lab 教程</title>
 <link rel="alternate" hreflang="zh-CN" href="ch26.html">
 <link rel="alternate" hreflang="en" href="en/ch26.html">
 <link rel="alternate" hreflang="x-default" href="ch26.html">
@@ -23,7 +23,7 @@
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="theme.css?v=797b4ace6e">
-<link rel="stylesheet" href="tutorial.css?v=60d10eb9d9">
+<link rel="stylesheet" href="tutorial.css?v=462b6c68cc">
 <link rel="stylesheet" href="diagram-anim.css?v=05db0cbca6">
 <link rel="stylesheet" href="charts/runtime.css?v=3b1d3efe13">
 </head>
@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.30 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch26.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.31 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch26.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>AI 是什么</a>
@@ -40,65 +40,65 @@
 <div class="tut-group">数学基础</div><div>
 <a data-chapter="ch2" href="ch2.html#ch2"><span class="tut-num">03</span>向量与相似度</a>
 <a data-chapter="ch3" href="ch3.html#ch3"><span class="tut-num">04</span>矩阵与线性变换</a>
-<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>梯度与梯度下降</a>
-<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>概率与交叉熵</a>
+<a data-chapter="ch4" href="ch4.html#ch4"><span class="tut-num">05</span>Gradient Descent</a>
+<a data-chapter="ch5" href="ch5.html#ch5"><span class="tut-num">06</span>Cross-Entropy</a>
 </div>
 <div class="tut-group">神经网络</div><div>
 <a data-chapter="ch6" href="ch6.html#ch6"><span class="tut-num">07</span>单个神经元</a>
-<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>激活函数</a>
-<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>损失函数</a>
-<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>反向传播</a>
+<a data-chapter="ch7" href="ch7.html#ch7"><span class="tut-num">08</span>Activation 函数</a>
+<a data-chapter="ch8" href="ch8.html#ch8"><span class="tut-num">09</span>Loss 函数</a>
+<a data-chapter="ch9" href="ch9.html#ch9"><span class="tut-num">10</span>Backpropagation</a>
 <a data-chapter="ch10" href="ch10.html#ch10"><span class="tut-num">11</span>完整神经网络</a>
 </div>
 <div class="tut-group">语言模型演进</div><div>
-<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与分词</a>
+<a data-chapter="ch10b" href="ch10b.html#ch10b"><span class="tut-num">12</span>Token 与Tokenizer</a>
 <a data-chapter="ch11" href="ch11.html#ch11"><span class="tut-num">13</span>N-gram 语言模型</a>
-<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>词向量（Embedding）</a>
-<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>前馈语言模型</a>
+<a data-chapter="ch12" href="ch12.html#ch12"><span class="tut-num">14</span>Embedding 与词向量</a>
+<a data-chapter="ch12b" href="ch12b.html#ch12b"><span class="tut-num">15</span>FFN 语言模型</a>
 <a data-chapter="ch13" href="ch13.html#ch13"><span class="tut-num">16</span>RNN 与 LSTM</a>
 </div>
 <div class="tut-group">Transformer 与分词</div><div>
-<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>注意力机制</a>
+<a data-chapter="ch14" href="ch14.html#ch14"><span class="tut-num">17</span>Attention 机制</a>
 <a data-chapter="ch15" href="ch15.html#ch15"><span class="tut-num">18</span>Transformer 架构</a>
-<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>分词器与词表</a>
-<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>编码器与解码器</a>
+<a data-chapter="ch16" href="ch16.html#ch16"><span class="tut-num">19</span>Tokenizer 与 BPE</a>
+<a data-chapter="ch17" href="ch17.html#ch17"><span class="tut-num">20</span>Encoder/Decoder</a>
 </div>
 <div class="tut-group">训练与推理</div><div>
 <a data-chapter="ch17b" href="ch17b.html#ch17b"><span class="tut-num">21</span>数据工程</a>
-<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>预训练 Pretrain</a>
-<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>规模定律</a>
-<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>监督微调 SFT</a>
-<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>偏好对齐 DPO</a>
+<a data-chapter="ch18" href="ch18.html#ch18"><span class="tut-num">22</span>Pretraining</a>
+<a data-chapter="ch18b" href="ch18b.html#ch18b"><span class="tut-num">23</span>Scaling Law</a>
+<a data-chapter="ch19" href="ch19.html#ch19"><span class="tut-num">24</span>SFT 监督微调</a>
+<a data-chapter="ch20" href="ch20.html#ch20"><span class="tut-num">25</span>DPO 与 Alignment</a>
 <a data-chapter="ch21" href="ch21.html#ch21"><span class="tut-num">26</span>推理与部署</a>
 <a data-chapter="ch22" href="ch22.html#ch22"><span class="tut-num">27</span>显存优化</a>
-<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>混合专家 MoE 与蒸馏</a>
+<a data-chapter="ch23" href="ch23.html#ch23"><span class="tut-num">28</span>MoE 与蒸馏</a>
 </div>
 <div class="tut-group">全景与前沿</div><div>
 <a data-chapter="ch24" href="ch24.html#ch24"><span class="tut-num">29</span>四代语言模型串讲</a>
 <a data-chapter="ch25" href="ch25.html#ch25"><span class="tut-num">30</span>前沿与未来</a>
 </div>
 <div class="tut-group">评估与扩展</div><div>
-<a class="active" data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与基准</a>
-<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与高效微调</a>
-<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与向量检索</a>
-<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与工具调用</a>
-<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与对齐</a>
+<a class="active" data-chapter="ch26" href="ch26.html#ch26"><span class="tut-num">31</span>评估与 Benchmark</a>
+<a data-chapter="ch27" href="ch27.html#ch27"><span class="tut-num">32</span>LoRA 与 QLoRA</a>
+<a data-chapter="ch28" href="ch28.html#ch28"><span class="tut-num">33</span>RAG 与 Retrieval</a>
+<a data-chapter="ch29" href="ch29.html#ch29"><span class="tut-num">34</span>Agent 与 Tools</a>
+<a data-chapter="ch30" href="ch30.html#ch30"><span class="tut-num">35</span>安全与 Alignment</a>
 </div>
 <div class="tut-group">工程与项目</div><div>
-<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>量化与低比特推理</a>
-<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>长上下文与位置外推</a>
+<a data-chapter="ch31" href="ch31.html#ch31"><span class="tut-num">36</span>Quantization 与推理</a>
+<a data-chapter="ch32" href="ch32.html#ch32"><span class="tut-num">37</span>Context Window</a>
 <a data-chapter="ch33" href="ch33.html#ch33"><span class="tut-num">38</span>领域助手实战</a>
 </div>
 <div class="tut-group">MiniLLM-Lab设计与实现</div><div>
-<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>需求与边界</a>
-<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>架构与分层</a>
-<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>最小可运行</a>
-<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>数据管线</a>
+<a data-chapter="ch34" href="ch34.html#ch34"><span class="tut-num">39</span>Requirement与边界</a>
+<a data-chapter="ch35" href="ch35.html#ch35"><span class="tut-num">40</span>Architecture 与分层</a>
+<a data-chapter="ch36" href="ch36.html#ch36"><span class="tut-num">41</span>Minimum Runnable</a>
+<a data-chapter="ch37" href="ch37.html#ch37"><span class="tut-num">42</span>Data Pipeline</a>
 <a data-chapter="ch38" href="ch38.html#ch38"><span class="tut-num">43</span>训练内核</a>
-<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>检查点与恢复</a>
+<a data-chapter="ch39" href="ch39.html#ch39"><span class="tut-num">44</span>Checkpoint与恢复</a>
 <a data-chapter="ch40" href="ch40.html#ch40"><span class="tut-num">45</span>评估与指标</a>
-<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>推理服务</a>
-<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>控制面</a>
+<a data-chapter="ch41" href="ch41.html#ch41"><span class="tut-num">46</span>Inference 服务</a>
+<a data-chapter="ch42" href="ch42.html#ch42"><span class="tut-num">47</span>Control Plane</a>
 <a data-chapter="ch43" href="ch43.html#ch43"><span class="tut-num">48</span>测试与发布</a>
 </div>
 <div class="tut-group">基础补强</div><div>
@@ -106,6 +106,7 @@
 </div>
 <div class="tut-group">练习与工具</div><div>
 <a data-page="search.html" href="search.html">⌕ 搜索教程</a>
+<a data-page="glossary.html" href="glossary.html">❖ 术语词典</a>
 <a data-page="exercises.html" href="exercises.html">✎ 章节练习索引</a>
 <a data-page="reference.html" href="reference.html">⌘ 速查手册</a>
 <a data-page="matrix.html" href="matrix.html">▦ 目标-练习矩阵</a>
@@ -119,9 +120,9 @@
 <a class="tut-lang-switch tut-lang-switch-mobile" href="en/ch26.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a>
 <main class="tut-main">
 <div class="tut-content">
-<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">31 · 评估与扩展</span><h1>评估与基准</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch20.html">偏好对齐 DPO</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch20.html">25 · 偏好对齐 DPO</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch20.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出混淆矩阵，并算出准确率（accuracy）、精确率（precision）、召回率（recall）和 F1</li><li>能根据误报/漏报成本选分类阈值，而不是默认 0.5</li><li>能设计一套最小离线评估集，并说清基准测试（benchmark）为什么不能当验收标准</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>指标口径为什么必须先定义？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>两个人说“准确率 90%”，可能一个算对了正例，一个算对了全部。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 10 个样本、3 个正例，分别算 accuracy 和 recall。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>指标口径规定分子、分母、阈值和样本范围，否则数字不可比。</p></details><a class="math-translator-card" href="#card-ch26-1">对应知识卡：卡 1 · 指标口径为什么必须先定义</a></section><h3>开场问题</h3>
-<p>模型训练完了，loss 从 2.1 降到 0.8，验证集也在降，为什么上线后用户还是说不好用？</p>
-<p>因为 <strong>loss 衡量的是“下一个词猜得准不准”，不是“这件事办没办成”</strong>。用户说“帮我退款”，模型回了一段语气很顺、但没有调用退款接口的话——交叉熵很低，任务成功率是 0。反过来，一个只会回答“我不知道”的模型，loss 也不会难看，但用户不会满意。</p>
+<div class="tut-back"><a href="index.html">← 教程首页</a></div><section class="chapter" id="ch26"><div class="chapter-header"><span class="chapter-num">31 · 评估与扩展</span><h1>评估与 Benchmark</h1><p class="chapter-subtitle">训练之后，怎么判断模型真的好用</p></div><div class="chapter-meta"><span class="tut-badge">进阶</span><span class="tut-path">主线</span><span class="tut-level" title="数学：梯度、概率、矩阵运算">数学 L3</span><span class="tut-level" title="代码：读改 Python">代码 L2</span><span>⏱ 35 分钟</span><span>前置：<a href="ch20.html">DPO 与 Alignment</a></span></div><div class="chapter-layout"><div class="chapter-main"><section class="prereq-check" aria-label="开始前"><strong>开始前</strong><span>能完成 <a href="ch20.html">25 · DPO 与 Alignment</a> 的章末自检，并答对 2 题吗？</span><span>没把握 → 先回 <a href="ch20.html">前置章节</a>，或看 <a href="basics.html#basic12">基础卷对应小节</a>。</span></section><div class="chapter-objectives"><strong>本章目标</strong><ul><li>能画出Confusion Matrix，并算出准确率（accuracy）、Precision、Recall和 F1</li><li>能根据误报/漏报成本选分类阈值，而不是默认 0.5</li><li>能设计一套最小离线评估集，并说清Benchmark为什么不能当Acceptance Criteria</li></ul></div><section class="math-translator" aria-label="概念解释"><div class="math-translator-head"><strong>概念解释</strong><span>不背公式，先看懂它在干什么</span></div><p class="math-translator-question"><span>它在问</span>指标口径为什么必须先定义？</p><details open><summary><span class="mt-step">1</span>先说人话</summary><p>两个人说“准确率 90%”，可能一个算对了正例，一个算对了全部。</p></details><details open><summary><span class="mt-step">2</span>举个例子</summary><p>给 10 个样本、3 个正例，分别算 accuracy 和 recall。</p></details><details open><summary><span class="mt-step">3</span>严格说</summary><p>指标口径规定分子、分母、阈值和样本范围，否则数字不可比。</p></details><a class="math-translator-card" href="#card-ch26-1">对应知识卡：卡 1 · 指标口径为什么必须先定义</a></section><h3>开场问题</h3>
+<p>模型训练完了，Loss 从 2.1 降到 0.8，验证集也在降，为什么上线后用户还是说不好用？</p>
+<p>因为 <strong>Loss 衡量的是“下一个词猜得准不准”，不是“这件事办没办成”</strong>。用户说“帮我退款”，模型回了一段语气很顺、但没有调用退款接口的话——Cross-Entropy很低，任务成功率是 0。反过来，一个只会回答“我不知道”的模型，Loss 也不会难看，但用户不会满意。</p>
 <p>评估要回答的其实只有一个问题：<strong>在同一套固定样本上，改完这版之后，模型是变好了还是变差了？</strong> 所有指标都是为这个问题服务的。</p>
 <h3>最小方案：先冻结一套评估集</h3>
 <p>从真实请求里抽 50–200 条，逐条标注四件事：</p>
@@ -138,10 +139,10 @@
 <li><strong>常见问题</strong>：占大头，代表日常体验；</li>
 <li><strong>边界情况</strong>：数字、否定、多条件、超长输入；</li>
 <li><strong>应拒答</strong>：知识库没有、越权请求、时间敏感；</li>
-<li><strong>对抗样本</strong>：提示注入、错别字、无关内容夹带指令。</li>
+<li><strong>对抗样本</strong>：Prompt Injection、错别字、无关内容夹带指令。</li>
 </ol>
 <p>只测第一类，分数一定虚高。四类的通过率要分开报，因为它们的失败代价完全不同。</p>
-<h3>分类任务：先画混淆矩阵</h3>
+<h3>分类任务：先画Confusion Matrix</h3>
 <p>二分类的四个格子是所有指标的来源：</p>
 <table>
 <thead>
@@ -251,7 +252,7 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 <ul>
 <li><strong>分母为 0 要兜底</strong>。一个正例都没预测时 <code>tp + fp == 0</code>，直接除会崩；返回 0 是约定，不是数学。</li>
 <li><strong>阈值扫描放在评估脚本里</strong>，不是写死在推理代码里。同一份分数可以服务多个业务场景，阈值是配置。</li>
-<li><strong><code>confusion</code> 返回四个数而不是四个指标</strong>：所有指标都能从混淆矩阵推出来，存原始计数才能换算法、加成本、做分层分析。</li>
+<li><strong><code>confusion</code> 返回四个数而不是四个指标</strong>：所有指标都能从Confusion Matrix推出来，存原始计数才能换算法、加成本、做分层分析。</li>
 </ul>
 <h2 id="knowledge-cards">本章知识卡</h2>
 <h3 id="card-ch26-1">卡 1：指标口径为什么必须先定义</h3>
@@ -262,15 +263,15 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 <li><strong>手算/演示</strong>：给 10 个样本、3 个正例，分别算 accuracy 和 recall。</li>
 <li><strong>一句话定义</strong>：指标口径规定分子、分母、阈值和样本范围，否则数字不可比。</li>
 <li><strong>常见误会</strong>：在评估集上调完阈值，又在同一套上报指标。</li>
-<li><strong>检查题</strong>：能画出 2×2 混淆矩阵，并说出 TP / FP / FN / TN 各代表什么。</li>
+<li><strong>检查题</strong>：能画出 2×2 Confusion Matrix，并说出 TP / FP / FN / TN 各代表什么。</li>
 </ul>
-<h3 id="card-ch26-2">卡 2：混淆矩阵四个格子怎么读</h3>
+<h3 id="card-ch26-2">卡 2：Confusion Matrix四个格子怎么读</h3>
 <ul>
-<li><strong>问题</strong>：混淆矩阵四个格子怎么读？</li>
+<li><strong>问题</strong>：Confusion Matrix四个格子怎么读？</li>
 <li><strong>30 秒直觉</strong>：像体检四格：真阳性、假阳性、假阴性、真阴性。</li>
 <li><strong>看图</strong>：图 31-2。先找输入、输出和结论，再读图注。</li>
-<li><strong>手算/演示</strong>：填一个 2×2 混淆矩阵，算 precision 和 recall。</li>
-<li><strong>一句话定义</strong>：混淆矩阵按预测与真实交叉计数，是 precision/recall 的来源。</li>
+<li><strong>手算/演示</strong>：填一个 2×2 Confusion Matrix，算 precision 和 recall。</li>
+<li><strong>一句话定义</strong>：Confusion Matrix按预测与真实交叉计数，是 precision/recall 的来源。</li>
 <li><strong>常见误会</strong>：类别不均衡还只报 accuracy。</li>
 <li><strong>检查题</strong>：给一个 2% 正例的数据集，能算出“全判负”的 accuracy，并解释它为什么没用。</li>
 </ul>
@@ -286,18 +287,18 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 </ul>
 <h2 id="term-cards">本章术语卡</h2>
 <ul>
-<li><strong>Benchmark</strong>：标准化评测集与指标；解决：横向比较模型能力。</li>
-<li><strong>数据污染</strong>：测试题混进训练语料；解决：分数虚高、评估失真。</li>
-<li><strong>LoRA</strong>（延伸）：冻结原权重，只训练低秩旁路；解决：低成本微调大模型。</li>
-<li><strong>RAG</strong>（延伸）：先检索外部文档，再让模型基于文档回答；解决：补知识、降幻觉。</li>
-<li><strong>向量检索</strong>（延伸）：用 Embedding 相似度找相关片段；解决：从海量文档中召回候选。</li>
+<li><strong>Benchmark</strong>：一套标准化评测集与指标，用于横向比较模型能力。 作用：提供可重复的粗筛依据，但不能替代具体业务验收。 <a href="glossary.html#term-benchmark">词典</a></li>
+<li><strong>Data Contamination</strong>：评测题或答案出现在训练数据中，导致分数虚高、评估失真。 作用：提醒学习者检查训练与评测数据是否隔离。 <a href="glossary.html#term-data-contamination">词典</a></li>
+<li><strong>Precision</strong>：预测为正的样本里真正为正的比例。 作用：衡量误报水平和输出结果的可靠性。 <a href="glossary.html#term-precision">词典</a></li>
+<li><strong>Recall</strong>：真正为正的样本里被模型找回来的比例。 作用：衡量漏报水平和覆盖能力。 <a href="glossary.html#term-recall">词典</a></li>
+<li><strong>Confusion Matrix</strong>：按 TP、FP、FN、TN 四格统计分类结果的表。 作用：帮助看清模型具体把哪类样本判对或判错。 <a href="glossary.html#term-confusion-matrix">词典</a></li>
 </ul>
 <h2 id="summary">总结</h2>
-<p>评估的起点不是指标，是<strong>一套冻结的、覆盖真实分布的样本</strong>。分类任务先看混淆矩阵，再由误报/漏报成本决定阈值；类别不均衡时用 precision、recall 或 macro-F1，而不是 accuracy。生成任务没有唯一答案，自动指标负责回归，人工评审负责验收，任务成功率负责守门。benchmark 只能筛模型，产品好不好用，最终要靠自己的评估集和线上指标说话。</p>
+<p>评估的起点不是指标，是<strong>一套冻结的、覆盖真实分布的样本</strong>。分类任务先看Confusion Matrix，再由误报/漏报成本决定阈值；类别不均衡时用 precision、recall 或 macro-F1，而不是 accuracy。生成任务没有唯一答案，自动指标负责回归，人工评审负责验收，任务成功率负责守门。benchmark 只能筛模型，产品好不好用，最终要靠自己的评估集和线上指标说话。</p>
 <figure class="chart-figure" data-chart="confusion-matrix" data-fallback="diagrams/confusion-matrix.svg">
-  <div class="chart-stage" role="img" aria-label="混淆矩阵 TP/FN/FP/TN 与 precision、recall 的分母差异"></div>
-  <noscript><img src="diagrams/confusion-matrix.svg" alt="混淆矩阵 TP/FN/FP/TN 与 precision、recall 的分母差异"></noscript>
-  <figcaption>图 31-2　同一张混淆矩阵，两个分母：阈值 0.5 时 TP=4、FP=2、FN=1、TN=93；precision 的分母是「预测为正」6，recall 的分母是「真实为正」5。</figcaption>
+  <div class="chart-stage" role="img" aria-label="Confusion Matrix TP/FN/FP/TN 与 precision、recall 的分母差异"></div>
+  <noscript><img src="diagrams/confusion-matrix.svg" alt="Confusion Matrix TP/FN/FP/TN 与 precision、recall 的分母差异"></noscript>
+  <figcaption>图 31-2　同一张Confusion Matrix，两个分母：阈值 0.5 时 TP=4、FP=2、FN=1、TN=93；precision 的分母是「预测为正」6，recall 的分母是「真实为正」5。</figcaption>
 <details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">baseline_accuracy</th><td>0.95</td></tr></tbody></table></details></figure>
 <figure class="chart-figure" data-chart="threshold-cost" data-fallback="diagrams/threshold-cost.svg">
   <div class="chart-stage" role="img" aria-label="两种成本假设下的归一化代价曲线；漏报贵（fp=1, fn=10）时最优阈值 0.3，误报贵（fp=10, fn=1）时 0.7"></div>
@@ -309,7 +310,7 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 <li><strong>在评估集上调完阈值，又在同一套上报指标</strong>。这等于用考题调参，分数不再代表泛化能力；调阈值要用验证集，最终只在大评估集上跑一次。</li>
 <li><strong>类别不均衡还只报 accuracy</strong>。2% 正例时，全判负就有 98%，这个数字和模型能力无关。</li>
 <li><strong>只报平均分，不报失败样本</strong>。平均 85 分可能是“85% 全对 + 15% 全错”，失败类型才是下一步该修的东西。</li>
-<li><strong>拿 benchmark 分数当验收标准</strong>。benchmark 高但业务规则答不对，是很常见的情况。</li>
+<li><strong>拿 benchmark 分数当Acceptance Criteria</strong>。benchmark 高但业务规则答不对，是很常见的情况。</li>
 <li><strong>评估集边看边改</strong>。改完的分数无法和上一版比较，等于每版都换了一张考卷。</li>
 </ul>
 <h2 id="self-check">自检</h2>
@@ -317,10 +318,10 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
 <p>答错时，回看本章「常见错误」与「知识卡」；公式题回看「手算示例」。</p>
 </blockquote>
 <ul>
-<li>[ ] 能画出 2×2 混淆矩阵，并说出 TP / FP / FN / TN 各代表什么；</li>
+<li>[ ] 能画出 2×2 Confusion Matrix，并说出 TP / FP / FN / TN 各代表什么；</li>
 <li>[ ] 给一个 2% 正例的数据集，能算出“全判负”的 accuracy，并解释它为什么没用；</li>
 <li>[ ] 能根据误报/漏报成本，为一个具体场景选出阈值，并说明理由；</li>
-<li>[ ] 能说出 benchmark 不能当验收标准的三条理由；</li>
+<li>[ ] 能说出 benchmark 不能当Acceptance Criteria的三条理由；</li>
 <li>[ ] 能跑通 lab，并解释阈值变化时 precision 和 recall 为什么反向。</li>
 </ul>
 <h2>练习</h2>
@@ -328,24 +329,24 @@ F1        = 2PR / (P + R)           —— 两者的调和平均
   <div class="think-box-title">练习</div>
   <ol>
     <li>一个二分类模型在 1,000 条数据上 accuracy = 98%，但正例只有 20 条。这个模型可能是什么样？你应该补看哪两个数？</li>
-    <li>客服机器人把“正常咨询”误判为“高风险”会自动转人工，成本很高；漏掉真正的高风险请求则可能造成资金损失。这两类成本哪个更高？阈值应该调高还是调低？</li>
-    <li>设计一套最小离线评估集时至少要写清哪几项？为什么 benchmark 分数不能直接当验收标准？</li>
+    <li>客服机器人把“正常咨询”误判为“高风险”会自动转人工，成本很高；漏掉真正的高风险请求则可能造成资金Loss。这两类成本哪个更高？阈值应该调高还是调低？</li>
+    <li>设计一套最小离线评估集时至少要写清哪几项？为什么 benchmark 分数不能直接当Acceptance Criteria？</li>
     <li>运行 <code>labs/23_evaluation.py</code>，把阈值从 0.9 改成 0.3，记录 precision、recall、F1 的变化；再把漏报成本设为误报的 10 倍，选出最优阈值，并解释它和 F1 选出的阈值为什么可能不同。</li>
   </ol>
   <details>
     <summary>参考答案</summary>
     <ol>
       <li>很可能是一个“几乎全判负”的模型：980 条负例全对、20 条正例基本没抓到，accuracy 仍有 98%。应补看 recall（正例抓到了多少）和正例上的 precision（报出来的正例有多少是真的）；只看 accuracy 无法区分“模型很强”和“模型什么都没做”。</li>
-      <li>资金损失通常高于一次转人工，所以漏报成本更高，阈值应调低、宁可多报；同时用人工复核兜住误报。如果转人工成本被低估（例如人工排队导致用户流失），结论可能反转——这正是要把成本写成数字再决策的原因。</li>
+      <li>资金Loss通常高于一次转人工，所以漏报成本更高，阈值应调低、宁可多报；同时用人工复核兜住误报。如果转人工成本被低估（例如人工排队导致用户流失），结论可能反转——这正是要把成本写成数字再决策的原因。</li>
       <li>至少写清任务分布与样本来源、标签口径、正负样本配比、指标与阈值、失败样本处理；benchmark 是公开固定集，可能被污染或与业务分布不同，不能代表真实流量、成本和安全性。</li>
       <li>阈值 0.9 → 0.3 时，precision 从 1.00 降到 0.50，recall 从 0.20 升到 1.00，F1 先升后降（0.7 附近最高）。漏报成本是误报 10 倍（fp=1、fn=10）时，最优阈值是 0.3（0.2 与 0.3 并列，取代价更高阈值）；误报成本是漏报 10 倍（fp=10、fn=1）时，最优阈值移到 0.7。F1 假设两类错误同价，在这份数据上也恰好选中 0.7，但这是巧合，不能替代成本计算。差异来自成本假设，不是模型变了。</li>
     </ol>
   </details>
-<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch26-1">卡 1 · 指标口径为什么必须先定义</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch26-2">卡 2 · 混淆矩阵四个格子怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch26-3">卡 3 · 基准高分为什么不等于好用</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch26-3">卡 3 · 基准高分为什么不等于好用</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
-</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch26-1">卡 1 · 指标口径为什么必须先定义</a></li><li><a href="#card-ch26-2">卡 2 · 混淆矩阵四个格子怎么读</a></li><li><a href="#card-ch26-3">卡 3 · 基准高分为什么不等于好用</a></li></ol><a class="chapter-map-top" href="#ch26">回本章开头</a></div></aside></div></section>
+<div class="exercise-diagnosis"><strong>做错了？按题回看</strong><ol><li>第 1 题做错：回看 <a href="#card-ch26-1">卡 1 · 指标口径为什么必须先定义</a>，再把 <a href="#common-errors">常见错误</a> 第 1 条读一遍。</li><li>第 2 题做错：回看 <a href="#card-ch26-2">卡 2 · Confusion Matrix四个格子怎么读</a>，再把 <a href="#common-errors">常见错误</a> 第 2 条读一遍。</li><li>第 3 题做错：回看 <a href="#card-ch26-3">卡 3 · 基准高分为什么不等于好用</a>，再把 <a href="#common-errors">常见错误</a> 第 3 条读一遍。</li><li>第 4 题做错：回看 <a href="#card-ch26-3">卡 3 · 基准高分为什么不等于好用</a>，再把 <a href="#common-errors">常见错误</a> 第 4 条读一遍。</li></ol></div></div>
+</div><aside class="chapter-map" aria-label="本章地图"><div class="chapter-map-title">本章地图</div><div class="chapter-map-body"><span>3 张知识卡，按顺序读</span><ol class="chapter-map-list"><li><a href="#card-ch26-1">卡 1 · 指标口径为什么必须先定义</a></li><li><a href="#card-ch26-2">卡 2 · Confusion Matrix四个格子怎么读</a></li><li><a href="#card-ch26-3">卡 3 · 基准高分为什么不等于好用</a></li></ol><a class="chapter-map-top" href="#ch26">回本章开头</a></div></aside></div></section>
 <nav class="tut-pager">
 <a href="ch25.html">← 30 前沿与未来</a>
-<a href="ch27.html">32 LoRA 与高效微调 →</a>
+<a href="ch27.html">32 LoRA 与 QLoRA →</a>
 </nav>
 <footer class="footer"><span>MiniLLM-Lab · V1 教程</span><span>开源主页：<a href="https://github.com/xwroks/MiniLLM-Lab" target="_blank" rel="noopener noreferrer">https://github.com/xwroks/MiniLLM-Lab</a></span></footer>
 </div>

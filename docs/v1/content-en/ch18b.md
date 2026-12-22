@@ -201,11 +201,11 @@ Validating "whether the ratio is reasonable" at small scale is more reliable tha
 
 ## Terminology Cards
 
-- **Scaling laws**: Loss falls as a power law with parameters, data, and compute; Solves: guiding budget allocation.
-- **SFT** (extension): Supervised fine-tuning on instruction–response data; Solves: teaching the model to follow instructions.
-- **Preference alignment** (extension): Adjust outputs using human preference data; Solves: making the model more useful and safer.
-- **DPO** (extension): Directly optimizes a loss over preference pairs without a reward model; Solves: simplifying the RLHF pipeline.
-- **GPU memory** (extension): Memory on the GPU available to tensors; Solves: determining whether a model can run and how large a batch can be.
+- **Scaling Law**: Empirical power-law relationships describing how Loss falls as parameters, data, and compute grow. Role: Guides how to allocate parameters, Tokens, and training budget under fixed compute. [Glossary](../site/en/glossary.html#term-scaling-law)
+- **Token**: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. [Glossary](../site/en/glossary.html#term-token)
+- **Pretraining**: The stage that trains general language ability on large text corpora with next-Token prediction. Role: Builds the general foundation for later SFT and Alignment. [Glossary](../site/en/glossary.html#term-pretraining)
+- **Gradient Checkpointing**: Recomputing intermediate activations during the backward pass instead of storing all of them. Role: Trades extra computation for lower GPU memory use. [Glossary](../site/en/glossary.html#term-gradient-checkpointing)
+- **Batch**: A group of samples used for one parameter update. Role: Improves throughput through parallel computation and affects Gradient noise and memory use. [Glossary](../site/en/glossary.html#term-batch)
 
 ## Summary
 

@@ -144,11 +144,11 @@ Originally, people estimated probability from "frequency": flip a coin 100 times
 
 ## Terminology Cards
 
-- **Probability**: The likelihood that an event occurs, ranging from 0 to 1; Solves: gives model outputs comparable confidence scores.
-- **Cross-entropy**: The gap between the predicted distribution and the true distribution; Solves: the standard loss for classification and language models.
-- **Softmax**: Turns a set of scores into a probability distribution; Solves: normalizes multiclass outputs.
-- **Neuron** (extension): A computational unit that performs a weighted sum, adds a bias, and applies an activation; Solves: fitting nonlinear relationships.
-- **Activation function** (extension): An artificial gate that adds nonlinearity to a linear output; Solves: makes a multilayer network more than just one big linear transformation.
+- **Softmax**: A function that turns a set of real scores into a probability distribution summing to 1. Role: Turns Logits or Attention scores into interpretable probabilities or weights. [Glossary](../site/en/glossary.html#term-softmax)
+- **Cross-Entropy**: A Loss measuring the gap between a predicted probability distribution and the true target. Role: The standard objective for classification and next-Token language modeling. [Glossary](../site/en/glossary.html#term-cross-entropy)
+- **Logits**: Unnormalized scores from the final model layer, usually one per Vocabulary entry. Role: They become a comparable probability distribution after Softmax. [Glossary](../site/en/glossary.html#term-logits)
+- **Loss**: A scalar measuring the gap between a model's prediction and the target. Role: Gives training an optimizable quantity to reduce. [Glossary](../site/en/glossary.html#term-loss)
+- **Perplexity**: The exponential of average Cross-Entropy, exp(L); roughly how many candidates the model hesitates among. Role: Tracks language-model prediction quality on a comparable scale. [Glossary](../site/en/glossary.html#term-perplexity)
 
 ## Summary
 

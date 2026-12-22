@@ -140,14 +140,14 @@ Common requirements (objectives, body, common mistakes, self-check, exercises, s
 
 | Scope | Body format | Net characters | Learning objectives | Exercises | Common Mistakes / Self-Check / Summary |
 |---|---|---|---|---|---|
-| 01–30 foundational and main-track chapters (30 chapters) | Markdown | 2,414–7,519 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| 31–38 practice chapters (8 chapters) | Markdown | 4,336–5,184 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| Engineering systems (chapters 39–48, 10 chapters) | Markdown | 2,817–3,532 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
-| Basics volume | Markdown | 7,189 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| 01–30 foundational and main-track chapters (30 chapters) | Markdown | 2,864–8,466 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| 31–38 practice chapters (8 chapters) | Markdown | 4,862–5,979 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| Engineering systems (chapters 39–48, 10 chapters) | Markdown | 3,393–4,106 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
+| Basics volume | Markdown | 8,258 | ✅ 3 objectives | ✅ ≥3 questions | ✅ chapter-specific |
 
-- Readability: all 49 chapters are ≤ 35 characters/sentence; site-wide average **31.8 characters/sentence**; long sentences (> 60 characters) **6.9%**.
+- Readability: all 49 chapters stay within the gate (average ≤ 40 characters/sentence, long sentences ≤ 20%); site-wide average **34.7 characters/sentence**; long sentences (> 60 characters) **9.8%**.
 
-All 48 non-Basics chapters exceed the 1,200 net-character gate (minimum 2,414); the 30 main-track chapters and 8 practice chapters are above the recommended 1,800 lower bound, while the engineering-system chapters are driven by code and tables and have more compact prose. The templated sentences "just memorize conclusions / get the experiment running / ignore the validation set" are gone, there are no cross-chapter repeated exercises, and the last exercise of every chapter is a runnable, observable task.
+All 48 non-Basics chapters exceed the 1,200 net-character gate (minimum 2,864); the 30 main-track chapters and 8 practice chapters are above the recommended 1,800 lower bound, while the engineering-system chapters are driven by code and tables and have more compact prose. The templated sentences "just memorize conclusions / get the experiment running / ignore the validation set" are gone, there are no cross-chapter repeated exercises, and the last exercise of every chapter is a runnable, observable task.
 
 The ranges above are checked by `test_quality_doc_reports_current_prose_ranges` in `tests/test_v1_quality.py`; changing a chapter makes the test remind you to update them.
 

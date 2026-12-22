@@ -262,11 +262,11 @@ A card is not a marketing page. It should let others reproduce your evaluation a
 
 ## Terminology Cards
 
-- **Pretraining** (extension): first learn language on large-scale unlabeled corpora; Solves: acquiring general capability.
-- **Scaling laws** (extension): loss falls as a power law with parameters, data, and compute; Solves: guiding budget allocation.
-- **SFT** (extension): supervised fine-tuning on instruction-response data; Solves: teaching the model to follow instructions.
-- **Preference alignment** (extension): adjust outputs using human preference data; Solves: making the model more helpful and safer.
-- **DPO** (extension): directly optimize a loss over preference pairs without a reward model; Solves: simplifying the RLHF pipeline.
+- **Data Cleaning**: Processing steps that remove garbled text, ads, boilerplate, duplicates, and harmful content. Role: Improves corpus quality and reduces wasted Tokens and noise. [Glossary](../site/en/glossary.html#term-data-cleaning)
+- **Deduplication**: Removing identical or near-duplicate training samples. Role: Prevents memorization, distribution skew, and validation leakage. [Glossary](../site/en/glossary.html#term-deduplication)
+- **Data Mixture**: The sampling proportions of data from different sources, languages, and domains during training. Role: Shapes the distribution and balance of model capabilities. [Glossary](../site/en/glossary.html#term-data-mixture)
+- **Data Contamination**: When evaluation questions or answers appear in training data, inflating scores and distorting evaluation. Role: Reminds learners to verify separation between training and evaluation data. [Glossary](../site/en/glossary.html#term-data-contamination)
+- **Token**: The smallest unit of text the model reads and writes, such as a character, word, or subword piece. Role: Turns raw text into the integer sequence the model processes. [Glossary](../site/en/glossary.html#term-token)
 
 ## Summary
 
