@@ -168,9 +168,29 @@ data/raw/
 
 ### 3.2 公开数据集
 
-可以从 Hugging Face、ModelScope 或官方语料站下载。公开数据集通常不是项目所需格式，需要做字段映射。
+项目内置了公开双语训练语料数据集作为默认来源，支持 ModelScope 与 Hugging Face 双镜像：
 
-例如先把 Parquet/JSONL 下载到临时目录：
+- ModelScope：`gongjy/minimind_dataset`
+- Hugging Face：`jingyaogong/minimind_dataset`
+
+默认情况下，只要 `data/raw/` 缺少对应文件且 `data.auto_download: true`，执行 `MiniLLM-Lab prepare` 或 `MiniLLM-Lab train` 时会自动：
+
+1. 并发测试两个站点的下载速度；
+2. 优先从更快的站点下载；
+3. 失败时自动回退到另一个站点；
+4. 按 `user_config.yaml` 的 `data.files` 命名并原子落盘。
+
+远端文件与本地默认文件的映射：
+
+| 阶段 | 远端文件 | 本地默认文件 |
+|---|---|---|
+| pretrain | `pretrain_t2t_mini.jsonl` | `data/raw/pretrain.jsonl` |
+| sft | `sft_t2t_mini.jsonl` | `data/raw/sft.jsonl` |
+| dpo | `dpo.jsonl` | `data/raw/dpo.jsonl` |
+
+已有本地语料不会被覆盖；设置 `--offline` 或 `data.auto_download: false` 可关闭自动下载。
+
+其他公开数据集仍可从 Hugging Face、ModelScope 或官方语料站下载，通常需要做字段映射。例如先把 Parquet/JSONL 下载到临时目录：
 
 ```bash
 uv run huggingface-cli download <dataset-id> --repo-type dataset --local-dir data/raw/_source
@@ -186,9 +206,9 @@ uv run python scripts/convert_dataset.py \
 
 转换完成后，`data/raw/_source` 可以删除，只保留三个目标 JSONL。
 
-### 3.3 兼容数据集
+### 3.3 自定义兼容数据集
 
-如果你找到一个 ModelScope 数据集，并且它内部文件名、字段格式都与本项目一致，可以设置：
+如果你找到一个自定义 ModelScope 数据集，并且它内部文件名、字段格式都与本项目一致，可以设置环境变量覆盖内置双来源：
 
 ```bat
 set LLM_LAB_DATASET_ID=你的数据集ID
@@ -597,27 +617,28 @@ PII 处理：
 
 ### Q1：`prepare` 提示缺少 `data/raw/sft.jsonl`
 
-你只准备了预训练数据，但默认会处理三个阶段。用：
+你只准备了预训练数据，但默认会处理三个阶段。可以：
 
 ```bat
 uv run MiniLLM-Lab prepare --stages pretrain
 ```
 
-或者补齐 SFT 文件。
+或确认 `data.auto_download: true` 且网络可用，让程序自动下载缺少阶段的内置语料；也可以手动补齐 SFT 文件。
 
 ### Q2：只想训练 SFT，还需要预训练数据吗
 
 不需要。`prepare --stages sft` 只处理 SFT；但训练 SFT 通常需要一个预训练 checkpoint。
 
-### Q3：`LLM_LAB_DATASET_ID` 设置了但仍然失败
+### Q3：自动下载失败
 
 检查：
 
-- 数据集是否在 ModelScope；
-- 文件名是否与 `user_config.yaml` 的 `data.files` 一致；
-- 字段格式是否符合本文第二节。
+- 当前网络能否访问 ModelScope 或 Hugging Face；
+- `user_config.yaml` 中 `data.auto_download` 是否为 `true`；
+- 是否使用了 `--offline`；
+- `data/files` 所在目录是否可写、磁盘空间是否充足。
 
-不匹配时请下载后用转换器处理。
+如果设置了 `LLM_LAB_DATASET_ID`，程序会改为从该 ModelScope 数据集下载，并要求数据集内文件名与 `data.files` 一致、字段格式符合本文第二节。不匹配时请下载后用转换器处理。
 
 ### Q4：转换后样本数变少了
 

@@ -43,7 +43,7 @@ def _prepare(args: argparse.Namespace) -> int:
     prepare_all(
         dataset_size=config.dataset_size,
         seq_lens={stage: getattr(config, stage).seq_len for stage in ("pretrain", "sft", "dpo")},
-        offline=args.offline,
+        offline=args.offline or not config.data.auto_download,
         stages=args.stages,
         dataset_files=config.data.files,
         raw_dir=config.data.raw_dir,

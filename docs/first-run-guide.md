@@ -16,7 +16,7 @@ setup.bat -WithData -WithMonitoring
 
 该脚本会定位已安装的 `uv`（缺少时给出官方安装地址）、准备 Python、同步锁定依赖、准备训练数据，并执行环境体检和预训练就绪检查。
 
-- `-WithData`：执行数据预处理；数据来自 `data/raw/`，或由 `LLM_LAB_DATASET_ID` 指定的兼容数据集。格式与转换见 [data-guide.md](data-guide.md)。
+- `-WithData`：执行数据预处理；优先使用 `data/raw/`，缺失时自动测速并从 ModelScope / Hugging Face 下载内置语料（`LLM_LAB_DATASET_ID` 可覆盖）。格式与转换见 [data-guide.md](data-guide.md)。
 - `-Stages pretrain,sft`：配合 `-WithData`，只预处理指定阶段。
 - `-WithMonitoring`：安装 NVIDIA NVML 监控支持，使用完整状态监控界面时建议启用。
 - `-Offline`：禁止网络访问，仅适用于依赖缓存和原始数据已经存在的环境。

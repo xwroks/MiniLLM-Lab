@@ -117,6 +117,23 @@ def ensure_stage_data_matches_config(stage: str, dataset, expected_seq_len: int)
         )
 
 
+def ensure_stage_processed(stage: str, config) -> None:
+    """训练启动前检查 processed 数据；缺失时自动触发下载与预处理。"""
+    if (PROCESSED_DIR / f"{stage}_meta.json").is_file():
+        return
+    from llm_lab.data.prepare import prepare_all
+
+    print(f"[{stage}] 未发现已预处理数据，自动执行数据准备 ...")
+    prepare_all(
+        dataset_size=config.dataset_size,
+        seq_lens={stage: getattr(config, stage).seq_len},
+        offline=not config.data.auto_download,
+        stages=[stage],
+        dataset_files=config.data.files,
+        raw_dir=config.data.raw_dir,
+    )
+
+
 def run_training_stage(
     stage: str,
     *,
@@ -132,6 +149,7 @@ def run_training_stage(
     config = load_config(Path(config_path) if config_path else CONFIG_PATH)
     if profile is not None:
         config.hardware.profile = profile
+    ensure_stage_processed(stage, config)
     # 必须赶在模型初始化与 DataLoader 创建之前固定随机源，
     # 否则 seed 对权重初始化与采样顺序都不生效
     seed_everything(config.seed)

@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.34 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch37.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.35 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch37.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>人工智能是什么</a>
@@ -269,6 +269,10 @@ checkpoint 兼容性里的数据指纹默认覆盖 <code>{stage}_meta.json</code
 <tr>
 <td>预处理与 manifest</td>
 <td><code>llm_lab/data/prepare.py</code> 的 <code>prepare_all()</code></td>
+</tr>
+<tr>
+<td>缺失语料的测速下载与文件映射</td>
+<td><code>llm_lab/data/downloader.py</code></td>
 </tr>
 <tr>
 <td>三阶段 tokenize 实现</td>

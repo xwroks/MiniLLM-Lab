@@ -168,9 +168,29 @@ Suggested workflow:
 
 ### 3.2 Public datasets
 
-You can download from Hugging Face, ModelScope, or official corpus sites. Public datasets are usually not in the format this project needs, so field mapping is required.
+The project includes a public bilingual training corpus as the default data source, with mirrors on ModelScope and Hugging Face:
 
-For example, first download Parquet/JSONL to a temporary directory:
+- ModelScope: `gongjy/minimind_dataset`
+- Hugging Face: `jingyaogong/minimind_dataset`
+
+By default, if a file is missing under `data/raw/` and `data.auto_download: true`, running `MiniLLM-Lab prepare` or `MiniLLM-Lab train` will:
+
+1. benchmark both sites concurrently;
+2. download from the faster site first;
+3. fall back to the other site on failure;
+4. save under the local names configured by `data.files` using an atomic rename.
+
+Remote-to-local default mapping:
+
+| Stage | Remote file | Local default |
+|---|---|---|
+| pretrain | `pretrain_t2t_mini.jsonl` | `data/raw/pretrain.jsonl` |
+| sft | `sft_t2t_mini.jsonl` | `data/raw/sft.jsonl` |
+| dpo | `dpo.jsonl` | `data/raw/dpo.jsonl` |
+
+Existing local corpora are never overwritten; use `--offline` or `data.auto_download: false` to disable auto-download.
+
+Other public datasets can still be downloaded from Hugging Face, ModelScope, or official sites; they usually need field mapping. For example, first download Parquet/JSONL to a temporary directory:
 
 ```bash
 uv run huggingface-cli download <dataset-id> --repo-type dataset --local-dir data/raw/_source
@@ -186,9 +206,9 @@ uv run python scripts/convert_dataset.py \
 
 After conversion, `data/raw/_source` can be deleted; keep only the three target JSONL files.
 
-### 3.3 Compatible datasets
+### 3.3 Custom compatible datasets
 
-If you find a ModelScope dataset whose internal file names and field formats match this project, you can set:
+If you find a custom ModelScope dataset whose internal file names and field formats match this project, set the environment variable to override the built-in dual-source downloader:
 
 ```bat
 set LLM_LAB_DATASET_ID=your-dataset-id
@@ -202,8 +222,8 @@ uv run MiniLLM-Lab prepare
 
 Limitations:
 
-- Only ModelScope is supported;
-- the file names inside the dataset must be exactly the three file names from section 2;
+- only ModelScope is supported in this override path;
+- the file names inside the dataset must be exactly the configured file names from section 2;
 - the environment variable must be set before running the command.
 
 If the dataset fields are incompatible, download it and process it with the converter first; do not just change the environment variable.
@@ -604,27 +624,28 @@ Data cards can be kept alongside the raw data, but do not commit original text c
 
 ### Q1: `prepare` reports that `data/raw/sft.jsonl` is missing
 
-You prepared only pretraining data, but by default all three stages are processed. Use:
+You prepared only pretraining data, but by default all three stages are processed. You can:
 
 ```bat
 uv run MiniLLM-Lab prepare --stages pretrain
 ```
 
-Or supply the missing SFT file.
+Or make sure `data.auto_download: true` and the network is reachable so missing built-in files are downloaded automatically; or supply the missing SFT file manually.
 
 ### Q2: I only want to train SFT; do I still need pretraining data?
 
 No. `prepare --stages sft` processes only SFT; however, training SFT usually requires a pretraining checkpoint.
 
-### Q3: `LLM_LAB_DATASET_ID` is set but it still fails
+### Q3: Auto-download failed
 
 Check:
 
-- whether the dataset is on ModelScope;
-- whether the file names match `data.files` in `user_config.yaml`;
-- whether the field format matches section 2 of this document.
+- whether ModelScope or Hugging Face is reachable;
+- whether `data.auto_download` is `true` in `user_config.yaml`;
+- whether `--offline` was used;
+- whether the target `data/files` directory is writable and has enough disk space.
 
-If they do not match, download the dataset and process it with the converter.
+If `LLM_LAB_DATASET_ID` is set, the program downloads from that ModelScope dataset instead and expects file names matching `data.files` and field formats from section 2. Otherwise download it and process it with the converter.
 
 ### Q4: The converted sample count dropped
 

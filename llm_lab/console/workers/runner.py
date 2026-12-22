@@ -67,7 +67,7 @@ def _run_prepare(spec: PrepareTaskSpec) -> None:
     prepare_all(
         dataset_size=config.dataset_size,
         seq_lens={stage: getattr(config, stage).seq_len for stage in ("pretrain", "sft", "dpo")},
-        offline=spec.offline,
+        offline=spec.offline or not config.data.auto_download,
         dataset_files=config.data.files,
         raw_dir=config.data.raw_dir,
     )

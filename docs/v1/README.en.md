@@ -150,7 +150,7 @@ set LLM_LAB_PYTEST_JOBS=8        :: specify 8 workers
 
 The site version is stored in `docs/v1/VERSION` in the format `X.Y.Z`; the V1 tutorial version is independent of the shared code version. The sidebar shows both the **tutorial version** and the **code version** (from `pyproject.toml`).
 
-- **Tutorial version**: the V1 docs/site version, currently `1.0.34`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
+- **Tutorial version**: the V1 docs/site version, currently `1.0.35`; when you change tutorial content or the V1 site, manually update `docs/v1/VERSION` and rebuild.
 - **Code version**: `pyproject.toml` / `llm_lab.__version__`, currently `1.26.133`; managed centrally by `scripts/bump_code_version.py`.
 - **Do not** use the code release script to change `docs/v1/VERSION`; the two evolve independently.
 

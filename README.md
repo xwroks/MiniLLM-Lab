@@ -73,7 +73,7 @@
 - **uv 包管理器**：Linux/macOS 的 setup 脚本缺失时自动安装；Windows 批处理脚本提示从 <https://astral.sh/uv> 一次性安装
 - **项目依赖**：`uv sync`；Windows/Linux 默认 **CUDA 12.8 / cu128** 版 PyTorch（已覆盖 RTX 50 系 Blackwell sm_120），macOS 自动改用 PyPI 的 CPU 轮子
 - **GPU / 驱动校验**：检测 NVIDIA GPU 与驱动版本（>=570），确认 PyTorch 为 CUDA 构建；有 GPU 但装成 CPU 版时自动强制重装 cu128 版
-- **数据**：默认读取 `data/raw/pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl`；文件名与目录可在 `user_config.yaml` 的 `data` 段修改；设置 `LLM_LAB_DATASET_ID` 可从兼容数据集下载；`-WithData` / `--with-data` 会触发 `MiniLLM-Lab prepare`。数据格式、获取和转换见 [docs/data-guide.md](docs/data-guide.md)
+- **数据**：默认读取 `data/raw/pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl`；文件名与目录可在 `user_config.yaml` 的 `data` 段修改；缺失时会自动测试 ModelScope / Hugging Face 下载速度并从更快站点下载（`data.auto_download` 可关闭）；`-WithData` / `--with-data` 会触发 `MiniLLM-Lab prepare`。数据格式、获取和转换见 [docs/data-guide.md](docs/data-guide.md)
 - **完整性 + 体检**：运行可打包的 `MiniLLM-Lab doctor` 与严格的 `MiniLLM-Lab ready`
 
 > **硬件建议**：强烈建议一张 NVIDIA 独显（8GB 显存为保底基线，12/16/24GB 更佳）。
@@ -155,7 +155,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V1 49 章（教程版 1.0.34 / 代码版 1.26.133）](docs/v1/site/index.html)。
+> **教程版本**：[V1 49 章（教程版 1.0.35 / 代码版 1.26.133）](docs/v1/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V1；兼容性见 [docs/v1/COMPATIBILITY.md](docs/v1/COMPATIBILITY.md)。
 > 教程版号（`docs/v1/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。

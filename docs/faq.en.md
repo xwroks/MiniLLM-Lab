@@ -106,12 +106,8 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
    uv run MiniLLM-Lab prepare --stages pretrain
    ```
 
-3. **Configure your own dataset ID**
-   Set the environment variable `LLM_LAB_DATASET_ID` to point at a compatible dataset, then run:
-
-   ```text
-   uv run MiniLLM-Lab prepare
-   ```
+3. **Auto-download built-in datasets**
+   Keep `data.auto_download: true`; when `MiniLLM-Lab prepare` or `train` runs and a file is missing under `data/raw/`, it benchmarks ModelScope and Hugging Face and downloads from the faster site. You can also set `LLM_LAB_DATASET_ID` to override with a custom ModelScope dataset.
 
 4. **Check the network and file names**
    The default file names are `data/raw/pretrain.jsonl`, `sft.jsonl`, and `dpo.jsonl`; if you rename them or change the directory, update `data.raw_dir` and `data.files` in `user_config.yaml` rather than editing `prepare.py`.

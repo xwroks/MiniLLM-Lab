@@ -16,7 +16,7 @@ setup.bat -WithData -WithMonitoring
 
 The script locates the installed `uv` (or prints the official install URL if it is missing), prepares Python, syncs the locked dependencies, prepares training data, and runs the environment checkup and pretraining-readiness check.
 
-- `-WithData`: run data preprocessing; data comes from `data/raw/` or a compatible dataset specified by `LLM_LAB_DATASET_ID`. For formats and conversion, see [data-guide.en.md](data-guide.en.md).
+- `-WithData`: run data preprocessing; uses `data/raw/` first and auto-downloads missing built-in corpora from the faster of ModelScope / Hugging Face (`LLM_LAB_DATASET_ID` overrides it). For formats and conversion, see [data-guide.en.md](data-guide.en.md).
 - `-Stages pretrain,sft`: with `-WithData`, preprocess only the specified stages.
 - `-WithMonitoring`: install NVIDIA NVML monitoring support; recommended when using the full-state monitoring UI.
 - `-Offline`: forbid network access; only suitable for environments where dependencies are cached and raw data already exists.

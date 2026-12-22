@@ -103,12 +103,8 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
    uv run MiniLLM-Lab prepare --stages pretrain
    ```
 
-3. **配置自己的数据集 ID**
-   设置环境变量 `LLM_LAB_DATASET_ID` 指向兼容数据集，再运行：
-
-   ```text
-   uv run MiniLLM-Lab prepare
-   ```
+3. **自动下载内置语料**
+   保持 `data.auto_download: true`，执行 `MiniLLM-Lab prepare`（或直接 `train`）时，如果 `data/raw/` 缺少语料，会自动测试 ModelScope 与 Hugging Face 的速度并从更快站点下载。也可设置 `LLM_LAB_DATASET_ID` 覆盖为自定义 ModelScope 数据集。
 
 4. **检查网络和文件名**
    默认文件名是 `data/raw/pretrain.jsonl`、`sft.jsonl`、`dpo.jsonl`；改了名字或目录时，要同步修改 `user_config.yaml` 的 `data.raw_dir` 和 `data.files`，而不是去改 `prepare.py`。

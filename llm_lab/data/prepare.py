@@ -2,7 +2,7 @@
 数据预处理模块
 
 功能：
-1. 读取本地 JSONL，或从 LLM_LAB_DATASET_ID 指定的数据集下载
+1. 读取本地 JSONL；缺失时自动从内置双来源下载并转换为项目约定文件名
 2. 根据用户配置自动子集化（miniature = 1万条，standard = 全量）
 3. tokenize 成 memmap .bin 文件，训练时直接 mmap 读取
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from transformers import AutoTokenizer
 
 from core.config_schema import DEFAULT_DATASET_FILES
-from llm_lab.data import prepare_helpers, prepare_stages
+from llm_lab.data import downloader, prepare_helpers, prepare_stages
 
 # 项目根目录
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
@@ -26,8 +26,8 @@ DATA_DIR = ROOT_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 
-# 可选数据集 ID：通过环境变量 LLM_LAB_DATASET_ID 指定
-# 未配置时，prepare 只读取 data/raw/ 中用户自己放入的 JSONL
+# 可选覆盖数据集 ID：通过环境变量 LLM_LAB_DATASET_ID 指定
+# 默认留空时，自动从内置的 ModelScope / Hugging Face 双来源下载
 DATASET_ID = os.environ.get("LLM_LAB_DATASET_ID", "").strip()
 
 # 数据集文件名（默认值；实际以 user_config.yaml 的 data.files 为准）
@@ -127,32 +127,31 @@ def download_dataset(
     directory.mkdir(parents=True, exist_ok=True)
     target_path = directory / file_name
 
-    # 如果已经存在，直接返回
-    if target_path.exists():
+    # 如果已经存在且非空，直接返回（绝不覆盖用户本地语料）
+    if target_path.exists() and target_path.stat().st_size > 0:
         print(f"  [{stage}] 数据已存在: {target_path.name}")
         return target_path
     if offline:
         raise FileNotFoundError(f"离线模式缺少 {target_path}；请把对应 JSONL 文件放入 {directory}")
-    if not DATASET_ID:
-        raise FileNotFoundError(
-            f"缺少 {target_path}。请把 JSONL 放入 {directory}，"
-            "或设置 LLM_LAB_DATASET_ID 指向兼容数据集后重试。"
-        )
 
-    print(f"  [{stage}] 正在从配置的数据集下载 {file_name} ...")
-    print("  (首次下载可能需要较长时间，请耐心等待)")
+    # 环境变量显式指定了自定义数据集时，保留旧的 ModelScope 单源行为
+    if DATASET_ID:
+        print(f"  [{stage}] 正在从配置的数据集下载 {file_name} ...")
+        print("  (首次下载可能需要较长时间，请耐心等待)")
+        try:
+            from modelscope.hub.file_download import dataset_file_download
 
-    try:
-        from modelscope.hub.file_download import dataset_file_download
+            downloaded = dataset_file_download(
+                dataset_id=DATASET_ID,
+                file_path=file_name,
+                local_dir=str(directory),
+            )
+            return Path(downloaded)
+        except ImportError as exc:
+            raise ImportError("未安装 modelscope，请先运行: uv sync") from exc
 
-        downloaded = dataset_file_download(
-            dataset_id=DATASET_ID,
-            file_path=file_name,
-            local_dir=str(directory),
-        )
-        return Path(downloaded)
-    except ImportError as exc:
-        raise ImportError("未安装 modelscope，请先运行: uv sync") from exc
+    print(f"  [{stage}] 本地缺少 {target_path.name}，自动从内置镜像下载 ...")
+    return downloader.download_default_dataset(stage, target_path)
 
 
 def load_tokenizer(tokenizer_path: str | None = None) -> AutoTokenizer:
@@ -372,4 +371,7 @@ if __name__ == "__main__":
             "sft": cfg.sft.seq_len,
             "dpo": cfg.dpo.seq_len,
         },
+        offline=not cfg.data.auto_download,
+        dataset_files=cfg.data.files,
+        raw_dir=cfg.data.raw_dir,
     )

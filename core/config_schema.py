@@ -54,6 +54,7 @@ class DataConfig:
     raw_dir: str = "data/raw"
     files: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_DATASET_FILES))
     fingerprint_mode: str = "meta"
+    auto_download: bool = True
 
 
 @dataclass
@@ -143,6 +144,7 @@ class ExperimentConfig:
             raw_dir=str(data_raw.get("raw_dir", "data/raw")),
             files=files,
             fingerprint_mode=str(data_raw.get("fingerprint_mode", "meta")),
+            auto_download=bool(data_raw.get("auto_download", True)),
         )
 
         model_raw = dict(raw.get("model", {}))
@@ -254,6 +256,8 @@ class ExperimentConfig:
                 errors.append(f"data.files.{stage} 只能是文件名，不能包含目录: {name}")
         if self.data.fingerprint_mode not in ("meta", "content"):
             errors.append("data.fingerprint_mode 只能是 meta 或 content")
+        if not isinstance(self.data.auto_download, bool):
+            errors.append("data.auto_download 必须是 true 或 false")
         if errors:
             raise ValueError("配置校验失败:\n- " + "\n- ".join(errors))
 

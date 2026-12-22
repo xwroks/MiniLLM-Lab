@@ -96,6 +96,10 @@ data:
     sft: "sft.jsonl"
     dpo: "dpo.jsonl"
 
+  # 本地语料缺失时是否自动测速并从 ModelScope / Hugging Face 下载
+  # false = 禁止下载（等价于离线模式），只使用 data/raw/ 中已有文件
+  auto_download: true
+
   # 数据指纹模式：
   #   meta     默认，只哈希 meta + train/val 划分，启动快
   #   content  额外哈希 input_ids/labels 等二进制，能发现“直接改字节”，大文件更慢

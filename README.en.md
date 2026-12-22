@@ -73,7 +73,7 @@ The scripts **detect what is missing and configure it automatically**; the whole
 - **uv package manager**: the Linux/macOS setup scripts install it automatically when missing; the Windows batch script points you to <https://astral.sh/uv> for a one-time install
 - **Project dependencies**: `uv sync`; Windows/Linux default to **CUDA 12.8 / cu128** PyTorch (covering RTX 50-series Blackwell sm_120), while macOS switches to the CPU wheels on PyPI automatically
 - **GPU / driver check**: detects the NVIDIA GPU and driver version (>=570) and confirms PyTorch is a CUDA build; if a GPU is present but the CPU build was installed, it forcibly reinstalls the cu128 build
-- **Data**: by default reads `data/raw/pretrain.jsonl`, `sft.jsonl`, and `dpo.jsonl`; file names and directories can be changed in the `data` section of `user_config.yaml`; set `LLM_LAB_DATASET_ID` to download from a compatible dataset; `-WithData` / `--with-data` triggers `MiniLLM-Lab prepare`. For data formats, acquisition, and conversion, see [docs/data-guide.en.md](docs/data-guide.en.md)
+- **Data**: by default reads `data/raw/pretrain.jsonl`, `sft.jsonl`, and `dpo.jsonl`; file names and directories can be changed in the `data` section of `user_config.yaml`; missing files are downloaded automatically after benchmarking ModelScope / Hugging Face and choosing the faster site (`data.auto_download` can disable this); `-WithData` / `--with-data` triggers `MiniLLM-Lab prepare`. For data formats, acquisition, and conversion, see [docs/data-guide.en.md](docs/data-guide.en.md)
 - **Integrity + checkup**: runs the shippable `MiniLLM-Lab doctor` and the strict `MiniLLM-Lab ready`
 
 > **Hardware recommendation**: an NVIDIA discrete GPU is strongly recommended (8 GB VRAM is the minimum baseline; 12/16/24 GB is better).
@@ -155,7 +155,7 @@ uv run MiniLLM-Lab train dpo
 - The corpus is written to `data/raw/synthetic/` and never overwrites your real data;
 - To see training results on real data, switch to `uv run MiniLLM-Lab prepare`.
 
-> **Tutorial version**: [V1's 49 chapters (Tutorial v1.0.34 · Code v1.26.133)](docs/v1/site/en/index.html).
+> **Tutorial version**: [V1's 49 chapters (Tutorial v1.0.35 · Code v1.26.133)](docs/v1/site/en/index.html).
 >
 > The default entry `docs/index.html` points to V1; see [docs/v1/COMPATIBILITY.en.md](docs/v1/COMPATIBILITY.en.md) for compatibility.
 > The tutorial version (`docs/v1/VERSION`) and the shared code version (`pyproject.toml`) evolve independently.
