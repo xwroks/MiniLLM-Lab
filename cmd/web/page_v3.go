@@ -1101,7 +1101,6 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .modal-mask.on{display:flex}
 .modal-card{width:min(680px,96vw);max-height:88vh;overflow:auto;border:1px solid var(--line2);border-radius:14px;
   background:linear-gradient(180deg,#0c1626,#08111f);box-shadow:0 20px 70px rgba(0,0,0,.55);padding:16px}
-.modal-card.modal-wide{width:min(860px,96vw)}
 .modal-card h4{margin:0 0 10px;font-size:13px;color:var(--text);display:flex;align-items:center;gap:7px}
 .modal-card h4 .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan)}
 .modal-close{margin-left:auto;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
@@ -1128,7 +1127,7 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .preview-grid .kv span{display:block;font-size:12px;color:var(--dim)}
 .preview-grid .kv b{display:block;font-size:12px;margin-top:2px;color:var(--text);font-variant-numeric:tabular-nums}
 .preview-warn{padding:7px 9px;border:1px solid rgba(255,200,87,.35);border-radius:7px;background:rgba(255,200,87,.07);color:var(--gold);font-size:12px;margin-top:6px}
-.mandate-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mandate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .mandate-grid label{display:block;font-size:12px;color:var(--muted)}
 .mandate-grid input,.mandate-grid select{width:100%;margin-top:4px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;
   background:rgba(255,255,255,.03);color:var(--text);font-size:12px;box-sizing:border-box}
@@ -1183,7 +1182,7 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 body[class*="theme-"] .ai-param-panel{background:var(--soft-bg,rgba(55,226,255,.05));border-color:var(--line2)}
 body[class*="theme-"] .ai-param-actions button{background:var(--soft-bg);border-color:var(--line);color:var(--text)}
 body[class*="theme-"] .ai-param-actions button.primary{background:var(--accent-grad);border-color:transparent;color:var(--accent-ink)}
-@media(max-width:720px){.preview-grid{grid-template-columns:1fr}.modal-card.modal-wide{padding:12px}.mandate-grid{gap:6px}.mandate-grid label{font-size:11px}.mandate-grid input,.mandate-grid select{padding:6px 5px;font-size:11px}}
+@media(max-width:720px){.preview-grid,.mandate-grid{grid-template-columns:1fr}}
 .decision{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);margin-bottom:10px}
 .decision .head{display:flex;align-items:center;gap:8px}
 .decision .head b{font-size:13px}
@@ -7524,7 +7523,7 @@ function openMandate(){
       '</div></details>' +
       '<div class="hint" id="mandateRiskHint" style="margin:8px 0 0;line-height:1.65">' + riskHint + '</div>' +
       '<div class="hint" style="margin-top:4px;line-height:1.65">卖出止损不受单票仓位限制；所有买入仍受现金、总仓位、单票和每日金额约束。</div></div>' +
-      '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>', 'modal-wide');
+      '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>');
   }).catch(modalError);
 }
 async function saveMandate(){
