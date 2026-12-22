@@ -207,6 +207,22 @@ func TestContextTextIncludesDailyReviewPrior(t *testing.T) {
 	}
 }
 
+func TestContextTextIncludesMandate(t *testing.T) {
+	cfg := config.DefaultConfig()
+	ag := &Agent{cfg: cfg, dp: fakeProvider{}}
+	m := &model.Mandate{MaxTotalWeight: 0.58, MaxSingleWeight: 0.15, MaxPositions: 5, MaxDailyTrades: 4, MinCash: 16000}
+	txt := ag.contextText(Input{
+		Acct: &model.Account{Positions: []model.Position{}}, Cfg: cfg, Mode: "auto", Mandate: m,
+	})
+	if !strings.Contains(txt, "【AI自主授权｜硬约束") || !strings.Contains(txt, "总仓位≤58%") || !strings.Contains(txt, "单票≤15%") || !strings.Contains(txt, "最多持仓5只") || !strings.Contains(txt, "最低现金保留16000.00元") {
+		t.Fatalf("mandate context missing: %s", txt)
+	}
+	ag.cur = Input{Mandate: m, Cfg: cfg}
+	if !strings.Contains(ag.systemPrompt(), "15%") || strings.Contains(ag.systemPrompt(), "25%") {
+		t.Fatalf("system prompt must use mandate single weight: %s", ag.systemPrompt())
+	}
+}
+
 func TestParseDecisionsContract(t *testing.T) {
 	// 合法 JSON + 非法 action 过滤
 	content := `{"market_view":"震荡","decisions":[

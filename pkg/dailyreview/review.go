@@ -201,6 +201,7 @@ func Build(db *store.DB, uid int64, date string, opt Options) (*model.DailyRevie
 	dr.Recorded = gateStats["recorded"]
 	dr.Candidate = gateStats["candidate"]
 	dr.TopRejects = rejects
+	dr.Opportunity = us.OpportunityMetrics(date, date)
 	runs := us.AutoRunsOn(date, 200)
 	dr.RunsTotal = len(runs)
 	for _, run := range runs {
@@ -442,6 +443,17 @@ func buildAssessment(r *model.DailyReview, ms, prev *model.MarketReviewStats, op
 	if dr.Rejected > 0 {
 		a.KeyPoints = append(a.KeyPoints, fmt.Sprintf("证据链拦截/拒绝 %d 条，主要原因为风控或资格约束", dr.Rejected))
 	}
+	op := dr.Opportunity
+	if op.TotalOrders > 0 {
+		a.KeyPoints = append(a.KeyPoints, fmt.Sprintf("执行质量：AI 委托 %d 笔，成交 %d 笔，未成交率 %.1f%%，信号失效撤单率 %.1f%%（%d 笔）",
+			op.TotalOrders, op.FilledOrders, op.UnfilledRatePct, op.SignalCancelRatePct, op.SignalCancelOrders))
+		if op.MissedBuyOrders > 0 {
+			a.KeyPoints = append(a.KeyPoints, fmt.Sprintf("机会成本：未成交/过期买单 %d 笔，错过候选后续 1 日平均涨跌 %+.2f%%", op.MissedBuyOrders, op.MissedFollowReturnPct))
+		}
+	}
+	if op.LedgerDays > 0 {
+		a.KeyPoints = append(a.KeyPoints, fmt.Sprintf("空仓时间占比 %.1f%%（%d/%d 个交易日收盘空仓，日频口径）", op.IdleDaysPct, op.IdleDays, op.LedgerDays))
+	}
 	if r.Data.Traces > 0 || r.Logs.Errors > 0 {
 		a.KeyPoints = append(a.KeyPoints, fmt.Sprintf("模型与日志：AI 流水 %d 次、降级 %d 次；运行日志 %d 条，其中错误 %d 条", r.Data.Traces, r.Data.TraceFallbacks, r.Logs.Total, r.Logs.Errors))
 	}
@@ -486,6 +498,12 @@ func buildAssessment(r *model.DailyReview, ms, prev *model.MarketReviewStats, op
 	}
 	if dr.RunsFailed > 0 {
 		a.Constraints = append(a.Constraints, fmt.Sprintf("前一交易日自主运行失败 %d 次，先核对失败原因再恢复自动执行", dr.RunsFailed))
+	}
+	if op.TotalOrders >= 3 && op.UnfilledRatePct >= 60 {
+		a.Constraints = append(a.Constraints, fmt.Sprintf("AI 挂单未成交率 %.1f%% 偏高：下一交易日复核买区/让价档位与信号时效，避免只挂不成交", op.UnfilledRatePct))
+	}
+	if op.MissedBuyOrders >= 2 && op.MissedFollowReturnPct >= 2 {
+		a.Constraints = append(a.Constraints, fmt.Sprintf("错过候选后续 1 日平均涨 +%.2f%%：低吸未成交时，高信心/强信号可按阶梯规则果断小幅追价", op.MissedFollowReturnPct))
 	}
 
 	// 关注列表
@@ -570,6 +588,15 @@ func BuildPriorContext(r *model.DailyReview) string {
 	dr := r.Decisions
 	fmt.Fprintf(&b, "【自主决策】%d 条（买%d/卖%d/观望%d），执行 %d 条，证据链 passed=%d rejected=%d planned=%d；盘前计划 %d 轮；运行 %d 次（成功%d/失败%d）\n",
 		dr.Total, dr.Buy, dr.Sell, dr.Hold, dr.Executed, dr.Passed, dr.Rejected, dr.Planned, dr.PreopenRounds, dr.RunsTotal, dr.RunsOK, dr.RunsFailed)
+	op := dr.Opportunity
+	if op.TotalOrders > 0 || op.LedgerDays > 0 {
+		fmt.Fprintf(&b, "【执行质量与机会成本】AI委托 %d 笔（成交 %d），未成交率 %.1f%%，信号失效撤单率 %.1f%%；空仓时间占比 %.1f%%（%d/%d 交易日收盘空仓）",
+			op.TotalOrders, op.FilledOrders, op.UnfilledRatePct, op.SignalCancelRatePct, op.IdleDaysPct, op.IdleDays, op.LedgerDays)
+		if op.MissedBuyOrders > 0 {
+			fmt.Fprintf(&b, "；未成交/过期买单 %d 笔，错过候选后续 1 日平均涨跌 %+.2f%%", op.MissedBuyOrders, op.MissedFollowReturnPct)
+		}
+		b.WriteString("\n")
+	}
 	if len(dr.TopRejects) > 0 {
 		b.WriteString("【主要拒绝/拦截】")
 		for i, x := range dr.TopRejects {

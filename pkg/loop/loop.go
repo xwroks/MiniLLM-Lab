@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"math"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -87,9 +89,9 @@ type Loop struct {
 	// shadowEval 记录当日已跑过的影子挑战策略，避免同一策略每轮重复计算。
 	shadowEval map[string]bool
 
-	peakOf func() float64       // 权益峰值（回撤熔断）
-	stopOf func(string) float64 // 按代码的止损距离（ATR 口径）
-	haltOf func() string        // 人工熔断原因（非空即禁止新开仓）
+	peakOf    func() float64        // 权益峰值（回撤熔断）
+	stopOf    func(string) float64  // 按代码的止损距离（ATR 口径）
+	haltOf    func() string         // 人工熔断原因（非空即禁止新开仓）
 	mandateOf func() *model.Mandate // AI 自主授权提供者：策略 sizing 与授权上限保持一致
 }
 
@@ -130,11 +132,43 @@ func (l *Loop) SetRiskMode(mode string) {
 	l.prov.SetRiskMode(m)
 }
 
-// SetMandateProvider 注入 AI 自主授权读取函数，使策略单票上限/持仓只数与授权保持一致。
+// SetMandateProvider 注入 AI 自主授权读取函数，使策略单票/总仓上限、持仓只数与授权保持一致。
 func (l *Loop) SetMandateProvider(fn func() *model.Mandate) {
 	l.mu.Lock()
 	l.mandateOf = fn
 	l.mu.Unlock()
+}
+
+// currentMandate 读取当前 AI 自主授权（调用方不得持有 l.mu；provider 可能访问数据库）。
+func (l *Loop) currentMandate() *model.Mandate {
+	l.mu.Lock()
+	fn := l.mandateOf
+	l.mu.Unlock()
+	if fn == nil {
+		return nil
+	}
+	return fn()
+}
+
+var (
+	reSummarySingle18 = regexp.MustCompile(`(单[票只股][^，。；;\n]{0,12}?)18%`)
+	reSummaryTotal65  = regexp.MustCompile(`(总仓位?[^，。；;\n]{0,12}?)65%`)
+)
+
+// alignSummaryWithMandate 把 LLM 摘要中可能沿用的旧授权口径（单票18%/总仓65%）校正为当前授权值。
+// 仅在授权值确实不同于旧值且摘要出现对应表述时替换，避免误伤其他百分比。
+func alignSummaryWithMandate(s string, m *model.Mandate) string {
+	if m == nil || strings.TrimSpace(s) == "" {
+		return s
+	}
+	out := s
+	if m.MaxSingleWeight > 0 && math.Abs(m.MaxSingleWeight-0.18) > 0.001 {
+		out = reSummarySingle18.ReplaceAllString(out, fmt.Sprintf("${1}%.0f%%", m.MaxSingleWeight*100))
+	}
+	if m.MaxTotalWeight > 0 && math.Abs(m.MaxTotalWeight-0.65) > 0.001 {
+		out = reSummaryTotal65.ReplaceAllString(out, fmt.Sprintf("${1}%.0f%%", m.MaxTotalWeight*100))
+	}
+	return out
 }
 
 // RiskMode 返回当前风险风格；空值按平衡模式处理。
@@ -745,6 +779,9 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 			if m.MaxPositions > 0 && m.MaxPositions < sc.MaxPositions {
 				sc.MaxPositions = m.MaxPositions
 			}
+			if m.MaxTotalWeight > 0 {
+				sc.MaxTotalWeight = m.MaxTotalWeight
+			}
 		}
 	}
 	// regime 真正接入策略风险预算：空头允许小仓试探（0.65×），震荡 0.90×，强势维持基准。
@@ -1013,9 +1050,11 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	if reviewCtx != "" {
 		log.Printf("[LLM] 用户%d 读取上一交易日复盘 %s 作为先导支撑", uid, reviewDate)
 	}
+	mandate := l.currentMandate()
 	input := llmagent.Input{
 		UserID: uid, Acct: acct, Cfg: cfg, Mode: mode, PlanMode: planMode, History: history,
 		PriorPlan: priorPlan, ReviewContext: reviewCtx, Scope: l.EligibilityScope(), StrategyBrief: brief,
+		Mandate: mandate,
 	}
 	budget := time.Duration(cfg.LLM.BudgetSeconds) * time.Second
 	var out *llmagent.Output
@@ -1091,15 +1130,16 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 		l.mu.Unlock()
 		return nil, ""
 	}
+	summary := alignSummaryWithMandate(out.Summary, mandate)
 	l.mu.Lock()
 	l.llmFailStreak = 0
-	l.lastSummary = out.Summary
-	l.lastLLMComment = out.Summary
+	l.lastSummary = summary
+	l.lastLLMComment = summary
 	l.lastTrace = &model.AITrace{
 		UserID: uid, Date: time.Now().Format("2006-01-02"), Model: modelName,
 		Mode: mode, Rounds: out.Rounds, ToolCalls: out.ToolCalls, PromptChars: out.PromptChars,
 		OutTokens: out.Usage.CompletionTokens, CostUSD: float64(out.Usage.PromptTokens+out.Usage.CompletionTokens) / 1000 * 0.001,
-		LatencyMS: latency, Summary: out.Summary, RawJSON: truncate(out.Raw, 4000),
+		LatencyMS: latency, Summary: summary, RawJSON: truncate(out.Raw, 4000),
 		PromptVersion: out.PromptVersion, PromptHash: out.PromptHash, CreatedAt: time.Now(),
 	}
 	l.mu.Unlock()
@@ -1523,11 +1563,20 @@ func (l *Loop) executeViaOrders(ctx context.Context, passed []model.Decision, qu
 			}
 		}
 	}
-	if flagsChanged {
-		_ = l.store.SaveAccount(l.acct)
+	pricesChanged := false
+	for i := range l.acct.Positions {
+		if q, ok := quotes[l.acct.Positions[i].Code]; ok && q.Price > 0 && math.Abs(q.Price-l.acct.Positions[i].CurrentPrice) > 0.0001 {
+			pricesChanged = true
+			break
+		}
+	}
+	l.matcher.UpdatePrices(l.acct, quotes)
+	if flagsChanged || pricesChanged {
+		if err := l.store.SaveAccount(l.acct); err != nil {
+			log.Printf("[账户缓存] 用户%d 保存账户/持仓最新价失败: %v", l.uid, err)
+		}
 	}
 	l.lastTrades = trades
-	l.matcher.UpdatePrices(l.acct, quotes)
 	l.recordJournal(trades, snaps, traceOf(passed))
 	l.runShadow(passed, quotes)
 	return trades, nil

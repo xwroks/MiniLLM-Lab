@@ -3117,6 +3117,8 @@ function v46DrDetailHtml(rv,uid){
   stats+='<div class="drv-stat"><div class="k">盘前计划</div><div class="v">'+n0(dec.preopen_rounds)+' 轮</div><div class="s">运行 '+n0(dec.runs_total)+' 次 · 成功 '+n0(dec.runs_ok)+' · 失败 '+n0(dec.runs_failed)+' · 跳过 '+n0(dec.runs_skipped)+'</div></div>';
   stats+='<div class="drv-stat" title="模型：'+esc(models)+'"><div class="k">AI 流水</div><div class="v">'+n0(da.traces)+' 次</div><div class="s">'+esc(traceSub)+'</div><div class="s">模型：'+esc(models)+'</div></div>';
   stats+='<div class="drv-stat"><div class="k">运行日志</div><div class="v">'+n0(lg.total)+' 条</div><div class="s">错误 '+n0(lg.errors)+' · 警告 '+n0(lg.warns)+'</div></div>';
+  var op=dec.opportunity||{};
+  stats+='<div class="drv-stat" title="未成交率 / 信号失效撤单率 / 空仓时间（收盘账本日频）/ 错过候选后续1日"><div class="k">机会成本</div><div class="v">'+Number(op.unfilled_rate_pct||0).toFixed(1)+'% <small>未成交率</small></div><div class="s">信号失效撤单 '+Number(op.signal_cancel_rate_pct||0).toFixed(1)+'% · 空仓占比 '+Number(op.idle_days_pct||0).toFixed(1)+'%（'+n0(op.idle_days)+'/'+n0(op.ledger_days)+'日）· 错过后续1日 '+(Number(op.missed_follow_return_pct)>0?'+':'')+Number(op.missed_follow_return_pct||0).toFixed(2)+'%（'+n0(op.missed_buy_orders)+'笔）</div></div>';
   stats+='</div>';
   var gaps=da.data_gaps||[];
   var gapHtml=gaps.length?'<div class="drv-gap">数据缺口：'+esc(gaps.join('；'))+'</div>':'';

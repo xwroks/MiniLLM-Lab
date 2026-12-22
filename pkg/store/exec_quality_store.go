@@ -39,6 +39,7 @@ func (u *UserStore) ExecQuality(start, end string) model.ExecQualitySummary {
 	out := model.ExecQualitySummary{
 		Start: start, End: end,
 		Groups: []model.ExecQualityGroup{}, Facts: []model.ExecQualityFact{},
+		Opportunity: u.OpportunityMetrics(start, end),
 	}
 	if u == nil || u.db == nil || u.db.db == nil {
 		return out
@@ -326,6 +327,112 @@ func (u *UserStore) ExecQuality(start, end string) model.ExecQualitySummary {
 	}
 	for v := range byVariant {
 		appendGroup(v)
+	}
+	return out
+}
+
+// OpportunityMetrics 计算 [start,end] 闭区间 AI 自动交易的机会成本与执行摩擦指标：
+//   - 未成交率：AI 委托中最终无任何成交的比例；
+//   - 信号失效撤单率：因“信号失效/跌破信号止损位”被撤的委托占全部 AI 委托比例（订单事件口径）；
+//   - 空仓时间占比：账本中收盘持仓为 0 的交易日占比（日频口径，非分钟级）；
+//   - 错过候选后续收益：未完全成交且已撤单/过期的 AI 买单，其后第 1 个交易日收盘价相对委托参考价（信号价，缺省限价）的平均涨跌幅。
+func (u *UserStore) OpportunityMetrics(start, end string) model.OpportunityCostMetrics {
+	var out model.OpportunityCostMetrics
+	if u == nil || u.db == nil || u.db.db == nil || start == "" || end == "" {
+		return out
+	}
+	endNext := nextDayKey(end)
+	type missBuy struct {
+		code      string
+		orderDate string
+		refPrice  float64
+	}
+	var missed []missBuy
+	rows, err := u.db.db.Query(`
+		SELECT code, side, shares, filled_shares, status, limit_price, COALESCE(risk_json,''), created_at
+		FROM orders WHERE user_id=? AND COALESCE(actor,'')='ai_auto' AND created_at>=? AND created_at<?
+		ORDER BY id ASC`, u.uid, start, endNext)
+	if err == nil {
+		for rows.Next() {
+			var code, side, status, riskJSON, createdAt string
+			var shares, filled int
+			var limitPrice float64
+			if err := rows.Scan(&code, &side, &shares, &filled, &status, &limitPrice, &riskJSON, &createdAt); err != nil {
+				continue
+			}
+			out.TotalOrders++
+			if filled > 0 {
+				out.FilledOrders++
+			}
+			// 仅买方未完全成交且已撤单/过期的委托计入“错过候选”样本。
+			if side != "buy" || filled >= shares || (status != "canceled" && status != "expired") {
+				continue
+			}
+			ref := parseEQSnap(riskJSON).SignalPrice
+			if ref <= 0 {
+				ref = limitPrice
+			}
+			if ref <= 0 {
+				continue
+			}
+			orderDate := createdAt
+			if len(orderDate) >= 10 {
+				orderDate = orderDate[:10]
+			}
+			missed = append(missed, missBuy{code: code, orderDate: orderDate, refPrice: ref})
+		}
+		_ = rows.Close()
+	}
+	if out.TotalOrders > 0 {
+		out.UnfilledRatePct = pctOf(out.TotalOrders-out.FilledOrders, out.TotalOrders)
+	}
+
+	// 信号失效/跌破信号止损撤单数（事件表 detail 口径）。
+	srows, serr := u.db.db.Query(`
+		SELECT COUNT(DISTINCT e.ref_id) FROM events e
+		JOIN orders o ON o.id=e.ref_id
+		WHERE o.user_id=? AND COALESCE(o.actor,'')='ai_auto' AND o.created_at>=? AND o.created_at<?
+		  AND e.kind='order_event' AND e.status='canceled'
+		  AND (e.detail LIKE '%信号失效%' OR e.detail LIKE '%跌破信号止损%')`, u.uid, start, endNext)
+	if serr == nil {
+		var n int
+		if srows.Next() {
+			if err := srows.Scan(&n); err == nil {
+				out.SignalCancelOrders = n
+				out.SignalCancelRatePct = pctOf(n, out.TotalOrders)
+			}
+		}
+		_ = srows.Close()
+	}
+
+	// 空仓时间占比（收盘账本口径）。
+	lrows, lerr := u.db.db.Query(`SELECT COUNT(1), COALESCE(SUM(CASE WHEN positions=0 THEN 1 ELSE 0 END),0) FROM ledger WHERE user_id=? AND date>=? AND date<=?`, u.uid, start, end)
+	if lerr == nil {
+		var days, idle int
+		if lrows.Next() {
+			if err := lrows.Scan(&days, &idle); err == nil {
+				out.LedgerDays = days
+				out.IdleDays = idle
+				out.IdleDaysPct = pctOf(idle, days)
+			}
+		}
+		_ = lrows.Close()
+	}
+
+	// 错过候选后续 1 个交易日收盘涨跌幅（相对委托参考价）。
+	out.MissedBuyOrders = len(missed)
+	sumRet, nRet := 0.0, 0
+	for _, mb := range missed {
+		var nextClose float64
+		err := u.db.db.QueryRow(`SELECT close FROM market_daily WHERE code=? AND trade_date>? AND close>0 ORDER BY trade_date ASC LIMIT 1`, mb.code, mb.orderDate).Scan(&nextClose)
+		if err != nil || nextClose <= 0 || mb.refPrice <= 0 {
+			continue
+		}
+		sumRet += (nextClose - mb.refPrice) / mb.refPrice * 100
+		nRet++
+	}
+	if nRet > 0 {
+		out.MissedFollowReturnPct = math.Round(sumRet/float64(nRet)*100) / 100
 	}
 	return out
 }

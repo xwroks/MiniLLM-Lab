@@ -8959,6 +8959,14 @@ function drRender(rv){
     + drStat('模型', modelsTxt, '', 'dr-model')
     + '</div>';
 
+  var op = d.opportunity || {};
+  var opRibbon = '<div class="dr-ribbon">'
+    + drStat('未成交率', (Number(op.unfilled_rate_pct) || 0).toFixed(1) + '%', '成交 ' + (op.filled_orders || 0) + ' / 委托 ' + (op.total_orders || 0) + ' 笔')
+    + drStat('信号失效撤单率', (Number(op.signal_cancel_rate_pct) || 0).toFixed(1) + '%', '信号失效/跌破止损撤单 ' + (op.signal_cancel_orders || 0) + ' 笔')
+    + drStat('空仓时间占比', (Number(op.idle_days_pct) || 0).toFixed(1) + '%', '收盘空仓 ' + (op.idle_days || 0) + '/' + (op.ledger_days || 0) + ' 交易日（日频）')
+    + drStat('错过候选后续1日', (Number(op.missed_follow_return_pct) > 0 ? '+' : '') + (Number(op.missed_follow_return_pct) || 0).toFixed(2) + '%', '未成交/过期买单 ' + (op.missed_buy_orders || 0) + ' 笔')
+    + '</div>';
+
   var keyPoints = a.key_points || [], actionPlan = a.action_plan || [], constraints = a.constraints || [], watchItems = a.watch_items || [];
   var mainGrid = '<div class="dr-main-grid">'
     + '<section class="dr-sec"><div class="dr-sec-h"><span class="dot"></span>关键要点<span class="cnt">' + keyPoints.length + ' 条</span></div>'
@@ -8977,7 +8985,7 @@ function drRender(rv){
   var trigLabel = ({auto:'自动调度', manual:'手动触发'})[rv.trigger] || rv.trigger;
   var foot = '<div class="dr-foot"><span>复盘生成时间 ' + repEsc(rv.generated_at || '--') + '</span>' + (rv.trigger ? ('<span>触发方式 ' + repEsc(trigLabel) + '</span>') : '') + '</div>';
 
-  host.innerHTML = hero + kpis + ribbon + mainGrid + watchSec + foot;
+  host.innerHTML = hero + kpis + ribbon + opRibbon + mainGrid + watchSec + foot;
 }
 async function loadDailyReview(date){
   var host = $('drBody'); if(!host) return;
@@ -9394,7 +9402,12 @@ function repRenderExec(e){
   if(!kp || !gr || !or) return;
   var n = Number(e.orders) || 0;
   if(!n){
-    kp.innerHTML = '<div class="pk" style="grid-column:1/-1"><div class="k">执行质量</div><div class="v">暂无 AI 订单</div><div class="s">区间内还没有 AI 自动下单记录；产生限价/市价订单后这里会展示成交率、择价改善与摩擦成本</div></div>';
+    var op0 = e.opportunity || {};
+    if(Number(op0.ledger_days) > 0){
+      kp.innerHTML = '<div class="pk" style="grid-column:1/-1"><div class="k">执行质量与机会成本</div><div class="v">暂无 AI 订单</div><div class="s">空仓时间占比 <b>' + Number(op0.idle_days_pct || 0).toFixed(1) + '%</b>（收盘空仓 ' + (op0.idle_days || 0) + '/' + (op0.ledger_days || 0) + ' 交易日，日频口径）· 其余指标产生 AI 委托后展示</div></div>';
+    } else {
+      kp.innerHTML = '<div class="pk" style="grid-column:1/-1"><div class="k">执行质量</div><div class="v">暂无 AI 订单</div><div class="s">区间内还没有 AI 自动下单记录；产生限价/市价订单后这里会展示成交率、择价改善与摩擦成本</div></div>';
+    }
     gr.innerHTML = uiEmptyRow(10, '暂无执行分组数据', '开启执行择价 A/B 实验后可按限价低吸/市价基准分组对比');
     or.innerHTML = uiEmptyRow(11, '暂无 AI 订单执行明细', '');
     return;
@@ -9410,6 +9423,11 @@ function repRenderExec(e){
   cards.push('<div class="pk gold"><div class="k">单笔摩擦成本占比</div><div class="v">' + Number(e.friction_pct || 0).toFixed(2) + '%</div><div class="s">费用合计 ¥' + fmt(e.total_fees, 2) + ' / 成交额 ¥' + fmt(e.total_amount, 2) + '</div></div>');
   cards.push('<div class="pk ' + (Number(e.avg_realized_r) > 0 ? 'up' : (Number(e.avg_realized_r) < 0 ? 'down' : '')) + '"><div class="k">已实现 R / 计划目标</div><div class="v">' + rTxt + '</div><div class="s">卖出按信号价与止损位折算风险单位' + tgtTxt + '</div></div>');
   cards.push('<div class="pk ' + (Number(e.total_realized_pnl) > 0 ? 'up' : (Number(e.total_realized_pnl) < 0 ? 'down' : '')) + '"><div class="k">AI 订单已实现盈亏</div><div class="v ' + cls(e.total_realized_pnl) + '">' + repSignedMoney(e.total_realized_pnl) + '</div><div class="s">买方成交 ' + (e.buy_filled || 0) + ' 笔 · 卖方成交 ' + (e.sell_filled || 0) + ' 笔</div></div>');
+  var op = e.opportunity || {};
+  cards.push('<div class="pk"><div class="k">未成交率 / 信号失效撤单率</div><div class="v' + ((Number(op.unfilled_rate_pct) || 0) >= 60 ? ' down' : '') + '">' + Number(op.unfilled_rate_pct || 0).toFixed(1) + '% <small>/ ' + Number(op.signal_cancel_rate_pct || 0).toFixed(1) + '%</small></div><div class="s">成交 ' + (op.filled_orders || 0) + ' / 委托 ' + (op.total_orders || 0) + ' 笔 · 信号失效/跌破止损撤单 ' + (op.signal_cancel_orders || 0) + ' 笔</div></div>');
+  cards.push('<div class="pk' + ((Number(op.idle_days_pct) || 0) >= 50 ? ' gold' : '') + '"><div class="k">空仓时间占比</div><div class="v">' + Number(op.idle_days_pct || 0).toFixed(1) + '%</div><div class="s">收盘空仓 ' + (op.idle_days || 0) + ' / ' + (op.ledger_days || 0) + ' 交易日（日频账本口径）</div></div>');
+  var missedRet = Number(op.missed_follow_return_pct) || 0;
+  cards.push('<div class="pk' + (missedRet > 0 ? ' down' : (missedRet < 0 ? ' up' : '')) + '"><div class="k">错过候选后续 1 日</div><div class="v ' + (missedRet > 0 ? 'down' : (missedRet < 0 ? 'up' : '')) + '">' + (missedRet > 0 ? '+' : '') + missedRet.toFixed(2) + '%</div><div class="s">未成交/过期买单 ' + (op.missed_buy_orders || 0) + ' 笔，后续首个交易日收盘相对委托参考价均值</div></div>');
   kp.innerHTML = cards.join('');
 
   var groups = e.groups || [];

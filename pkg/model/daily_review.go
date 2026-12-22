@@ -76,28 +76,29 @@ type ReviewTrade struct {
 }
 
 type DecisionReview struct {
-	Total          int              `json:"total"`
-	Buy            int              `json:"buy"`
-	Sell           int              `json:"sell"`
-	Hold           int              `json:"hold"`
-	Executed       int              `json:"executed"`
-	NotExecuted    int              `json:"not_executed"`
-	PlayerOverride int              `json:"player_override"`
-	ModeCounts     map[string]int   `json:"mode_counts"`
-	RecordsTotal   int              `json:"records_total"`
-	Passed         int              `json:"passed"`
-	Rejected       int              `json:"rejected"`
-	Planned        int              `json:"planned"`
-	Recorded       int              `json:"recorded"`
-	Candidate      int              `json:"candidate"`
-	GateStatus     map[string]int   `json:"gate_status"`
-	TopRejects     []ReviewReject   `json:"top_rejects"`
-	RunsTotal      int              `json:"runs_total"`
-	RunsOK         int              `json:"runs_ok"`
-	RunsFailed     int              `json:"runs_failed"`
-	RunsSkipped    int              `json:"runs_skipped"`
-	PreopenRounds  int              `json:"preopen_rounds"`
-	TopDecisions   []ReviewDecision `json:"top_decisions"`
+	Total          int                    `json:"total"`
+	Buy            int                    `json:"buy"`
+	Sell           int                    `json:"sell"`
+	Hold           int                    `json:"hold"`
+	Executed       int                    `json:"executed"`
+	NotExecuted    int                    `json:"not_executed"`
+	PlayerOverride int                    `json:"player_override"`
+	ModeCounts     map[string]int         `json:"mode_counts"`
+	RecordsTotal   int                    `json:"records_total"`
+	Passed         int                    `json:"passed"`
+	Rejected       int                    `json:"rejected"`
+	Planned        int                    `json:"planned"`
+	Recorded       int                    `json:"recorded"`
+	Candidate      int                    `json:"candidate"`
+	GateStatus     map[string]int         `json:"gate_status"`
+	TopRejects     []ReviewReject         `json:"top_rejects"`
+	RunsTotal      int                    `json:"runs_total"`
+	RunsOK         int                    `json:"runs_ok"`
+	RunsFailed     int                    `json:"runs_failed"`
+	RunsSkipped    int                    `json:"runs_skipped"`
+	PreopenRounds  int                    `json:"preopen_rounds"`
+	Opportunity    OpportunityCostMetrics `json:"opportunity"`
+	TopDecisions   []ReviewDecision       `json:"top_decisions"`
 }
 
 type ReviewReject struct {

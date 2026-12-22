@@ -53,6 +53,7 @@ type Config struct {
 	Kind             string
 	MaxPositions     int
 	MaxSingleWeight  float64
+	MaxTotalWeight   float64 // 总仓位硬上限（0=沿用市场状态 ExposureCap；>0 时与 ExposureCap 取小）
 	MaxSectorWeight  float64
 	MaxSectorCount   int
 	MinCashPct       float64
@@ -610,6 +611,9 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	p.RegimeConfidence = snap.Confidence
 	p.Drivers = append([]string(nil), snap.Drivers...)
 	p.Exposure = snap.ExposureCap() // 总仓位上限（占总资产）
+	if cfg.MaxTotalWeight > 0 && cfg.MaxTotalWeight < p.Exposure {
+		p.Exposure = cfg.MaxTotalWeight // AI 自主授权总仓硬上限，与市场状态上限取小
+	}
 
 	sectorOf := func(code string) string {
 		if sectors != nil {
