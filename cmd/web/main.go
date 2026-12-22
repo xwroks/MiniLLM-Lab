@@ -43,7 +43,7 @@ import (
 )
 
 const (
-	appVersion            = "7.34.2"
+	appVersion            = "7.34.3"
 	newUserInitialCapital = 100000
 )
 

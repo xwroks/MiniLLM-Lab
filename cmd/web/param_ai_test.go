@@ -41,6 +41,7 @@ func TestPlayerPageParamAIPanelCopy(t *testing.T) {
 		`核心授权边界`,
 		`高级设置（金额上限、执行节奏、股票池、容错）`,
 		`.mandate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}`,
+		`.mandate-advanced summary::after{content:'展开'`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("玩家端缺少参数AI决策界面元素 %q", want)
