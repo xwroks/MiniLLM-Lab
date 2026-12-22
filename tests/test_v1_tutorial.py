@@ -273,6 +273,31 @@ def test_every_v1_page_has_repository_footer(tmp_path):
         assert ".demo-footer" in css, f"{name} 缺少演示页页脚样式"
 
 
+def test_v1_css_js_are_cache_busted(tmp_path):
+    """所有生成的 V1 页面与演示页的本地 CSS/JS 都必须带内容哈希，避免旧缓存。"""
+    build = load_build()
+    site = tmp_path / "site"
+    build.build_site(out_dir=site)
+    pages = (
+        sorted(site.glob("*.html"))
+        + sorted((site / "en").glob("*.html"))
+        + sorted((site / "demos").glob("*.html"))
+        + sorted((site / "en" / "demos").glob("*.html"))
+    )
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        refs = re.findall(r'<link[^>]+href="([^"]+)"', text)
+        refs += re.findall(r'<script[^>]+src="([^"]+)"', text)
+        for ref in refs:
+            base = ref.split("?", 1)[0]
+            if base.startswith(("http://", "https://", "#")) or not base.endswith(
+                (".css", ".js")
+            ):
+                continue
+            assert "?v=" in ref, f"{page.name} 的 {ref} 缺少内容哈希"
+            assert (page.parent / base).resolve().is_file(), f"{page.name} 引用不存在: {base}"
+
+
 def test_ch1_has_25_minutes_and_eight_error_rows(tmp_path):
     build = load_build()
     site = tmp_path / "site"

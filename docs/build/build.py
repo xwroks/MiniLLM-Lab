@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import re
 import shutil
@@ -43,6 +44,15 @@ FAVICON_EN = HERE / "favicon-en.svg"
 # 中英页面共用的语言切换脚本，原样复制到中文站点根与英文站点根。
 LANG_SWITCH = ROOT / "docs" / "lang-switch.js"
 VERSION_FILE = ROOT / "pyproject.toml"
+
+
+def asset_digest(path: Path) -> str:
+    return hashlib.md5(path.read_bytes()).hexdigest()[:10]
+
+
+def versioned_asset(url: str, path: Path) -> str:
+    """给 CSS/JS 加内容哈希，构建内容变化后浏览器不会继续用旧缓存。"""
+    return f"{url}?v={asset_digest(path)}"
 
 COURSE_TITLE = "从零构建 MiniLLM-Lab"
 COURSE_SUBTITLE = "需求 · 设计 · 开发 · 测试 · 运行"
@@ -480,18 +490,20 @@ def shell(
     switch_href = html.escape(cfg.switch_prefix + current_page)
     switch_aria = html.escape(cfg.switch_aria)
     steps_summary = cfg.steps_summary.format(count=len(chapters), span=duration_span)
+    style_url = versioned_asset("style.css", STYLE)
+    lang_switch_url = versioned_asset("lang-switch.js", LANG_SWITCH)
     return f"""<!DOCTYPE html>
 <html lang="{cfg.html_lang}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="lang-switch.js"></script>
+<script src="{lang_switch_url}"></script>
 <script>
 {THEME_INIT_SCRIPT}
 </script>
 <title>{html.escape(title)} · {html.escape(cfg.course_title)}</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="{style_url}">
 </head>
 <body>
 <div class="layout">

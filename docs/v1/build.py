@@ -20,6 +20,7 @@ by docs/lang-switch.js.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -95,6 +96,20 @@ CODE_VERSION = CODE_VERSION_MATCH.group(1)
 # 所有教程页面的统一页脚：开源项目主页（中英文与交互演示共用）。
 REPO_URL = "https://github.com/xwroks/MiniLLM-Lab"
 MD = MarkdownIt("commonmark", {"html": True}).enable("table")
+
+
+def asset_digest(path: Path) -> str:
+    """Return a short content hash used to bust browser caches per build."""
+    return hashlib.md5(path.read_bytes()).hexdigest()[:10]
+
+
+def versioned_asset(url: str, path: Path) -> str:
+    """Append ``?v=<content-hash>`` so changed CSS/JS never hits stale cache."""
+    return f"{url}?v={asset_digest(path)}"
+
+
+def text_digest(text: str) -> str:
+    return hashlib.md5(text.encode("utf-8")).hexdigest()[:10]
 
 LOCALE_SOURCES: dict[str, dict[str, Path]] = {
     "zh": {
@@ -513,16 +528,28 @@ def page_shell(
 ) -> str:
     t = L10N[locale]
     c = t["comments"]
+    sources = LOCALE_SOURCES[locale]
     current_attr = html.escape(current or "")
     page = page or _default_page(current, active_page)
+    # Content-hashed asset URLs: a deployed CSS/JS change gets a new URL, so a
+    # browser's heuristic cache can never keep an old stylesheet against new HTML.
+    lang_switch_url = versioned_asset("lang-switch.js", LANG_SWITCH_SCRIPT)
+    theme_url = versioned_asset("theme.css", sources["theme"])
+    tutorial_url = versioned_asset("tutorial.css", sources["layout"])
+    diagram_url = versioned_asset("diagram-anim.css", sources["diagram_anim"])
+    chart_css_url = versioned_asset("charts/runtime.css", sources["charts"] / "runtime.css")
+    three_url = versioned_asset("vendor/three.min.js", sources["vendor"] / "three.min.js")
+    chart_js_url = versioned_asset("charts/runtime.js", sources["charts"] / "runtime.js")
     # Load the chart runtime only on pages that contain charts: three.js is about
     # 600 KB and should not slow down chapters without charts.
-    chart_head = '<link rel="stylesheet" href="charts/runtime.css">' if has_charts else ""
+    chart_head = (
+        f'<link rel="stylesheet" href="{chart_css_url}">' if has_charts else ""
+    )
     chart_scripts = ""
     if has_charts:
         chart_scripts = (
-            '\n<script src="vendor/three.min.js"></script>\n'
-            '<script src="charts/runtime.js"></script>'
+            f'\n<script src="{three_url}"></script>\n'
+            f'<script src="{chart_js_url}"></script>'
         )
     return f"""<!DOCTYPE html>
 <html lang="{t["html_lang"]}">
@@ -531,7 +558,7 @@ def page_shell(
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{html.escape(title)} · {t["site_title"]}</title>
 {alternate_links_html(page, locale)}
-<script src="lang-switch.js"></script>
+<script src="{lang_switch_url}"></script>
 <script>
 (function () {{
 {c["theme_init"]}
@@ -546,9 +573,9 @@ def page_shell(
 }})();
 </script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="tutorial.css">
-<link rel="stylesheet" href="diagram-anim.css">
+<link rel="stylesheet" href="{theme_url}">
+<link rel="stylesheet" href="{tutorial_url}">
+<link rel="stylesheet" href="{diagram_url}">
 {chart_head}
 </head>
 <body data-chapter="{current_attr}">
@@ -1732,7 +1759,9 @@ def search_index_js(chapters: list[dict], locale: str = "zh") -> str:
     return f"const SEARCH_INDEX = {payload};\n"
 
 
-def search_page(chapters: list[dict], locale: str = "zh") -> str:
+def search_page(
+    chapters: list[dict], locale: str = "zh", search_index_src: str = "search-index.js"
+) -> str:
     """Search page: search logic is inline, and the index comes from ``search-index.js``."""
     if locale == "en":
         content = """
@@ -1783,6 +1812,9 @@ input.addEventListener('input', renderSearch);
 input.focus();
 </script>
 """
+        content = content.replace(
+            'src="search-index.js"', f'src="{search_index_src}"'
+        )
         return page_shell(
             "Search tutorial",
             chapters,
@@ -1840,6 +1872,7 @@ input.addEventListener('input', renderSearch);
 input.focus();
 </script>
 """
+    content = content.replace('src="search-index.js"', f'src="{search_index_src}"')
     return page_shell("搜索教程", chapters, None, content, active_page="search.html")
 
 
@@ -2149,6 +2182,25 @@ def advanced_page(chapters: list[dict], locale: str = "zh") -> str:
     return page_shell("选修专题", chapters, None, content, active_page="advanced.html")
 
 
+def version_demo_assets(
+    demo_dir: Path, *, demo_css: Path, theme_js: Path, vendor_three: Path
+) -> None:
+    """Fingerprint shared demo CSS/JS references in the copied demo pages."""
+    replacements = (
+        ('href="demo.css"', f'href="{versioned_asset("demo.css", demo_css)}"'),
+        ('src="theme.js"', f'src="{versioned_asset("theme.js", theme_js)}"'),
+        (
+            'src="../vendor/three.min.js"',
+            f'src="{versioned_asset("../vendor/three.min.js", vendor_three)}"',
+        ),
+    )
+    for page in sorted(demo_dir.glob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        for old, new in replacements:
+            text = text.replace(old, new)
+        page.write_text(text, encoding="utf-8", newline="\n")
+
+
 def _build_locale(
     locale: str,
     content_dir: Path,
@@ -2190,6 +2242,12 @@ def _build_locale(
         shutil.copy2(sources["diagram_anim"], out_dir / "diagram-anim.css")
     if sources["demos"].exists():
         shutil.copytree(sources["demos"], out_dir / "demos", dirs_exist_ok=True)
+        version_demo_assets(
+            out_dir / "demos",
+            demo_css=sources["demos"] / "demo.css",
+            theme_js=sources["demos"] / "theme.js",
+            vendor_three=sources["vendor"] / "three.min.js",
+        )
     if sources["diagrams"].exists():
         shutil.copytree(sources["diagrams"], out_dir / "diagrams", dirs_exist_ok=True)
     if sources["assets"].exists():
@@ -2229,11 +2287,17 @@ def _build_locale(
     (out_dir / "advanced.html").write_text(
         advanced_page(chapters, locale=locale), encoding="utf-8", newline="\n"
     )
+    search_index_text = search_index_js(chapters, locale=locale)
+    search_index_src = f"search-index.js?v={text_digest(search_index_text)}"
     (out_dir / "search.html").write_text(
-        search_page(chapters, locale=locale), encoding="utf-8", newline="\n"
+        search_page(chapters, locale=locale, search_index_src=search_index_src),
+        encoding="utf-8",
+        newline="\n",
     )
     (out_dir / "search-index.js").write_text(
-        search_index_js(chapters, locale=locale), encoding="utf-8", newline="\n"
+        search_index_text,
+        encoding="utf-8",
+        newline="\n",
     )
     written += [
         out_dir / "index.html",

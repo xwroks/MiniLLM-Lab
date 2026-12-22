@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -48,7 +49,7 @@ def test_build_emits_chart_assets_and_data_table(tmp_path):
     assert (out / "charts" / "data" / "loss-curves.js").is_file()
 
     page = (out / "ch8.html").read_text(encoding="utf-8")
-    assert 'src="charts/runtime.js"' in page
+    assert re.search(r'src="charts/runtime\.js\?v=[0-9a-f]{10}"', page)
     assert 'data-chart="loss-curves"' in page
     assert "chart-data" in page
     bundle = (out / "charts" / "data" / "loss-curves.js").read_text(encoding="utf-8")

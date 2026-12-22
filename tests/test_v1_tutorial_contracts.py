@@ -95,7 +95,9 @@ def test_v1_build_contracts_pages_links_and_exercises(tmp_path):
     assert "site/index.html" in (tmp_path / "index.html").read_text(encoding="utf-8")
     # 索引拆到独立 .js：file:// 下 fetch 会被跨源策略拦截，<script src> 不受影响
     search_html = (site / "search.html").read_text(encoding="utf-8")
-    assert '<script src="search-index.js"></script>' in search_html
+    assert re.search(
+        r'<script src="search-index\.js\?v=[0-9a-f]{10}"></script>', search_html
+    ), "search.html 应加载带内容哈希的 search-index.js"
     assert "const SEARCH_INDEX = " not in search_html, "搜索索引不应再内联进 search.html"
     search_js = (site / "search-index.js").read_text(encoding="utf-8")
     assert search_js.startswith("const SEARCH_INDEX = ")

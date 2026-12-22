@@ -78,7 +78,7 @@ class Page(HTMLParser):
             if values.get(name):
                 self.links.append((f"{tag}[{name}]", values[name]))
         if tag == "script" and values.get("src"):
-            self.scripts.append(values["src"])
+            self.scripts.append(values["src"].split("?", 1)[0])
         if tag == "a" and "data-lang-switch" in values:
             self.switches.append(values)
         if values.get("data-fallback"):
@@ -310,7 +310,9 @@ def test_links_anchors_and_assets_resolve_in_both_languages():
     assert problems == [], "双语站点链接/锚点/资源问题:\n" + "\n".join(problems[:40])
 
 
-def _assert_tree_matches(source: Path, target: Path) -> None:
+def _assert_tree_matches(
+    source: Path, target: Path, *, allow_asset_hash: bool = False
+) -> None:
     expected = {p.relative_to(source).as_posix(): p for p in source.rglob("*") if p.is_file()}
     actual = {p.relative_to(target).as_posix(): p for p in target.rglob("*") if p.is_file()}
     missing = sorted(set(expected) - set(actual))
@@ -318,16 +320,27 @@ def _assert_tree_matches(source: Path, target: Path) -> None:
     assert not missing, f"{target.relative_to(ROOT)} 缺少文件: {missing[:10]}"
     assert not extra, f"{target.relative_to(ROOT)} 多出文件: {extra[:10]}"
     for name, source_file in expected.items():
+        if allow_asset_hash and name.endswith(".html"):
+            expected_text = source_file.read_text(encoding="utf-8")
+            actual_text = re.sub(
+                r"\?v=[0-9a-f]{10}(?=[\"'])", "", actual[name].read_text(encoding="utf-8")
+            )
+            assert actual_text == expected_text, (
+                f"{target.relative_to(ROOT)}/{name} 与源不一致（仅允许 ?v= 内容哈希差异）"
+            )
+            continue
         assert source_file.read_bytes() == actual[name].read_bytes(), (
             f"{target.relative_to(ROOT)}/{name} 与源不一致"
         )
 
 
 def test_english_generated_assets_match_sources():
-    # 教程：英文图集、演示、图标、CSS 与英文源逐字节一致。
+    # 教程：英文图集、演示、图标、CSS 与英文源逐字节一致（演示 HTML 允许资源哈希参数）。
     _assert_tree_matches(DOCS / "diagrams-en", V1_SITE_EN / "diagrams")
     for subdir in ("demos", "assets"):
-        _assert_tree_matches(V1 / "en" / subdir, V1_SITE_EN / subdir)
+        _assert_tree_matches(
+            V1 / "en" / subdir, V1_SITE_EN / subdir, allow_asset_hash=(subdir == "demos")
+        )
     for name in ("theme.css", "tutorial.css", "diagram-anim.css"):
         assert (V1 / "en" / name).read_bytes() == (V1_SITE_EN / name).read_bytes(), (
             f"英文 {name} 过期"

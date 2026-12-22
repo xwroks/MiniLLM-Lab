@@ -216,7 +216,9 @@ def test_html_pages_include_diagram_animation_layer():
     pages = sorted(SITE.glob("*.html"))
     assert pages, "v1 站点页面缺失，请先运行 docs/v1/build.py"
     for page in pages:
-        assert 'href="diagram-anim.css"' in read(page), f"{page.name} 未引入图表动画层"
+        assert re.search(
+            r'href="diagram-anim\.css\?v=[0-9a-f]{10}"', read(page)
+        ), f"{page.name} 未引入图表动画层（带内容哈希）"
     css = read(TUTORIAL / "diagram-anim.css")
     # 动画只能辅助阅读：只允许连接线虚线流动，不得动画几何、透明度或颜色
     assert "@keyframes diagramFlow" in css, "共享层应保留连接线虚线流动"

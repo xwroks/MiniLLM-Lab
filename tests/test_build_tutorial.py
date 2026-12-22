@@ -138,6 +138,25 @@ def test_committed_site_is_current(tmp_path):
         ), f"{name} 与内容源不一致，请运行: uv run python docs/build/build.py"
 
 
+def test_course_css_js_are_cache_busted():
+    """课程站点每个页面的本地 CSS/JS 都带内容哈希，避免部署后残留旧缓存。"""
+    pages = sorted((ROOT / "docs" / "build" / "site").glob("*.html"))
+    pages += sorted((ROOT / "docs" / "build" / "site" / "en").glob("*.html"))
+    assert pages
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        refs = re.findall(r'<link[^>]+href="([^"]+)"', text)
+        refs += re.findall(r'<script[^>]+src="([^"]+)"', text)
+        for ref in refs:
+            base = ref.split("?", 1)[0]
+            if base.startswith(("http://", "https://", "#")) or not base.endswith(
+                (".css", ".js")
+            ):
+                continue
+            assert "?v=" in ref, f"{page.name} 的 {ref} 缺少内容哈希"
+            assert (page.parent / base).resolve().is_file(), f"{page.name} 引用不存在: {base}"
+
+
 def test_course_is_independent_from_v1():
     """这门课的构建器不能 import v1 的构建器或内容源。"""
     source = (BUILD_DIR / "build.py").read_text(encoding="utf-8")
