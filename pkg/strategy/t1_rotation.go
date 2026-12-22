@@ -298,7 +298,7 @@ func rotationHoldingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Conf
 		h.State = "冲高回落"
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
-			Reason: fmt.Sprintf("轮动兑现：浮盈%+.1f%%但跌破MA5（%.2f）且MA5<MA10，主动止盈", profitPct, m.MA10, m.MA5),
+			Reason: fmt.Sprintf("轮动兑现：浮盈%+.1f%%但跌破MA5（%.2f）且MA5<MA10，主动止盈", profitPct, m.MA5),
 			Kind:   "take", Stop: stop, Target: target,
 		}
 	}

@@ -33,16 +33,21 @@ func TestPlayerPageParamAIPanelCopy(t *testing.T) {
 		`参数AI自主决策`,
 		`id="mdAIEnabled"`,
 		`每日自动分析`,
-		`AI 分析并生成参数`,
-		`应用AI建议`,
-		`填入建议值（可微调）`,
+		`重新分析`,
 		`每天 08:15 自动体检一次`,
 		`参数AI体检`,
 		`查看并修改`,
 		`/api/me/mandate/ai`,
+		`核心授权边界`,
+		`高级设置（金额上限、执行节奏、股票池、容错）`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("玩家端缺少参数AI决策界面元素 %q", want)
+		}
+	}
+	for _, gone := range []string{`应用AI建议`, `填入建议值（可微调）`, `AI 分析并生成参数`} {
+		if strings.Contains(html, gone) {
+			t.Fatalf("AI 自主授权界面应已移除冗余入口 %q", gone)
 		}
 	}
 }

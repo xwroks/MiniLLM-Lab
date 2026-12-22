@@ -1166,6 +1166,19 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
   border:1px solid rgba(255,200,87,.42);border-radius:8px;background:rgba(255,200,87,.08);color:var(--gold);font-size:12px;line-height:1.55}
 .ai-param-alert button{padding:4px 10px;border-radius:6px;border:1px solid rgba(255,200,87,.55);background:transparent;
   color:var(--gold);cursor:pointer;font-size:12px;margin-left:auto}
+.ai-param-more{margin-top:6px}
+.ai-param-more summary{cursor:pointer;font-size:11px;color:var(--dim);user-select:none;list-style:none}
+.ai-param-more summary::-webkit-details-marker{display:none}
+.ai-param-more summary::before{content:'▸ ';color:var(--cyan)}
+.ai-param-more[open] summary::before{content:'▾ '}
+.ai-param-more .ai-param-reasons,.ai-param-more .ai-param-changes{margin-top:5px}
+.mandate-section-title{font-size:12px;color:var(--cyan);font-weight:600;margin:2px 0 6px;letter-spacing:.02em}
+.mandate-advanced{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.mandate-advanced summary{cursor:pointer;font-size:12px;color:var(--muted);user-select:none;list-style:none}
+.mandate-advanced summary::-webkit-details-marker{display:none}
+.mandate-advanced summary::before{content:'▸ ';color:var(--cyan)}
+.mandate-advanced[open] summary::before{content:'▾ '}
+.mandate-advanced-body{margin-top:8px}
 body[class*="theme-"] .ai-param-panel{background:var(--soft-bg,rgba(55,226,255,.05));border-color:var(--line2)}
 body[class*="theme-"] .ai-param-actions button{background:var(--soft-bg);border-color:var(--line);color:var(--text)}
 body[class*="theme-"] .ai-param-actions button.primary{background:var(--accent-grad);border-color:transparent;color:var(--accent-ink)}
@@ -7247,13 +7260,13 @@ function renderAutoStatus(){
   var pnl = +rt.day_pnl || 0;
   var actions = '';
   if(!m){
-    actions = '<button class="primary" onclick="openMandate()">设置授权</button>';
+    actions = '<button class="primary" onclick="openMandate()">AI 自主授权</button>';
   }else if(st === 'armed'){
     actions = '<button onclick="pauseAuto()">暂停</button><button class="danger" onclick="stopAuto()">停止</button><button onclick="takeoverAuto()">接管</button>';
   }else if(st === 'paused'){
     actions = '<button class="primary" onclick="resumeAuto()">恢复</button><button class="danger" onclick="stopAuto()">停止</button><button onclick="takeoverAuto()">接管</button>';
   }else if(st === 'stopped' || st === 'disarmed'){
-    actions = '<button class="primary" onclick="armAuto()">启用</button><button onclick="openMandate()">授权设置</button>';
+    actions = '<button class="primary" onclick="armAuto()">启用</button><button onclick="openMandate()">AI 自主授权</button>';
   }else{
     actions = '<button class="danger" onclick="takeoverAuto()">接管</button>';
   }
@@ -7280,7 +7293,7 @@ function promptParamAIOnce(){
   if(!pa || pa.status !== 'need_change' || pa.outdated || !pa.changes || !pa.changes.length) return;
   var key = 'agl_param_ai_prompt_' + (pa.last_analyzed_day || '');
   try{ if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); }catch(e){}
-  setTimeout(function(){ toast('参数AI体检：当前授权参数建议修改，请打开「授权设置」查看', true); }, 500);
+  setTimeout(function(){ toast('参数AI体检：当前授权参数建议修改，请打开「AI 自主授权」查看', true); }, 500);
 }
 function applyAutopilotPayload(r){
   r = r || {};
@@ -7366,39 +7379,37 @@ function paramAIPanelHTML(dc){
   var h = '<div class="ai-param-head"><b>参数AI自主决策</b><span class="ai-param-tag ' + tagCls + '">' + tagText + '</span>' +
     '<label class="ai-param-switch"><input class="ui-check" type="checkbox" id="mdAIEnabled"' + (enabled ? ' checked' : '') +
     ' onchange="toggleParamAI(this.checked)">每日自动分析</label></div>' +
-    '<div class="hint" style="margin-top:5px;line-height:1.65">AI 综合风险风格、账户与持仓、近30日胜率/盈亏、连续亏损、回撤、市场状态与最近复盘，自动决定整套授权参数；每天 08:15 自动体检一次，发现不合适会提示修改。</div>';
+    '<div class="hint" style="margin-top:5px;line-height:1.65">每天 08:15 自动体检一次；也可随时点击「重新分析」。分析结果会自动填入下方参数，确认后保存授权即可生效。</div>';
   if(status === 'never' && !dc.last_analyzed_at){
-    h += '<div class="ai-param-meta">尚未分析。点击下方按钮，由 AI 根据当前系统全部相关情况生成建议参数。</div>';
+    h += '<div class="ai-param-meta">尚未分析，点击「重新分析」生成建议参数。</div>';
   }else{
     h += '<div class="ai-param-summary">' + logEsc(dc.summary || '--') + '</div>';
     h += '<div class="ai-param-meta">最近分析 ' + fmtParamAITime(dc.last_analyzed_at) + ' · 来源 ' + logEsc(paramAISourceLabel(dc) || '--') +
       ' · 下次 ' + fmtParamAITime(dc.next_analyze_at) + '</div>';
     if(outdated){
-      h += '<div class="preview-warn" style="margin-top:6px">当前授权已变更，这份建议基于旧版本参数；请点击“重新分析”生成最新建议后再应用。</div>';
+      h += '<div class="preview-warn" style="margin-top:6px">当前授权已变更，请点击「重新分析」生成最新建议。</div>';
     }
     var reasons = dc.reasons || [];
-    if(reasons.length){
-      h += '<ul class="ai-param-reasons">' + reasons.slice(0,6).map(function(x){ return '<li>' + logEsc(x) + '</li>'; }).join('') + '</ul>';
-    }
     var changes = dc.changes || [];
-    if(!outdated && changes.length){
-      h += '<div class="ai-param-changes">' + changes.map(function(c){
-        return '<div class="ai-param-change"><span class="nm">' + logEsc(c.label || c.field) + '</span>' +
-          '<span class="vals"><span class="from">' + logEsc(c.current_text || '--') + '</span><span class="arrow">→</span>' +
-          '<span class="to">' + logEsc(c.suggested_text || '--') + '</span></span>' +
-          (c.reason ? '<span class="rsn">' + logEsc(c.reason) + '</span>' : '') + '</div>';
-      }).join('') + '</div>';
+    if(reasons.length || (!outdated && changes.length)){
+      h += '<details class="ai-param-more"><summary>查看分析依据</summary>';
+      if(reasons.length){
+        h += '<ul class="ai-param-reasons">' + reasons.slice(0,6).map(function(x){ return '<li>' + logEsc(x) + '</li>'; }).join('') + '</ul>';
+      }
+      if(!outdated && changes.length){
+        h += '<div class="ai-param-changes">' + changes.map(function(c){
+          return '<div class="ai-param-change"><span class="nm">' + logEsc(c.label || c.field) + '</span>' +
+            '<span class="vals"><span class="from">' + logEsc(c.current_text || '--') + '</span><span class="arrow">→</span>' +
+            '<span class="to">' + logEsc(c.suggested_text || '--') + '</span></span>' +
+            (c.reason ? '<span class="rsn">' + logEsc(c.reason) + '</span>' : '') + '</div>';
+        }).join('') + '</div>';
+      }
+      h += '</details>';
     }
   }
-  var canApply = !outdated && status === 'need_change' && dc.suggested && (dc.changes || []).length > 0;
   h += '<div class="ai-param-actions">' +
-    '<button class="' + (canApply ? '' : 'primary') + '" onclick="analyzeParamAI()"' + (S.paramAILoading ? ' disabled' : '') + '>' +
-    (S.paramAILoading ? 'AI 分析中…' : (status === 'never' ? 'AI 分析并生成参数' : '重新分析')) + '</button>';
-  if(canApply){
-    h += '<button class="primary" onclick="applyParamAI()">应用AI建议</button>' +
-      '<button onclick="fillParamAISuggestion()">填入建议值（可微调）</button>';
-  }
-  h += '</div>';
+    '<button class="primary" onclick="analyzeParamAI()"' + (S.paramAILoading ? ' disabled' : '') + '>' +
+    (S.paramAILoading ? '分析中…' : '重新分析') + '</button></div>';
   return h;
 }
 function refreshParamAIPanel(){
@@ -7432,7 +7443,7 @@ async function toggleParamAI(on){
     var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'enabled',enabled:!!on}});
     if(r.decision) S.paramAI = r.decision;
     refreshParamAIPanel();
-    toast(on ? '已开启每日参数AI体检' : '已关闭每日参数AI体检');
+    toast(on ? '已开启每日自动分析' : '已关闭每日自动分析');
   }catch(e){
     var cb = $('mdAIEnabled'); if(cb) cb.checked = prev;
     toast(e.message || '操作失败', true);
@@ -7445,48 +7456,23 @@ async function analyzeParamAI(){
     var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'analyze'}});
     if(r.decision) S.paramAI = r.decision;
     S.paramAILoading = false; refreshParamAIPanel();
-    if(S.paramAI && S.paramAI.suggested) fillMandateForm(S.paramAI.suggested);
-    if(S.paramAI && S.paramAI.status === 'need_change') toast('AI 已生成参数建议，确认差异后可应用');
-    else toast('AI 分析完成：当前参数合适');
+    var filled = !!(S.paramAI && S.paramAI.suggested);
+    if(filled){
+      fillMandateForm(S.paramAI.suggested);
+      var advFields = {max_order_amount:1,max_daily_amount:1,stop_loss_pct:1,take_profit_pct:1,cooldown_minutes:1,interval_minutes:1,universe:1,llm_fallback:1,exclude_st:1,resume_on_restart:1};
+      if((S.paramAI.changes || []).some(function(c){ return advFields[c.field]; })){
+        var adv = $('mandateAdvanced'); if(adv) adv.open = true;
+      }
+    }
+    if(S.paramAI && S.paramAI.status === 'need_change' && filled){
+      toast('AI 建议已填入下方参数，请确认后点击「保存授权」');
+    }else{
+      toast('AI 分析完成：当前参数合适');
+    }
     if(S.aiTab === 'auto') renderAutoStatus();
   }catch(e){
     S.paramAILoading = false; refreshParamAIPanel();
     toast(e.message || 'AI 分析失败', true);
-  }
-}
-function fillParamAISuggestion(){
-  var dc = S.paramAI || {};
-  if(!dc.suggested){ toast('尚无 AI 建议参数，请先分析', true); return; }
-  fillMandateForm(dc.suggested);
-  toast('已填入 AI 建议值，可微调后点击「保存授权」');
-}
-async function applyParamAI(){
-  var dc = S.paramAI || {};
-  if(!dc.suggested || !(dc.changes || []).length) return;
-  if(dc.outdated){ toast('AI 建议已过期，请重新分析后再应用', true); return; }
-  var detail = (dc.changes || []).slice(0,8).map(function(c){
-    return '<span><b>' + logEsc(c.label || c.field) + '</b>' + logEsc(c.current_text || '--') + ' → ' + logEsc(c.suggested_text || '--') + '</span>';
-  }).join('') + '<span><b>生效方式</b>保存后授权版本递增；如 AI 自主原为启用状态会自动暂停，需重新确认启用</span>';
-  var ok = await uiConfirm({
-    kicker:'参数AI自主决策',
-    title:'应用 AI 建议参数？',
-    body: dc.summary || '将用 AI 建议值更新当前授权参数。',
-    detail: detail,
-    confirmText:'应用并保存',
-    icon:'AI'
-  });
-  if(!ok) return;
-  try{
-    var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'apply'}});
-    if(r.mandate) S.mandate = r.mandate;
-    if(r.decision) S.paramAI = r.decision;
-    closeModal();
-    await loadAutopilot();
-    if(S.aiTab === 'auto') renderAutoStatus();
-    toast('已应用 AI 建议参数（授权 v' + ((r.mandate && r.mandate.version) || '') + '），请重新确认启用 AI 自主');
-  }catch(e){
-    if(e && e.code === 'stale'){ toast(e.message || '建议已过期，请重新分析', true); openMandate(); }
-    else toast((e && e.message) || '应用失败', true);
   }
 }
 function openMandate(){
@@ -7503,23 +7489,27 @@ function openMandate(){
     var m = r.mandate || r.default || {};
     var pctv = function(v){ return Math.round((+v||0)*1000)/10; };
     var riskInfo = RISK_MODE_INFO[S.risk] || RISK_MODE_INFO.balanced;
-    var stopTakeNote = '止损/止盈仅记录，不参与执行；实际止损/止盈由策略 ATR/R 规则决定（1.0R/1.8R/2.8R 分段止盈、动态 ATR 止损；&lt;200 股不参与分段止盈）。';
+    var stopTakeNote = '止损/止盈仅记录，不参与执行；实际止损/止盈由策略 ATR/R 规则决定。';
     var riskHint = (S.risk === 'conservative')
-      ? '当前为稳重模式：总仓位≤60%、单票≤15%、持仓≤6只、日交易≤4笔、日亏损≤2% 的授权上限已生效，保存后需重新启用 AI 自主；你仍可设置得更保守。' + stopTakeNote
+      ? '当前为稳重模式：总仓位≤60%、单票≤15%、持仓≤6只、日交易≤4笔、日亏损≤2% 的授权上限已生效，保存后需重新启用 AI 自主；仍可设置得更保守。' + stopTakeNote
       : '当前为' + riskInfo.name + '：授权在合法范围内由你自行设置，模式只影响策略风险预算/选股。' + stopTakeNote;
     openModal('<h4><span class="dot"></span>AI 自主授权 <button class="modal-close" onclick="closeModal()">×</button></h4>' +
-      '<div class="modal-body">授权是 AI 自主交易的硬边界（其中止损/止盈仅记录、不参与执行），保存后需重新启用。' +
-      '<div class="hint" id="mandateRiskHint" style="margin:4px 0 8px;line-height:1.7">' + riskHint + '</div>' +
+      '<div class="modal-body">授权是 AI 自主交易的硬边界，保存后需重新启用。' +
       '<div id="aiParamPanel">' + paramAIPanelHTML(pa) + '</div>' +
-      '<div class="mandate-grid" style="margin-top:8px">' +
+      '<div class="mandate-section-title">核心授权边界</div>' +
+      '<div class="mandate-grid">' +
       '<label>最大总仓位 %<input class="input" id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
       '<label>单票上限 %<input class="input" id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
       '<label>最大持仓数<input class="input" id="mdPos" type="number" min="1" max="30" value="' + (m.max_positions||8) + '"></label>' +
       '<label>每日最大笔数<input class="input" id="mdTrades" type="number" min="1" max="100" value="' + (m.max_daily_trades||6) + '"></label>' +
-      '<label>单笔最大金额 ¥<input class="input" id="mdOrder" type="number" min="0" value="' + (m.max_order_amount||0) + '"></label>' +
-      '<label>每日最大金额 ¥<input class="input" id="mdDaily" type="number" min="0" value="' + (m.max_daily_amount||0) + '"></label>' +
       '<label>最低现金 ¥<input class="input" id="mdCash" type="number" min="0" value="' + (m.min_cash||0) + '"></label>' +
       '<label>当日亏损上限 %<input class="input" id="mdLoss" type="number" min="0.5" max="100" step="0.5" value="' + pctv(m.daily_loss_limit_pct) + '"></label>' +
+      '</div>' +
+      '<details class="mandate-advanced" id="mandateAdvanced"><summary>高级设置（金额上限、执行节奏、股票池、容错）</summary>' +
+      '<div class="mandate-advanced-body">' +
+      '<div class="mandate-grid">' +
+      '<label>单笔最大金额 ¥<input class="input" id="mdOrder" type="number" min="0" value="' + (m.max_order_amount||0) + '"></label>' +
+      '<label>每日最大金额 ¥<input class="input" id="mdDaily" type="number" min="0" value="' + (m.max_daily_amount||0) + '"></label>' +
       '<label>止损 %（仅记录）<input class="input" id="mdStop" type="number" min="0.5" max="50" step="0.5" title="仅记录，不参与执行；实际止损由策略 ATR/R 规则决定" value="' + pctv(m.stop_loss_pct) + '"></label>' +
       '<label>止盈 %（仅记录）<input class="input" id="mdTake" type="number" min="0.5" max="200" step="0.5" title="仅记录，不参与执行；实际止盈由策略 ATR/R 规则决定" value="' + pctv(m.take_profit_pct) + '"></label>' +
       '<label>冷却分钟<input class="input" id="mdCool" type="number" min="0" value="' + (m.cooldown_minutes||0) + '"></label>' +
@@ -7530,7 +7520,9 @@ function openMandate(){
       '<label class="check-line"><input class="ui-check" id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
       '<label class="check-line"><input class="ui-check" id="mdResume" type="checkbox"' + (m.resume_on_restart ? ' checked' : '') + '>服务重启后自动恢复（仅在当前处于已启用状态时生效）</label>' +
       '<div class="hint" id="mandateStopTakeNote" style="margin-top:8px;line-height:1.7">止损 / 止盈仅记录、不参与执行（仍随授权保存以兼容旧数据）；实际止损/止盈由策略 ATR/R 规则决定：1.6×ATR 初始止损、1.0R/1.8R/2.8R 分段止盈、10 个自然日时间止损；&lt;200 股不参与分段止盈。</div>' +
-      '<div class="preview-warn" style="margin-top:10px">卖出止损不受单票仓位限制；所有买入仍受现金、总仓位、单票和每日金额约束。</div></div>' +
+      '</div></details>' +
+      '<div class="hint" id="mandateRiskHint" style="margin:8px 0 0;line-height:1.65">' + riskHint + '</div>' +
+      '<div class="hint" style="margin-top:4px;line-height:1.65">卖出止损不受单票仓位限制；所有买入仍受现金、总仓位、单票和每日金额约束。</div></div>' +
       '<div class="modal-actions"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveMandate()">保存授权</button></div>');
   }).catch(modalError);
 }

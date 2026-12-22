@@ -434,6 +434,7 @@ func (a *app) handleMandateAI(w http.ResponseWriter, r *http.Request) {
 			}
 			writeJSON(w, map[string]any{"ok": true, "decision": dc})
 		case "apply":
+			// 旧版前端的兼容入口；新版界面通过「保存授权」提交 AI 回填值。
 			saved, dc, err := a.applyParamAI(a.uid)
 			if err != nil {
 				code := ""
