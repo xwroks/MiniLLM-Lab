@@ -3,6 +3,7 @@ package shadow
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"aiguling/pkg/config"
 	"aiguling/pkg/model"
@@ -200,5 +201,52 @@ func TestMaxDrawdown(t *testing.T) {
 	})
 	if got < 9.9 || got > 10.1 {
 		t.Fatalf("drawdown=%f", got)
+	}
+}
+
+// 同一交易日出现新计划时必须追加成交并更新当日行，而不是因为已有记录直接跳过；
+// 收盘重估后净值反映收盘价，且保留当日全部成交。
+func TestShadowNewPlanSameDayAppendsAndCloseValuationUpdates(t *testing.T) {
+	svc, uid := testShadow(t)
+	p, err := svc.Create(uid, "同日更新", "trend_v1", "sh000300", 100000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 10}}
+	if err := svc.Run(uid, "trend_v1", []model.Decision{{Code: "sh600000", Action: "buy", Shares: 1000}}, q); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Run(uid, "trend_v1", []model.Decision{{Code: "sh600000", Action: "buy", Shares: 500}}, q); err != nil {
+		t.Fatal(err)
+	}
+	list, err := svc.List(uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || len(list[0].Positions) != 1 || list[0].Positions[0].Shares != 1500 {
+		t.Fatalf("新计划未追加成交: %+v", list)
+	}
+	var dayRows int
+	if err := svc.db.DB().QueryRow(`SELECT COUNT(1) FROM shadow_days WHERE portfolio_id=?`, p.ID).Scan(&dayRows); err != nil {
+		t.Fatal(err)
+	}
+	if dayRows != 1 {
+		t.Fatalf("同日应只有 1 行 shadow_days，实际 %d", dayRows)
+	}
+	if err := svc.CloseValuation(time.Now().Format("2006-01-02"), map[string]float64{"sh600000": 11}); err != nil {
+		t.Fatal(err)
+	}
+	list, err = svc.List(uid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list[0].Positions) != 1 || list[0].Positions[0].CurrentPrice != 11 {
+		t.Fatalf("收盘价未写入持仓: %+v", list[0].Positions)
+	}
+	if len(list[0].Trades) != 2 {
+		t.Fatalf("收盘重估不应丢失当日成交: %+v", list[0].Trades)
+	}
+	if len(list[0].Equity) != 1 || list[0].Equity[0].MarketValue != 16500 {
+		t.Fatalf("收盘估值未更新: %+v", list[0].Equity)
 	}
 }

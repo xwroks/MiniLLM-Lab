@@ -28,6 +28,20 @@ func TestT1RotationPluginRegistered(t *testing.T) {
 	}
 }
 
+// 卫星仓硬顶不可被外部配置放宽：资金上限固定 5%、最多 2 只。
+func TestSatelliteHardCapsNormalized(t *testing.T) {
+	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
+	cfg.SatelliteMaxWeight = 0.20
+	cfg.SatelliteMaxPositions = 5
+	got := cfg.normalized()
+	if got.SatelliteMaxWeight != 0.05 {
+		t.Fatalf("卫星仓资金上限应强制 5%%，实际 %.2f", got.SatelliteMaxWeight)
+	}
+	if got.SatelliteMaxPositions != 2 {
+		t.Fatalf("卫星仓最多只数应强制 2，实际 %d", got.SatelliteMaxPositions)
+	}
+}
+
 func TestRotationEdgeRewardsRoom(t *testing.T) {
 	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
 	q := model.Stock{Code: "sh600000", Price: 10}

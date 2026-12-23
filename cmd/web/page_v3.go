@@ -7309,7 +7309,7 @@ function renderAutoStatus(){
     '<span class="st ' + st + '">● ' + autoStateLabel(st) + '</span>' +
     '<span class="metric">授权 <b>' + (m ? ('v' + (m.version||1)) : '未设置') + '</b></span>' +
     '<span class="metric">今日 <b>' + (rt.day_trades||0) + '</b> 笔 / <b>¥' + fmtShort(rt.day_amount||0) + '</b></span>' +
-    '<span class="metric">当日盈亏 <b class="' + cls(pnl) + '">' + (pnl>=0?'+':'') + fmt(pnl,0) + '</b></span>' +
+    '<span class="metric" title="以昨日收盘权益为基准">当日盈亏（昨收基准） <b class="' + cls(pnl) + '">' + (pnl>=0?'+':'') + fmt(pnl,0) + '</b></span>' +
     '<span class="metric">上次 ' + last + ' · 下次 ' + next + '</span>' +
     '<span class="auto-actions">' + actions + '</span>' +
     (rt.paused_reason ? '<div class="hint" style="flex-basis:100%;margin-top:2px;color:var(--gold)">暂停原因：' + logEsc(rt.paused_reason) + '</div>' : '') +

@@ -74,15 +74,15 @@ type Trade struct {
 }
 
 type storedShadowPosition struct {
-	Code            string  `json:"code"`
-	Name            string  `json:"name"`
-	Shares          int     `json:"shares"`
-	TodayBuyShares  int     `json:"today_buy_shares"`
-	TodayBuyDate    string  `json:"today_buy_date"`
-	BuyDate         string  `json:"buy_date"`
-	AvgCost         float64 `json:"avg_cost"`
-	CurrentPrice    float64 `json:"current_price"`
-	UpdatedAt       string  `json:"updated_at"`
+	Code           string  `json:"code"`
+	Name           string  `json:"name"`
+	Shares         int     `json:"shares"`
+	TodayBuyShares int     `json:"today_buy_shares"`
+	TodayBuyDate   string  `json:"today_buy_date"`
+	BuyDate        string  `json:"buy_date"`
+	AvgCost        float64 `json:"avg_cost"`
+	CurrentPrice   float64 `json:"current_price"`
+	UpdatedAt      string  `json:"updated_at"`
 }
 
 func parseShadowPositions(raw string) []storedShadowPosition {
@@ -554,13 +554,23 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 	}
 	defer tx.Rollback()
 	day := time.Now().Format("2006-01-02")
-	var exists int
-	if err := tx.QueryRow(`SELECT COUNT(1) FROM shadow_days WHERE portfolio_id=? AND date=? AND strategy_id=?`,
-		p.ID, day, p.StrategyID).Scan(&exists); err != nil {
+	hash := planHash(decisions)
+	var existingHash, existingTrades string
+	var dayTrades []Trade
+	err = tx.QueryRow(`SELECT COALESCE(plan_hash,''),COALESCE(trades_json,'[]') FROM shadow_days WHERE portfolio_id=? AND date=? AND strategy_id=?`,
+		p.ID, day, p.StrategyID).Scan(&existingHash, &existingTrades)
+	switch {
+	case err == nil:
+		// 同一计划重复写入必须幂等；新的计划在同一交易日追加成交并刷新当日结果。
+		if existingHash == hash {
+			return nil
+		}
+		if strings.TrimSpace(existingTrades) != "" && strings.TrimSpace(existingTrades) != "null" {
+			_ = json.Unmarshal([]byte(existingTrades), &dayTrades)
+		}
+	case err == sql.ErrNoRows:
+	default:
 		return err
-	}
-	if exists > 0 {
-		return nil
 	}
 
 	var cash float64
@@ -570,7 +580,6 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 	}
 	acct := shadowPositionsToAccount(parseShadowPositions(posRaw), day)
 	acct.Cash = cash
-	var dayTrades []Trade
 
 	sorted := append([]model.Decision(nil), decisions...)
 	sort.SliceStable(sorted, func(i, j int) bool {
@@ -677,8 +686,87 @@ func (s *Service) runOne(p Portfolio, decisions []model.Decision, quotes map[str
 		ON CONFLICT(portfolio_id,date) DO UPDATE SET cash=excluded.cash,market_value=excluded.market_value,
 		total_assets=excluded.total_assets,return_pct=excluded.return_pct,strategy_id=excluded.strategy_id,
 		plan_hash=excluded.plan_hash,trades_json=excluded.trades_json,updated_at=excluded.updated_at`,
-		p.ID, day, acct.Cash, mv, total, ret, p.StrategyID, planHash(decisions), string(tradesJSON), nowStr, nowStr); err != nil {
+		p.ID, day, acct.Cash, mv, total, ret, p.StrategyID, hash, string(tradesJSON), nowStr, nowStr); err != nil {
 		return err
+	}
+	return tx.Commit()
+}
+
+// CloseValuation 收盘后按收盘价重估全部影子组合并写入当日净值，保留当日既有成交与计划哈希。
+// 盘前/盘中 Run 只反映当时快照；收盘估值是 20–30 个交易日跟踪的权威当日样本。
+func (s *Service) CloseValuation(date string, prices map[string]float64) error {
+	if date == "" {
+		date = time.Now().Format("2006-01-02")
+	}
+	tx, err := s.db.DB().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	rows, err := tx.Query(`SELECT id,strategy_id,initial_cash,cash,COALESCE(positions_json,'[]') FROM shadow_portfolios`)
+	if err != nil {
+		return err
+	}
+	type portfolioRow struct {
+		id         int64
+		strategyID string
+		initCash   float64
+		cash       float64
+		posRaw     string
+	}
+	var list []portfolioRow
+	for rows.Next() {
+		var r portfolioRow
+		if err := rows.Scan(&r.id, &r.strategyID, &r.initCash, &r.cash, &r.posRaw); err != nil {
+			rows.Close()
+			return err
+		}
+		list = append(list, r)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	nowStr := time.Now().Format(time.RFC3339)
+	for _, r := range list {
+		positions := parseShadowPositions(r.posRaw)
+		mv := 0.0
+		for i := range positions {
+			if p, ok := prices[positions[i].Code]; ok && p > 0 {
+				positions[i].CurrentPrice = p
+			}
+			if positions[i].Shares > 0 && positions[i].CurrentPrice > 0 {
+				mv += float64(positions[i].Shares) * positions[i].CurrentPrice
+			}
+			positions[i].UpdatedAt = nowStr
+		}
+		posJSON, _ := json.Marshal(positions)
+		if _, err := tx.Exec(`UPDATE shadow_portfolios SET positions_json=?, updated_at=? WHERE id=?`,
+			string(posJSON), nowStr, r.id); err != nil {
+			return err
+		}
+		var planHashVal, tradesJSON, createdAt string
+		err := tx.QueryRow(`SELECT COALESCE(plan_hash,''),COALESCE(trades_json,'[]'),COALESCE(created_at,'') FROM shadow_days WHERE portfolio_id=? AND date=?`,
+			r.id, date).Scan(&planHashVal, &tradesJSON, &createdAt)
+		if err == sql.ErrNoRows {
+			planHashVal = "close"
+			tradesJSON = "[]"
+			createdAt = nowStr
+		} else if err != nil {
+			return err
+		}
+		total := r.cash + mv
+		ret := 0.0
+		if r.initCash > 0 {
+			ret = (total - r.initCash) / r.initCash * 100
+		}
+		if _, err := tx.Exec(`INSERT INTO shadow_days(portfolio_id,date,cash,market_value,total_assets,return_pct,strategy_id,plan_hash,trades_json,created_at,updated_at)
+			VALUES(?,?,?,?,?,?,?,?,?,?,?)
+			ON CONFLICT(portfolio_id,date) DO UPDATE SET cash=excluded.cash,market_value=excluded.market_value,
+			total_assets=excluded.total_assets,return_pct=excluded.return_pct,strategy_id=excluded.strategy_id,
+			plan_hash=excluded.plan_hash,trades_json=excluded.trades_json,updated_at=excluded.updated_at`,
+			r.id, date, r.cash, mv, total, ret, r.strategyID, planHashVal, tradesJSON, createdAt, nowStr); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
@@ -713,8 +801,18 @@ func avgCost(a *model.Account, code string) float64 {
 }
 
 func planHash(decisions []model.Decision) string {
+	canon := append([]model.Decision(nil), decisions...)
+	sort.SliceStable(canon, func(i, j int) bool {
+		if canon[i].Code != canon[j].Code {
+			return canon[i].Code < canon[j].Code
+		}
+		if canon[i].Action != canon[j].Action {
+			return canon[i].Action < canon[j].Action
+		}
+		return canon[i].Shares < canon[j].Shares
+	})
 	var b strings.Builder
-	for _, d := range decisions {
+	for _, d := range canon {
 		fmt.Fprintf(&b, "%s:%s:%d;", d.Code, d.Action, d.Shares)
 	}
 	if b.Len() == 0 {

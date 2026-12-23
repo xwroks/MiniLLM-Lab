@@ -2487,9 +2487,22 @@ function sysCfgTab(id,btn){
  var searchWrap=$('sysCfgSearchWrap');if(searchWrap)searchWrap.style.display=(id==='json'||id==='maintain')?'none':'';
  var empty=$('sysCfgSearchEmpty');if(empty&&(id==='json'||id==='maintain'))empty.style.display='none';
 }
+function sysCfgSatelliteHTML(c){
+ var s=(c&&c.satellite)||{},on=s.enabled?'<span class="v46-badge ok">启用</span>':'<span class="v46-badge">未启用</span>';
+ var item=function(label,val,hint){return '<div class="sys-cfg-field"><label>'+esc(label)+'</label><div style="font-size:14px;font-weight:700;line-height:1.6">'+val+'</div><div class="hint">'+esc(hint||'')+'</div></div>'};
+ return '<div class="sys-cfg-satellite" style="margin-top:12px"><div class="sys-cfg-page-head"><h3>卫星仓参数（只读）</h3><span class="v46-badge">t1_rotation_v2 固定</span><span class="hint">核心空仓且当日无核心买入时启用；参数AI 不可调，硬顶不可放宽</span></div>'
+  +'<div class="sys-cfg-grid">'
+  +item('启用状态',on+(s.active_strategy?' <span class="hint">当前策略 '+esc(s.active_strategy)+'</span>':''),'仅 T+1 日频轮动策略启用')
+  +item('资金上限',esc(fmt(s.max_weight_pct==null?5:s.max_weight_pct,0))+'%','卫星仓总资金硬上限 5%')
+  +item('最多持有',esc(fmt(s.max_positions==null?2:s.max_positions,0))+' 只','硬顶 2 只，不可被参数AI放宽')
+  +item('最低 EV2',esc(fmt(s.min_ev2_pct==null?1.5:s.min_ev2_pct,1))+'%','2 日期望收益下限，低于核心仓 4%')
+  +item('最低评分',esc(fmt(s.min_score==null?55:s.min_score,0)),'卫星仓候选评分门槛')
+  +item('最小单笔',esc(fmt(s.min_ticket==null?1000:s.min_ticket,0))+' 元','低于该金额不建仓')
+  +'</div><div class="hint" style="margin-top:6px">'+esc(s.hard_limit||'资金上限 5% / 最多 2 只（不可被参数AI放宽）')+'</div></div>';
+}
 function sysCfgGroupPage(g,c){
  var pm=sysCfgPriorityMeta(g.priority);
- return '<section class="sys-cfg-page '+g.priority+'" data-page="'+esc(g.key)+'"><div class="sys-cfg-page-head"><h3>'+esc(g.title)+'</h3><span class="sys-cfg-badge '+g.priority+'">'+esc(pm.label)+' · '+g.fields.length+' 项</span><span class="hint">'+esc(g.hint||'')+'</span></div><div class="sys-cfg-grid">'+g.fields.map(function(f){return sysCfgField(f,sysCfgGet(c,f.p))}).join('')+'</div>'+(g.key==='llm'?sysCfgLLMModelsHTML(c):'')+'</section>';
+ return '<section class="sys-cfg-page '+g.priority+'" data-page="'+esc(g.key)+'"><div class="sys-cfg-page-head"><h3>'+esc(g.title)+'</h3><span class="sys-cfg-badge '+g.priority+'">'+esc(pm.label)+' · '+g.fields.length+' 项</span><span class="hint">'+esc(g.hint||'')+'</span></div><div class="sys-cfg-grid">'+g.fields.map(function(f){return sysCfgField(f,sysCfgGet(c,f.p))}).join('')+'</div>'+(g.key==='ai_risk'?sysCfgSatelliteHTML(c):'')+(g.key==='llm'?sysCfgLLMModelsHTML(c):'')+'</section>';
 }
 function sysCfgJSONPage(){
  return '<section class="sys-cfg-page" data-page="json"><div class="sys-cfg-page-head"><h3>页面配置 JSON</h3><span class="hint">只读 · 密钥已脱敏 · 仅本页字段</span></div><div class="sys-cfg-json-tools"><button class="btn mini" onclick="sysCfgDownload()">下载完整 JSON</button><span class="hint">完整配置包含未在本页展示的隐藏项</span></div><pre class="sys-json" id="sysCfgJSON"></pre></section>';

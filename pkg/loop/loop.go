@@ -710,7 +710,10 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.lastRejects = rejected
 	l.lastDecisions = passed
 	// 影子组合跟随 AI 本轮“通过风控的草案”更新；即使玩家选择仅建议、不真实下单，也能观察策略表现。
-	l.runShadow(passed, quotes)
+	// 非交易时段 planMode 只生成下一交易日参考，不写入当日影子记录。
+	if !planMode {
+		l.runShadow(passed, quotes)
+	}
 	return passed, stateVal, nil
 }
 

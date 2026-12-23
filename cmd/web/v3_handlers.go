@@ -1074,9 +1074,38 @@ func (a *app) rankSettleLoop(ctx context.Context) {
 				log.Printf("[排行榜] 结算失败: %v", err)
 			} else {
 				a.refreshArenaAccounts(rows)
+				a.syncAutoRuntimeClose(date)
 				log.Printf("[排行榜] %s 结算完成，上榜 %d 人", date, len(rows))
 			}
 		}
+	}
+}
+
+// syncAutoRuntimeClose 收盘结算后把自动交易的当日盈亏同步为账本口径，避免停留在盘中最后一轮。
+func (a *app) syncAutoRuntimeClose(date string) {
+	if a.autopilot == nil {
+		return
+	}
+	for _, u := range a.db.ListMembers() {
+		if u.Status != "active" || u.Role == "admin" {
+			continue
+		}
+		var dayPnl float64
+		found := false
+		if d, ok := a.db.User(u.ID).LedgerByDate(date); ok {
+			dayPnl = d.DayProfit
+			found = true
+		}
+		if !found {
+			continue
+		}
+		rt, err := a.autopilot.Runtime(u.ID)
+		if err != nil || rt == nil || rt.Day != date || rt.DayStartEquity <= 0 {
+			continue
+		}
+		_, _ = a.autopilot.UpdateRuntime(u.ID, func(r *model.AutoRuntime) {
+			r.DayPnl = dayPnl
+		})
 	}
 }
 
@@ -1632,17 +1661,21 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 		}
 	}
 	today := time.Now().In(chinaTZ).Format("2006-01-02")
+	dayStart := equity
+	if _, prev, ok := a.db.User(l.UID()).PrevLedgerAssets(today); ok && prev > 0 {
+		dayStart = prev
+	}
 	rt, err := a.autopilot.UpdateRuntime(l.UID(), func(r *model.AutoRuntime) {
 		if r.Day != today {
 			r.Day = today
-			r.DayStartEquity = equity
+			r.DayStartEquity = dayStart
 			r.DayTrades = 0
 			r.DayAmount = 0
 			r.DayPnl = 0
 			r.ConsecutiveLosses = 0
 		}
 		if r.DayStartEquity <= 0 {
-			r.DayStartEquity = equity
+			r.DayStartEquity = dayStart
 		}
 		if r.DayStartEquity > 0 {
 			r.DayPnl = equity - r.DayStartEquity

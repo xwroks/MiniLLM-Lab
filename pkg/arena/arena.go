@@ -3,6 +3,7 @@ package arena
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"sort"
 	"time"
@@ -70,6 +71,10 @@ func (e *Engine) Settle(date string) ([]model.RankRow, error) {
 		}
 		// 应用当日除权除息（现金分红 / 送转股）
 		_ = datasync.ApplyActions(e.db, u.ID, us, acct, date)
+		// 结算时已将收盘价写入持仓，必须同步落库，避免 positions 缓存停留在盘中最后一轮。
+		if err := us.SaveAccount(acct); err != nil {
+			log.Printf("[排行榜] 用户%d 持仓缓存落库失败: %v", u.ID, err)
+		}
 
 		// 今日基准：昨日收盘资产（若今日已有记录则取前一条）
 		days := us.RecentDays(2)

@@ -242,8 +242,8 @@ func (d *DB) PendingOrdersAll() ([]model.Order, error) {
 // UpdateOrderStatus 只允许合法状态迁移，并追加事件。
 func (u *UserStore) UpdateOrderStatus(id int64, from, to, detail string) error {
 	now := time.Now().Format(time.RFC3339)
-	res, err := u.db.db.Exec(`UPDATE orders SET status=?, updated_at=?, frozen_cash=CASE WHEN ? IN ('rejected','expired','canceled') THEN 0 ELSE frozen_cash END, frozen_shares=CASE WHEN ? IN ('rejected','expired','canceled') THEN 0 ELSE frozen_shares END WHERE user_id=? AND id=? AND status=?`,
-		to, now, to, to, u.uid, id, from)
+	res, err := u.db.db.Exec(`UPDATE orders SET status=?, filled_at=CASE WHEN ?='filled' AND COALESCE(filled_at,'')='' THEN ? ELSE filled_at END, updated_at=?, frozen_cash=CASE WHEN ? IN ('rejected','expired','canceled') THEN 0 ELSE frozen_cash END, frozen_shares=CASE WHEN ? IN ('rejected','expired','canceled') THEN 0 ELSE frozen_shares END WHERE user_id=? AND id=? AND status=?`,
+		to, to, now, now, to, to, u.uid, id, from)
 	if err != nil {
 		return err
 	}
@@ -378,8 +378,8 @@ func (u *UserStore) fillTx(tx *sql.Tx, acct *model.Account, order *model.Order, 
 	trade.ID, _ = res.LastInsertId()
 	fill.OrderID = order.ID
 	fill.TradeID = trade.ID
-	upd, err := tx.Exec(`UPDATE orders SET status=?, filled_shares=?, avg_fill_price=?, frozen_cash=?, frozen_shares=?, updated_at=? WHERE user_id=? AND id=?`,
-		order.Status, order.FilledShares, order.AvgFillPrice, order.FrozenCash, order.FrozenShares, nowStr, u.uid, order.ID)
+	upd, err := tx.Exec(`UPDATE orders SET status=?, filled_at=CASE WHEN ?='filled' AND COALESCE(filled_at,'')='' THEN ? ELSE filled_at END, filled_shares=?, avg_fill_price=?, frozen_cash=?, frozen_shares=?, updated_at=? WHERE user_id=? AND id=?`,
+		order.Status, order.Status, nowStr, order.FilledShares, order.AvgFillPrice, order.FrozenCash, order.FrozenShares, nowStr, u.uid, order.ID)
 	if err != nil {
 		return err
 	}

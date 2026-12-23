@@ -43,7 +43,7 @@ import (
 )
 
 const (
-	appVersion            = "7.34.6"
+	appVersion            = "7.34.7"
 	newUserInitialCapital = 100000
 )
 
@@ -2030,7 +2030,11 @@ func (a *app) handleConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "GET" {
-		writeJSON(w, redactConfig(config.NormalizeLLMForAdmin(a.config())))
+		payload := struct {
+			config.Config
+			Satellite satelliteParamView `json:"satellite"`
+		}{Config: redactConfig(config.NormalizeLLMForAdmin(a.config())), Satellite: buildSatelliteParamView(a.config())}
+		writeJSON(w, payload)
 		return
 	}
 	if r.Method == "POST" {

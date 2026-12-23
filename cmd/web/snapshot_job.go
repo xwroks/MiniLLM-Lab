@@ -67,6 +67,23 @@ func (a *app) captureMarketSnapshot(ctx context.Context) {
 	if err := a.db.SaveMarketDailyFromSnapshot(date, rows); err != nil {
 		log.Printf("[快照] %s 写入市场日统计失败: %v", date, err)
 	}
+	if a.shadow != nil {
+		if date != time.Now().Format("2006-01-02") {
+			log.Printf("[影子] 快照日期 %s 非今日，跳过收盘重估", date)
+		} else {
+			prices := make(map[string]float64, len(rows))
+			for _, r := range rows {
+				if r.Code != "" && r.Close > 0 {
+					prices[r.Code] = r.Close
+				}
+			}
+			if err := a.shadow.CloseValuation(date, prices); err != nil {
+				log.Printf("[影子] %s 收盘重估失败: %v", date, err)
+			} else {
+				log.Printf("[影子] %s 收盘重估完成（%d 只收盘价）", date, len(prices))
+			}
+		}
+	}
 	for _, kind := range []string{"industry", "concept"} {
 		sectors := marketboard.BuildSectors(snap.Stocks, kind)
 		sectorRows := make([]store.MarketSectorRow, 0, len(sectors))
