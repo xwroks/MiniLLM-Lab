@@ -1435,6 +1435,16 @@ func inLunchBreak(now time.Time) bool {
 	return m >= 11*60+30 && m < 13*60
 }
 
+// preopenDue 判断本轮盘前分析是否到达间隔；同时参考内存时间与数据库最新计划时间，
+// 避免服务重启后内存 lastPreopen 清零导致 60 分钟内重复触发大模型盘前分析。
+func preopenDue(last, latest, now time.Time, minGap time.Duration) bool {
+	ref := last
+	if latest.After(ref) {
+		ref = latest
+	}
+	return ref.IsZero() || now.Sub(ref) >= minGap
+}
+
 // preopenTick 非交易时段的盘前分析调度：按 auto 模式用户的执行间隔运行（盘前至少 60 分钟）。
 func (a *app) preopenTick(ctx context.Context, iv int) {
 	now := time.Now()
@@ -1450,11 +1460,14 @@ func (a *app) preopenTick(ctx context.Context, iv int) {
 		}
 		a.metaMu.Lock()
 		last := a.lastPreopen[uid]
-		if !last.IsZero() && now.Sub(last) < minGap {
-			a.metaMu.Unlock()
+		a.metaMu.Unlock()
+		var latest time.Time
+		if p, err := a.db.User(uid).LatestPreopenPlan(); err == nil && p != nil {
+			latest = p.CreatedAt
+		}
+		if !preopenDue(last, latest, now, minGap) {
 			continue
 		}
-		a.metaMu.Unlock()
 		if !tryAcquireHeavyPlanSlot() {
 			break
 		}
