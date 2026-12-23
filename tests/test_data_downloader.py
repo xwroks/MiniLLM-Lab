@@ -41,7 +41,7 @@ def test_probe_download_sources_sorts_faster_first(monkeypatch):
         return downloader.SourceProbe(name, base_url, speeds[name])
 
     monkeypatch.setattr(downloader, "_probe_one", fake_probe)
-    result = downloader.probe_download_sources("pretrain_t2t_mini.jsonl")
+    result = downloader.probe_download_sources("raw/pretrain.jsonl")
     assert [probe.name for probe in result] == ["Hugging Face", "ModelScope"]
 
 
@@ -68,7 +68,7 @@ def test_download_default_dataset_uses_faster_source_and_local_name(monkeypatch,
     assert result == target
     assert target.read_text(encoding="utf-8").strip() == _valid_line("pretrain")
     assert calls[0][0] == "pretrain"
-    assert calls[0][1] == "https://hf.example/dataset/pretrain_t2t_mini.jsonl"
+    assert calls[0][1] == "https://hf.example/dataset/raw/pretrain.jsonl"
     assert calls[0][2].name == ".pretrain.jsonl.part"
     assert not calls[0][2].exists()
     downloader.reset_speed_cache()

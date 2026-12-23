@@ -4,6 +4,8 @@
 
 > **🚀 Live tutorial**: [https://minillm.playdemo.cn](https://minillm.playdemo.cn)
 
+> **Training corpus downloads**: ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 > A project-based course: starting from requirements, build a runnable, testable, releasable local training platform step by step.
 > **Companion to, but separate from**, [`docs/v1`](../v1/README.en.md) (the AI tutorial) and its [Glossary](../v1/GLOSSARY.en.md):
 > the AI tutorial explains "how large language models are trained"; this course explains "how a training platform is built". V1 chapters 39–48 cover the design judgments; this course covers the line-by-line implementation.

@@ -4,6 +4,8 @@
 
 > **🚀 在线教程展示**：[https://minillm.playdemo.cn](https://minillm.playdemo.cn)
 
+> **训练语料下载**：ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 > 项目式课程：从需求开始，一步一步写出一个可运行、可测试、可发布的本地训练平台。
 > 与 [`docs/v1`](../v1/README.md)（AI 教程）及 [术语词典](../v1/GLOSSARY.md) **配套但不合并**：
 > AI 教程讲“大模型怎么训练出来”，这门课讲“训练平台怎么造出来”。V1 第 39–48 章负责设计判断，本课负责逐行实现。

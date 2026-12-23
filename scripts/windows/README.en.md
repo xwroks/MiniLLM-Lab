@@ -2,6 +2,8 @@
 
 > 🌐 Language / 语言: [简体中文](README.md) · **English**
 
+> **Training corpus downloads**: ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 Run every command from the project root; for the first formal training, follow the numbered steps in order. The scripts automatically use the project's `.venv`, and any failed gate stops immediately.
 
 These are native `.bat` batch scripts that run directly in `cmd`. The project does not depend on PowerShell and does not require changing the script execution policy; output is in English throughout (cmd.exe decodes batch files with the OEM code page, so Chinese text is not portable across locales).

@@ -2,6 +2,8 @@
 
 > 🌐 语言 / Language: **简体中文** · [English](README.en.md)
 
+> **训练语料下载**：ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 所有命令均从项目根目录执行，首次正式训练按编号操作。脚本会自动使用项目的 `.venv`，任何门禁失败都会立即停止。
 
 这些是原生 `.bat` 批处理脚本，直接在 `cmd` 中运行。项目不依赖 PowerShell，也不需要修改脚本执行策略；输出统一使用英文（cmd.exe 按 OEM 代码页解析脚本，中文文本不可跨区域移植）。

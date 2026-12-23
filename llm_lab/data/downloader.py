@@ -1,8 +1,8 @@
 """内置公开训练语料的双来源测速下载器。
 
 默认数据源：
-- ModelScope: gongjy/minimind_dataset
-- Hugging Face: jingyaogong/minimind_dataset
+- ModelScope: pengtao188/minillm-lab
+- Hugging Face: pengtao188/minillm-lab
 
 行为约定：
 - 目标文件已存在且非空时直接返回，绝不覆盖用户语料；
@@ -28,19 +28,19 @@ from pathlib import Path
 DEFAULT_SOURCES: tuple[tuple[str, str], ...] = (
     (
         "ModelScope",
-        "https://www.modelscope.cn/datasets/gongjy/minimind_dataset/resolve/master",
+        "https://www.modelscope.cn/datasets/pengtao188/minillm-lab/resolve/master",
     ),
     (
         "Hugging Face",
-        "https://huggingface.co/datasets/jingyaogong/minimind_dataset/resolve/main",
+        "https://huggingface.co/datasets/pengtao188/minillm-lab/resolve/main",
     ),
 )
 
 # 项目阶段 -> 线上数据集中的远端文件名
 DEFAULT_REMOTE_FILES: dict[str, str] = {
-    "pretrain": "pretrain_t2t_mini.jsonl",
-    "sft": "sft_t2t_mini.jsonl",
-    "dpo": "dpo.jsonl",
+    "pretrain": "raw/pretrain.jsonl",
+    "sft": "raw/sft.jsonl",
+    "dpo": "raw/dpo.jsonl",
 }
 
 PROBE_BYTES = 512 * 1024
@@ -77,7 +77,7 @@ def reset_speed_cache() -> None:
 
 def build_source_url(base_url: str, remote_file: str) -> str:
     """拼出数据文件直链，避免把空格等字符直接塞进 URL。"""
-    safe_name = urllib.parse.quote(remote_file, safe="._-")
+    safe_name = urllib.parse.quote(remote_file, safe="/._-")
     return f"{base_url.rstrip('/')}/{safe_name}"
 
 

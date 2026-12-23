@@ -170,8 +170,8 @@ data/raw/
 
 项目内置了公开双语训练语料数据集作为默认来源，支持 ModelScope 与 Hugging Face 双镜像：
 
-- ModelScope：`gongjy/minimind_dataset`
-- Hugging Face：`jingyaogong/minimind_dataset`
+- ModelScope：`pengtao188/minillm-lab`
+- Hugging Face：`pengtao188/minillm-lab`
 
 默认情况下，只要 `data/raw/` 缺少对应文件且 `data.auto_download: true`，执行 `MiniLLM-Lab prepare` 或 `MiniLLM-Lab train` 时会自动：
 
@@ -184,9 +184,9 @@ data/raw/
 
 | 阶段 | 远端文件 | 本地默认文件 |
 |---|---|---|
-| pretrain | `pretrain_t2t_mini.jsonl` | `data/raw/pretrain.jsonl` |
-| sft | `sft_t2t_mini.jsonl` | `data/raw/sft.jsonl` |
-| dpo | `dpo.jsonl` | `data/raw/dpo.jsonl` |
+| pretrain | `raw/pretrain.jsonl` | `data/raw/pretrain.jsonl` |
+| sft | `raw/sft.jsonl` | `data/raw/sft.jsonl` |
+| dpo | `raw/dpo.jsonl` | `data/raw/dpo.jsonl` |
 
 已有本地语料不会被覆盖；设置 `--offline` 或 `data.auto_download: false` 可关闭自动下载。
 

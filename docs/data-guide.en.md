@@ -170,8 +170,8 @@ Suggested workflow:
 
 The project includes a public bilingual training corpus as the default data source, with mirrors on ModelScope and Hugging Face:
 
-- ModelScope: `gongjy/minimind_dataset`
-- Hugging Face: `jingyaogong/minimind_dataset`
+- ModelScope: `pengtao188/minillm-lab`
+- Hugging Face: `pengtao188/minillm-lab`
 
 By default, if a file is missing under `data/raw/` and `data.auto_download: true`, running `MiniLLM-Lab prepare` or `MiniLLM-Lab train` will:
 
@@ -184,9 +184,9 @@ Remote-to-local default mapping:
 
 | Stage | Remote file | Local default |
 |---|---|---|
-| pretrain | `pretrain_t2t_mini.jsonl` | `data/raw/pretrain.jsonl` |
-| sft | `sft_t2t_mini.jsonl` | `data/raw/sft.jsonl` |
-| dpo | `dpo.jsonl` | `data/raw/dpo.jsonl` |
+| pretrain | `raw/pretrain.jsonl` | `data/raw/pretrain.jsonl` |
+| sft | `raw/sft.jsonl` | `data/raw/sft.jsonl` |
+| dpo | `raw/dpo.jsonl` | `data/raw/dpo.jsonl` |
 
 Existing local corpora are never overwritten; use `--offline` or `data.auto_download: false` to disable auto-download.
 

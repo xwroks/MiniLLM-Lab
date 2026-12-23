@@ -2,6 +2,8 @@
 
 > 🌐 语言 / Language: **简体中文** · [English](README.en.md)
 
+> **训练语料下载**：ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 所有命令均从项目根目录执行，首次正式训练按编号操作。脚本会自动使用项目的 `.venv`，任何门禁失败都会立即停止。
 
 这些脚本只用于 macOS（Apple Silicon，macOS 11+）；Linux 请使用 [scripts/linux/](../linux/README.md)，Windows 请使用 [scripts/windows/](../windows/README.md)。

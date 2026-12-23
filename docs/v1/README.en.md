@@ -4,6 +4,8 @@
 
 > **🚀 Live tutorial**: [https://minillm.playdemo.cn](https://minillm.playdemo.cn)
 
+> **Training corpus downloads**: ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 V1 is the currently maintained tutorial edition: **a single content source generates HTML, Markdown, the exercise index, and quick-reference pages**. V1 evolves in the same repository as the shared code (`labs/`, `experiments/`, `pipeline/`); the tutorial version (`VERSION`) and the code version (`pyproject.toml`) are independent.
 
 ## Current Status

@@ -196,12 +196,8 @@ def test_no_legacy_brand_references_in_tracked_files():
         encoding="utf-8",
         errors="replace",
     )
-    # 官方数据镜像仓库名必须保留原标识，允许这两个完整 slug，其余旧品牌字样一律禁止
-    allowed = ("gongjy/minimind_dataset", "jingyaogong/minimind_dataset")
-    filtered = completed.stdout.lower()
-    for slug in allowed:
-        filtered = filtered.replace(slug, "")
-    assert term not in filtered, completed.stdout
+    assert completed.returncode == 1, completed.stdout
+    assert term not in completed.stdout.lower()
 
 
 def test_data_guide_is_linked_and_actionable():

@@ -4,6 +4,8 @@
 
 > **🚀 Live tutorial**: [https://minillm.playdemo.cn](https://minillm.playdemo.cn)
 
+> **Training corpus downloads**: ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 > A large language model learning project for students starting from zero.
 > No deep learning background is required: follow the steps and you will understand how large language models are trained.
 

@@ -2,6 +2,8 @@
 
 > 🌐 Language / 语言: [简体中文](README.md) · **English**
 
+> **Training corpus downloads**: ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+
 Run every command from the project root; for the first formal training, follow the numbered steps in order. The scripts automatically use the project's `.venv`, and any failed gate stops immediately.
 
 These scripts are for macOS only (Apple Silicon, macOS 11+); on Linux use [scripts/linux/](../linux/README.en.md), and on Windows use [scripts/windows/](../windows/README.en.md).
