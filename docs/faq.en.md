@@ -96,7 +96,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
    If your data is in another format, convert it first:
 
    ```bat
-   uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl
+   uv run python scripts/convert_dataset.py --stage pretrain --input corpus.jsonl
    ```
 
 2. **Prepare only the stages you need**

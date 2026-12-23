@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -18,15 +19,19 @@ IGNORED = {".venv", "node_modules", ".git", "__pycache__", "dist", "runs"}
 
 
 def tracked_files(suffix: str) -> list[Path]:
+    """列出仓库内指定后缀的文件；遍历时直接剪枝，不进入 .venv/node_modules。"""
     files = []
-    for path in ROOT.rglob(f"*{suffix}"):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(ROOT)
-        if IGNORED.intersection(relative.parts) or relative.parts[0] == "build":
-            continue
-        files.append(path)
-    return files
+    for current, dirs, names in os.walk(ROOT):
+        current_path = Path(current)
+        dirs[:] = [
+            name
+            for name in dirs
+            if name not in IGNORED and not (current_path == ROOT and name == "build")
+        ]
+        for name in names:
+            if name.endswith(suffix):
+                files.append(current_path / name)
+    return sorted(files)
 
 
 def test_license_file_exists_and_declares_mitnc():

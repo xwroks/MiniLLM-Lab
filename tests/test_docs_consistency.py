@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -158,16 +159,18 @@ def test_no_active_powershell_script_dependency():
         "htmlcov",
     }
     forbidden_suffixes = {".ps1", ".psm1", ".psd1", ".cmd", ".vbs"}
-    non_bat_scripts = [
-        path
-        for path in ROOT.rglob("*")
-        if path.is_file()
-        and path.suffix.lower() in forbidden_suffixes
-        and not ignored.intersection(path.parts)
-    ]
+    non_bat_scripts: list[Path] = []
+    bat_files: list[Path] = []
+    for current, dirs, names in os.walk(ROOT):
+        dirs[:] = [name for name in dirs if name not in ignored]
+        for name in names:
+            path = Path(current) / name
+            suffix = path.suffix.lower()
+            if suffix in forbidden_suffixes:
+                non_bat_scripts.append(path)
+            elif suffix == ".bat":
+                bat_files.append(path)
     assert non_bat_scripts == [], f"项目中仍有非 BAT 的 Windows 脚本: {non_bat_scripts}"
-
-    bat_files = [path for path in ROOT.rglob("*.bat") if not ignored.intersection(path.parts)]
     assert bat_files
     for path in bat_files:
         text = read(path).lower()

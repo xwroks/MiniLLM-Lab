@@ -43,7 +43,7 @@ def test_rollups_older_than_retention_are_pruned(tmp_path):
             capabilities={"cpu"},
         )
     )
-    repository._last_prune = 0.0
+    repository._last_prune = float("-inf")
     repository.insert(
         TelemetrySample(
             occurred_at=datetime.now(timezone.utc),

@@ -263,13 +263,13 @@ Or `input` / `output` two-part records (joined by a newline into one document by
 Convert:
 
 ```bat
-uv run python scripts\convert_dataset.py --stage pretrain --input data\raw\_source\corpus.jsonl
+uv run python scripts/convert_dataset.py --stage pretrain --input data/raw/_source/corpus.jsonl
 ```
 
 If the text field is not named `text`, specify it with `--source-field`; dotted paths are supported:
 
 ```bat
-uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl --source-field content.body
+uv run python scripts/convert_dataset.py --stage pretrain --input corpus.jsonl --source-field content.body
 ```
 
 Default output: `data/raw/pretrain.jsonl` (determined by `data.raw_dir` + `data.files`).
@@ -304,13 +304,13 @@ Single-turn `input` / `output` records are also supported (`input` is used direc
 Convert:
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input data\raw\_source\sft.jsonl
+uv run python scripts/convert_dataset.py --stage sft --input data/raw/_source/sft.jsonl
 ```
 
 Force a format:
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --format instruction
+uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --format instruction
 ```
 
 Default output: `data/raw/sft.jsonl`.
@@ -329,7 +329,7 @@ In `prompt-response`, chosen/rejected should be strings; if they are full messag
 Convert:
 
 ```bat
-uv run python scripts\convert_dataset.py --stage dpo --input data\raw\_source\pairs.jsonl
+uv run python scripts/convert_dataset.py --stage dpo --input data/raw/_source/pairs.jsonl
 ```
 
 Default output: `data/raw/dpo.jsonl`.
@@ -353,7 +353,7 @@ Default output: `data/raw/dpo.jsonl`.
 Recommended: run a dry run first:
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --dedupe --dry-run
+uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --dedupe --dry-run
 ```
 
 After confirming that the "read / selected / skipped" counts look reasonable, remove `--dry-run` and write for real.
@@ -665,7 +665,7 @@ Use `--dry-run` to see the distribution of skip reasons.
 It takes the first N rows in file order. Shuffle first during conversion:
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --shuffle --limit 5000 --seed 42
+uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --shuffle --limit 5000 --seed 42
 ```
 
 ### Q6: Can I commit `data/raw`?

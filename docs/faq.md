@@ -93,7 +93,7 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
    如果手头是其他格式，先用转换器：
 
    ```bat
-   uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl
+   uv run python scripts/convert_dataset.py --stage pretrain --input corpus.jsonl
    ```
 
 2. **只准备需要的阶段**

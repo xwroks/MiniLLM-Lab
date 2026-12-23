@@ -7,37 +7,37 @@
       "lora_params": 16384,
       "percent": 0.0976,
       "rank": 2,
-      "ratio": 0.00097632
+      "ratio": 0.00098
     },
     {
       "lora_params": 32768,
       "percent": 0.1953,
       "rank": 4,
-      "ratio": 0.00195265
+      "ratio": 0.00195
     },
     {
       "lora_params": 65536,
       "percent": 0.3905,
       "rank": 8,
-      "ratio": 0.0039053
+      "ratio": 0.00391
     },
     {
       "lora_params": 131072,
       "percent": 0.7811,
       "rank": 16,
-      "ratio": 0.00781059
+      "ratio": 0.00781
     },
     {
       "lora_params": 262144,
       "percent": 1.5621,
       "rank": 32,
-      "ratio": 0.01562119
+      "ratio": 0.01562
     },
     {
       "lora_params": 524288,
       "percent": 3.1242,
       "rank": 64,
-      "ratio": 0.03124237
+      "ratio": 0.03124
     }
   ],
   "out_features": 4096,
@@ -47,37 +47,37 @@
       "lora_params": 256,
       "percent": 6.1538,
       "rank": 2,
-      "ratio": 0.06153846
+      "ratio": 0.06154
     },
     {
       "lora_params": 512,
       "percent": 12.3077,
       "rank": 4,
-      "ratio": 0.12307692
+      "ratio": 0.12308
     },
     {
       "lora_params": 1024,
       "percent": 24.6154,
       "rank": 8,
-      "ratio": 0.24615385
+      "ratio": 0.24615
     },
     {
       "lora_params": 2048,
       "percent": 49.2308,
       "rank": 16,
-      "ratio": 0.49230769
+      "ratio": 0.49231
     },
     {
       "lora_params": 4096,
       "percent": 98.4615,
       "rank": 32,
-      "ratio": 0.98461538
+      "ratio": 0.98462
     },
     {
       "lora_params": 8192,
       "percent": 196.9231,
       "rank": 64,
-      "ratio": 1.96923077
+      "ratio": 1.96923
     }
   ]
 }

@@ -42,7 +42,7 @@
 
 1. 读一章，跑一次对应的示例：
    ```bat
-   uv run python docs\build\examples\step03_cli.py train --steps 5
+   uv run python docs/build/examples/step03_cli.py train --steps 5
    ```
 2. 对照"验收标准"逐条打勾；
 3. 做章末练习——它们会要求你改坏一处再观察，目的是让你看到边界。
@@ -50,7 +50,7 @@
 ## 生成站点
 
 ```bat
-uv run python docs\build\build.py
+uv run python docs/build/build.py
 ```
 
 同一个构建脚本同时生成中文站点 `docs/build/site/` 与英文站点 `docs/build/site/en/`，可直接打开 `site/index.html` 或 `site/en/index.html`。

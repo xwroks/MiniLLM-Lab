@@ -187,7 +187,9 @@ def main():
 
     # 自检
     # 自校验：激活函数的关键性质
-    zero_index = int((x == 0.0).nonzero().item())
+    # 不同平台的 torch.linspace 在区间中点可能给出 ±1e-7 而非精确 0.0，
+    # 不能依赖 x == 0.0 恰好命中；取离 0 最近的采样点作为 x=0 的近似。
+    zero_index = int(x.abs().argmin().item())
     check(abs(sigmoid[zero_index].item() - 0.5) < 1e-6, "sigmoid(0) = 0.5")
     check(
         relu[0].item() == 0.0 and relu[-1].item() == x[-1].item(),

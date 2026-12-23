@@ -35,8 +35,8 @@ V1 是当前维护的教程版：**单一内容源生成 HTML、Markdown、练�
 ## 生成
 
 ```bat
-uv run python scripts\export_chart_data.py
-uv run python docs\v1\build.py
+uv run python scripts/export_chart_data.py
+uv run python docs/v1/build.py
 ```
 
 `export_chart_data.py` 先从 lab 的真实输出复算图表数据快照，`build.py` 再生成全部页面。生成物：
@@ -139,10 +139,10 @@ bash scripts/macos/check.sh
 改一行文案不必等全量测试：
 
 ```bat
-uv run python scripts\check_changed.py
+uv run python scripts/check_changed.py
 ```
 
-它按 `git diff` 判断改动范围：**只有当改动全是 `.md` 文档时**才走文档局部测试（链接审计、命令审计、文档口径守卫、站点重建校验），其余情况一律回落到全量。发布脚本同样支持 `uv run python scripts\release.py patch --fast`：仅在改动全是文档时跳过最慢的 lab 数值契约与可复现性测试。
+它按 `git diff` 判断改动范围：**只有当改动全是 `.md` 文档时**才走文档局部测试（链接审计、命令审计、文档口径守卫、站点重建校验），其余情况一律回落到全量。发布脚本同样支持 `uv run python scripts/release.py patch --fast`：仅在改动全是文档时跳过最慢的 lab 数值契约与可复现性测试。
 
 ### 并行执行
 
@@ -159,8 +159,8 @@ set LLM_LAB_PYTEST_JOBS=8        :: 指定 8 个 worker
 
 站点版本保存在 `docs/v1/VERSION`，格式 `X.Y.Z`；V1 的教程版号独立于共享代码版号。侧栏同时显示 **教程版** 与 **代码版**（来自 `pyproject.toml`）。
 
-- **教程版**：V1 文档/站点版本，当前 `1.0.38`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
-- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.133`；由 `scripts/bump_code_version.py` 统一管理。
+- **教程版**：V1 文档/站点版本，当前 `1.0.39`；改教程内容或 V1 站点时手工更新 `docs/v1/VERSION` 并重建。
+- **代码版**：`pyproject.toml` / `llm_lab.__version__`，当前 `1.26.134`；由 `scripts/bump_code_version.py` 统一管理。
 - **不要**用代码发布脚本改 `docs/v1/VERSION`；两者独立演进。
 
 `HISTORY.md` 里的机械部分由 `docs/v1/sync_history.py` 从 git tag 与 `history_notes.yaml` 生成，记录的是共享代码版历史。

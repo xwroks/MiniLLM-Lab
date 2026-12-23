@@ -66,7 +66,13 @@ def test_threshold_cost_snapshot_matches_lab_and_fallback_is_synced():
             encoding="utf-8"
         )
     )
-    assert snapshot == json.loads(json.dumps(data, ensure_ascii=False, sort_keys=True))
+    script = ROOT / "scripts" / "export_chart_data.py"
+    spec = importlib.util.spec_from_file_location("v1_export_chart_data", script)
+    assert spec is not None and spec.loader is not None
+    exporter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(exporter)
+    canonical = exporter._canonical_floats(data)
+    assert snapshot == json.loads(json.dumps(canonical, ensure_ascii=False, sort_keys=True))
 
     fallback = (ROOT / "docs" / "v1" / "diagrams" / "threshold-cost.svg").read_text(
         encoding="utf-8"

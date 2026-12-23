@@ -1,7 +1,7 @@
 {
   "accum": 2,
   "base_lr": 0.01,
-  "grad_diff": 4.76837158203125e-07,
+  "grad_diff": 0.0,
   "id": "design-lr-warmup",
   "lr_curve": [
     [

@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.38 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch23.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.39 · 代码版：1.26.134</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch23.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>人工智能是什么</a>
@@ -291,7 +291,7 @@
   <div class="chart-stage" role="img" aria-label="MoE 的总参数与激活参数是两个预算：显存按总参数，算力按每 Token 的激活Expert"></div>
   <noscript><img src="diagrams/moe-activation-ratio.svg" alt="MoE 的总参数与激活参数是两个预算：显存按总参数，算力按每 Token 的激活Expert"></noscript>
   <figcaption>图 28-3　MoE 的两个预算：总参数 4206600，是稠密 525568 的约 8 倍（精确 8.0039 倍，显存按它算），但每 Token 只激活 1051136（占总量 0.2499）。</figcaption>
-<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">active_params</th><td>1051136</td></tr><tr><th scope="row">active_ratio</th><td>0.249878</td></tr><tr><th scope="row">dense_params</th><td>525568</td></tr><tr><th scope="row">dense_ratio</th><td>0.124939</td></tr><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">moe_params</th><td>4206600</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">top_k</th><td>2</td></tr></tbody></table></details></figure>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">active_params</th><td>1051136</td></tr><tr><th scope="row">active_ratio</th><td>0.24988</td></tr><tr><th scope="row">dense_params</th><td>525568</td></tr><tr><th scope="row">dense_ratio</th><td>0.12494</td></tr><tr><th scope="row">expert_params</th><td>525568</td></tr><tr><th scope="row">moe_params</th><td>4206600</td></tr><tr><th scope="row">n_experts</th><td>8</td></tr><tr><th scope="row">top_k</th><td>2</td></tr></tbody></table></details></figure>
 <h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>把总参数当成推理成本</strong>。MoE 每 Token 只激活少数Expert，比较时要看激活参数。</li>

@@ -7,7 +7,7 @@ chapters:
   id: ch0
   number: '01'
   order: 0
-  title: AI 是什么
+  title: 人工智能是什么：从程序到语言模型
   section: 入门
   labs: []
   commands:
@@ -16,7 +16,7 @@ chapters:
   id: ch1
   number: '02'
   order: 1
-  title: 第一次跑通全流程
+  title: 第一次跑通：训练小模型生成一句话
   section: 入门
   labs: []
   commands:
@@ -25,7 +25,7 @@ chapters:
   id: ch2
   number: '03'
   order: 2
-  title: 向量与相似度
+  title: 向量（Vector）与相似度：怎样看有多像
   section: 数学基础
   labs:
   - labs/01_vector.py
@@ -35,7 +35,7 @@ chapters:
   id: ch3
   number: '04'
   order: 3
-  title: 矩阵与线性变换
+  title: 矩阵（Matrix）与线性变换：一层网络怎样算
   section: 数学基础
   labs:
   - labs/02_matrix.py
@@ -45,7 +45,7 @@ chapters:
   id: ch4
   number: '05'
   order: 4
-  title: Gradient Descent
+  title: 梯度下降（Gradient Descent）：怎样找最低点
   section: 数学基础
   labs:
   - labs/03_gradient.py
@@ -57,7 +57,7 @@ chapters:
   id: ch5
   number: '06'
   order: 5
-  title: Cross-Entropy
+  title: 概率与交叉熵（Cross-Entropy）：输出怎样当概率
   section: 数学基础
   labs:
   - labs/04_probability.py
@@ -69,7 +69,7 @@ chapters:
   id: ch6
   number: '07'
   order: 6
-  title: 单个神经元
+  title: 神经元（Neuron）：加权求和与激活
   section: 神经网络
   labs:
   - labs/05_neuron.py
@@ -79,7 +79,7 @@ chapters:
   id: ch7
   number: 08
   order: 7
-  title: Activation 函数
+  title: 激活函数（Activation Function）：为什么需要非线性
   section: 神经网络
   labs:
   - labs/06_activation.py
@@ -89,7 +89,7 @@ chapters:
   id: ch8
   number: 09
   order: 8
-  title: Loss 函数
+  title: 损失函数（Loss Function）：用数字衡量预测有多差
   section: 神经网络
   labs:
   - labs/07_loss_function.py
@@ -99,7 +99,7 @@ chapters:
   id: ch9
   number: '10'
   order: 9
-  title: Backpropagation
+  title: 反向传播（Backpropagation）：梯度怎样传回各层
   section: 神经网络
   labs:
   - labs/08_backprop.py
@@ -109,7 +109,7 @@ chapters:
   id: ch10
   number: '11'
   order: 10
-  title: 完整神经网络
+  title: 多层神经网络（MLP）：从单层到完整训练
   section: 神经网络
   labs:
   - labs/09_neural_network.py
@@ -119,7 +119,7 @@ chapters:
   id: ch10b
   number: '12'
   order: 11
-  title: Token 与Tokenizer
+  title: 词元（Token）与分词器：文字怎样变成数字
   section: 语言模型演进
   labs:
   - labs/15_tokenizer.py
@@ -129,7 +129,7 @@ chapters:
   id: ch11
   number: '13'
   order: 12
-  title: N-gram 语言模型
+  title: N 元语法（N-gram）：只靠计数预测下一个词
   section: 语言模型演进
   labs:
   - labs/10_ngram.py
@@ -139,7 +139,7 @@ chapters:
   id: ch12
   number: '14'
   order: 13
-  title: Embedding 与词向量
+  title: 词向量（Embedding）：意思怎样变成坐标
   section: 语言模型演进
   labs:
   - labs/11_word_embedding.py
@@ -149,7 +149,7 @@ chapters:
   id: ch12b
   number: '15'
   order: 14
-  title: FFN 语言模型
+  title: 前馈网络（FFN）：固定窗口预测下一个词
   section: 语言模型演进
   labs:
   - labs/17_ffnn_lm.py
@@ -159,7 +159,7 @@ chapters:
   id: ch13
   number: '16'
   order: 15
-  title: RNN 与 LSTM
+  title: 循环神经网络（RNN）：让模型记住前文
   section: 语言模型演进
   labs:
   - labs/12_rnn_lstm.py
@@ -169,7 +169,7 @@ chapters:
   id: ch14
   number: '17'
   order: 16
-  title: Attention 机制
+  title: 注意力机制（Attention）：每个词该关注谁
   section: Transformer 与分词
   labs:
   - labs/13_attention.py
@@ -181,7 +181,7 @@ chapters:
   id: ch15
   number: '18'
   order: 17
-  title: Transformer 架构
+  title: Transformer 架构：注意力怎样组成语言模型
   section: Transformer 与分词
   labs:
   - labs/14_transformer.py
@@ -193,7 +193,7 @@ chapters:
   id: ch16
   number: '19'
   order: 18
-  title: Tokenizer 与 BPE
+  title: 分词器与字节对编码（BPE）：文字怎样切分
   section: Transformer 与分词
   labs:
   - labs/15_tokenizer.py
@@ -203,7 +203,7 @@ chapters:
   id: ch17
   number: '20'
   order: 19
-  title: Encoder/Decoder
+  title: 编码器与解码器（Encoder/Decoder）：三种架构怎么分工
   section: Transformer 与分词
   labs:
   - labs/16_encoder_decoder.py
@@ -213,7 +213,7 @@ chapters:
   id: ch17b
   number: '21'
   order: 20
-  title: 数据工程
+  title: 数据工程（Data Engineering）：数据质量决定模型上限
   section: 训练与推理
   labs:
   - labs/34_data_pipeline.py
@@ -225,7 +225,7 @@ chapters:
   id: ch18
   number: '22'
   order: 21
-  title: Pretraining
+  title: 预训练（Pretraining）：先让模型学会预测下一词
   section: 训练与推理
   labs: []
   commands:
@@ -236,7 +236,7 @@ chapters:
   id: ch18b
   number: '23'
   order: 22
-  title: Scaling Law
+  title: 规模定律（Scaling Law）：参数、数据与算力怎么配
   section: 训练与推理
   labs: []
   commands:
@@ -245,7 +245,7 @@ chapters:
   id: ch19
   number: '24'
   order: 23
-  title: SFT 监督微调
+  title: 监督微调（SFT）：让模型学会听指令
   section: 训练与推理
   labs: []
   commands:
@@ -254,7 +254,7 @@ chapters:
   id: ch20
   number: '25'
   order: 24
-  title: DPO 与 Alignment
+  title: 偏好对齐（Alignment）：让回答符合人类偏好
   section: 训练与推理
   labs: []
   commands:
@@ -263,7 +263,7 @@ chapters:
   id: ch21
   number: '26'
   order: 25
-  title: 推理与部署
+  title: 推理与部署（Inference）：训练好的模型怎样服务
   section: 训练与推理
   labs:
   - labs/21_sparse_attention.py
@@ -274,7 +274,7 @@ chapters:
   id: ch22
   number: '27'
   order: 26
-  title: 显存优化
+  title: 显存优化（GPU Memory）：小显存怎样跑大模型
   section: 训练与推理
   labs: []
   commands:
@@ -283,7 +283,7 @@ chapters:
   id: ch23
   number: '28'
   order: 27
-  title: MoE 与蒸馏
+  title: 混合专家（MoE）与知识蒸馏：大模型怎样更省
   section: 训练与推理
   labs: []
   commands:
@@ -292,7 +292,7 @@ chapters:
   id: ch24
   number: '29'
   order: 28
-  title: 四代语言模型串讲
+  title: 语言模型四代演进：从计数到 Transformer
   section: 全景与前沿
   labs:
   - labs/14_transformer.py
@@ -302,7 +302,7 @@ chapters:
   id: ch25
   number: '30'
   order: 29
-  title: 前沿与未来
+  title: 前沿与未来：大模型之后往哪里走
   section: 全景与前沿
   labs: []
   commands:
@@ -311,7 +311,7 @@ chapters:
   id: ch26
   number: '31'
   order: 30
-  title: 评估与 Benchmark
+  title: 模型评估（Evaluation）：怎样判断模型好用
   section: 评估与扩展
   labs:
   - labs/23_evaluation.py
@@ -321,7 +321,7 @@ chapters:
   id: ch27
   number: '32'
   order: 31
-  title: LoRA 与 QLoRA
+  title: 低秩微调（LoRA）：冻结原权重，只训练新增小矩阵
   section: 评估与扩展
   labs:
   - labs/24_lora.py
@@ -331,7 +331,7 @@ chapters:
   id: ch28
   number: '33'
   order: 32
-  title: RAG 与 Retrieval
+  title: 检索增强（RAG）：先找资料再让模型回答
   section: 评估与扩展
   labs:
   - labs/25_rag.py
@@ -341,7 +341,7 @@ chapters:
   id: ch29
   number: '34'
   order: 33
-  title: Agent 与 Tools
+  title: 智能体（Agent）与工具：让模型学会动手
   section: 评估与扩展
   labs:
   - labs/26_tool_agent.py
@@ -351,7 +351,7 @@ chapters:
   id: ch30
   number: '35'
   order: 34
-  title: 安全与 Alignment
+  title: 安全与对齐（Alignment）：防住提示注入与越权
   section: 评估与扩展
   labs:
   - labs/27_guardrails.py
@@ -361,7 +361,7 @@ chapters:
   id: ch31
   number: '36'
   order: 35
-  title: Quantization 与推理
+  title: 模型量化（Quantization）：用更低精度换更小显存
   section: 工程与项目
   labs:
   - labs/28_quantization.py
@@ -371,7 +371,7 @@ chapters:
   id: ch32
   number: '37'
   order: 36
-  title: Context Window
+  title: 长上下文（Context Window）：外推、滑窗与注意力成本
   section: 工程与项目
   labs:
   - labs/29_long_context.py
@@ -381,7 +381,7 @@ chapters:
   id: ch33
   number: '38'
   order: 37
-  title: 领域助手实战
+  title: 领域助手实战：把所学串成完整系统
   section: 工程与项目
   labs:
   - labs/30_capstone.py
@@ -391,7 +391,7 @@ chapters:
   id: ch34
   number: '39'
   order: 38
-  title: Requirement与边界
+  title: 需求与边界：先划清做什么不做什么
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/31_requirements.py
@@ -401,7 +401,7 @@ chapters:
   id: ch35
   number: '40'
   order: 39
-  title: Architecture 与分层
+  title: 架构与分层：先定依赖再定目录
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/32_architecture.py
@@ -411,7 +411,7 @@ chapters:
   id: ch36
   number: '41'
   order: 40
-  title: Minimum Runnable
+  title: 最小可运行（Minimum Runnable）：先跑通骨架
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/33_minimal_runnable.py
@@ -421,7 +421,7 @@ chapters:
   id: ch37
   number: '42'
   order: 41
-  title: Data Pipeline
+  title: 数据管线（Data Pipeline）：从文本到训练批次
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/34_data_pipeline.py
@@ -431,7 +431,7 @@ chapters:
   id: ch38
   number: '43'
   order: 42
-  title: 训练内核
+  title: 训练内核：一次参数更新的七步
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/35_training_core.py
@@ -441,7 +441,7 @@ chapters:
   id: ch39
   number: '44'
   order: 43
-  title: Checkpoint与恢复
+  title: 检查点（Checkpoint）：断电能接着训练
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/36_recovery.py
@@ -451,7 +451,7 @@ chapters:
   id: ch40
   number: '45'
   order: 44
-  title: 评估与指标
+  title: 评估与指标（Metrics）：先统一口径再看结论
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/37_evaluation.py
@@ -461,7 +461,7 @@ chapters:
   id: ch41
   number: '46'
   order: 45
-  title: Inference 服务
+  title: 推理服务（Inference Service）：把模型封装成接口
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/38_serving.py
@@ -471,7 +471,7 @@ chapters:
   id: ch42
   number: '47'
   order: 46
-  title: Control Plane
+  title: 控制面（Control Plane）：管理状态、准入与对账
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/39_control_plane.py
@@ -481,7 +481,7 @@ chapters:
   id: ch43
   number: '48'
   order: 47
-  title: 测试与发布
+  title: 测试与发布：把能跑变成可交付
   section: MiniLLM-Lab设计与实现
   labs:
   - labs/40_release.py
@@ -491,7 +491,7 @@ chapters:
   id: basics
   number: '49'
   order: 48
-  title: 基础卷
+  title: 基础卷：从向量到语言模型
   section: 基础补强
   labs:
   - labs/01_vector.py

@@ -263,13 +263,13 @@ uv run MiniLLM-Lab prepare
 转换：
 
 ```bat
-uv run python scripts\convert_dataset.py --stage pretrain --input data\raw\_source\corpus.jsonl
+uv run python scripts/convert_dataset.py --stage pretrain --input data/raw/_source/corpus.jsonl
 ```
 
 如果文本字段不叫 `text`，用 `--source-field` 指定，支持点号路径：
 
 ```bat
-uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl --source-field content.body
+uv run python scripts/convert_dataset.py --stage pretrain --input corpus.jsonl --source-field content.body
 ```
 
 默认输出：`data/raw/pretrain.jsonl`（由 `data.raw_dir` + `data.files` 决定）。
@@ -304,13 +304,13 @@ uv run python scripts\convert_dataset.py --stage pretrain --input corpus.jsonl -
 转换：
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input data\raw\_source\sft.jsonl
+uv run python scripts/convert_dataset.py --stage sft --input data/raw/_source/sft.jsonl
 ```
 
 强制指定格式：
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --format instruction
+uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --format instruction
 ```
 
 默认输出：`data/raw/sft.jsonl`。
@@ -329,7 +329,7 @@ uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --format 
 转换：
 
 ```bat
-uv run python scripts\convert_dataset.py --stage dpo --input data\raw\_source\pairs.jsonl
+uv run python scripts/convert_dataset.py --stage dpo --input data/raw/_source/pairs.jsonl
 ```
 
 默认输出：`data/raw/dpo.jsonl`。
@@ -353,7 +353,7 @@ uv run python scripts\convert_dataset.py --stage dpo --input data\raw\_source\pa
 推荐先 dry-run：
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --dedupe --dry-run
+uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --dedupe --dry-run
 ```
 
 确认“读取 / 选中 / 跳过”数量合理后，去掉 `--dry-run` 再正式写入。
@@ -658,7 +658,7 @@ uv run MiniLLM-Lab prepare --stages pretrain
 它按文件顺序取前 N 条。转换时先打乱：
 
 ```bat
-uv run python scripts\convert_dataset.py --stage sft --input sft.jsonl --shuffle --limit 5000 --seed 42
+uv run python scripts/convert_dataset.py --stage sft --input sft.jsonl --shuffle --limit 5000 --seed 42
 ```
 
 ### Q6：可以提交 `data/raw` 吗

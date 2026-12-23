@@ -19,7 +19,9 @@ class TelemetryRepository:
 
     def __init__(self, database: Database):
         self.database = database
-        self._last_prune = 0.0
+        # 用 -inf 而不是 0.0：time.monotonic() 在系统刚启动时可能小于 3600 秒，
+        # 0.0 会让首次清理被误判为“刚清理过”，新启动的机器/容器首小时不删过期汇总。
+        self._last_prune = float("-inf")
 
     def _maybe_prune(self) -> None:
         now = time.monotonic()

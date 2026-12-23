@@ -144,7 +144,9 @@ def chart_data(chart_id: str = "") -> dict:
         "warmup": WARMUP,
         "total": TOTAL,
         "accum": ACCUM,
-        "grad_diff": diff,
+        # float32 下这个差值约 3.6e-7～4.8e-7，取决于平台 BLAS 求和顺序；
+        # 按 6 位小数归零（与正文「差 < 1e-6」的等价标准一致），快照不绑定算力平台。
+        "grad_diff": round(diff, 6),
     }
 
 

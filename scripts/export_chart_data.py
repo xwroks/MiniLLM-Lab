@@ -410,9 +410,30 @@ def collect() -> dict[str, dict]:
     return payload
 
 
+# 快照统一规范化浮点数：常规数值保留 5 位小数，极小数值（<1e-4）保留 4 位
+# 有效数字。不同平台的 torch/BLAS 构建在 float32 末位可能相差几个 ULP
+# （如 Windows +cu128 与 Linux +cu130 的 0.501697 / 0.501696，或接近边界的
+# -0.070103 / -0.070104）；固定精度既保留图注所需的 3 位有效数字精度，
+# 又避免把小梯度（如 4.5e-05）抹成 0，同时让导出产物跨平台逐字节一致。
+def _canonical_floats(value):
+    """递归把浮点数规范化为固定精度，跨平台导出结果保持逐字节一致。"""
+    if isinstance(value, float):
+        if abs(value) >= 1e-4:
+            rounded = round(value, 5)
+        else:
+            rounded = float(f"{value:.4g}")
+        return 0.0 if rounded == 0 else rounded
+    if isinstance(value, dict):
+        return {key: _canonical_floats(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_canonical_floats(item) for item in value]
+    return value
+
+
 def dumps(payload: dict) -> str:
     """统一的序列化格式：键排序 + 2 空格缩进 + 结尾换行，便于逐字节比对。"""
-    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    canonical = _canonical_floats(payload)
+    return json.dumps(canonical, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
 
 def write_all(payload: dict) -> list[Path]:

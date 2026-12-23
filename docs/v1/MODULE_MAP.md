@@ -55,7 +55,7 @@
 | `llm_lab/console/store/database.py` | 74 | SQLite 连接和迁移 | 47 · 控制面（Control Plane）：管理状态、准入与对账 |
 | `llm_lab/console/store/repositories.py` | 314 | 控制台任务与事件仓储 | 47 · 控制面（Control Plane）：管理状态、准入与对账 |
 | `llm_lab/console/store/schema.py` | 119 | 控制台数据库迁移 | 47 · 控制面（Control Plane）：管理状态、准入与对账 |
-| `llm_lab/console/store/telemetry.py` | 125 | 十秒对齐遥测汇总和有界查询 | 47 · 控制面（Control Plane）：管理状态、准入与对账 |
+| `llm_lab/console/store/telemetry.py` | 127 | 十秒对齐遥测汇总和有界查询 | 47 · 控制面（Control Plane）：管理状态、准入与对账 |
 | `llm_lab/console/supervisor/__init__.py` | 1 | 受管进程与本机资源仲裁 | 40 · 架构与分层：先定依赖再定目录 |
 | `llm_lab/console/supervisor/processes.py` | 291 | 隔离 worker 进程监督 | 47 · 控制面（Control Plane）：管理状态、准入与对账 |
 | `llm_lab/console/supervisor/reconcile.py` | 124 | 控制平面重启后的证据优先任务对账 | 47 · 控制面（Control Plane）：管理状态、准入与对账 |

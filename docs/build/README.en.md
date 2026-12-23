@@ -42,7 +42,7 @@ All ten steps are complete: every step has a runnable example, acceptance criter
 
 1. Read a chapter and run the corresponding example once:
    ```bat
-   uv run python docs\build\examples-en\step03_cli.py train --steps 5
+   uv run python docs/build/examples-en/step03_cli.py train --steps 5
    ```
    The English course examples are under `docs/build/examples-en/` (the Chinese course README uses the matching script under `docs/build/examples/`).
 2. Check off each item against the "acceptance criteria" one by one;
@@ -51,7 +51,7 @@ All ten steps are complete: every step has a runnable example, acceptance criter
 ## Build the site
 
 ```bat
-uv run python docs\build\build.py
+uv run python docs/build/build.py
 ```
 
 The same build script generates both the Chinese site `docs/build/site/` and the English site `docs/build/site/en/`; you can open `site/index.html` or `site/en/index.html` directly.

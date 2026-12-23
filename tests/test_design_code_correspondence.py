@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -28,11 +29,17 @@ SYMBOL_RE = re.compile(r"`([A-Za-z_][\w.]*)\(\)`")
 
 
 def _repo_paths() -> list[str]:
-    return [
-        path.relative_to(ROOT).as_posix()
-        for path in ROOT.rglob("*")
-        if ".git" not in path.parts and "__pycache__" not in path.parts
-    ]
+    """列出仓库内路径（文件与目录）；遍历时剪掉虚拟环境、依赖与缓存目录。"""
+    ignored = {".git", "__pycache__", ".venv", "node_modules"}
+    paths = []
+    for current, dirs, names in os.walk(ROOT):
+        current_path = Path(current)
+        dirs[:] = [name for name in dirs if name not in ignored]
+        for name in dirs:
+            paths.append((current_path / name).relative_to(ROOT).as_posix())
+        for name in names:
+            paths.append((current_path / name).relative_to(ROOT).as_posix())
+    return paths
 
 
 def _prose(text: str) -> str:

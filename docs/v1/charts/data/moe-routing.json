@@ -15,8 +15,8 @@
     7
   ],
   "first_token_weights": [
-    0.501697,
-    0.498303
+    0.5017,
+    0.4983
   ],
   "id": "moe-routing",
   "n_experts": 8,

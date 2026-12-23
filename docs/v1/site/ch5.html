@@ -31,7 +31,7 @@
 <div class="tut-layout">
 <aside class="tut-sidebar" id="tut-sidebar">
 <button class="tut-sidebar-close" type="button" aria-label="关闭目录">×</button>
-<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.38 · 代码版：1.26.133</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch5.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
+<div class="tut-brand"><a href="index.html" title="返回教程首页"><strong>MiniLLM-Lab 系统</strong><span>零基础 AI 大模型开发学习教程</span><span>V1 教程版</span><span>作者：彭涛</span><span class="tut-version-line">教程版：1.0.39 · 代码版：1.26.134</span></a><button class="tut-theme-toggle" type="button" aria-label="切换到深色主题" aria-pressed="false" title="切换白天 / 夜晚主题"><span class="tut-theme-toggle-icon" aria-hidden="true">☾</span><span class="tut-theme-toggle-label">深色</span></button><a class="tut-lang-switch" href="en/ch5.html" data-lang-switch="en" aria-label="切换到英文版" title="切换到英文版" lang="en">English</a></div>
 <nav class="tut-nav">
 <div class="tut-group">入门</div><div>
 <a data-chapter="ch0" href="ch0.html#ch0"><span class="tut-num">01</span>人工智能是什么</a>
@@ -128,7 +128,7 @@
   <div class="chart-stage" role="img" aria-label="分数经 Softmax 变成概率，再取正确答案的概率算Cross-Entropy Loss"></div>
   <noscript><img src="diagrams/softmax-crossentropy.svg" alt="分数经 Softmax 变成概率，再取正确答案的概率算Cross-Entropy Loss"></noscript>
   <figcaption>图 6-1　Logits 经 Softmax 变成和为 1 的概率，再取正确类的概率算Cross-Entropy −log p：0.6381 对应 0.4493 的Loss。本图用 labs/18_softmax.py 的四词 Logits=[2.0, 1.0, 0.1, −1.0] 演示；下方代码精读用 labs/04_probability.py 的另一组五词 Logits，数字不同但计算方式相同。</figcaption>
-<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">cross_entropy</th><td>0.449313</td></tr><tr><th scope="row">max_entropy</th><td>1.38629</td></tr><tr><th scope="row">target</th><td>0</td></tr><tr><th scope="row">top_prob</th><td>0.638066</td></tr></tbody></table></details></figure>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">cross_entropy</th><td>0.44931</td></tr><tr><th scope="row">max_entropy</th><td>1.38629</td></tr><tr><th scope="row">target</th><td>0</td></tr><tr><th scope="row">top_prob</th><td>0.63807</td></tr></tbody></table></details></figure>
 <h3>开场问题</h3>
 <p>大模型预测下一个词时，输出的不是「一个词」，而是Vocabulary里每个词的一个分数。这些分数有大有小，可能是负数，加起来也不等于1。但我们常说「模型认为下一个词是『苹果』的概率是30%」——分数是怎么变成概率的？「预测错了」又怎么变成一个可以优化的数字？</p>
 <h3>最小方案：分数最高的就是答案</h3>
@@ -236,7 +236,7 @@ uv run python labs/18_softmax.py</code></pre>
   <div class="chart-stage" role="img" aria-label="温度 T 对 Softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></div>
   <noscript><img src="diagrams/softmax-temperature.svg" alt="温度 T 对 Softmax 分布的影响：T=0.5 更尖、T=1.0 适中、T=2.0 更平"></noscript>
   <figcaption>图 6-2　温度对分布的影响：T=0.1 几乎全押最高分（熵 0.0005），T=2.0 被拉平（熵 1.2495，上限 1.3863）。</figcaption>
-<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">cross_entropy</th><td>0.449313</td></tr><tr><th scope="row">max_entropy</th><td>1.38629</td></tr><tr><th scope="row">target</th><td>0</td></tr><tr><th scope="row">top_prob</th><td>0.638066</td></tr></tbody></table></details></figure>
+<details class="chart-data"><summary>查看数据表</summary><table><tbody><tr><th scope="row">cross_entropy</th><td>0.44931</td></tr><tr><th scope="row">max_entropy</th><td>1.38629</td></tr><tr><th scope="row">target</th><td>0</td></tr><tr><th scope="row">top_prob</th><td>0.63807</td></tr></tbody></table></details></figure>
 <h2 id="common-errors">常见错误</h2>
 <ul>
 <li><strong>手写 Softmax 时忘了先减去最大值</strong>。自己写 <code>exp(x)/sum(exp(x))</code>，分数一大就溢出成 inf；PyTorch 的 <code>F.softmax</code> 内部已经做了这个平移，不需要你手动减。</li>

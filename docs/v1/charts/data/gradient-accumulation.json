@@ -1,6 +1,6 @@
 {
   "effective_batch": 4,
-  "full_norm": 9.15820694,
+  "full_norm": 9.15821,
   "grad_diff": 0.0,
   "id": "gradient-accumulation",
   "micro_batches": 4,
@@ -8,15 +8,15 @@
   "steps": [
     [
       1,
-      0.009281
+      0.00928
     ],
     [
       2,
-      0.086013
+      0.08601
     ],
     [
       3,
-      0.365098
+      0.3651
     ],
     [
       4,
