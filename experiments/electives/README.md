@@ -2,7 +2,9 @@
 
 > 🌐 语言 / Language: **简体中文** · [English](README.en.md)
 
-> **训练语料下载**：ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+> 训练语料下载：<br>
+> &nbsp;&nbsp;&nbsp;&nbsp;ModelScope https://www.modelscope.cn/datasets/pengtao188/minillm-lab<br>
+> &nbsp;&nbsp;&nbsp;&nbsp;Hugging Face https://huggingface.co/datasets/pengtao188/minillm-lab
 
 这三个脚本只用于教学演示，不是 MiniLLM-Lab 的生产功能：
 

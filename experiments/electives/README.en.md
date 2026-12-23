@@ -2,7 +2,9 @@
 
 > 🌐 Language / 语言: [简体中文](README.md) · **English**
 
-> **Training corpus downloads**: ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+> Training corpus downloads:<br>
+> &nbsp;&nbsp;&nbsp;&nbsp;ModelScope https://www.modelscope.cn/datasets/pengtao188/minillm-lab<br>
+> &nbsp;&nbsp;&nbsp;&nbsp;Hugging Face https://huggingface.co/datasets/pengtao188/minillm-lab
 
 These three scripts are for teaching demonstrations only; they are not production
 features of MiniLLM-Lab:

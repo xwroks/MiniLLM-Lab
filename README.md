@@ -4,7 +4,9 @@
 
 > **🚀 在线教程展示**：[https://minillm.playdemo.cn](https://minillm.playdemo.cn)
 
-> **训练语料下载**：ModelScope [https://www.modelscope.cn/datasets/pengtao188/minillm-lab](https://www.modelscope.cn/datasets/pengtao188/minillm-lab) · Hugging Face [https://huggingface.co/datasets/pengtao188/minillm-lab](https://huggingface.co/datasets/pengtao188/minillm-lab)
+> 训练语料下载：<br>
+> &nbsp;&nbsp;&nbsp;&nbsp;ModelScope https://www.modelscope.cn/datasets/pengtao188/minillm-lab<br>
+> &nbsp;&nbsp;&nbsp;&nbsp;Hugging Face https://huggingface.co/datasets/pengtao188/minillm-lab
 
 > 一个面向零基础学生的大模型学习项目
 > 不需要深度学习基础，跟着步骤来，你就能理解大模型是怎么训练出来的。
