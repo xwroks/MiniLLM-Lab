@@ -5,6 +5,15 @@ import (
 	"testing"
 )
 
+func TestAskSystemPromptStructure(t *testing.T) {
+	p := AskSystemPrompt()
+	for _, want := range []string{`结论：`, `依据：`, `需要说明的是：`, `风险提示：`, `不要输出 Markdown 标题、加粗符号`} {
+		if !strings.Contains(p, want) {
+			t.Errorf("问盘面提示词缺少结构化约束：%q", want)
+		}
+	}
+}
+
 func TestNormalizeHistory(t *testing.T) {
 	in := make([]HistoryMessage, 0, 20)
 	for i := 0; i < 14; i++ {

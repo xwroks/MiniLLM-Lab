@@ -324,9 +324,45 @@ body.theme-3 .rep-presets button.on{background:rgba(158,47,36,.1);color:var(--cy
 .ix-thread{margin-top:14px;display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding-right:4px}
 .ix-msg{padding:12px 14px;border-radius:12px;font-size:12.5px;line-height:1.8;white-space:pre-wrap}
 .ix-msg.q{align-self:flex-end;max-width:78%;background:rgba(55,226,255,.1);border:1px solid rgba(55,226,255,.26)}
-.ix-msg.a{align-self:stretch;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.16)}
+.ix-msg.a{align-self:stretch;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.16);white-space:normal}
 .ix-msg .meta{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:11px;color:var(--muted)}
 .ix-msg .meta .badge{padding:2px 7px}
+.ix-ans{display:flex;flex-direction:column;gap:8px;min-width:0;line-height:1.75;white-space:normal}
+.ix-ans-concl{position:relative;padding:10px 12px;border:1px solid rgba(55,226,255,.3);border-left:3px solid var(--cyan);border-radius:9px;
+  background:linear-gradient(135deg,rgba(55,226,255,.11),rgba(77,141,255,.035));color:var(--text);font-size:13px;font-weight:600;line-height:1.75;word-break:break-word}
+.ix-ans-tag{display:inline-flex;align-items:center;margin-right:7px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;
+  line-height:1.65;vertical-align:1px;color:#04121c;background:linear-gradient(135deg,#37e2ff,#4d8dff)}
+.ix-ans-lead{padding:9px 12px;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;background:rgba(55,226,255,.07);color:var(--text);font-weight:600}
+.ix-ans-sec{display:flex;align-items:center;gap:7px;margin-top:2px;font-size:11.5px;font-weight:700;color:var(--cyan);letter-spacing:.04em;line-height:1.6}
+.ix-ans-sec:before{content:'';width:3px;height:12px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px rgba(55,226,255,.35)}
+.ix-ans-sec:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.ix-ans-steps,.ix-ans-bullets{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.ix-ans-steps{counter-reset:ixstep}
+.ix-ans-steps li,.ix-ans-bullets li{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--text);font-size:12.5px;line-height:1.72;word-break:break-word}
+.ix-ans-steps li{counter-increment:ixstep}
+.ix-ans-steps li:before{content:counter(ixstep);flex:0 0 auto;min-width:18px;height:18px;margin-top:2px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--cyan);background:rgba(55,226,255,.09);border:1px solid rgba(55,226,255,.24);font-variant-numeric:tabular-nums}
+.ix-ans-bullets li:before{content:'';flex:0 0 auto;width:5px;height:5px;margin:9px 6px 0 4px;border-radius:50%;background:var(--cyan);box-shadow:0 0 6px rgba(55,226,255,.4)}
+.ix-ans-body{flex:1;min-width:0}
+.ix-ans-p{margin:0;color:var(--text);font-size:12.5px;line-height:1.75;white-space:normal;word-break:break-word}
+.ix-ans-sub{margin-top:3px;padding-left:2px;color:var(--muted);font-size:11.5px;line-height:1.65}
+.ix-ans-p.ix-ans-disclaimer{padding-top:2px;color:var(--muted);font-size:11.5px;line-height:1.65}
+.ix-ans-note{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border:1px solid rgba(255,200,87,.22);border-left:3px solid var(--gold);border-radius:9px;
+  background:rgba(255,200,87,.065);color:var(--text);font-size:12px;line-height:1.72;word-break:break-word}
+.ix-ans-note .ix-ans-tag{flex:0 0 auto;margin:2px 0 0;color:var(--gold);background:rgba(255,200,87,.12);border:1px solid rgba(255,200,87,.28)}
+.ix-ans-note.risk{border-color:rgba(255,77,109,.24);border-left-color:var(--up);background:rgba(255,77,109,.06)}
+.ix-ans-note.risk .ix-ans-tag{color:var(--up);background:rgba(255,77,109,.1);border-color:rgba(255,77,109,.3)}
+.ix-ans strong{color:var(--cyan);font-weight:700}
+.ix-ans-concl strong{color:var(--text)}
+.ix-ans-wait{color:var(--muted);font-size:12px;line-height:1.7;white-space:pre-wrap}
+.ix-ans-wait.ix-ans-err{color:var(--up)}
+body[class*="theme-"] .ix-ans-concl{background:var(--soft-bg)}
+body[class*="theme-"] .ix-ans-tag{background:var(--accent-grad);color:var(--accent-ink)}
+body[class*="theme-"] .ix-ans-note{background:var(--soft-bg)}
+body[class*="theme-"] .ix-ans-note .ix-ans-tag{background:rgba(255,200,87,.12);color:var(--gold);border-color:rgba(255,200,87,.28)}
+body[class*="theme-"] .ix-ans-note.risk .ix-ans-tag{background:rgba(255,77,109,.1);color:var(--up);border-color:rgba(255,77,109,.3)}
+body.theme-3 .ix-ans-note{background:rgba(169,118,34,.08)}
+body.theme-3 .ix-ans-note .ix-ans-tag{color:#8a5a12;background:rgba(169,118,34,.1);border-color:rgba(169,118,34,.3)}
 .ix-pulse-meta{flex-wrap:wrap;justify-content:flex-end}
 .ix-pulse-meta .badge{padding:2px 8px;font-size:11px;line-height:1.5}
 .ix-pulse-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr) minmax(0,.98fr);gap:12px;margin-top:12px;align-items:stretch}
@@ -2915,7 +2951,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="sec-head"><h3><span class="dot"></span>条件预测</h3>
           <span class="sub">量化五因子：均线结构 / RSI / 主力资金 / 行情状态 / 波动率；AI 仅生成情景与触发条件，不改写概率和关键价位</span></div>
         <div class="ix-ask">
-          <input id="ixCode" class="input" placeholder="股票代码，如 sh600036 / sz000858" onkeydown="if(event.key==='Enter'){ixForecast();}">
+          <input id="ixCode" class="input" placeholder="输入代码、名称或拼音，如 600519 / 贵州茅台 / gzmt" autocomplete="off" data-stock-suggest="pick" data-stock-universe="all" data-stock-pick="ixCodePicked" onkeydown="ixCodeKeydown(event)">
           <button class="btn btn-ghost" onclick="ixForecast()">分析</button>
         </div>
         <div id="ixForecast" class="ix-forecast"><div class="empty">输入代码后给出上涨/震荡/下跌的条件概率、关键价位、因子贡献与失效条件。</div></div>
@@ -4802,9 +4838,31 @@ function ixLoadForecastAI(code, seq){
     box.innerHTML = '<div class="ix-ai-off">AI 情景解读暂不可用：' + ixEsc(e.message || '请求失败') + '。上方量化概率与关键价位不受影响。</div>';
   });
 }
+function ixCodePicked(item){
+  if(!item){ return; }
+  var code = tradeFullCode(item.code || item.code6);
+  if(!code){ toast('无法识别该股票代码', true); return; }
+  var input = $('ixCode');
+  if(input) input.value = code;
+  if(typeof window.uiStockSuggestClose === 'function') window.uiStockSuggestClose();
+  ixForecast();
+}
+function ixCodeKeydown(e){
+  if(!e || e.key !== 'Enter' || e.defaultPrevented) return;
+  e.preventDefault();
+  ixForecast();
+}
 function ixForecast(){
-  var code = ($('ixCode') && $('ixCode').value || '').trim();
-  if(!code){ toast('请输入股票代码', true); return; }
+  var raw = ($('ixCode') && $('ixCode').value || '').trim();
+  if(!raw){ toast('请输入股票代码、名称或拼音', true); return; }
+  var code = tradeFullCode(raw);
+  if(!code){
+    toast('请从下拉提示中选择股票，或输入 6 位股票代码', true);
+    if(typeof window.uiStockSuggestClose === 'function') window.uiStockSuggestClose();
+    return;
+  }
+  if($('ixCode') && $('ixCode').value !== code) $('ixCode').value = code;
+  if(typeof window.uiStockSuggestClose === 'function') window.uiStockSuggestClose();
   IX.code = code;
   var seq = ++IX.forecastSeq;
   var aiBox = $('ixForecastAI');
@@ -4829,6 +4887,128 @@ function ixPush(q, a, source, at, meta){
   if(IX.thread.length > 12) IX.thread.shift();
   renderThread();
 }
+function ixInline(s){
+  return ixEsc(s).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+}
+function ixNormLine(s){
+  return s.replace(/^\*\*([^*\n]{1,14}?)\s*[：:]\*\*\s*(.*)$/, '$1：$2')
+    .replace(/^\*\*([^*\n]{1,14}?)\*\*\s*[：:]\s*(.*)$/, '$1：$2');
+}
+function ixFormatAnswer(raw){
+  var text = String(raw === null || raw === undefined ? '' : raw).replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ');
+  if(!text.trim()) return '';
+  var lines = text.split('\n');
+  var blocks = [], para = [], list = null, listType = '';
+  function flushPara(){
+    if(!para.length) return;
+    var joined = para.join('<br>');
+    var disc = /不构成(?:任何)?(?:投资建议|收益承诺|买卖建议)/.test(joined) && joined.length < 120 && joined.indexOf('：') < 0 && joined.indexOf(':') < 0;
+    blocks.push({t: disc ? 'disc' : 'p', html: ixInline(joined)});
+    para = [];
+  }
+  function flushList(){
+    if(list && list.items.length) blocks.push(list);
+    list = null; listType = '';
+  }
+  function ensureList(kind){
+    if(list && listType === kind) return list;
+    flushList();
+    listType = kind;
+    list = {t:'list', kind:kind, items:[]};
+    return list;
+  }
+  function noteInfo(label){
+    if(/风险|注意|免责/.test(label)) return {tag:'风险提示', cls:' risk'};
+    if(label === '另提示' || label === '提示') return {tag:'提示', cls:''};
+    return {tag:'说明', cls:''};
+  }
+  for(var i=0;i<lines.length;i++){
+    var rawLine = lines[i], line = rawLine.trim();
+    if(!line){ flushPara(); flushList(); continue; }
+    if(list && /^\s+\S/.test(rawLine)){
+      list.items[list.items.length-1] += '<div class="ix-ans-sub">' + ixInline(line) + '</div>';
+      continue;
+    }
+    line = ixNormLine(line);
+    var nm = line.match(/^(\d{1,2})[.．]\s+(.+)$/) || line.match(/^(\d{1,2})[、)）]\s*(.+)$/);
+    if(nm){
+      flushPara();
+      var nl = ensureList('ol');
+      nl.items.push(ixInline(nm[2]));
+      continue;
+    }
+    var bm = line.match(/^[·•]\s*(.+)$/) || line.match(/^[-*]\s+(.+)$/);
+    if(bm){
+      flushPara();
+      var bl = ensureList('ul');
+      bl.items.push(ixInline(bm[1]));
+      continue;
+    }
+    var cm = line.match(/^(结论|核心结论|一句话结论)\s*[：:]\s*(.*)$/);
+    if(cm){
+      flushPara(); flushList();
+      var ct = cm[2].trim();
+      if(!ct){
+        var cj = i + 1;
+        while(cj < lines.length && !lines[cj].trim()) cj++;
+        if(cj < lines.length){ ct = lines[cj].trim(); i = cj; }
+      }
+      if(ct) blocks.push({t:'concl', label: cm[1] === '核心结论' ? '核心结论' : '结论', html: ixInline(ct)});
+      continue;
+    }
+    var tm = line.match(/^(需要说明的是|补充说明|说明|另提示|风险提示|风险|提示|注意事项|注意|免责声明)\s*[：:]\s*(.*)$/);
+    if(tm){
+      flushPara(); flushList();
+      var ni = noteInfo(tm[1]), body = tm[2].trim();
+      if(!body){
+        var parts = [], tj = i + 1;
+        while(tj < lines.length){
+          var ts = lines[tj].trim();
+          if(!ts) break;
+          if(/^(?:结论|核心结论|依据|分析依据|判断依据|数据依据|原因|理由|要点|关键点|操作建议|后续观察|下一步)\s*[：:]/.test(ts)) break;
+          if(/^\d{1,2}[.．]\s+/.test(ts) || /^\d{1,2}[、)）]/.test(ts) || /^[·•]\s*/.test(ts) || /^[-*]\s+/.test(ts)) break;
+          parts.push(ts); tj++;
+        }
+        body = parts.join('<br>');
+        i = tj - 1;
+      }
+      if(body) blocks.push({t:'note', cls:ni.cls, tag:ni.tag, html: ixInline(body)});
+      continue;
+    }
+    var hm = line.match(/^(依据|分析依据|判断依据|数据依据|原因|理由|要点|关键点|操作建议|后续观察|下一步)\s*[：:]\s*(.*)$/);
+    if(hm){
+      flushPara(); flushList();
+      blocks.push({t:'sec', html: ixEsc(hm[1])});
+      if(hm[2].trim()) blocks.push({t:'p', html: ixInline(hm[2].trim())});
+      continue;
+    }
+    var mh = line.match(/^#{1,4}\s+(.+)$/);
+    if(mh){
+      flushPara(); flushList();
+      blocks.push({t:'sec', html: ixInline(mh[1])});
+      continue;
+    }
+    flushList();
+    para.push(line);
+  }
+  flushPara(); flushList();
+  if(!blocks.length) return '';
+  var hasConcl = blocks.some(function(b){ return b.t === 'concl'; });
+  var firstIsP = blocks[0].t === 'p';
+  return blocks.map(function(b){
+    if(b.t === 'concl') return '<div class="ix-ans-concl"><span class="ix-ans-tag">' + ixEsc(b.label) + '</span><span>' + b.html + '</span></div>';
+    if(b.t === 'sec') return '<div class="ix-ans-sec">' + b.html + '</div>';
+    if(b.t === 'note') return '<div class="ix-ans-note' + b.cls + '"><span class="ix-ans-tag">' + ixEsc(b.tag) + '</span><div class="ix-ans-body">' + b.html + '</div></div>';
+    if(b.t === 'list'){
+      var cls = b.kind === 'ol' ? 'ix-ans-steps' : 'ix-ans-bullets';
+      var tag = b.kind === 'ol' ? 'ol' : 'ul';
+      return '<' + tag + ' class="' + cls + '">' + b.items.map(function(it){ return '<li><div class="ix-ans-body">' + it + '</div></li>'; }).join('') + '</' + tag + '>';
+    }
+    if(b.t === 'disc') return '<p class="ix-ans-p ix-ans-disclaimer">' + b.html + '</p>';
+    var lead = (!hasConcl && firstIsP && b === blocks[0]) ? ' ix-ans-lead' : '';
+    return '<p class="ix-ans-p' + lead + '">' + b.html + '</p>';
+  }).join('');
+}
 function renderThread(){
   var box = $('ixThread'); if(!box) return;
   if(!IX.thread.length){
@@ -4843,8 +5023,11 @@ function renderThread(){
     var fb = m.fallback ? '<span class="ix-fb">降级：' + ixEsc(m.fallback) + '</span>' : '';
     var toolNames = (m.refs || []).map(function(x){ return IX_TOOL_NAMES[x] || x; });
     var refs = (m.source === 'llm' && toolNames.length) ? '<div class="refs">已查：' + ixEsc(toolNames.join('、')) + '</div>' : '';
+    var body = !m.source ? '<div class="ix-ans-wait">' + ixEsc(m.a) + '</div>' :
+      (m.source === 'error' ? '<div class="ix-ans-wait ix-ans-err">' + ixEsc(m.a) + '</div>' :
+      '<div class="ix-ans">' + (ixFormatAnswer(m.a) || ixEsc(m.a)) + '</div>');
     return '<div class="ix-msg q">' + ixEsc(m.q) + '</div>' +
-      '<div class="ix-msg a"><div class="meta">' + tag + model + '<span>' + ixEsc(m.at || '') + '</span>' + fb + '</div>' + ixEsc(m.a) + refs + '</div>';
+      '<div class="ix-msg a"><div class="meta">' + tag + model + '<span>' + ixEsc(m.at || '') + '</span>' + fb + '</div>' + body + refs + '</div>';
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -4852,7 +5035,7 @@ function askInteract(){
   if(IX.busy) return;
   var q = ($('ixQ') && $('ixQ').value || '').trim();
   if(!q){ toast('请输入问题', true); return; }
-  var btn = $('ixAskBtn'), code = ($('ixCode') && $('ixCode').value || '').trim();
+  var btn = $('ixAskBtn'), rawCode = ($('ixCode') && $('ixCode').value || '').trim(), code = tradeFullCode(rawCode) || rawCode;
   var history = [];
   IX.thread.forEach(function(m){
     if(!m.q || !m.a || !m.source || m.source === 'error' || m.source === '') return;

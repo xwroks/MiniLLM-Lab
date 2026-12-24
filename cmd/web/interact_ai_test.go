@@ -10,6 +10,14 @@ import (
 func TestInteractAIHybridUI(t *testing.T) {
 	for _, want := range []string{
 		`id="ixForecastAI"`,
+		`id="ixCode"`,
+		`data-stock-suggest="pick"`,
+		`data-stock-universe="all"`,
+		`data-stock-pick="ixCodePicked"`,
+		`onkeydown="ixCodeKeydown(event)"`,
+		`function ixCodePicked(item)`,
+		`function ixCodeKeydown(e)`,
+		`请从下拉提示中选择股票，或输入 6 位股票代码`,
 		`/api/interact/forecast`,
 		`history:history`,
 		`var seq = ++IX.forecastSeq;`,
@@ -19,6 +27,18 @@ func TestInteractAIHybridUI(t *testing.T) {
 		`量化五因子：均线结构 / RSI / 主力资金 / 行情状态 / 波动率`,
 		`多轮上下文最多 12 条消息`,
 		`.ix-ai-sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));`,
+		`function ixFormatAnswer(raw)`,
+		`function ixInline(s)`,
+		`ixFormatAnswer(m.a)`,
+		`.ix-ans-concl{`,
+		`.ix-ans-sec{`,
+		`.ix-ans-note{`,
+		`.ix-ans-steps{`,
+		`.ix-ans-bullets{`,
+		`结论|核心结论|一句话结论`,
+		`依据|分析依据|判断依据|数据依据`,
+		`需要说明的是|补充说明`,
+		`风险提示|风险`,
 	} {
 		if !strings.Contains(pageHTML, want) {
 			t.Errorf("交互页 AI 混合架构缺少：%q", want)
