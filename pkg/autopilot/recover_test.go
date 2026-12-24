@@ -97,14 +97,16 @@ func TestRecoverPausedKeepsState(t *testing.T) {
 	}
 }
 
-func TestRecoverArmedHonorsResumeOnRestart(t *testing.T) {
+// 服务重启或历史自动暂停不改变运行状态：存在授权时保持/恢复 armed，仅人工停止/暂停保持原状。
+func TestRecoverArmedAlwaysContinues(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
+		status string
 		resume bool
-		want   string
 	}{
-		{name: "resume enabled", resume: true, want: "armed"},
-		{name: "resume disabled", resume: false, want: "paused"},
+		{name: "armed resume enabled", status: "armed", resume: true},
+		{name: "armed resume disabled", status: "armed", resume: false},
+		{name: "legacy running", status: "running", resume: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, err := store.OpenSQLite(filepath.Join(t.TempDir(), "recover-armed.db"))
@@ -118,7 +120,7 @@ func TestRecoverArmedHonorsResumeOnRestart(t *testing.T) {
 			}); err != nil {
 				t.Fatalf("save mandate: %v", err)
 			}
-			if err := db.SaveAutoRuntime(4, &model.AutoRuntime{UserID: 4, Status: "armed"}); err != nil {
+			if err := db.SaveAutoRuntime(4, &model.AutoRuntime{UserID: 4, Status: tc.status}); err != nil {
 				t.Fatalf("save runtime: %v", err)
 			}
 			c := New(db)
@@ -126,11 +128,39 @@ func TestRecoverArmedHonorsResumeOnRestart(t *testing.T) {
 			if err != nil {
 				t.Fatalf("recover: %v", err)
 			}
-			if rt.Status != tc.want {
-				t.Fatalf("status=%s, want %s", rt.Status, tc.want)
+			if rt.Status != "armed" || rt.PausedReason != "" {
+				t.Fatalf("status=%s reason=%q, want armed", rt.Status, rt.PausedReason)
 			}
-			if tc.want == "paused" && rt.PausedReason == "" {
-				t.Fatalf("paused reason missing: %+v", rt)
+		})
+	}
+}
+
+func TestRecoverAutoPausedResumes(t *testing.T) {
+	for _, reason := range []string{
+		"授权已更新，请重新确认",
+		"服务重启后需人工恢复",
+		"当日亏损达到授权上限",
+		"模型失败且授权要求暂停",
+	} {
+		t.Run(reason, func(t *testing.T) {
+			db, err := store.OpenSQLite(filepath.Join(t.TempDir(), "recover-auto-paused.db"))
+			if err != nil {
+				t.Fatalf("open db: %v", err)
+			}
+			defer db.Close()
+			if err := db.SaveMandate(5, &model.Mandate{UserID: 5, MaxPositions: 10, MaxDailyTrades: 20}); err != nil {
+				t.Fatalf("save mandate: %v", err)
+			}
+			if err := db.SaveAutoRuntime(5, &model.AutoRuntime{UserID: 5, Status: "paused", PausedReason: reason}); err != nil {
+				t.Fatalf("save runtime: %v", err)
+			}
+			c := New(db)
+			rt, err := c.Recover(5)
+			if err != nil {
+				t.Fatalf("recover: %v", err)
+			}
+			if rt.Status != "armed" || rt.PausedReason != "" {
+				t.Fatalf("auto paused state=%s reason=%q, want armed", rt.Status, rt.PausedReason)
 			}
 		})
 	}

@@ -1134,45 +1134,11 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .mandate-grid .full{grid-column:1/-1}
 .check-line{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:8px}
 .check-line input{width:auto;margin:0}
-.ai-param-panel{margin:8px 0 12px;padding:10px 12px;border:1px solid rgba(55,226,255,.28);border-radius:10px;
-  background:linear-gradient(135deg,rgba(55,226,255,.075),rgba(77,141,255,.035))}
-.ai-param-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ai-param-head b{font-size:13px;color:var(--text)}
-.ai-param-tag{font-size:11px;line-height:1.5;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
-.ai-param-tag.ok{color:#42e6a4;border-color:rgba(66,230,164,.4);background:rgba(66,230,164,.07)}
-.ai-param-tag.warn{color:var(--gold);border-color:rgba(255,200,87,.4);background:rgba(255,200,87,.07)}
-.ai-param-tag.err{color:#ff9f9f;border-color:rgba(255,77,109,.4);background:rgba(255,77,109,.07)}
-.ai-param-switch{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
-.ai-param-switch input{width:auto;margin:0}
-.ai-param-summary{font-size:12px;color:var(--text);line-height:1.65;margin-top:7px}
-.ai-param-meta{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.6}
-.ai-param-reasons{margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--muted);line-height:1.65}
-.ai-param-changes{margin-top:7px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:rgba(0,0,0,.12)}
-.ai-param-change{display:grid;grid-template-columns:minmax(90px,.9fr) minmax(130px,1.5fr);gap:3px 8px;padding:6px 9px;
-  border-bottom:1px solid var(--line);font-size:12px;align-items:baseline}
-.ai-param-change:last-child{border-bottom:0}
-.ai-param-change .nm{color:var(--muted)}
-.ai-param-change .vals{color:var(--text);font-variant-numeric:tabular-nums}
-.ai-param-change .from{color:var(--muted)}
-.ai-param-change .arrow{color:var(--dim);margin:0 4px}
-.ai-param-change .to{color:var(--cyan);font-weight:600}
-.ai-param-change .rsn{grid-column:1/-1;color:var(--dim);font-size:11px;line-height:1.5}
-.ai-param-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ai-param-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .ai-param-actions button{padding:6px 11px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);
   color:var(--text);cursor:pointer;font-size:12px}
 .ai-param-actions button.primary{border:0;background:linear-gradient(135deg,#37e2ff,#4d8dff);color:#04121c;font-weight:700}
 .ai-param-actions button:disabled{opacity:.55;cursor:wait}
-.ai-param-alert{flex-basis:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;
-  border:1px solid rgba(255,200,87,.42);border-radius:8px;background:rgba(255,200,87,.08);color:var(--gold);font-size:12px;line-height:1.55}
-.ai-param-alert button{padding:4px 10px;border-radius:6px;border:1px solid rgba(255,200,87,.55);background:transparent;
-  color:var(--gold);cursor:pointer;font-size:12px;margin-left:auto}
-.ai-param-more{margin-top:6px}
-.ai-param-more summary{cursor:pointer;font-size:11px;color:var(--dim);user-select:none;list-style:none}
-.ai-param-more summary::-webkit-details-marker{display:none}
-.ai-param-more summary::before{content:'▸ ';color:var(--cyan)}
-.ai-param-more[open] summary::before{content:'▾ '}
-.ai-param-more .ai-param-reasons,.ai-param-more .ai-param-changes{margin-top:5px}
-.mandate-section-title{font-size:12px;color:var(--cyan);font-weight:600;margin:2px 0 6px;letter-spacing:.02em}
 .mandate-advanced{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .mandate-advanced summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:700;color:var(--text);user-select:none;list-style:none;padding:9px 12px;border:1px solid var(--line2);border-left:3px solid var(--cyan);border-radius:8px;background:var(--soft-bg,rgba(55,226,255,.07));transition:border-color .16s,background .16s}
 .mandate-advanced summary:hover{border-color:var(--cyan);border-left-color:var(--cyan);background:var(--soft-bg,rgba(55,226,255,.12))}
@@ -1182,7 +1148,6 @@ tbody tr:hover{background:rgba(55,226,255,.04)}
 .mandate-advanced summary::after{content:'展开';margin-left:auto;flex:none;font-size:11px;font-weight:500;color:var(--cyan);border:1px solid var(--line2);border-radius:999px;padding:1px 7px;line-height:1.5}
 .mandate-advanced[open] summary::after{content:'收起'}
 .mandate-advanced-body{margin-top:8px}
-body[class*="theme-"] .ai-param-panel{background:var(--soft-bg,rgba(55,226,255,.05));border-color:var(--line2)}
 body[class*="theme-"] .ai-param-actions button{background:var(--soft-bg);border-color:var(--line);color:var(--text)}
 body[class*="theme-"] .ai-param-actions button.primary{background:var(--accent-grad);border-color:transparent;color:var(--accent-ink)}
 @media(max-width:720px){.preview-grid,.mandate-grid{grid-template-columns:1fr}}
@@ -3307,7 +3272,7 @@ var S = {
   preopenShownPlan: null, lastDecisionsSource: '', screen: 'home', scrollPos: {},
   aiTab: 'auto', advices: [], traces: [],
   mandate: null, autopilot: null, adviceStats: null, autoTickTimer: null,
-  paramAI: null, paramAILoading: false,
+  paramAILoading: false,
   elig: null, tradeSellOnly: false, tradeViewOnly: false, tradePickEstimate: 0,
   aiOpp: null, aiOppTab: 'all', aiOppMeta: null, aiOppLoading: false, stockNames: {}, nameReq: {},
   homeLoaded: false, homeLoading: false,
@@ -7299,12 +7264,6 @@ function renderAutoStatus(){
   }
   var next = rt.next_run_at ? new Date(rt.next_run_at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) : '--';
   var last = rt.last_run_at ? new Date(rt.last_run_at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) : '--';
-  var aiAlert = '';
-  var pa = S.paramAI || null;
-  if(pa && pa.status === 'need_change' && !pa.outdated && pa.changes && pa.changes.length){
-    aiAlert = '<div class="ai-param-alert"><span>● 参数AI体检：' + logEsc(pa.summary || '当前授权参数与系统现状不匹配，建议调整') + '</span>' +
-      '<button onclick="openMandate()">查看并修改</button></div>';
-  }
   host.innerHTML =
     '<span class="st ' + st + '">● ' + autoStateLabel(st) + '</span>' +
     '<span class="metric">授权 <b>' + (m ? ('v' + (m.version||1)) : '未设置') + '</b></span>' +
@@ -7312,22 +7271,12 @@ function renderAutoStatus(){
     '<span class="metric" title="以昨日收盘权益为基准">当日盈亏（昨收基准） <b class="' + cls(pnl) + '">' + (pnl>=0?'+':'') + fmt(pnl,0) + '</b></span>' +
     '<span class="metric">上次 ' + last + ' · 下次 ' + next + '</span>' +
     '<span class="auto-actions">' + actions + '</span>' +
-    (rt.paused_reason ? '<div class="hint" style="flex-basis:100%;margin-top:2px;color:var(--gold)">暂停原因：' + logEsc(rt.paused_reason) + '</div>' : '') +
-    aiAlert;
-}
-function promptParamAIOnce(){
-  var pa = S.paramAI || null;
-  if(!pa || pa.status !== 'need_change' || pa.outdated || !pa.changes || !pa.changes.length) return;
-  var key = 'agl_param_ai_prompt_' + (pa.last_analyzed_day || '');
-  try{ if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); }catch(e){}
-  setTimeout(function(){ toast('参数AI体检：当前授权参数建议修改，请打开「AI 自主授权」查看', true); }, 500);
+    (rt.paused_reason ? '<div class="hint" style="flex-basis:100%;margin-top:2px;color:var(--gold)">暂停原因：' + logEsc(rt.paused_reason) + '</div>' : '');
 }
 function applyAutopilotPayload(r){
   r = r || {};
   S.autopilot = r.runtime || null; S.mandate = r.mandate || null;
-  if(r.param_ai) S.paramAI = r.param_ai;
   if(S.aiTab === 'auto') renderAutoStatus();
-  promptParamAIOnce();
 }
 async function loadAutopilot(){
   try{ applyAutopilotPayload(await api('/api/me/autopilot')); }catch(e){}
@@ -7386,62 +7335,14 @@ async function takeoverAuto(){
   try{ await api('/api/me/autopilot',{method:'POST',body:{action:'takeover'}}); await loadMe(); await loadData(true); renderAITab(true); toast('已人工接管，当前为「AI 建议」模式'); }
   catch(e){ modalError(e); }
 }
-function fmtParamAITime(s){
-  if(!s) return '--';
-  var d = new Date(s); if(isNaN(d.getTime())) return s;
-  return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
-}
-function paramAISourceLabel(dc){
-  if(!dc || !dc.source) return '';
-  if(dc.source === 'llm') return 'AI 大模型' + (dc.model ? '（' + dc.model + '）' : '');
-  return '规则模型兜底';
-}
-function paramAIPanelHTML(dc){
-  dc = dc || {};
-  var enabled = dc.enabled !== false;
-  var status = dc.status || 'never';
-  var outdated = !!dc.outdated;
-  var tagCls = outdated ? 'err' : (status === 'need_change' ? 'warn' : (status === 'ok' ? 'ok' : ''));
-  var tagText = outdated ? '建议已过期' : (status === 'need_change' ? '需调整' : (status === 'ok' ? '参数合适' : '待分析'));
-  var h = '<div class="ai-param-head"><b>参数AI自主决策</b><span class="ai-param-tag ' + tagCls + '">' + tagText + '</span>' +
-    '<label class="ai-param-switch"><input class="ui-check" type="checkbox" id="mdAIEnabled"' + (enabled ? ' checked' : '') +
-    ' onchange="toggleParamAI(this.checked)">每日自动分析</label></div>' +
-    '<div class="hint" style="margin-top:5px;line-height:1.65">每天 08:15 自动体检一次；也可随时点击「重新分析」。分析结果会自动填入下方参数，确认后保存授权即可生效。</div>';
-  if(status === 'never' && !dc.last_analyzed_at){
-    h += '<div class="ai-param-meta">尚未分析，点击「重新分析」生成建议参数。</div>';
-  }else{
-    h += '<div class="ai-param-summary">' + logEsc(dc.summary || '--') + '</div>';
-    h += '<div class="ai-param-meta">最近分析 ' + fmtParamAITime(dc.last_analyzed_at) + ' · 来源 ' + logEsc(paramAISourceLabel(dc) || '--') +
-      ' · 下次 ' + fmtParamAITime(dc.next_analyze_at) + '</div>';
-    if(outdated){
-      h += '<div class="preview-warn" style="margin-top:6px">当前授权已变更，请点击「重新分析」生成最新建议。</div>';
-    }
-    var reasons = dc.reasons || [];
-    var changes = dc.changes || [];
-    if(reasons.length || (!outdated && changes.length)){
-      h += '<details class="ai-param-more"><summary>查看分析依据</summary>';
-      if(reasons.length){
-        h += '<ul class="ai-param-reasons">' + reasons.slice(0,6).map(function(x){ return '<li>' + logEsc(x) + '</li>'; }).join('') + '</ul>';
-      }
-      if(!outdated && changes.length){
-        h += '<div class="ai-param-changes">' + changes.map(function(c){
-          return '<div class="ai-param-change"><span class="nm">' + logEsc(c.label || c.field) + '</span>' +
-            '<span class="vals"><span class="from">' + logEsc(c.current_text || '--') + '</span><span class="arrow">→</span>' +
-            '<span class="to">' + logEsc(c.suggested_text || '--') + '</span></span>' +
-            (c.reason ? '<span class="rsn">' + logEsc(c.reason) + '</span>' : '') + '</div>';
-        }).join('') + '</div>';
-      }
-      h += '</details>';
-    }
-  }
-  h += '<div class="ai-param-actions">' +
+function paramAIPanelHTML(){
+  return '<div class="ai-param-actions">' +
     '<button class="primary" onclick="analyzeParamAI()"' + (S.paramAILoading ? ' disabled' : '') + '>' +
     (S.paramAILoading ? '分析中…' : '重新分析') + '</button></div>';
-  return h;
 }
 function refreshParamAIPanel(){
   var host = $('aiParamPanel');
-  if(host) host.innerHTML = paramAIPanelHTML(S.paramAI || {});
+  if(host) host.innerHTML = paramAIPanelHTML();
 }
 function fillMandateForm(m){
   if(!m) return;
@@ -7462,44 +7363,31 @@ function fillMandateForm(m){
   set('mdUniverse', (m.universe || []).join(','));
   if($('mdFallback')) $('mdFallback').value = m.llm_fallback === 'pause' ? 'pause' : 'rules';
   if($('mdST')) $('mdST').checked = m.exclude_st !== false;
-  if($('mdResume')) $('mdResume').checked = !!m.resume_on_restart;
-}
-async function toggleParamAI(on){
-  var prev = S.paramAI ? S.paramAI.enabled !== false : true;
-  try{
-    var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'enabled',enabled:!!on}});
-    if(r.decision) S.paramAI = r.decision;
-    refreshParamAIPanel();
-    toast(on ? '已开启每日自动分析' : '已关闭每日自动分析');
-  }catch(e){
-    var cb = $('mdAIEnabled'); if(cb) cb.checked = prev;
-    toast(e.message || '操作失败', true);
-  }
+  if($('mdResume')) $('mdResume').checked = true;
 }
 async function analyzeParamAI(){
   if(S.paramAILoading) return;
   S.paramAILoading = true; refreshParamAIPanel();
   try{
     var r = await api('/api/me/mandate/ai',{method:'POST',body:{action:'analyze'}});
-    if(r.decision) S.paramAI = r.decision;
-    S.paramAILoading = false; refreshParamAIPanel();
-    var filled = !!(S.paramAI && S.paramAI.suggested);
+    var dc = (r && r.decision) || null;
+    var filled = !!(dc && dc.suggested);
     if(filled){
-      fillMandateForm(S.paramAI.suggested);
-      var advFields = {max_order_amount:1,max_daily_amount:1,stop_loss_pct:1,take_profit_pct:1,cooldown_minutes:1,interval_minutes:1,universe:1,llm_fallback:1,exclude_st:1,resume_on_restart:1};
-      if((S.paramAI.changes || []).some(function(c){ return advFields[c.field]; })){
+      fillMandateForm(dc.suggested);
+      var advFields = {max_order_amount:1,max_daily_amount:1,stop_loss_pct:1,take_profit_pct:1,cooldown_minutes:1,interval_minutes:1,universe:1,llm_fallback:1,exclude_st:1};
+      if((dc.changes || []).some(function(c){ return advFields[c.field]; })){
         var adv = $('mandateAdvanced'); if(adv) adv.open = true;
       }
     }
-    if(S.paramAI && S.paramAI.status === 'need_change' && filled){
+    if(dc && dc.status === 'need_change' && filled){
       toast('AI 建议已填入下方参数，请确认后点击「保存授权」');
     }else{
       toast('AI 分析完成：当前参数合适');
     }
-    if(S.aiTab === 'auto') renderAutoStatus();
   }catch(e){
-    S.paramAILoading = false; refreshParamAIPanel();
     toast(e.message || 'AI 分析失败', true);
+  }finally{
+    S.paramAILoading = false; refreshParamAIPanel();
   }
 }
 function mandateTipField(id){
@@ -7528,33 +7416,26 @@ function mandateTipHTML(el){
   if(key==='cool'){ n=mandateTipNum('mdCool'); cur=n===null?'未填写':n+' 分钟'; return mandateTipLine('冷却分钟', cur, '连续 3 轮净值下降后暂停自动交易的冷却时长，当前设置 '+cur+'。', '0 表示不启用冷却暂停。'); }
   if(key==='interval'){ n=mandateTipNum('mdInterval'); cur=n===null?'未填写':n+' 分钟'; return mandateTipLine('执行间隔', cur, '盘中自动决策与执行轮次的间隔，当前设置 '+cur+'。', '下一轮从本轮结束后开始计时，最小 5 分钟。'); }
   if(key==='universe'){ raw=mandateTipField('mdUniverse'); codes=raw?raw.split(',').map(function(x){return x.trim();}).filter(Boolean):[]; cur=raw===''?'留空（全市场）':codes.length+' 只'; return mandateTipLine('股票池', cur, raw===''?'使用全市场股票池，仍受排除 ST、持仓数等约束。':'仅从股票池内选择标的：'+logEsc(codes.slice(0,6).join('、'))+(codes.length>6?' 等 '+codes.length+' 只':'')+'。', '逗号分隔；留空=全市场。'); }
-  if(key==='fallback'){ raw=mandateTipField('mdFallback')==='pause'?'pause':'rules'; cur=raw==='pause'?'立即暂停':'降级规则引擎'; return mandateTipLine('模型失败策略', cur, raw==='pause'?'大模型调用失败时立即暂停自动交易，等待人工处理。':'大模型调用失败时改用规则引擎继续决策，不中断自动交易。', '仅在大模型不可用或返回异常时触发。'); }
+  if(key==='fallback'){ raw=mandateTipField('mdFallback')==='pause'?'pause':'rules'; cur=raw==='pause'?'本轮跳过':'降级规则引擎'; return mandateTipLine('模型失败策略', cur, raw==='pause'?'大模型调用失败时仅跳过本轮，保持启用并在下一轮自动重试，不会停止 AI 自主。':'大模型调用失败时改用规则引擎继续决策，不中断自动交易。', '仅在大模型不可用或返回异常时触发，不会改变运行状态。'); }
   if(key==='exclude_st'){ on=!!($('mdST')&&$('mdST').checked); return mandateTipLine('排除 ST / *ST', on?'已勾选':'未勾选', on?'自动交易排除 ST / *ST 风险警示股。':'允许自动交易买入 ST / *ST 风险警示股，风险相对更高。'); }
-  if(key==='resume'){ on=!!($('mdResume')&&$('mdResume').checked); return mandateTipLine('服务重启后自动恢复', on?'已勾选':'未勾选', on?'服务重启后，如重启前处于已启用状态，将自动恢复自动交易。':'服务重启后不会自动恢复自动交易，需要手动重新启用。'); }
+  if(key==='resume'){ return mandateTipLine('服务重启后自动恢复', '始终开启', '服务重启后，如重启前处于已启用状态，将自动恢复运行，参数重生成或服务重启都不会停止 AI 自主。', '仅在人工停止/暂停后不会自动启动。'); }
   return '';
 }
 function openMandate(){
   S.paramAILoading = false;
-  Promise.all([
-    api('/api/me/mandate'),
-    api('/api/me/mandate/ai').catch(function(){ return null; })
-  ]).then(function(rs){
-    var r = rs[0] || {};
-    var paRes = rs[1];
-    var pa = (paRes && paRes.decision) || S.paramAI || null;
-    S.paramAI = pa;
+  api('/api/me/mandate').then(function(r){
+    r = r || {};
     if(r.mandate) S.mandate = r.mandate;
     var m = r.mandate || r.default || {};
     var pctv = function(v){ return Math.round((+v||0)*1000)/10; };
     var riskInfo = RISK_MODE_INFO[S.risk] || RISK_MODE_INFO.balanced;
     var stopTakeNote = '止损/止盈仅记录，不参与执行；实际止损/止盈由策略 ATR/R 规则决定。';
     var riskHint = (S.risk === 'conservative')
-      ? '当前为稳重模式：总仓位≤60%、单票≤15%、持仓≤6只、日交易≤4笔、日亏损≤2% 的授权上限已生效，保存后需重新启用 AI 自主；仍可设置得更保守。' + stopTakeNote
+      ? '当前为稳重模式：总仓位≤60%、单票≤15%、持仓≤6只、日交易≤4笔、日亏损≤2% 的授权上限已生效，保存后继续约束 AI 自主，不会停止运行；仍可设置得更保守。' + stopTakeNote
       : '当前为' + riskInfo.name + '：授权在合法范围内由你自行设置，模式只影响策略风险预算/选股。' + stopTakeNote;
     openModal('<h4><span class="dot"></span>AI 自主授权 <button class="modal-close" onclick="closeModal()">×</button></h4>' +
-      '<div class="modal-body">授权是 AI 自主交易的硬边界，保存后需重新启用。' +
-      '<div id="aiParamPanel">' + paramAIPanelHTML(pa) + '</div>' +
-      '<div class="mandate-section-title">核心授权边界</div>' +
+      '<div class="modal-body">' +
+      '<div id="aiParamPanel">' + paramAIPanelHTML() + '</div>' +
       '<div class="mandate-grid">' +
       '<label data-mandate-tip="total">最大总仓位 %<input class="input" id="mdTotal" type="number" min="1" max="100" value="' + pctv(m.max_total_weight) + '"></label>' +
       '<label data-mandate-tip="single">单票上限 %<input class="input" id="mdSingle" type="number" min="1" max="100" value="' + pctv(m.max_single_weight) + '"></label>' +
@@ -7573,10 +7454,10 @@ function openMandate(){
       '<label data-mandate-tip="cool">冷却分钟<input class="input" id="mdCool" type="number" min="0" value="' + (m.cooldown_minutes||0) + '"></label>' +
       '<label data-mandate-tip="interval">执行间隔 分钟<input class="input" id="mdInterval" type="number" min="5" value="' + (m.interval_minutes||30) + '"></label>' +
       '<label class="full" data-mandate-tip="universe">股票池（逗号分隔，留空=全市场）<input class="input" id="mdUniverse" data-stock-suggest="multi" placeholder="输入代码或名称，选中后继续追加" value="' + logEsc((m.universe||[]).join(',')) + '"></label>' +
-      '<label data-mandate-tip="fallback">模型失败策略<select class="input" id="mdFallback"><option value="rules"' + (m.llm_fallback==='rules'?' selected':'') + '>降级规则引擎</option><option value="pause"' + (m.llm_fallback==='pause'?' selected':'') + '>立即暂停</option></select></label>' +
+      '<label data-mandate-tip="fallback">模型失败策略<select class="input" id="mdFallback"><option value="rules"' + (m.llm_fallback==='rules'?' selected':'') + '>降级规则引擎</option><option value="pause"' + (m.llm_fallback==='pause'?' selected':'') + '>本轮跳过（不停止）</option></select></label>' +
       '</div>' +
       '<label class="check-line" data-mandate-tip="exclude_st"><input class="ui-check" id="mdST" type="checkbox"' + (m.exclude_st!==false?' checked':'') + '>排除 ST / *ST</label>' +
-      '<label class="check-line" data-mandate-tip="resume"><input class="ui-check" id="mdResume" type="checkbox"' + (m.resume_on_restart ? ' checked' : '') + '>服务重启后自动恢复（仅在当前处于已启用状态时生效）</label>' +
+      '<label class="check-line" data-mandate-tip="resume"><input class="ui-check" id="mdResume" type="checkbox" checked disabled>服务重启后自动恢复（始终开启）</label>' +
       '<div class="hint" id="mandateStopTakeNote" style="margin-top:8px;line-height:1.7">止损 / 止盈仅记录、不参与执行（仍随授权保存以兼容旧数据）；实际止损/止盈由策略 ATR/R 规则决定：1.6×ATR 初始止损、1.0R/1.8R/2.8R 分段止盈、10 个自然日时间止损；&lt;200 股不参与分段止盈。</div>' +
       '</div></details>' +
       '<div class="hint" id="mandateRiskHint" style="margin:8px 0 0;line-height:1.65">' + riskHint + '</div>' +
@@ -7594,12 +7475,14 @@ async function saveMandate(){
     take_profit_pct: num('mdTake')/100, cooldown_minutes: num('mdCool'), interval_minutes: num('mdInterval'),
     universe: ($('mdUniverse').value||'').split(',').map(function(x){return x.trim();}).filter(Boolean),
     exclude_st: $('mdST').checked, llm_fallback: $('mdFallback').value,
-    resume_on_restart: $('mdResume').checked, version: (S.mandate && S.mandate.version) || 0
+    resume_on_restart: true, version: (S.mandate && S.mandate.version) || 0
   };
   try{
     var r = await api('/api/me/mandate',{method:'PUT',body:body});
     if(r && r.mandate) S.mandate = r.mandate;
-    closeModal(); await loadAutopilot(); toast('授权已保存，请重新启用 AI 自主');
+    closeModal(); await loadAutopilot();
+    var st = S.autopilot && S.autopilot.status;
+    toast(st === 'armed' || st === 'running' ? '授权已保存，AI 自主继续运行' : '授权已保存');
   }catch(e){ modalError(e); }
 }
 async function setMode(m){

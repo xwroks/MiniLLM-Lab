@@ -1,4 +1,4 @@
-// Package paramai 实现“参数AI自主决策”：根据账户、持仓、近期交易表现、回撤、
+// Package paramai 实现授权弹窗的“重新分析”：根据账户、持仓、近期交易表现、回撤、
 // 市场状态与风险风格，为 AI 自主授权生成一套完整参数建议，并计算与当前值的显著差异。
 package paramai
 
@@ -14,7 +14,7 @@ import (
 	"aiguling/pkg/model"
 )
 
-// Facts 是参与参数决策的全部系统事实快照（同时写入体检记录用于追溯）。
+// Facts 是参与参数决策的全部系统事实快照。
 type Facts struct {
 	TotalAssets          float64           `json:"total_assets"`
 	Cash                 float64           `json:"cash"`

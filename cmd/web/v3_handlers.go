@@ -1704,10 +1704,8 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 		return
 	}
 	if err := autopilot.CheckRuntime(m, rt, time.Now(), a.tradingOpen()); err != nil {
+		// 授权边界只跳过本轮，不修改 armed 状态；下一轮/次日自动重新判断，无需人工恢复。
 		log.Printf("[自动执行] 用户%d 跳过: %v", l.UID(), err)
-		if m != nil && rt.DayStartEquity > 0 && rt.DayPnl < 0 && -rt.DayPnl/rt.DayStartEquity >= m.DailyLossLimitPct {
-			_ = a.autopilot.Pause(l.UID(), "当日亏损达到授权上限")
-		}
 		return
 	}
 	plan, _ := a.db.User(l.UID()).LatestPendingPreopenPlan()
@@ -1740,8 +1738,8 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 	if fb := l.LastFallback(); fb != "" {
 		a.logFailure(l.UID(), "AI自动执行", fb)
 		if m.LLMFallback == "pause" {
-			_ = a.autopilot.Pause(l.UID(), "模型失败且授权要求暂停")
-			_ = a.autopilot.FinishRun(lease, "paused", "模型失败，已暂停", fb, decisions, nil, nil)
+			// 模型失败只跳过本轮并保持 armed，等待下一轮自动重试，不暂停运行状态。
+			_ = a.autopilot.FinishRun(lease, "skipped", "模型失败，本轮跳过", fb, decisions, nil, nil)
 			return
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -89,7 +90,7 @@ func (c *Controller) Runtime(uid int64) (*model.AutoRuntime, error) {
 	return r, nil
 }
 
-// SaveMandate 保存授权并递增版本；已启用状态下修改授权会自动暂停，要求重新确认。
+// SaveMandate 保存授权并递增版本；不改变运行状态，AI 自主继续按新参数运行，只有人工停止/暂停才会停。
 func (c *Controller) SaveMandate(uid int64, m *model.Mandate) (*model.Mandate, error) {
 	if m == nil {
 		return nil, fmt.Errorf("授权不能为空")
@@ -113,10 +114,10 @@ func (c *Controller) SaveMandate(uid int64, m *model.Mandate) (*model.Mandate, e
 	if err := c.db.SaveMandate(uid, m); err != nil {
 		return nil, err
 	}
-	rt, err := c.Runtime(uid)
-	if err == nil && (rt.Status == "armed" || rt.Status == "running") {
-		rt.Status = "paused"
-		rt.PausedReason = "授权已更新，请重新确认"
+	// 历史版本保存授权会把运行状态改为 paused；这里把这类自动暂停恢复为 armed。
+	if rt, err := c.Runtime(uid); err == nil && rt.Status == "paused" && isAutoPausedReason(rt.PausedReason) {
+		rt.Status = "armed"
+		rt.PausedReason = ""
 		rt.PausedUntil = nil
 		rt.UpdatedAt = time.Now()
 		_ = c.db.SaveAutoRuntime(uid, rt)
@@ -211,9 +212,18 @@ func (c *Controller) Takeover(uid int64) error {
 	return c.Stop(uid, "用户人工接管")
 }
 
-// Recover 服务启动时恢复状态：默认暂停，仅在授权明确允许重启恢复时保持 armed。
-// stopped（用户停止）与 paused（用户暂停/风控暂停/冷却）不会被重启改写。
-// running 属于旧版本遗留状态，保守回退为 paused，等待人工确认后恢复。
+// isAutoPausedReason 识别历史自动暂停原因；这些暂停不是用户手工操作，重启时应自动恢复。
+func isAutoPausedReason(reason string) bool {
+	switch strings.TrimSpace(reason) {
+	case "授权已更新，请重新确认", "服务重启后需人工恢复", "当日亏损达到授权上限", "模型失败且授权要求暂停", "尚未设置 AI 自主授权":
+		return true
+	}
+	return false
+}
+
+// Recover 服务启动时恢复状态：
+// 只有人工停止/暂停（stopped 或非自动原因的 paused）保持不变；
+// 存在有效授权时，armed/running 以及历史自动暂停状态都恢复为 armed，确保 AI 自主持续运行。
 func (c *Controller) Recover(uid int64) (*model.AutoRuntime, error) {
 	m, err := c.Mandate(uid)
 	if err != nil {
@@ -233,18 +243,39 @@ func (c *Controller) Recover(uid int64) (*model.AutoRuntime, error) {
 		}
 		return rt, nil
 	}
+	resume := func() (*model.AutoRuntime, error) {
+		rt.Status = "armed"
+		rt.PausedReason = ""
+		rt.PausedUntil = nil
+		rt.UpdatedAt = time.Now()
+		if err := c.db.SaveAutoRuntime(uid, rt); err != nil {
+			return nil, err
+		}
+		return rt, nil
+	}
 
 	switch rt.Status {
-	case "armed", "running":
+	case "armed":
 		if m == nil {
 			return pause("尚未设置 AI 自主授权")
 		}
-		if rt.Status == "running" || !m.ResumeOnRestart {
-			return pause("服务重启后需人工恢复")
+		return rt, nil
+	case "running":
+		if m == nil {
+			return pause("尚未设置 AI 自主授权")
 		}
+		return resume()
+	case "paused":
+		if m == nil {
+			return rt, nil
+		}
+		if isAutoPausedReason(rt.PausedReason) {
+			return resume()
+		}
+		// 用户手动暂停等人工状态保持不变。
 		return rt, nil
 	default:
-		// stopped / paused / disarmed：保留用户选择与暂停原因，不擅自恢复。
+		// stopped / disarmed：保留用户选择，不擅自恢复。
 		return rt, nil
 	}
 }

@@ -317,13 +317,6 @@ func applyMySQLCompact32Migration(db *sql.DB) error {
 			ON DUPLICATE KEY UPDATE status=VALUES(status),paused_reason=VALUES(paused_reason),paused_until=VALUES(paused_until),last_run_at=VALUES(last_run_at),
 			next_run_at=VALUES(next_run_at),day=VALUES(day),day_start_equity=VALUES(day_start_equity),day_trades=VALUES(day_trades),day_amount=VALUES(day_amount),
 			day_pnl=VALUES(day_pnl),consecutive_losses=VALUES(consecutive_losses),updated_at=VALUES(updated_at)`},
-		{"auto_state_param_ai", `INSERT INTO auto_state(user_id,param_ai_json,updated_at)
-			SELECT user_id,JSON_OBJECT('user_id',user_id,'enabled',IF(enabled<>0,TRUE,FALSE),'last_analyzed_day',COALESCE(last_analyzed_day,''),
-				'last_analyzed_at',COALESCE(last_analyzed_at,''),'status',COALESCE(status,''),'source',COALESCE(source,''),'model',COALESCE(model,''),
-				'summary',COALESCE(summary,''),'reasons',COALESCE(reasons_json,'[]'),'changes',COALESCE(changes_json,'[]'),'suggested',COALESCE(suggested_json,'{}'),
-				'metrics',COALESCE(metrics_json,'{}'),'current_version',current_version,'applied_version',applied_version,'applied_at',COALESCE(applied_at,''),
-				'updated_at',COALESCE(updated_at,'')),COALESCE(updated_at,'') FROM auto_param_ai
-			ON DUPLICATE KEY UPDATE param_ai_json=VALUES(param_ai_json),updated_at=VALUES(updated_at)`},
 
 		// ---------- 影子盘 ----------
 		{"shadow_positions_json", `UPDATE shadow_portfolios p JOIN (SELECT portfolio_id,JSON_ARRAYAGG(JSON_OBJECT('code',code,'name',COALESCE(name,''),

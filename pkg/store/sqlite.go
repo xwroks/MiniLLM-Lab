@@ -475,7 +475,6 @@ CREATE TABLE IF NOT EXISTS auto_state (
 	day_amount REAL NOT NULL DEFAULT 0,
 	day_pnl REAL NOT NULL DEFAULT 0,
 	consecutive_losses INTEGER NOT NULL DEFAULT 0,
-	param_ai_json TEXT NOT NULL DEFAULT '{}',
 	updated_at TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS auto_runs (

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -10,7 +9,6 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"aiguling/pkg/autopilot"
@@ -20,41 +18,18 @@ import (
 	"aiguling/pkg/paramai"
 )
 
-// param_ai.go 实现“参数AI自主决策”：
-//   - 手动分析：综合当前账户、持仓、近30日交易表现、连续亏损、市场状态、上一份复盘与风险风格，
-//     由大模型给出整套授权参数建议；大模型不可用时自动按规则基线兜底；
-//   - 每日调度：每天 08:15 后为已启用该功能且已有授权的活跃用户体检一次；不合适时在界面提示；
-//   - 应用建议：用户确认后通过授权控制器保存（递增版本，已启用状态下自动暂停要求重新确认）。
+// param_ai.go 实现授权弹窗的“重新分析”：
+// 综合当前账户、持仓、近30日交易表现、连续亏损、市场状态、上一份复盘与风险风格，
+// 由大模型给出整套授权参数建议；大模型不可用时按规则基线兜底。
+// 分析结果仅用于回填表单，由用户确认后通过“保存授权”生效，不落库、不自动应用。
 
-const paramAIDailyMinute = 8*60 + 15 // 每日 08:15 后执行当日参数体检
-
-var (
-	paramAIUserLocks sync.Map
-	paramAITickBusy  atomic.Bool
-)
+var paramAIUserLocks sync.Map
 
 func lockParamAI(uid int64) func() {
 	v, _ := paramAIUserLocks.LoadOrStore(uid, &sync.Mutex{})
 	mu := v.(*sync.Mutex)
 	mu.Lock()
 	return mu.Unlock
-}
-
-func nextParamAIAnalyzeAt(now time.Time) time.Time {
-	n := now.In(chinaTZ)
-	t := time.Date(n.Year(), n.Month(), n.Day(), 8, 15, 0, 0, chinaTZ)
-	if !t.After(n) {
-		t = t.AddDate(0, 0, 1)
-	}
-	return t
-}
-
-func paramAIDefaultDecision(uid int64) *model.ParamAIDecision {
-	return &model.ParamAIDecision{
-		UserID: uid, Enabled: true, Status: "never",
-		Reasons: []string{}, Changes: []model.ParamAIChange{},
-		NextAnalyzeAt: nextParamAIAnalyzeAt(time.Now()).Format(time.RFC3339),
-	}
 }
 
 // buildParamAIContext 汇总当前系统所有与授权参数相关的事实。
@@ -212,16 +187,6 @@ func (a *app) buildParamAIContext(uid int64) paramai.Context {
 	return ctx
 }
 
-func factsToMetrics(ctx paramai.Context) map[string]any {
-	b, _ := json.Marshal(ctx)
-	var m map[string]any
-	_ = json.Unmarshal(b, &m)
-	if m == nil {
-		m = map[string]any{}
-	}
-	return m
-}
-
 func (a *app) llmForParamAI(uid int64) (client *llm.Client, modelName string, ok bool) {
 	if a.mgr == nil {
 		return nil, "", false
@@ -237,36 +202,34 @@ func (a *app) llmForParamAI(uid int64) (client *llm.Client, modelName string, ok
 	return c, c.Model, true
 }
 
-// analyzeParamAI 执行一次参数体检并落库。大模型失败或未配置时回退规则模型。
-func (a *app) analyzeParamAI(ctx context.Context, uid int64, trigger string) (*model.ParamAIDecision, error) {
+// analyzeParamAI 执行一次参数分析，返回建议参数供前端回填表单。大模型失败或未配置时回退规则模型。
+func (a *app) analyzeParamAI(ctx context.Context, uid int64) (paramai.Result, error) {
 	if a.db == nil || a.autopilot == nil {
-		return nil, errors.New("参数 AI 决策服务暂不可用")
+		return paramai.Result{}, errors.New("参数 AI 分析服务暂不可用")
 	}
 	unlock := lockParamAI(uid)
 	defer unlock()
 	// 上下文取消时尽早退出（LLM 调用由客户端超时控制）。
 	if ctx != nil && ctx.Err() != nil {
-		return nil, ctx.Err()
+		return paramai.Result{}, ctx.Err()
 	}
 
 	pc := a.buildParamAIContext(uid)
 	base := paramai.RuleRecommend(pc)
 	res := base
-	usedModel := ""
 	usedLLM := false
 
-	if client, modelName, ok := a.llmForParamAI(uid); ok {
+	if client, _, ok := a.llmForParamAI(uid); ok {
 		system, user := paramai.BuildPrompt(pc)
 		out, err := runLLMWithRecover(client, system, user)
 		if err == nil {
 			parsed := paramai.ParseLLMResponse(out, pc)
 			res = parsed
 			if parsed.Source == "llm" {
-				usedModel = modelName
 				usedLLM = true
 			}
 		} else {
-			log.Printf("[参数AI决策] 用户%d 大模型分析失败，降级规则: %v", uid, err)
+			log.Printf("[参数AI分析] 用户%d 大模型分析失败，降级规则: %v", uid, err)
 			base.Reasons = append([]string{fmt.Sprintf("大模型分析不可用（%v），已按规则模型生成参数建议", err)}, base.Reasons...)
 			res = base
 		}
@@ -277,48 +240,17 @@ func (a *app) analyzeParamAI(ctx context.Context, uid int64, trigger string) (*m
 	if !usedLLM && res.Source == "llm" {
 		res.Source = "rules_fallback"
 	}
-
-	now := time.Now()
-	prev, _ := a.db.LoadParamAIDecision(uid)
-	enabled := true
-	appliedVersion := 0
-	appliedAt := ""
-	if prev != nil {
-		enabled = prev.Enabled
-		appliedVersion = prev.AppliedVersion
-		appliedAt = prev.AppliedAt
+	if res.Reasons == nil {
+		res.Reasons = []string{}
 	}
-	dc := &model.ParamAIDecision{
-		UserID:          uid,
-		Enabled:         enabled,
-		LastAnalyzedDay: now.In(chinaTZ).Format("2006-01-02"),
-		LastAnalyzedAt:  now.Format(time.RFC3339),
-		NextAnalyzeAt:   nextParamAIAnalyzeAt(now).Format(time.RFC3339),
-		Status:          res.Status,
-		Source:          res.Source,
-		Model:           usedModel,
-		Summary:         res.Summary,
-		Reasons:         res.Reasons,
-		Changes:         res.Changes,
-		Suggested:       res.Suggested,
-		Metrics:         factsToMetrics(pc),
-		CurrentVersion:  pc.Current.Version,
-		AppliedVersion:  appliedVersion,
-		AppliedAt:       appliedAt,
-		UpdatedAt:       now.Format(time.RFC3339),
+	if res.Changes == nil {
+		res.Changes = []model.ParamAIChange{}
 	}
-	if dc.Metrics == nil {
-		dc.Metrics = map[string]any{}
-	}
-	dc.Metrics["trigger"] = trigger
-	if err := a.db.SaveParamAIDecision(dc); err != nil {
-		return nil, err
-	}
-	log.Printf("[参数AI决策] 用户%d 体检完成：%s（%s，变化%d项）", uid, dc.Summary, dc.Source, len(dc.Changes))
-	return a.paramAIDecisionPayload(uid, dc), nil
+	log.Printf("[参数AI分析] 用户%d 分析完成：%s（%s，变化%d项）", uid, res.Summary, res.Source, len(res.Changes))
+	return res, nil
 }
 
-// runLLMWithRecover 调用模型并捕获 panic，保证单次模型异常不会中断日调度。
+// runLLMWithRecover 调用模型并捕获 panic，保证单次模型异常不会中断接口请求。
 func runLLMWithRecover(client *llm.Client, system, user string) (out string, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -328,212 +260,35 @@ func runLLMWithRecover(client *llm.Client, system, user string) (out string, err
 	return client.ChatCompletion(system, user)
 }
 
-// paramAIDecisionPayload 返回带 NextAnalyzeAt / Outdated 的视图副本。
-func (a *app) paramAIDecisionPayload(uid int64, dc *model.ParamAIDecision) *model.ParamAIDecision {
-	if dc == nil {
-		dc = paramAIDefaultDecision(uid)
-	}
-	out := *dc
-	out.Reasons = append([]string(nil), dc.Reasons...)
-	out.Changes = append([]model.ParamAIChange(nil), dc.Changes...)
-	if out.NextAnalyzeAt == "" {
-		out.NextAnalyzeAt = nextParamAIAnalyzeAt(time.Now()).Format(time.RFC3339)
-	}
-	curVer := 0
-	if a.autopilot != nil {
-		if m, _ := a.autopilot.Mandate(uid); m != nil {
-			curVer = m.Version
-		}
-	}
-	if out.LastAnalyzedDay != "" && out.CurrentVersion != curVer {
-		out.Outdated = true
-	}
-	return &out
-}
-
-func (a *app) loadParamAIDecision(uid int64) *model.ParamAIDecision {
-	dc, err := a.db.LoadParamAIDecision(uid)
-	if err != nil || dc == nil {
-		return paramAIDefaultDecision(uid)
-	}
-	return a.paramAIDecisionPayload(uid, dc)
-}
-
-func (a *app) paramAIPayload(uid int64) *model.ParamAIDecision {
-	return a.loadParamAIDecision(uid)
-}
-
-var errParamAIStale = errors.New("当前授权已变更，AI 参数建议已过期，请重新分析后再应用")
-
-// applyParamAI 应用最近一次 AI 参数建议：校验版本一致后保存授权，并标记已应用。
-func (a *app) applyParamAI(uid int64) (*model.Mandate, *model.ParamAIDecision, error) {
-	unlock := lockParamAI(uid)
-	defer unlock()
-	dc, err := a.db.LoadParamAIDecision(uid)
-	if err != nil {
-		return nil, nil, err
-	}
-	if dc == nil || dc.Suggested == nil {
-		return nil, nil, errors.New("尚无 AI 参数建议，请先执行一次分析")
-	}
-	cur, _ := a.autopilot.Mandate(uid)
-	curVer := 0
-	if cur != nil {
-		curVer = cur.Version
-	}
-	if dc.CurrentVersion != curVer {
-		return nil, nil, errParamAIStale
-	}
-	saved, err := a.autopilot.SaveMandate(uid, dc.Suggested)
-	if err != nil {
-		return nil, nil, err
-	}
-	dc.CurrentVersion = saved.Version
-	dc.AppliedVersion = saved.Version
-	dc.AppliedAt = time.Now().Format(time.RFC3339)
-	dc.Status = "ok"
-	dc.Changes = []model.ParamAIChange{}
-	if dc.Summary == "" {
-		dc.Summary = "已应用 AI 参数建议，当前授权与账户、行情和风险风格匹配。"
-	}
-	dc.UpdatedAt = time.Now().Format(time.RFC3339)
-	if err := a.db.SaveParamAIDecision(dc); err != nil {
-		return saved, nil, err
-	}
-	return saved, a.paramAIDecisionPayload(uid, dc), nil
-}
-
-// handleMandateAI GET 查询体检状态；POST action=analyze / apply / enabled。
+// handleMandateAI POST action=analyze：按当前账户与行情生成授权参数建议，供弹窗回填。
 func (a *app) handleMandateAI(w http.ResponseWriter, r *http.Request) {
 	if a.db == nil || a.autopilot == nil {
-		writeJSON(w, map[string]any{"error": "参数 AI 决策服务暂不可用"})
+		writeJSON(w, map[string]any{"error": "参数 AI 分析服务暂不可用"})
 		return
 	}
-	switch r.Method {
-	case http.MethodGet:
-		writeJSON(w, map[string]any{"ok": true, "decision": a.paramAIPayload(a.uid)})
-	case http.MethodPost:
-		var req struct {
-			Action  string `json:"action"`
-			Enabled *bool  `json:"enabled"`
-		}
-		if err := decodeJSON(r, &req); err != nil {
-			writeJSON(w, map[string]any{"error": "参数错误"})
-			return
-		}
-		switch req.Action {
-		case "analyze":
-			if a.mgr != nil {
-				a.mgr.Pin(a.uid)
-				defer a.mgr.Unpin(a.uid)
-			}
-			dc, err := a.analyzeParamAI(r.Context(), a.uid, "manual")
-			if err != nil {
-				writeJSON(w, map[string]any{"error": err.Error()})
-				return
-			}
-			writeJSON(w, map[string]any{"ok": true, "decision": dc})
-		case "apply":
-			// 旧版前端的兼容入口；新版界面通过「保存授权」提交 AI 回填值。
-			saved, dc, err := a.applyParamAI(a.uid)
-			if err != nil {
-				code := ""
-				if errors.Is(err, errParamAIStale) {
-					code = "stale"
-				}
-				writeJSON(w, map[string]any{"error": err.Error(), "code": code})
-				return
-			}
-			a.recordAudit(a.username, "参数AI决策", fmt.Sprintf("应用AI建议参数，授权版本 v%d", saved.Version))
-			writeJSON(w, map[string]any{"ok": true, "mandate": saved, "summary": autopilot.Summary(saved), "decision": dc})
-		case "enabled":
-			if req.Enabled == nil {
-				writeJSON(w, map[string]any{"error": "缺少 enabled 参数"})
-				return
-			}
-			unlock := lockParamAI(a.uid)
-			dc, err := a.db.LoadParamAIDecision(a.uid)
-			if err != nil {
-				unlock()
-				writeJSON(w, map[string]any{"error": err.Error()})
-				return
-			}
-			if dc == nil {
-				dc = paramAIDefaultDecision(a.uid)
-				dc.UpdatedAt = time.Now().Format(time.RFC3339)
-			}
-			dc.Enabled = *req.Enabled
-			if err := a.db.SaveParamAIDecision(dc); err != nil {
-				unlock()
-				writeJSON(w, map[string]any{"error": err.Error()})
-				return
-			}
-			unlock()
-			writeJSON(w, map[string]any{"ok": true, "decision": a.paramAIDecisionPayload(a.uid, dc)})
-		default:
-			writeJSON(w, map[string]any{"error": "未知操作"})
-		}
-	default:
+	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", 405)
-	}
-}
-
-// paramAILoop 每日参数体检调度：启动后每分钟检查，08:15 后对当日尚未体检的启用用户执行一次。
-func (a *app) paramAILoop(ctx context.Context) {
-	a.paramAITick(ctx)
-	ticker := time.NewTicker(time.Minute)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-		a.paramAITick(ctx)
-	}
-}
-
-func (a *app) paramAITick(ctx context.Context) {
-	if a.db == nil || a.autopilot == nil {
 		return
 	}
-	nowCST := time.Now().In(chinaTZ)
-	if nowCST.Hour()*60+nowCST.Minute() < paramAIDailyMinute {
+	var req struct {
+		Action string `json:"action"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, map[string]any{"error": "参数错误"})
 		return
 	}
-	if !paramAITickBusy.CompareAndSwap(false, true) {
+	if req.Action != "analyze" {
+		writeJSON(w, map[string]any{"error": "未知操作"})
 		return
 	}
-	go func() {
-		defer paramAITickBusy.Store(false)
-		today := time.Now().In(chinaTZ).Format("2006-01-02")
-		for _, u := range a.db.ListMembers() {
-			if u.Status != "active" || ctx.Err() != nil {
-				continue
-			}
-			dc, err := a.db.LoadParamAIDecision(u.ID)
-			if err != nil {
-				continue
-			}
-			if dc != nil {
-				if !dc.Enabled || dc.LastAnalyzedDay == today {
-					continue
-				}
-			} else {
-				// 未开启过参数体检且尚未设置授权的用户不自动消耗模型调用；仅对有授权的老用户默认开启。
-				if raw, _ := a.db.LoadMandate(u.ID); raw == nil {
-					continue
-				}
-			}
-			if a.mgr != nil {
-				a.mgr.Pin(u.ID)
-			}
-			if _, err := a.analyzeParamAI(ctx, u.ID, "daily"); err != nil {
-				log.Printf("[参数AI决策] 用户%d 每日体检失败: %v", u.ID, err)
-			}
-			if a.mgr != nil {
-				a.mgr.Unpin(u.ID)
-			}
-		}
-	}()
+	if a.mgr != nil {
+		a.mgr.Pin(a.uid)
+		defer a.mgr.Unpin(a.uid)
+	}
+	res, err := a.analyzeParamAI(r.Context(), a.uid)
+	if err != nil {
+		writeJSON(w, map[string]any{"error": err.Error()})
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "decision": res})
 }

@@ -67,6 +67,11 @@ var mysqlSchemaMigrations = []mysqlMigration{
 		Note:  "全量收敛为 23 表：合并 app_state/market_daily/events 与 meta 迁移记录，下线旧表",
 		Apply: applyMySQLRebuild23Tables,
 	},
+	{
+		ID:    "20261224_11_drop_param_ai_json",
+		Note:  "移除已下线的参数AI状态列 auto_state.param_ai_json",
+		Apply: applyMySQLDropParamAIJSON,
+	},
 }
 
 // runMySQLMigrations 在静态 schema 初始化之后执行尚未应用的 MySQL 结构迁移。
@@ -118,7 +123,7 @@ func runMySQLMigrations(db *sql.DB) error {
 		if applied[m.ID] {
 			continue
 		}
-		if m.ID == "20261221_10_rebuild_23_tables" {
+		if m.ID == "20261221_10_rebuild_23_tables" || m.ID == "20261224_11_drop_param_ai_json" {
 			if err := m.Apply(db); err != nil {
 				return fmt.Errorf("mysql migration %s: %w", m.ID, err)
 			}
@@ -131,6 +136,22 @@ func runMySQLMigrations(db *sql.DB) error {
 	}
 	_, _ = db.Exec(`DROP TABLE IF EXISTS schema_migrations`)
 	_, _ = db.Exec("INSERT INTO meta(`key`,value,updated_at) VALUES('schema_version','37',?) ON DUPLICATE KEY UPDATE value='37',updated_at=VALUES(updated_at)", now)
+	return nil
+}
+
+// applyMySQLDropParamAIJSON 删除已下线的 auto_state.param_ai_json 冗余列。
+func applyMySQLDropParamAIJSON(db *sql.DB) error {
+	cols, err := mysqlTableColumnTypes(db, "auto_state")
+	if err != nil {
+		return fmt.Errorf("read auto_state columns: %w", err)
+	}
+	if _, ok := cols["param_ai_json"]; !ok {
+		return nil
+	}
+	if _, err := db.Exec("ALTER TABLE auto_state DROP COLUMN param_ai_json"); err != nil {
+		return fmt.Errorf("drop auto_state.param_ai_json: %w", err)
+	}
+	log.Printf("[迁移] 已移除 auto_state.param_ai_json")
 	return nil
 }
 

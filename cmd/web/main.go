@@ -43,7 +43,7 @@ import (
 )
 
 const (
-	appVersion            = "7.34.8"
+	appVersion            = "7.34.9"
 	newUserInitialCapital = 100000
 )
 
@@ -416,8 +416,6 @@ func main() {
 	go a.dataSyncLoop(ctx)
 	// 每日 15:35 收盘复盘（次日开盘前可补跑上一交易日）
 	go a.dailyReviewLoop(ctx)
-	// 每日 08:15 参数 AI 体检（每日一次，不合适时在授权入口提示）
-	go a.paramAILoop(ctx)
 	// 盘中每 5 分钟抽样复核行情主链（连续偏差则冷却该源）
 	go a.quoteSampleLoop(ctx)
 	// 数据来源自动健康检查（默认关闭，管理端开启后按间隔执行）
