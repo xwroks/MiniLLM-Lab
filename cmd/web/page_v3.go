@@ -1231,13 +1231,40 @@ body[class*="theme-"] .ai-param-actions button.primary{background:var(--accent-g
 .trace-alert{display:flex;gap:6px;align-items:flex-start;padding:8px 10px;margin-top:2px;border-radius:8px;
   color:#ffb3c0;font-size:12px;line-height:1.7;background:rgba(255,120,120,.07);border:1px solid rgba(255,120,120,.18)}
 .trace-alert b{color:#ff8fa3;white-space:nowrap}
-.trace-summary{padding-top:11px;margin-top:2px;border-top:1px dashed rgba(86,140,210,.18)}
-.trace-label{font-size:11px;color:var(--gold);letter-spacing:1px;margin-bottom:3px}
-.trace-summary p{margin:0 0 9px;font-size:13px;line-height:1.9;color:#c9d8ea;overflow-wrap:anywhere}
-.trace-summary p:last-child{margin-bottom:0}
+.trace-summary{padding-top:12px;margin-top:2px;border-top:1px dashed rgba(86,140,210,.18)}
+.trace-label{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--gold);letter-spacing:1px;margin-bottom:8px}
+.trace-label:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,200,87,.28),transparent)}
+.ts-grid{display:grid;gap:8px}
+.ts-sec{padding:10px 12px 11px;border:1px solid rgba(86,140,210,.22);border-left:3px solid var(--cyan);border-radius:9px;background:rgba(255,255,255,.022);min-width:0}
+.ts-sec-head{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.ts-sec-idx{font-size:11px;font-weight:700;line-height:1;color:var(--cyan);opacity:.72;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.ts-sec-head b{font-size:12.5px;line-height:1.4;color:#e6f2ff;letter-spacing:.3px}
+.ts-sec-count{margin-left:auto;font-size:11px;line-height:1.4;color:var(--muted);white-space:nowrap}
+.ts-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.ts-list li{display:flex;align-items:flex-start;gap:8px;margin:0;padding:0;font-size:13px;line-height:1.78;color:#c9d8ea;overflow-wrap:anywhere}
+.ts-list li > div{min-width:0;flex:1}
+.ts-dot{width:5px;height:5px;margin-top:8px;border-radius:50%;flex:none;background:var(--cyan);box-shadow:0 0 0 3px rgba(55,226,255,.08)}
+.ts-sec-decision{border-left-color:var(--gold)}
+.ts-sec-decision .ts-sec-idx{color:var(--gold)}
+.ts-sec-decision .ts-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(255,200,87,.1)}
+.ts-sec-holding{border-left-color:#6ea2ff}
+.ts-sec-holding .ts-sec-idx{color:#8fb4ff}
+.ts-sec-holding .ts-dot{background:#8fb4ff;box-shadow:0 0 0 3px rgba(110,162,255,.1)}
+.ts-sec-risk{border-left-color:#ff9a76}
+.ts-sec-risk .ts-sec-idx{color:#ffb096}
+.ts-sec-risk .ts-dot{background:#ff9a76;box-shadow:0 0 0 3px rgba(255,154,118,.1)}
+.ts-sec-other{border-left-color:#9aa8bf}
+.ts-sec-other .ts-sec-idx{color:#b4c0d6}
+.ts-sec-other .ts-dot{background:#9aa8bf;box-shadow:0 0 0 3px rgba(154,168,191,.1)}
+.ts-hl{background:none;color:inherit;font-weight:600}
+.ts-hl.ts-num{color:#eaf4ff;font-weight:700;font-variant-numeric:tabular-nums}
+.ts-hl.ts-keep{color:var(--cyan);font-weight:700}
+.ts-hl.ts-deny{color:var(--gold);font-weight:700}
+.ts-hl.ts-risk{color:#ff8f9f;font-weight:700}
 @media(max-width:820px){
   .trace{padding:12px 12px;margin:9px 0}
-  .trace-summary p{font-size:12.5px;line-height:1.85}
+  .ts-sec{padding:9px 10px 10px}
+  .ts-list li{font-size:12.5px;line-height:1.75}
 }
 
 /* 天梯 */
@@ -7884,18 +7911,86 @@ function adviceListHtml(list){
   return h;
 }
 
-function traceSummaryHtml(text){
-  var raw = String(text || '').trim();
-  if(!raw) return '';
-  // 按句号/问号/感叹号断句，再按长度合并成 2–4 段，避免整段文字挤在一起。
-  var sentences = raw.replace(/([。！？])/g, '$1\u0001').split('\u0001').filter(function(x){ return String(x || '').trim(); });
-  var paras = [], buf = '';
-  sentences.forEach(function(s){
-    if(buf && (buf + s).length > 110){ paras.push(buf); buf = s; }
-    else { buf += s; }
+var TS_SECTION_META = {
+  market:{title:'市场环境', idx:'01', cls:'market'},
+  decision:{title:'候选与决策', idx:'02', cls:'decision'},
+  holding:{title:'持仓评估', idx:'03', cls:'holding'},
+  risk:{title:'仓位与风控', idx:'04', cls:'risk'},
+  other:{title:'其他要点', idx:'05', cls:'other'}
+};
+var TS_SECTION_RULES = [
+  {key:'risk', re:/现金|权益|总资产|回撤|风控|软目标|min_positions|max_positions|上限|下限|分散|集中|等待|纪律|节奏|敞口|仓位|成仓|半仓|轻仓|重仓|空仓|满仓|低仓位|开仓|平仓/g},
+  {key:'holding', re:/持仓|持有|保留|浮盈|浮亏|止损|止盈|成本|现价|MA\d+|均线|支撑|压力|破位|公告|业绩|减持|处罚|负面|量比|加仓|减仓|HoldScore/g},
+  {key:'decision', re:/草案|候选|买入|卖出|否决|建议股数|可执行|不执行|观望|不操作|放弃|新增[^。；]*买入|EV2?|门槛|盈亏比|达标|信心|评级|推荐|清仓|T\+1|\d+股/g},
+  {key:'market', re:/指数|大盘|市场|情绪|bear|bull|弱势|强势|震荡|早盘|午盘|尾盘|冲高|回落|低开|高开|平开|飘绿|飘红|微盘|下挫|走强|走弱|领涨|领跌|板块|题材|芯片|半导体|券商|保险|稀土|机器人|亏钱效应|赚钱效应|量能|放量|缩量|成交额|风险等级|市场宽度|外围|港股|美股|消息面|政策面|资金抱团|防御/g}
+];
+function traceSummaryClassify(c){
+  var bestKey = '', bestScore = 0;
+  TS_SECTION_RULES.forEach(function(r){
+    var m = String(c || '').match(r.re);
+    var score = m ? m.length : 0;
+    if(score > bestScore){ bestScore = score; bestKey = r.key; }
   });
-  if(buf) paras.push(buf);
-  return paras.map(function(p){ return '<p>' + logEsc(p) + '</p>'; }).join('');
+  return bestKey || 'other';
+}
+function traceSummarySplitLong(s){
+  if(s.length <= 88) return [s];
+  var parts = String(s || '').split(/[，,]/), out = [], buf = '';
+  parts.forEach(function(p){
+    p = String(p || '').trim();
+    if(!p) return;
+    if(buf && (buf.length + p.length + 1) > 60){ out.push(buf); buf = p; }
+    else { buf = buf ? (buf + '，' + p) : p; }
+  });
+  if(buf) out.push(buf);
+  return out.length ? out : [s];
+}
+function traceSummaryClauses(text){
+  var clean = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').trim();
+  if(!clean) return [];
+  clean = clean.replace(/^\s*(?:[-*•·]|\d+[\.、)])\s*/gm, '');
+  var out = [];
+  clean.split(/\n+/).forEach(function(line){
+    line = String(line || '').trim();
+    if(!line) return;
+    line.split(/[；;。！？!?]+/).forEach(function(clause){
+      clause = String(clause || '').trim().replace(/^[，,、\s]+|[，,、\s]+$/g, '');
+      if(!clause) return;
+      traceSummarySplitLong(clause).forEach(function(x){ out.push(x); });
+    });
+  });
+  return out;
+}
+function traceSummaryHighlight(s){
+  var esc = logEsc(s);
+  var re = /明确否决|否决|不新增任何买入|无可执行买入|不执行|不强行开仓|不强行凑数开仓|不做主动加仓|建议0股|给0股|明显不达标|不达标|低于门槛|均低于门槛|当前不满足|尚未满足|予以保留|符合保留标准|保留现金|维持低仓位|bear|bull|高风险|风险等级高|亏钱效应明显|亏钱效应显著|HoldScore\s*\d+(?:\.\d+)?|EV2?\s*(?:≥|≤|>|<)?\s*\d+(?:\.\d+)?%?|(?:MA\d+|量比|现价|止损|现金占比|剩余2日空间)[^\d\n]{0,2}\d+(?:\.\d+)?%?|\d+(?:\.\d+)?%|\d+股/g;
+  return esc.replace(re, function(m){
+    var cls = 'ts-hl ts-num';
+    if(/^(?:予以保留|符合保留标准|保留现金)/.test(m)) cls = 'ts-hl ts-keep';
+    else if(/^(?:明确否决|否决|不新增|无可执行|不执行|不强行|不做|建议0股|给0股|明显不达标|不达标|低于门槛|均低于门槛|当前不满足|尚未满足|维持低仓位)/.test(m)) cls = 'ts-hl ts-deny';
+    else if(/^(?:bear|bull|高风险|风险等级高|亏钱效应)/.test(m)) cls = 'ts-hl ts-risk';
+    return '<mark class="' + cls + '">' + m + '</mark>';
+  });
+}
+function traceSummaryHtml(text){
+  var clauses = traceSummaryClauses(text);
+  if(!clauses.length) return '';
+  var buckets = {market:[], decision:[], holding:[], risk:[], other:[]};
+  clauses.forEach(function(c){ buckets[traceSummaryClassify(c)].push(c); });
+  var h = '<div class="ts-grid">';
+  ['market', 'decision', 'holding', 'risk', 'other'].forEach(function(k){
+    var items = buckets[k];
+    if(!items.length) return;
+    var meta = TS_SECTION_META[k];
+    h += '<section class="ts-sec ts-sec-' + meta.cls + '">' +
+      '<div class="ts-sec-head"><span class="ts-sec-idx">' + meta.idx + '</span><b>' + meta.title + '</b>' +
+      '<span class="ts-sec-count">' + items.length + ' 条</span></div>' +
+      '<ul class="ts-list">' + items.map(function(it){
+        return '<li><span class="ts-dot"></span><div>' + traceSummaryHighlight(it) + '</div></li>';
+      }).join('') + '</ul></section>';
+  });
+  h += '</div>';
+  return h;
 }
 
 function traceDomKey(t){
