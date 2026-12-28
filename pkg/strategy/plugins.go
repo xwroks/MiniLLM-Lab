@@ -225,8 +225,8 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.EnableDailySatellite = true
 	base.SatelliteMaxWeight = 0.05
 	base.SatelliteMaxPositions = 2
-	base.SatelliteMinEV2Pct = 0.003 // 按历史2日前瞻收益校准后，核心4%门槛不变；卫星用0.3%独立门槛承接日常参与
-	base.SatelliteMinScore = 55
+	base.SatelliteMinEV2Pct = -0.005 // 校准后核心4%门槛不变；熊市候选净EV常略负，卫星用-0.5%兜底承接每日参与
+	base.SatelliteMinScore = 45
 	base.SatelliteMinTicket = 1000
 	return base
 }

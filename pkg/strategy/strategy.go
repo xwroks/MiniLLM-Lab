@@ -331,11 +331,11 @@ func (c Config) normalized() Config {
 			if c.SatelliteMaxPositions <= 0 || c.SatelliteMaxPositions > 2 {
 				c.SatelliteMaxPositions = 2
 			}
-			if c.SatelliteMinEV2Pct <= 0 {
+			if c.SatelliteMinEV2Pct == 0 {
 				c.SatelliteMinEV2Pct = 0.015
 			}
 			if c.SatelliteMinScore <= 0 {
-				c.SatelliteMinScore = 55
+				c.SatelliteMinScore = 45
 			}
 			if c.SatelliteMinTicket <= 0 {
 				c.SatelliteMinTicket = 1000
@@ -1095,16 +1095,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 				break
 			}
 			c := &ranked[i]
-			if acted[c.Code] || c.Score < cfg.SatelliteMinScore {
-				continue
-			}
-			if c.RR2 < cfg.MinRR2 || c.EV2 < cfg.SatelliteMinEV2Pct || c.EV2 >= cfg.MinEV2Pct {
-				continue
-			}
-			if cfg.MaxDayPos > 0 && c.DayPos > 0 && c.DayPos/100 > cfg.MaxDayPos {
-				continue
-			}
-			if cfg.MinOdds > 0 && c.Odds > 0 && c.Odds < cfg.MinOdds {
+			if acted[c.Code] || !satelliteCandidateEligible(*c, cfg) {
 				continue
 			}
 			if sectorCount[c.Sector] >= cfg.MaxSectorCount {
@@ -1193,6 +1184,26 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		}
 	}
 	return p
+}
+
+// satelliteCandidateEligible 判断候选是否进入日频卫星仓。
+// 熊市实际候选评分常见 47–50、校准后净 EV 约 -0.3%~+0.1%，若沿用核心评分/正 EV 门槛会整日 0 买入；
+// 卫星仓独立使用 45 分下限与 -0.5% 净 EV 下限（单只 2.5% 仓位，预期损耗上限约总资产 0.0125%），
+// 仍保留 RR2≥1.8、日内位置与盈亏比过滤，由 EV 从高到低排序取前 2 只。
+func satelliteCandidateEligible(c Candidate, cfg Config) bool {
+	if c.Score < cfg.SatelliteMinScore {
+		return false
+	}
+	if c.RR2 < cfg.MinRR2 || c.EV2 < cfg.SatelliteMinEV2Pct || c.EV2 >= cfg.MinEV2Pct {
+		return false
+	}
+	if cfg.MaxDayPos > 0 && c.DayPos > 0 && c.DayPos/100 > cfg.MaxDayPos {
+		return false
+	}
+	if cfg.MinOdds > 0 && c.Odds > 0 && c.Odds < cfg.MinOdds {
+		return false
+	}
+	return true
 }
 
 // satelliteHoldingStats 将既有持仓按市值归入卫星仓或核心仓（结构性近似，保守封顶）：

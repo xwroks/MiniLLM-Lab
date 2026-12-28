@@ -193,6 +193,38 @@ func TestDailySatelliteEnabledInBearRegime(t *testing.T) {
 	}
 }
 
+func TestSatelliteEligibilityAcceptsLiveBearCandidates(t *testing.T) {
+	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
+	if cfg.SatelliteMinScore != 45 || cfg.SatelliteMinEV2Pct != -0.005 {
+		t.Fatalf("卫星仓门槛应为评分45/净EV-0.5%%，实际 score=%.0f ev=%.4f", cfg.SatelliteMinScore, cfg.SatelliteMinEV2Pct)
+	}
+	if cfg.MinEV2Pct != 0.04 || cfg.MinScore != 52 || cfg.MinRR2 != 1.8 {
+		t.Fatalf("核心仓门槛被误改：MinEV2=%.2f MinScore=%.0f MinRR2=%.2f", cfg.MinEV2Pct, cfg.MinScore, cfg.MinRR2)
+	}
+	// 2026-12-28 熊市真实候选画像：评分47–50、RR2达标、校准净EV略负。
+	live := Candidate{Score: 47.62, RR2: 3.24, EV2: -0.001, DayPos: 41, Odds: 3.24}
+	if !satelliteCandidateEligible(live, cfg) {
+		t.Fatalf("熊市常见候选应进入卫星仓：%+v", live)
+	}
+	if satelliteCandidateEligible(Candidate{Score: 47.38, RR2: 1.69, EV2: -0.001, DayPos: 69, Odds: 1.69}, cfg) {
+		t.Fatal("盈亏比不足的候选不得进入卫星仓")
+	}
+	if satelliteCandidateEligible(Candidate{Score: 47, RR2: 2.5, EV2: -0.006, DayPos: 50, Odds: 2.5}, cfg) {
+		t.Fatal("净EV低于-0.5%下限的候选不得进入卫星仓")
+	}
+	if satelliteCandidateEligible(Candidate{Score: 44, RR2: 2.5, EV2: 0.0005, DayPos: 50, Odds: 2.5}, cfg) {
+		t.Fatal("评分低于45的候选不得进入卫星仓")
+	}
+	// normalized 不得把显式配置的负门槛重置为默认正值。
+	cfg2 := DefaultConfig()
+	cfg2.EnableT1Rotation = true
+	cfg2.EnableDailySatellite = true
+	cfg2.SatelliteMinEV2Pct = -0.005
+	if got := cfg2.normalized().SatelliteMinEV2Pct; got != -0.005 {
+		t.Fatalf("normalized 重置了负卫星EV门槛：%.4f", got)
+	}
+}
+
 func TestCoreTargetWeightBandAndMinTicket(t *testing.T) {
 	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
 	if cfg.MinTicket != 8000 {
