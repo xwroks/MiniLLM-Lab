@@ -284,9 +284,24 @@ func firstAffirmativeHit(text string, phrases []string) string {
 	return ""
 }
 
+// aiExitEvidenceTokens 是 P1 收紧后 AI 提前退出必须命中的可追溯重大负面证据或明确技术破位词。
+// 仅凭“bear/熊市/量比低/缩量/过热/RSI高/涨幅大”等泛化理由不再是有效提前退出依据。
+var aiExitEvidenceTokens = []string{
+	"公告披露", "公告显示", "发布公告", "利空公告", "重大公告",
+	"业绩预告", "业绩快报", "业绩预亏", "业绩预减", "业绩下调", "业绩暴雷", "暴雷", "预亏", "预减", "由盈转亏",
+	"亏损扩大", "亏损加剧", "业绩亏损", "业绩变脸", "大幅下滑", "不及预期", "低于预期", "现金流恶化", "商誉减值",
+	"立案调查", "立案", "监管处罚", "监管立案", "监管问询", "问询函", "警示函", "处罚决定", "行政处罚",
+	"诉讼", "仲裁", "违约", "退市风险", "退市", "风险警示", "*ST", "ST风险", "停牌", "财务造假", "造假",
+	"重大减持", "股东减持", "减持计划", "减持公告", "质押", "冻结", "解禁",
+	"重大合同终止", "项目终止", "评级下调", "下调评级", "目标价下调",
+	"行业政策", "政策转向", "重大利空", "净流出", "资金流出",
+	"破位", "跌破", "下破", "失守", "低于MA5", "低于MA10", "低于MA20", "技术破位", "放量下跌", "跌停",
+	"可追溯证据", "可追溯数据", "证据支持",
+}
+
 // sellRejectReason 校验一条 LLM sell 复核决定；返回空串表示放行，否则返回拒绝原因。
-// 检查顺序：置信度（<=0 / < minLLMSellConfidence / 非法值）与文字矛盾（明确不退出或
-// 维持持有且无退出意图），可同时命中多个原因。
+// 检查顺序：置信度（<=0 / < minLLMSellConfidence / 非法值）、文字矛盾（明确不退出或
+// 维持持有且无退出意图）与可追溯证据（必须命中重大负面证据或明确破位，拒绝泛化理由）。
 func sellRejectReason(d model.Decision) string {
 	return sellRejectReasonAt(d, minLLMSellConfidence)
 }
@@ -296,7 +311,7 @@ func sellRejectReasonAt(d model.Decision, minConf float64) string {
 	if minConf <= 0 || minConf > 1 {
 		minConf = minLLMSellConfidence
 	}
-	reasons := make([]string, 0, 2)
+	reasons := make([]string, 0, 3)
 	switch {
 	case math.IsNaN(d.Confidence) || math.IsInf(d.Confidence, 0):
 		reasons = append(reasons, "confidence_invalid")
@@ -310,6 +325,9 @@ func sellRejectReasonAt(d model.Decision, minConf float64) string {
 		reasons = append(reasons, "thesis_no_exit="+hit)
 	} else if hit := firstHit(text, sellHoldIntentPhrases); hit != "" && !hasAny(text, sellExitIntentPhrases) {
 		reasons = append(reasons, "thesis_hold_intent="+hit)
+	}
+	if !hasAny(reviewThesisText(d), aiExitEvidenceTokens) {
+		reasons = append(reasons, "no_traceable_exit_evidence")
 	}
 	return strings.Join(reasons, ";")
 }

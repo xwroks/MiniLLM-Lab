@@ -25,9 +25,88 @@ func stopDistance(price, atr float64, cfg Config) float64 {
 	return d
 }
 
+// calibratedExpectedRet2Pct 返回基于历史 2 日前瞻收益拟合的期望收益率（%）。
+// 样本：cache/backtest_3y_top500.json（2023-07-04~2026-12-18，490 只，130,972 条候选），
+// 口径：信号日收盘价 → 第 2 个交易日收盘价，未扣交易成本。报告见
+// docs/backtests/2026-12-28_ev_calibration.md。
+// 拟合优度 R²≈0.007 较低，但十分位预测与实现均值单调（验证用途，不承诺未来收益）。
+func calibratedExpectedRet2Pct(regime Regime, score float64, m Metrics, dayPos float64, setup string) float64 {
+	beta := [25]float64{
+		0.0537, 0.6628, 0.3971, -0.0809, -0.0545,
+		0.1322, 0.1975, 0.3737, 0.3377, 0.0899, -0.5371,
+		-0.3282, -0.4896, -0.5556, -0.5301,
+		-0.0391, 0.0325, 0.1252,
+		0.2107, 0.1721, -0.0846, 0.2179, 0.5708,
+		0.1844, -0.1188,
+	}
+	var f [25]float64
+	f[0] = 1
+	bull, bear := 0.0, 0.0
+	if regime == RegimeBull {
+		bull = 1
+	} else if regime == RegimeBear {
+		bear = 1
+	}
+	f[1], f[2] = bull, bear
+	s := (score - 65) / 10
+	f[3], f[4] = s, s*s
+	v := m.VolRatio
+	switch {
+	case v >= 3.0:
+		f[10] = 1
+	case v >= 2.0:
+		f[9] = 1
+	case v >= 1.5:
+		f[8] = 1
+	case v >= 1.2:
+		f[7] = 1
+	case v >= 1.0:
+		f[6] = 1
+	case v >= 0.8:
+		f[5] = 1
+	}
+	d := dayPos * 100
+	switch {
+	case d >= 80:
+		f[14] = 1
+	case d >= 60:
+		f[13] = 1
+	case d >= 40:
+		f[12] = 1
+	case d >= 20:
+		f[11] = 1
+	}
+	ret := m.Ret20 * 100
+	f[15] = math.Max(-10, math.Min(50, ret)) / 10
+	f[16] = math.Max(0, math.Min(40, ret-5)) / 10
+	f[17] = math.Max(1, math.Min(10, m.ATRPct*100)) / 5
+	switch setup {
+	case "趋势启动":
+		f[18] = 1
+	case "量价脉冲":
+		f[19] = 1
+	case "超跌反弹":
+		f[20] = 1
+	case "平台突破":
+		f[21] = 1
+	case "放量突破":
+		f[22] = 1
+	}
+	f[23] = bull * s
+	if bull > 0 && v >= 1.2 {
+		f[24] = 1
+	}
+	mu := 0.0
+	for i := range beta {
+		mu += beta[i] * f[i]
+	}
+	return math.Max(-1.5, math.Min(3.0, mu))
+}
+
 // rotationEdge 计算未来 1–2 个交易日的获利空间、风险、盈亏比、达标概率与期望收益。
-// 不承诺收益；它是排序与准入门槛的统一口径，后续可用回测校准 Prob2。
-func rotationEdge(m Metrics, q model.Stock, score, dayPos, vwap, stopDist float64, cfg Config) (upsidePct, riskPct, rr2, prob2, ev2 float64) {
+// 概率已用历史 2 日真实前瞻收益校准：EV2 = 历史期望收益 - 0.15% 往返成本；
+// 保留核心仓 4% 门槛不放宽，卫星仓使用独立阈值承接日常参与。
+func rotationEdge(m Metrics, q model.Stock, score, dayPos, vwap, stopDist float64, cfg Config, regime Regime, setup string) (upsidePct, riskPct, rr2, prob2, ev2 float64) {
 	price := q.Price
 	if price <= 0 {
 		return
@@ -51,23 +130,13 @@ func rotationEdge(m Metrics, q model.Stock, score, dayPos, vwap, stopDist float6
 	if riskPct > 0 {
 		rr2 = upsidePct / riskPct
 	}
-	baseP := 0.50 + (score-55)/100*0.30
-	if dayPos > 0.85 {
-		baseP -= 0.05
+	muPct := calibratedExpectedRet2Pct(regime, score, m, dayPos, setup)
+	if upsidePct+riskPct > 0 {
+		// 等效胜率：令 p*upside-(1-p)*risk=历史期望收益，保持 EV 公式口径统一。
+		prob2 = clamp((muPct/100+riskPct)/(upsidePct+riskPct), 0.05, 0.95)
+	} else {
+		prob2 = 0.5
 	}
-	if vwap > 0 && price < vwap*0.98 {
-		baseP -= 0.03
-	}
-	if atr/price > 0.06 {
-		baseP -= 0.02
-	}
-	if m.VolRatio >= 1.2 {
-		baseP += 0.02
-	}
-	if upsidePct > 0.055 {
-		baseP -= math.Min(0.12, (upsidePct-0.055)/0.05*0.12)
-	}
-	prob2 = clamp(baseP, 0.35, 0.75)
 	// 往返成本约 0.15%，直接从期望收益中扣除。
 	ev2 = prob2*upsidePct - (1-prob2)*riskPct - 0.0015
 	return

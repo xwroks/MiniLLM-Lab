@@ -118,7 +118,7 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 	env.app.recordCandidateEvidence(env.u1, "auto", "schedule", "swing_v1", state, []strategy.Candidate{
 		{Code: "sz002077", Name: "测试买入A", Price: 10, Score: 66, Setup: "趋势启动"},
 		{Code: "sh603667", Name: "测试买入B", Price: 20, Score: 65, Setup: "趋势启动"},
-	})
+	}, strategy.FunnelStats{Universe: 160, DataOK: 150, PriceATR: 130, Amount: 100, LimitUp: 96, Kind: 40, BearDip: 12, Ranked: 2})
 	env.app.recordDecisionEvidence(env.u1, lease.RunID, traceID, "auto", "schedule", "swing_v1", state,
 		decisions, decisions, nil)
 	summary := fmt.Sprintf("市场=%s 决策=%d 成交=%d", lease.MarketState, len(decisions), len(trades))

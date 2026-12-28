@@ -202,7 +202,9 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.MaxRet20 = 0.55
 	base.MinOdds = 1.5
 	base.MaxDayPos = 0.95
-	base.MinTicket = 5000
+	base.MinTicket = 8000 // P1：核心最小单笔 8000 元（卫星仓保留独立 1000 元门槛）
+	base.CoreMinWeight = 0.12
+	base.CoreMaxWeight = 0.15
 	base.LimitEntry = true
 	base.BearDip = true
 	base.TacticalMaxPositions = 3
@@ -223,7 +225,7 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.EnableDailySatellite = true
 	base.SatelliteMaxWeight = 0.05
 	base.SatelliteMaxPositions = 2
-	base.SatelliteMinEV2Pct = 0.015
+	base.SatelliteMinEV2Pct = 0.003 // 按历史2日前瞻收益校准后，核心4%门槛不变；卫星用0.3%独立门槛承接日常参与
 	base.SatelliteMinScore = 55
 	base.SatelliteMinTicket = 1000
 	return base

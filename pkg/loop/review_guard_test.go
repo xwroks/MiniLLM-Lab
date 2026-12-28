@@ -3,6 +3,7 @@ package loop
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -80,8 +81,8 @@ func TestReplayTrace375ContradictorySellRejected(t *testing.T) {
 	}
 }
 
-// 真实样本回放（同日同 trace）：新泉股份的正常提前退出仍生效，五粮液的矛盾退出被拒。
-func TestReplayTrace375NormalExitPassesWhileContradictoryRejected(t *testing.T) {
+// 真实样本回放（同日同 trace）：P1 收紧后，新泉股份的泛化过热/超仓提前退出与五粮液的矛盾退出均被拒绝。
+func TestReplayTrace375GenericAndContradictoryExitsRejected(t *testing.T) {
 	acct := &model.Account{Positions: []model.Position{
 		{Code: "sh603179", Name: "新泉股份", Shares: 200, AvgCost: 48.42, CurrentPrice: 52.01},
 		{Code: "sz000858", Name: "五粮液", Shares: 100, AvgCost: 74.05, CurrentPrice: 74.18},
@@ -105,19 +106,11 @@ func TestReplayTrace375NormalExitPassesWhileContradictoryRejected(t *testing.T) 
 	if got := decisionsFor(out, "sz000858", "sell"); len(got) != 0 {
 		t.Fatalf("五粮液矛盾 sell 不应生效，got %#v", got)
 	}
-	newq := decisionsFor(out, "sh603179", "sell")
-	if len(newq) != 1 {
-		t.Fatalf("新泉股份正常提前退出应生效 1 条，got %#v", out)
+	if got := decisionsFor(out, "sh603179", "sell"); len(got) != 0 {
+		t.Fatalf("新泉股份无证据泛化 sell 应被 P1 护栏拒绝，got %#v", got)
 	}
-	d := newq[0]
-	if d.Shares != 200 || d.Price != 52.01 {
-		t.Fatalf("LLM 提前退出必须整仓卖出并使用持仓现价: shares=%d price=%v", d.Shares, d.Price)
-	}
-	if !strings.HasPrefix(d.Reason, "AI复核退出：") || !strings.Contains(d.Reason, "RSI14=76.9") {
-		t.Fatalf("Reason 前缀/trace 文字不符: %q", d.Reason)
-	}
-	if !reflect.DeepEqual(d.Signals, []string{"AI复核", "exit"}) {
-		t.Fatalf("Signals 不符: %#v", d.Signals)
+	if len(out) != 0 {
+		t.Fatalf("两条均应被拒，got %#v", out)
 	}
 }
 
@@ -126,7 +119,7 @@ func TestMergeStrategyReviewNormalSellExitsFullPosition(t *testing.T) {
 	acct := &model.Account{Positions: []model.Position{
 		{Code: "sh603667", Name: "五洲新春", Shares: 100, CurrentPrice: 61.58},
 	}}
-	thesis := "RSI14=78.2、近5日+20.3%、20日+33.9%，高位放量长上影，建议提前退出"
+	thesis := "RSI14=78.2、近5日+20.3%、20日+33.9%，高位放量长上影且已跌破MA10，建议提前退出"
 	review := []model.Decision{{
 		Code: "sh603667", Action: "sell", Shares: 1, Confidence: 0.7, Reason: thesis,
 		LLMReason: thesis + " | 风险:题材继续发酵则错失涨幅 | 失效:放量收复66.85则重新评估",
@@ -150,7 +143,7 @@ func TestMergeStrategyReviewNormalSellExitsFullPosition(t *testing.T) {
 
 // 置信度门槛：<=0、0.1、0.49 拒绝；0.5（阈值边界）、0.56（现场正常样本下界）、0.7 放行。
 func TestSellConfidenceGate(t *testing.T) {
-	const thesis = "RSI14=78.2、波动率5.5%，高位放量长上影，建议提前退出"
+	const thesis = "RSI14=78.2、波动率5.5%，高位放量长上影且已跌破MA10，建议提前退出"
 	cases := []struct {
 		name       string
 		conf       float64
@@ -252,22 +245,52 @@ func TestSellNoExitPhrasesRejected(t *testing.T) {
 	}
 }
 
+// P1：提前退出必须给出可追溯重大负面证据或明确技术破位，泛化理由直接拒绝。
+func TestSellGenericReasonRejected(t *testing.T) {
+	theses := []string{
+		"RSI14=78.2、波动率5.5%，高位放量长上影，建议提前退出",
+		"市场转 bear、量比0.7偏低且个股过热，建议提前退出",
+		"游资炒作涨幅过大，已明显过热，落袋为安",
+		"维持持有，等待反弹",
+	}
+	for _, thesis := range theses {
+		d := model.Decision{Code: "sh600001", Action: "sell", Shares: 300, Confidence: 0.8, Reason: thesis}
+		if why := sellRejectReason(d); !strings.Contains(why, "no_traceable_exit_evidence") {
+			t.Errorf("泛化提前退出理由应被拒: thesis=%q reason=%q", thesis, why)
+		}
+		acct := &model.Account{Positions: []model.Position{{Code: "sh600001", Shares: 300, CurrentPrice: 10}}}
+		if out := mergeStrategyReview(acct, nil, []model.Decision{d}); len(out) != 0 {
+			t.Errorf("无证据 sell 不得进入 out: thesis=%q out=%#v", thesis, out)
+		}
+	}
+	// 重大负面证据与技术破位两类均放行。
+	for _, thesis := range []string{
+		"公告业绩预亏，公司下调全年业绩指引，提前退出",
+		"放量跌破MA10与20日支撑，技术破位提前退出",
+	} {
+		d := model.Decision{Code: "sh600001", Action: "sell", Shares: 300, Confidence: 0.8, Reason: thesis}
+		if why := sellRejectReason(d); why != "" {
+			t.Errorf("有证据的 sell 不应被拒: thesis=%q reason=%q", thesis, why)
+		}
+	}
+}
+
 // 防误伤：正常 sell 文本（含“继续持有”比较句、“不宜继续持有”、“不排除/若…则”、
 // “草案列为持有，但提前退出”等）必须放行。
 func TestSellNormalPhrasesNotRejected(t *testing.T) {
 	theses := []string{
 		// 真实样本 trace 287 sh603662：含“兑现胜率高于继续持有”。
-		"草案列为持有，但复核后决定提前退出：get_indicators显示RSI14=67.94、近5日+17.52%、近20日+28.13%、波动率5.85%；今日最高64.3后回落至63.13，量比0.70，属缩量滞涨；现价63.13仅比成本61.72高2.3%，目标价80.16隐含涨幅+27%，在bear市场下兑现胜率高于继续持有。",
+		"草案列为持有，但复核后决定提前退出：get_indicators显示RSI14=67.94、近5日+17.52%、近20日+28.13%、波动率5.85%；今日最高64.3后回落至63.13，量比0.70，属缩量滞涨；现价63.13仅比成本61.72高2.3%，目标价80.16隐含涨幅+27%，在bear市场下且已跌破MA10，兑现胜率高于继续持有。",
 		// 真实样本 decision_logs.id=360：含“不宜继续持有”。
-		"沿用前次退出计划：get_indicators显示RSI14=67.94、近5日+17.52%，bear状态下不宜继续持有高波动题材仓，锁定+2.28%浮盈",
+		"沿用前次退出计划：get_indicators显示RSI14=67.94、近5日+17.52%，bear状态下且已跌破MA10，不宜继续持有高波动题材仓，锁定+2.28%浮盈",
 		// 真实样本 trace 274 sh603051：仅“先离场”，无“退出”字样。
-		"草案标注入选日为“量价脉冲”高波动型，现价28.94已低于成本28.50上方但转跌-1.87%，bear环境下高波动小市值题材股回撤风险大，止损24.67距现价-14.7%过宽，先离场控制单笔损失",
+		"草案标注入选日为“量价脉冲”高波动型，现价28.94已低于成本28.50上方但转跌-1.87%，bear环境下高波动小市值题材股回撤风险大，止损24.67距现价-14.7%过宽，且已跌破MA10，先离场控制单笔损失",
 		// 真实样本 trace 310 sh603662：无显式“退出/卖出”动词，靠风险与超买。
-		"量化工具确认RSI14=66.9、近5日+15.4%、近20日+25.8%、波动率5.9%；现价61.98仅浮盈+0.42%，价格贴近成本，但与MA20（53.84）偏离15%，意味着一旦回撤，会先损失全部浮盈；bear状态下不宜为尚未实现的收益承担过大的波动风险。",
+		"量化工具确认RSI14=66.9、近5日+15.4%、近20日+25.8%、波动率5.9%；现价61.98仅浮盈+0.42%，价格贴近成本，但与MA20（53.84）偏离15%，意味着一旦回撤，会先损失全部浮盈；bear状态下且已跌破MA10，不宜为尚未实现的收益承担过大的波动风险。",
 		// “维持持有”+明确退出意图，不矛盾。
-		"草案维持持有，但RSI14=78.2、波动率5.5%，建议提前退出",
+		"草案维持持有，但RSI14=78.2、波动率5.5%，且已跌破MA10，建议提前退出",
 		// “不排除/若…则”不是“不退出”。
-		"不排除提前退出，若RSI继续走高则清仓",
+		"不排除提前退出，当前已跌破MA10，若RSI继续走高则清仓",
 		"若跌破MA5则提前退出，当前RSI14=78.2",
 	}
 	for _, thesis := range theses {
@@ -284,7 +307,7 @@ func TestSellNormalPhrasesNotRejected(t *testing.T) {
 
 // 风险/失效段中的条件句不参与 sell 判定（真实样本风险常见“卖出将放弃…”“100股即清仓”）。
 func TestSellRiskInvalidationSectionDoesNotFalseReject(t *testing.T) {
-	thesis := "量化工具确认RSI14=66.9、近5日+15.4%、波动率5.9%；现价61.98仅浮盈+0.42%，bear状态下不宜承担过大波动风险。"
+	thesis := "量化工具确认RSI14=66.9、近5日+15.4%、波动率5.9%；现价61.98仅浮盈+0.42%且已跌破MA10，bear状态下不宜承担过大波动风险。"
 	d := model.Decision{
 		Code: "sh603662", Action: "sell", Shares: 100, Confidence: 0.6, Reason: thesis,
 		LLMReason: thesis + " | 风险:卖出将放弃潜在题材弹性；100股即清仓，组合降至5只 | 失效:若次日放量站上64.3则不追高；跌破MA5确认退出",
@@ -451,10 +474,10 @@ func TestMergeStrategyReviewKeepsHardStopsAndPositionScope(t *testing.T) {
 		{Code: "sh600001", Action: "sell", Shares: 1000, Reason: "策略止损：跌破止损", Signals: []string{"策略", "stop"}},
 	}
 	review := []model.Decision{
-		{Code: "sh600001", Action: "hold", Confidence: 0.9, Reason: "基本面尚可"},           // 不得否决硬止损
-		{Code: "sh600001", Action: "sell", Confidence: 0.8, Reason: "复核也建议提前退出"},       // 不得覆盖策略卖单
-		{Code: "sh600002", Action: "sell", Confidence: 0.7, Reason: "RSI14=79，建议提前退出"}, // 正常提前退出
-		{Code: "sh600003", Action: "sell", Confidence: 0.8, Reason: "RSI14=80，建议提前退出"}, // 未持仓，忽略
+		{Code: "sh600001", Action: "hold", Confidence: 0.9, Reason: "基本面尚可"},         // 不得否决硬止损
+		{Code: "sh600001", Action: "sell", Confidence: 0.8, Reason: "复核也建议提前退出"},     // 不得覆盖策略卖单
+		{Code: "sh600002", Action: "sell", Confidence: 0.7, Reason: "跌破MA10，建议提前退出"}, // 正常提前退出
+		{Code: "sh600003", Action: "sell", Confidence: 0.8, Reason: "跌破MA10，建议提前退出"}, // 未持仓，忽略
 	}
 	out := mergeStrategyReview(acct, base, review)
 	stops := decisionsFor(out, "sh600001", "sell")
@@ -476,21 +499,24 @@ func TestMergeStrategyReviewKeepsHardStopsAndPositionScope(t *testing.T) {
 	}
 }
 
-// Reason 为空时，AI 复核退出使用默认 Reason“AI复核提前退出”（既有行为）。
-func TestMergeStrategyReviewEmptyReasonUsesDefault(t *testing.T) {
+// P1：Reason 为空时没有可追溯退出证据，默认拒绝（不再生成无依据的“AI复核提前退出”）。
+func TestMergeStrategyReviewEmptyReasonRejected(t *testing.T) {
 	acct := &model.Account{Positions: []model.Position{{Code: "sh600001", Shares: 100, CurrentPrice: 10}}}
 	review := []model.Decision{{Code: "sh600001", Action: "sell", Confidence: 0.7}}
 	out := mergeStrategyReview(acct, nil, review)
-	got := decisionsFor(out, "sh600001", "sell")
-	if len(got) != 1 || got[0].Reason != "AI复核提前退出" {
-		t.Fatalf("空 Reason 应使用默认“AI复核提前退出”，got %#v", got)
+	if got := decisionsFor(out, "sh600001", "sell"); len(got) != 0 {
+		t.Fatalf("空 Reason 无退出证据应被拒绝，got %#v", got)
+	}
+	if why := sellRejectReason(review[0]); !strings.Contains(why, "no_traceable_exit_evidence") {
+		t.Fatalf("应命中 no_traceable_exit_evidence，got %q", why)
 	}
 }
 
 // 现场快照回归语料（2026-12-16 ai_traces.raw_json 可回收的 120 条复核决定：
 // 31 sell / 58 buy / 31 hold）：
-//   - 30 条正常 sell（confidence 0.56~0.78）全部放行并整仓生效；
-//   - 事故样本 trace 375 sz000858（confidence=0、thesis“暂不提前退出”）被拒；
+//   - P1 收紧后仅 5 条含可追溯证据/明确破位的 sell 放行并整仓生效；
+//   - 其余 25 条旧版“RSI超买/bear/量比低/过热/放量长上影”泛化卖出被 no_traceable_exit_evidence 拦截；
+//   - 事故样本 trace 375 sz000858（confidence=0、thesis“暂不提前退出”）同时命中零置信度与文字矛盾；
 //   - 58 条 buy 零误判（含“不因涨幅/涨幅本身否决”等真实表述）；
 //   - 31 条 hold 零误标记。
 func TestReviewGuardCorpusMatchesSnapshot(t *testing.T) {
@@ -535,16 +561,35 @@ func TestReviewGuardCorpusMatchesSnapshot(t *testing.T) {
 				}
 				continue
 			}
+			key := fmt.Sprintf("%d|%s|%.2f", it.Trace, it.Code, it.Confidence)
+			evidenceAllowed := map[string]bool{
+				"104|sh600036|0.62": true, // 持续低于MA20 + 证据支持
+				"139|sh600036|0.62": true, // 持续低于MA20 + 主力净流出24.66亿
+				"152|sh600036|0.56": true, // 低于MA20 + 可追溯数据
+				"270|sh601318|0.62": true, // 跌破MA5与MA20
+				"358|sh603051|0.70": true, // 跌破MA5
+			}
+			acct := &model.Account{Positions: []model.Position{{Code: it.Code, Shares: 100, CurrentPrice: 10}}}
+			if !evidenceAllowed[key] {
+				nSellRejected++
+				if !strings.Contains(why, "no_traceable_exit_evidence") {
+					t.Errorf("泛化卖出样本应被 no_traceable_exit_evidence 拦截: trace=%d code=%s conf=%.2f reason=%q",
+						it.Trace, it.Code, it.Confidence, why)
+				}
+				if out := mergeStrategyReview(acct, nil, []model.Decision{d}); len(decisionsFor(out, it.Code, "sell")) != 0 {
+					t.Errorf("泛化卖出样本不得生效: trace=%d code=%s out=%#v", it.Trace, it.Code, out)
+				}
+				continue
+			}
 			if why != "" {
-				t.Errorf("正常 sell 样本被误拒: trace=%d code=%s conf=%.2f reason=%q thesis=%q",
+				t.Errorf("有证据的 sell 样本被误拒: trace=%d code=%s conf=%.2f reason=%q thesis=%q",
 					it.Trace, it.Code, it.Confidence, why, it.Thesis)
 				continue
 			}
-			acct := &model.Account{Positions: []model.Position{{Code: it.Code, Shares: 100, CurrentPrice: 10}}}
 			out := mergeStrategyReview(acct, nil, []model.Decision{d})
 			got := decisionsFor(out, it.Code, "sell")
 			if len(got) != 1 || got[0].Shares != 100 || !strings.HasPrefix(got[0].Reason, "AI复核退出：") {
-				t.Errorf("正常 sell 样本应整仓生效: trace=%d code=%s out=%#v", it.Trace, it.Code, out)
+				t.Errorf("有证据 sell 样本应整仓生效: trace=%d code=%s out=%#v", it.Trace, it.Code, out)
 			}
 		case "buy":
 			nBuy++
@@ -562,8 +607,8 @@ func TestReviewGuardCorpusMatchesSnapshot(t *testing.T) {
 			t.Errorf("语料含未知 action: %q (trace=%d code=%s)", it.Action, it.Trace, it.Code)
 		}
 	}
-	if nSell != 31 || nBuy != 58 || nHold != 31 || nSellRejected != 1 {
-		t.Fatalf("语料条数不符: sell=%d(应31) buy=%d(应58) hold=%d(应31) 拦截=%d(应1)",
+	if nSell != 31 || nBuy != 58 || nHold != 31 || nSellRejected != 26 {
+		t.Fatalf("语料条数不符: sell=%d(应31) buy=%d(应58) hold=%d(应31) 拦截=%d(应26: 25泛化+1事故)",
 			nSell, nBuy, nHold, nSellRejected)
 	}
 }
@@ -584,11 +629,11 @@ func TestMergeStrategyReviewCapsLLMExitsAtTwo(t *testing.T) {
 	}
 	baseBefore := append([]model.Decision(nil), base...)
 	review := []model.Decision{
-		{Code: "sh600001", Action: "sell", Confidence: 0.60, Reason: "RSI14=78.2，建议提前退出"},
-		{Code: "sh600004", Action: "sell", Confidence: 0.90, Reason: "RSI14=79.0，建议提前退出"}, // 同分靠前
-		{Code: "sh600003", Action: "sell", Confidence: 0.70, Reason: "RSI14=76.0，建议提前退出"},
-		{Code: "sh600002", Action: "sell", Confidence: 0.90, Reason: "RSI14=79.5，建议提前退出"}, // 同分靠后
-		{Code: "sh600005", Action: "sell", Confidence: 0.65, Reason: "RSI14=75.0，建议提前退出"},
+		{Code: "sh600001", Action: "sell", Confidence: 0.60, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600004", Action: "sell", Confidence: 0.90, Reason: "跌破MA10，建议提前退出"}, // 同分靠前
+		{Code: "sh600003", Action: "sell", Confidence: 0.70, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600002", Action: "sell", Confidence: 0.90, Reason: "跌破MA10，建议提前退出"}, // 同分靠后
+		{Code: "sh600005", Action: "sell", Confidence: 0.65, Reason: "跌破MA10，建议提前退出"},
 	}
 	out := mergeStrategyReview(acct, base, review)
 
@@ -629,9 +674,9 @@ func TestMergeStrategyReviewCapThreeToTwoAndLog(t *testing.T) {
 		{Code: "sh600003", Shares: 300, CurrentPrice: 30},
 	}}
 	review := []model.Decision{
-		{Code: "sh600001", Action: "sell", Confidence: 0.90, Reason: "RSI14=80.0，建议提前退出"},
-		{Code: "sh600002", Action: "sell", Confidence: 0.60, Reason: "RSI14=70.0，建议提前退出"},
-		{Code: "sh600003", Action: "sell", Confidence: 0.80, Reason: "RSI14=78.0，建议提前退出"},
+		{Code: "sh600001", Action: "sell", Confidence: 0.90, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600002", Action: "sell", Confidence: 0.60, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600003", Action: "sell", Confidence: 0.80, Reason: "跌破MA10，建议提前退出"},
 	}
 	var buf bytes.Buffer
 	oldLog := log.Writer()
@@ -668,8 +713,8 @@ func TestMergeStrategyReviewCapTwoSellsKeepsBoth(t *testing.T) {
 	}}
 	base := []model.Decision{{Code: "sh600010", Action: "buy", Shares: 100, Reason: "量化草案买入"}}
 	review := []model.Decision{
-		{Code: "sh600001", Action: "sell", Confidence: 0.60, Reason: "RSI14=76.0，建议提前退出"},
-		{Code: "sh600002", Action: "sell", Confidence: 0.70, Reason: "RSI14=78.0，建议提前退出"},
+		{Code: "sh600001", Action: "sell", Confidence: 0.60, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600002", Action: "sell", Confidence: 0.70, Reason: "跌破MA10，建议提前退出"},
 	}
 	out := mergeStrategyReview(acct, base, review)
 	sells := sellsIn(out)
@@ -704,11 +749,11 @@ func TestMergeStrategyReviewStrategySellsNotCountedInCap(t *testing.T) {
 	baseBefore := append([]model.Decision(nil), base...)
 	review := []model.Decision{
 		// 策略已卖出的 sh600001：不占额度、不覆盖策略卖单（即使 confidence 最高）。
-		{Code: "sh600001", Action: "sell", Confidence: 0.99, Reason: "RSI14=80.0，建议提前退出"},
-		{Code: "sh600003", Action: "sell", Confidence: 0.70, Reason: "RSI14=76.0，建议提前退出"},
-		{Code: "sh600004", Action: "sell", Confidence: 0.90, Reason: "RSI14=79.0，建议提前退出"},
-		{Code: "sh600005", Action: "sell", Confidence: 0.80, Reason: "RSI14=78.0，建议提前退出"},
-		{Code: "sh600006", Action: "sell", Confidence: 0.60, Reason: "RSI14=75.0，建议提前退出"},
+		{Code: "sh600001", Action: "sell", Confidence: 0.99, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600003", Action: "sell", Confidence: 0.70, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600004", Action: "sell", Confidence: 0.90, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600005", Action: "sell", Confidence: 0.80, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600006", Action: "sell", Confidence: 0.60, Reason: "跌破MA10，建议提前退出"},
 	}
 	out := mergeStrategyReview(acct, base, review)
 
@@ -756,10 +801,10 @@ func TestMergeStrategyReviewCapDedupeCodes(t *testing.T) {
 			{Code: "sh600003", Shares: 300, CurrentPrice: 30},
 		}}
 		review := []model.Decision{
-			{Code: "sh600001", Action: "sell", Confidence: 0.60, Reason: "RSI14=76.0，建议提前退出"},
-			{Code: "sh600001", Action: "sell", Confidence: 0.90, Reason: "RSI14=79.0，建议提前退出"},
-			{Code: "sh600002", Action: "sell", Confidence: 0.80, Reason: "RSI14=78.0，建议提前退出"},
-			{Code: "sh600003", Action: "sell", Confidence: 0.70, Reason: "RSI14=75.0，建议提前退出"},
+			{Code: "sh600001", Action: "sell", Confidence: 0.60, Reason: "跌破MA10，建议提前退出"},
+			{Code: "sh600001", Action: "sell", Confidence: 0.90, Reason: "跌破MA10，建议提前退出"},
+			{Code: "sh600002", Action: "sell", Confidence: 0.80, Reason: "跌破MA10，建议提前退出"},
+			{Code: "sh600003", Action: "sell", Confidence: 0.70, Reason: "跌破MA10，建议提前退出"},
 		}
 		out := mergeStrategyReview(acct, nil, review)
 		one := decisionsFor(out, "sh600001", "sell")
@@ -783,9 +828,9 @@ func TestMergeStrategyReviewCapDedupeCodes(t *testing.T) {
 			{Code: "sh600002", Shares: 200, CurrentPrice: 20},
 		}}
 		review := []model.Decision{
-			{Code: "sh600001", Action: "sell", Confidence: 0.90, Reason: "RSI14=80.0，建议提前退出"},
-			{Code: "sh600001", Action: "sell", Confidence: 0.80, Reason: "RSI14=78.0，建议提前退出"},
-			{Code: "sh600002", Action: "sell", Confidence: 0.70, Reason: "RSI14=76.0，建议提前退出"},
+			{Code: "sh600001", Action: "sell", Confidence: 0.90, Reason: "跌破MA10，建议提前退出"},
+			{Code: "sh600001", Action: "sell", Confidence: 0.80, Reason: "跌破MA10，建议提前退出"},
+			{Code: "sh600002", Action: "sell", Confidence: 0.70, Reason: "跌破MA10，建议提前退出"},
 		}
 		out := mergeStrategyReview(acct, nil, review)
 		one := decisionsFor(out, "sh600001", "sell")
@@ -816,9 +861,9 @@ func TestMergeStrategyReviewForcesMarketOrderForLLMExit(t *testing.T) {
 	baseBefore := append([]model.Decision(nil), base...)
 	review := []model.Decision{
 		{Code: "sh600002", Action: "sell", Shares: 200, Confidence: 0.80, OrderType: "limit", LimitPrice: 21.5,
-			Reason: "RSI14=79.0，建议提前退出"},
+			Reason: "跌破MA10，建议提前退出"},
 		{Code: "sh600003", Action: "sell", Shares: 300, Confidence: 0.70, OrderType: "market", LimitPrice: 29.5,
-			Reason: "RSI14=77.0，建议提前退出"},
+			Reason: "跌破MA10，建议提前退出"},
 	}
 	out := mergeStrategyReview(acct, base, review)
 

@@ -106,6 +106,8 @@ type Config struct {
 	// T+1 日频轮动增强（默认关闭；t1_rotation_v2 插件开启）：
 	// 以未来 1–2 个交易日获利空间的期望收益为核心，支持 T+1 快打、T+2 不涨即卖、强势保留与机会成本换股。
 	EnableT1Rotation  bool
+	CoreMinWeight     float64 // 核心仓单票目标下限（0=默认0.12，硬上限仍受 MaxSingleWeight 约束）
+	CoreMaxWeight     float64 // 核心仓单票目标上限（0=默认0.15，硬上限仍受 MaxSingleWeight 约束）
 	HorizonDays       int     // 决策视野（交易日，默认 2）
 	MinEV2Pct         float64 // 2日期望收益下限（小数，0.04=4%）
 	MinRR2            float64 // 2日盈亏比下限
@@ -271,6 +273,21 @@ func (c Config) normalized() Config {
 		c.MaxLiquidityPct = d.MaxLiquidityPct
 	}
 	if c.EnableT1Rotation {
+		if c.CoreMinWeight <= 0 {
+			c.CoreMinWeight = 0.12
+		}
+		if c.CoreMinWeight > c.MaxSingleWeight {
+			c.CoreMinWeight = c.MaxSingleWeight
+		}
+		if c.CoreMaxWeight <= 0 {
+			c.CoreMaxWeight = 0.15
+		}
+		if c.CoreMaxWeight > c.MaxSingleWeight {
+			c.CoreMaxWeight = c.MaxSingleWeight
+		}
+		if c.CoreMaxWeight < c.CoreMinWeight {
+			c.CoreMaxWeight = c.CoreMinWeight
+		}
 		if c.HorizonDays <= 0 {
 			c.HorizonDays = 2
 		}
@@ -420,6 +437,18 @@ type Candidate struct {
 	HorizonDays int     `json:"horizon_days,omitempty"`
 }
 
+// FunnelStats 记录一轮全市场候选漏斗各环节剩余数量，随证据链落库以证明选池覆盖。
+type FunnelStats struct {
+	Universe int `json:"universe"`
+	DataOK   int `json:"data_ok"`
+	PriceATR int `json:"price_atr"`
+	Amount   int `json:"amount"`
+	LimitUp  int `json:"limit_up"`
+	Kind     int `json:"kind"`
+	BearDip  int `json:"bear_dip"`
+	Ranked   int `json:"ranked"`
+}
+
 // Plan 是一次完整策略计划。
 type Plan struct {
 	Regime           Regime
@@ -431,6 +460,7 @@ type Plan struct {
 	Equity           float64
 	Invested         float64
 	Candidates       []Candidate
+	Funnel           FunnelStats
 	Holdings         []Holding
 	Actions          []Action
 	Notes            []string
@@ -800,7 +830,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	}
 	bearDip := p.Regime == RegimeBear
 	if bearDip {
-		p.Notes = append(p.Notes, "空头状态：允许受控超跌低吸试探仓（6项条件满足4项，策略风险预算×0.65，单笔风险≤0.3%）")
+		p.Notes = append(p.Notes, "空头状态：允许受控低吸试探仓（6项条件满足4项，策略风险预算×0.65，核心目标仓位12%–15%）")
 	}
 
 	capValue := p.Equity * cfg.MaxSingleWeight
@@ -902,14 +932,18 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 					room = troom
 				}
 			}
+		} else if cfg.EnableT1Rotation && cfg.CoreMaxWeight > 0 {
+			// 核心仓目标仓位 12%–15%（P1）：软上限 15%，硬上限仍为 MaxSingleWeight 18%。
+			if croom := p.Equity * cfg.CoreMaxWeight; croom < room {
+				room = croom
+			}
 		}
 		q := quotes[c.Code]
 		cRiskPct := riskPct
 		if bearDip {
-			cRiskPct = 0.003 // 受控低吸：单笔风险不超过总资产 0.3%，且只做 1 只
-			if simPositions >= len(remaining)+1 {
-				break
-			}
+			// 空头受控低吸：风险预算×0.65（不再压到0.3%导致单笔仅4%–5%碎仓）；
+			// 核心仓目标仓位由下方 CoreMinWeight 兜底到 12%，仍受总在险/现金/单票硬上限约束。
+			cRiskPct = cfg.RiskPerTradePct * 0.65
 		}
 		atrPct := 0.0
 		if c.Price > 0 {
@@ -938,6 +972,13 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		shares := sizePosition(q, c.ATR, p.Equity, simCash, cfg, cRiskPct)
 		if shares <= 0 {
 			continue
+		}
+		if line != "tactical" && cfg.EnableT1Rotation && cfg.CoreMinWeight > 0 && c.Price > 0 {
+			// 核心仓目标下限 12%：风险预算缩得过小时补足到目标区间，硬约束在后续统一压回。
+			minShares := int(math.Ceil(p.Equity*cfg.CoreMinWeight/c.Price/100)) * 100
+			if shares < minShares {
+				shares = minShares
+			}
 		}
 		stopDist := stopDistance(c.Price, c.ATR, cfg)
 		// 组合风险预算：不为单票突破总在险上限，必要时缩量而不是整笔丢弃。
@@ -1027,28 +1068,16 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		}
 	}
 	// 日频卫星仓：核心仓按 EV>=4% 选完后，用独立 <=5% 资金上限的次级机会维持每日参与。
-	// 不改变核心仓门槛、不占用核心仓风险预算之外的额度；仅在非空头、有剩余槽位时启用。
-	if cfg.EnableDailySatellite && cfg.EnableT1Rotation && slots > 0 && simPositions < effMax && !bearDip && p.Equity > 0 {
+	// 不改变核心仓门槛、不占用核心仓风险预算之外的额度；核心仓空仓且当日无核心买入时启用，
+	// 熊市允许卫星仓接棒（不再用 !bearDip 禁用），但卫星持仓本身不视为核心仓持仓。
+	if cfg.EnableDailySatellite && cfg.EnableT1Rotation && slots > 0 && simPositions < effMax && p.Equity > 0 {
 		satMax := cfg.SatelliteMaxPositions
 		if satMax < 1 {
 			satMax = 1
 		}
 		singleWeight := cfg.SatelliteMaxWeight / float64(satMax)
 		satCap := p.Equity * cfg.SatelliteMaxWeight
-		satCount, satValue := 0, 0.0
-		// 既有持仓中市值明显低于核心仓下限的，按卫星仓计数/占额（结构性近似，保守封顶）。
-		for i := range remaining {
-			pos := &remaining[i]
-			px := pos.AvgCost
-			if q, ok := quotes[pos.Code]; ok && q.Price > 0 {
-				px = q.Price
-			}
-			val := float64(pos.Shares) * px
-			if p.Equity > 0 && val/p.Equity <= singleWeight*1.4 {
-				satCount++
-				satValue += val
-			}
-		}
+		satCount, satValue, coreHeld := satelliteHoldingStats(remaining, quotes, p.Equity, singleWeight)
 		acted := map[string]bool{}
 		coreBuys := 0
 		for _, a := range p.Actions {
@@ -1057,8 +1086,8 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 				coreBuys++
 			}
 		}
-		// 卫星仓是“空仓日/无核心信号日”的补充，不在核心仓已持仓或已出手时叠加低质量交易。
-		if coreBuys > 0 || len(remaining) > 0 {
+		// 卫星仓是“核心仓空仓日/无核心信号日”的补充，不在核心仓已持仓或已出手时叠加低质量交易。
+		if coreBuys > 0 || coreHeld {
 			return p
 		}
 		for i := range ranked {
@@ -1164,6 +1193,26 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		}
 	}
 	return p
+}
+
+// satelliteHoldingStats 将既有持仓按市值归入卫星仓或核心仓（结构性近似，保守封顶）：
+// 单只市值不超过卫星单只额度 1.4 倍的计入卫星仓，其余均视为核心仓持仓并阻断卫星仓。
+func satelliteHoldingStats(remaining []model.Position, quotes map[string]model.Stock, equity, singleWeight float64) (satCount int, satValue float64, coreHeld bool) {
+	for i := range remaining {
+		pos := &remaining[i]
+		px := pos.AvgCost
+		if q, ok := quotes[pos.Code]; ok && q.Price > 0 {
+			px = q.Price
+		}
+		val := float64(pos.Shares) * px
+		if equity > 0 && singleWeight > 0 && val/equity <= singleWeight*1.4 {
+			satCount++
+			satValue += val
+			continue
+		}
+		coreHeld = true
+	}
+	return satCount, satValue, coreHeld
 }
 
 // holdContext 携带实验开关需要的上下文（默认零值 = 现有行为）。
@@ -1530,6 +1579,7 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		c Candidate
 	}
 	var list []raw
+	funnel := FunnelStats{Universe: len(quotes)}
 	for code, q := range quotes {
 		if held[code] || q.Price <= 0 {
 			continue
@@ -1538,23 +1588,29 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		if m.Bars < 60 || m.MA20 <= 0 || m.MA60 <= 0 {
 			continue
 		}
+		funnel.DataOK++
 		if q.Price < cfg.MinPrice || m.ATRPct < 0.008 || m.ATRPct > cfg.MaxATRPct*1.15 {
 			continue
 		}
+		funnel.PriceATR++
 		if q.Amount > 0 && q.Amount < cfg.MinAmount {
 			continue
 		}
+		funnel.Amount++
 		if q.LimitUp > 0 && q.Price >= q.LimitUp-0.001 {
 			continue // 涨停不追
 		}
+		funnel.LimitUp++
 		if !kindEligible(cfg.Kind, m, q, cfg) {
 			continue
 		}
+		funnel.Kind++
 		dayPos := intradayPos(q)
 		vwap := intradayVWAP(q)
 		if p.Regime == RegimeBear && cfg.BearDip && !bearDipEligible(m, q, dayPos, vwap) {
 			continue
 		}
+		funnel.BearDip++
 		score, setup, reason := scoreByKind(cfg.Kind, m, q, idxRet20)
 		// 板块相对强度：同板块 20 日平均涨幅显著强于指数的候选加分，弱势板块减分。
 		sec := sectorOf(code)
@@ -1652,7 +1708,7 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			LongScore: round2(longScore), SpecScore: round2(specScore),
 		}
 		if cfg.EnableT1Rotation {
-			upside2, risk2, rr2, prob2, ev2 := rotationEdge(m, q, round2(score), dayPos, vwap, stopDist, cfg)
+			upside2, risk2, rr2, prob2, ev2 := rotationEdge(m, q, round2(score), dayPos, vwap, stopDist, cfg, p.Regime, setup)
 			c.Upside2Pct = round2(upside2 * 100)
 			c.Risk2Pct = round2(risk2 * 100)
 			c.RR2 = round2(rr2)
@@ -1666,7 +1722,11 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap, dayPos)
 		}
 		list = append(list, raw{c})
+		funnel.Ranked++
 	}
+	p.Funnel = funnel
+	p.Notes = append(p.Notes, fmt.Sprintf("候选漏斗：报价%d→数据%d→价格/波动%d→成交额%d→非涨停%d→形态%d→熊市低吸%d→入池%d",
+		funnel.Universe, funnel.DataOK, funnel.PriceATR, funnel.Amount, funnel.LimitUp, funnel.Kind, funnel.BearDip, funnel.Ranked))
 	sort.SliceStable(list, func(i, j int) bool {
 		if cfg.EnableT1Rotation {
 			if math.Abs(list[i].c.EV2-list[j].c.EV2) > 0.0001 {

@@ -29,8 +29,8 @@ func TestMergeStrategyReviewConfigurableConfidenceAndCap(t *testing.T) {
 		{Code: "sh600002", Shares: 1000, CurrentPrice: 10},
 	}}
 	review := []model.Decision{
-		{Code: "sh600001", Action: "sell", Confidence: 0.68, Reason: "建议提前退出，锁定利润"},
-		{Code: "sh600002", Action: "sell", Confidence: 0.75, Reason: "建议提前退出，趋势转弱"},
+		{Code: "sh600001", Action: "sell", Confidence: 0.68, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600002", Action: "sell", Confidence: 0.75, Reason: "公告业绩预亏，建议提前退出"},
 	}
 
 	// 默认（0.5 阈值、上限 2）：两只都通过。

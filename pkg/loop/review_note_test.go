@@ -15,8 +15,8 @@ func TestMergeStrategyReviewPortfolioNoteExclusiveMismatch(t *testing.T) {
 		{Code: "sh603179", Name: "新泉股份", Shares: 100, CurrentPrice: 40},
 	}}
 	review := []model.Decision{
-		{Code: "sz000858", Name: "五粮液", Action: "sell", Confidence: 0.70, Reason: "建议提前退出，锁定利润"},
-		{Code: "sh603179", Name: "新泉股份", Action: "sell", Confidence: 0.72, Reason: "建议提前退出，趋势转弱"},
+		{Code: "sz000858", Name: "五粮液", Action: "sell", Confidence: 0.70, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh603179", Name: "新泉股份", Action: "sell", Confidence: 0.72, Reason: "公告业绩预亏，建议提前退出"},
 	}
 	note := "decisions 仅含新泉股份提前退出"
 	got, rejects := mergeStrategyReviewAudit(acct, nil, review, reviewLimits{MinSellConfidence: 0.5, MaxExtraExits: 2}, note)
@@ -39,7 +39,7 @@ func TestMergeStrategyReviewPortfolioNoteNoExitRejectsAllSells(t *testing.T) {
 		{Code: "sh600001", Name: "浦发银行", Shares: 1000, CurrentPrice: 10},
 	}}
 	review := []model.Decision{
-		{Code: "sh600001", Name: "浦发银行", Action: "sell", Confidence: 0.8, Reason: "建议提前退出，锁定利润"},
+		{Code: "sh600001", Name: "浦发银行", Action: "sell", Confidence: 0.8, Reason: "跌破MA10，建议提前退出"},
 	}
 	got, rejects := mergeStrategyReviewAudit(acct, nil, review, reviewLimits{MinSellConfidence: 0.5, MaxExtraExits: 2}, "本轮无卖出，继续持有")
 	if len(got) != 0 {
@@ -58,8 +58,8 @@ func TestMergeStrategyReviewAuditRecordsGuardAndCapRejects(t *testing.T) {
 	}}
 	review := []model.Decision{
 		{Code: "sh600001", Action: "sell", Confidence: 0.1, Reason: "暂不提前退出"},
-		{Code: "sh600002", Action: "sell", Confidence: 0.72, Reason: "建议提前退出，锁定利润"},
-		{Code: "sh600003", Action: "sell", Confidence: 0.80, Reason: "建议提前退出，趋势转弱"},
+		{Code: "sh600002", Action: "sell", Confidence: 0.72, Reason: "跌破MA10，建议提前退出"},
+		{Code: "sh600003", Action: "sell", Confidence: 0.80, Reason: "公告业绩预亏，建议提前退出"},
 	}
 	got, rejects := mergeStrategyReviewAudit(acct, nil, review, reviewLimits{MinSellConfidence: 0.5, MaxExtraExits: 1}, "")
 	if len(got) != 1 || got[0].Code != "sh600003" {
