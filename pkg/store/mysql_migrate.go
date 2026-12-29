@@ -72,6 +72,16 @@ var mysqlSchemaMigrations = []mysqlMigration{
 		Note:  "移除已下线的参数AI状态列 auto_state.param_ai_json",
 		Apply: applyMySQLDropParamAIJSON,
 	},
+	{
+		ID:    "20261229_12_position_line",
+		Note:  "positions 增加策略线标签 line(core/satellite)",
+		Apply: applyMySQLAddPositionLine,
+	},
+	{
+		ID:    "20261229_13_backfill_orders_filled_at",
+		Note:  "用成交明细时间回填历史已成交订单缺失的 filled_at",
+		Apply: applyMySQLBackfillOrdersFilledAt,
+	},
 }
 
 // runMySQLMigrations 在静态 schema 初始化之后执行尚未应用的 MySQL 结构迁移。
@@ -213,6 +223,31 @@ func mysqlIndexExists(db *sql.DB, table, name string) (bool, error) {
 		table, name,
 	).Scan(&n)
 	return n > 0, err
+}
+
+func applyMySQLBackfillOrdersFilledAt(db *sql.DB) error {
+	res, err := db.Exec("UPDATE orders o JOIN (SELECT order_id, MIN(time) AS first_time FROM trades WHERE order_id > 0 GROUP BY order_id) t ON t.order_id=o.id SET o.filled_at=t.first_time WHERE (o.filled_at IS NULL OR o.filled_at='') AND o.filled_shares>0 AND t.first_time<>''")
+	if err != nil {
+		return fmt.Errorf("backfill orders.filled_at: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n > 0 {
+		log.Printf("[迁移] 历史订单 filled_at 回填完成：%d 条", n)
+	}
+	return nil
+}
+
+func applyMySQLAddPositionLine(db *sql.DB) error {
+	cur, err := mysqlTableColumnTypes(db, "positions")
+	if err != nil {
+		return fmt.Errorf("read positions columns: %w", err)
+	}
+	if _, ok := cur["line"]; ok {
+		return nil
+	}
+	if _, err := db.Exec("ALTER TABLE `positions` ADD COLUMN `line` VARCHAR(16) NOT NULL DEFAULT '' AFTER `reduce_count`"); err != nil {
+		return fmt.Errorf("add positions.line: %w", err)
+	}
+	return nil
 }
 
 func applyMySQLOptimizationIndexes(db *sql.DB) error {

@@ -159,10 +159,7 @@ func dumpMySQLToZip(zw *zip.Writer, st config.StorageConfig) error {
 			}
 		}
 	}
-	if bin == "" {
-		return fmt.Errorf("未找到 mysqldump，请设置 AIGULING_MYSQLDUMP")
-	}
-	args := []string{
+	dumpArgs := []string{
 		"--host=" + host,
 		"--port=" + strconv.Itoa(port),
 		"--user=" + user,
@@ -172,7 +169,26 @@ func dumpMySQLToZip(zw *zip.Writer, st config.StorageConfig) error {
 		"--skip-comments",
 		dbName,
 	}
-	cmd := exec.Command(bin, args...)
+	var cmd *exec.Cmd
+	if bin != "" {
+		cmd = exec.Command(bin, dumpArgs...)
+	} else if isLocalMySQLHost(host) && dockerAvailable() {
+		// 生产环境 MySQL 运行在容器内、宿主机没有 mysqldump 客户端：
+		// 通过 docker exec 复用容器内 mysqldump，并用 -e MYSQL_PWD 从环境透传口令，避免出现在命令行参数中。
+		container := strings.TrimSpace(os.Getenv("AIGULING_MYSQLDUMP_CONTAINER"))
+		if container == "" {
+			container = "mysql"
+		}
+		inner := []string{
+			"exec", "-e", "MYSQL_PWD", container, "mysqldump",
+			"--host=127.0.0.1", "--port=3306", "--user=" + user,
+			"--single-transaction", "--no-tablespaces",
+			"--default-character-set=utf8mb4", "--skip-comments", dbName,
+		}
+		cmd = exec.Command("docker", inner...)
+	} else {
+		return fmt.Errorf("未找到 mysqldump，请设置 AIGULING_MYSQLDUMP 或确认 Docker 容器 mysql 可执行")
+	}
 	cmd.Env = append(os.Environ(), "MYSQL_PWD="+pass)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -202,6 +218,18 @@ func dumpMySQLToZip(zw *zip.Writer, st config.StorageConfig) error {
 		return waitErr
 	}
 	return nil
+}
+
+// isLocalMySQLHost 判断 MySQL 是否运行在本机/本容器网络，可安全通过本机 Docker 容器内 mysqldump 备份。
+func isLocalMySQLHost(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	return h == "" || h == "127.0.0.1" || h == "localhost" || h == "::1"
+}
+
+// dockerAvailable 检查 docker CLI 是否存在；实际容器不可用时 dump 命令会返回明确 stderr。
+func dockerAvailable() bool {
+	_, err := exec.LookPath("docker")
+	return err == nil
 }
 
 func netSplitHostPort(addr string) (string, int, error) {

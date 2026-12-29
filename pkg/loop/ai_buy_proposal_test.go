@@ -13,17 +13,17 @@ func aiProposalTestPlan() *strategy.Plan {
 	return &strategy.Plan{
 		Equity: 100000, Exposure: 0.5,
 		Params: strategy.Config{
-			EnableT1Rotation:       true,
-			SatelliteMaxWeight:     0.05,
-			SatelliteMaxPositions:  2,
-			SatelliteMinTicket:     1000,
-			MaxPortfolioHeat:       0.10,
-			MinCashPct:             0.08,
-			LimitEntry:             true,
-			HorizonDays:            2,
-			TakeProfitR:            2.0,
-			MaxDayPos:              0.95,
-			MinOdds:                1.2,
+			EnableT1Rotation:      true,
+			SatelliteMaxWeight:    0.05,
+			SatelliteMaxPositions: 2,
+			SatelliteMinTicket:    1000,
+			MaxPortfolioHeat:      0.10,
+			MinCashPct:            0.08,
+			LimitEntry:            true,
+			HorizonDays:           2,
+			TakeProfitR:           2.0,
+			MaxDayPos:             0.95,
+			MinOdds:               1.2,
 		},
 		Candidates: []strategy.Candidate{{
 			Code: "sz002197", Name: "证通电子", Price: 10, Stop: 9.5, Target: 11, ATR: 0.3,
@@ -87,10 +87,25 @@ func TestAIBuyProposalGuards(t *testing.T) {
 	quotes := map[string]model.Stock{"sz002197": {Code: "sz002197", Name: "证通电子", Price: 10}}
 	review := []model.Decision{{Code: "sz002197", Action: "buy", Confidence: 0.72, Reason: "催化明确"}}
 
-	t.Run("有持仓不提案", func(t *testing.T) {
-		acct := &model.Account{Cash: 90000, Positions: []model.Position{{Code: "sh600000", Shares: 100}}}
+	t.Run("有核心持仓不提案", func(t *testing.T) {
+		acct := &model.Account{Cash: 90000, Positions: []model.Position{{Code: "sh600000", Shares: 100, Line: "core"}}}
 		if got, _ := appendAIBuyProposals(acct, nil, nil, review, aiProposalTestPlan(), quotes, nil); len(got) != 0 {
-			t.Fatalf("有持仓时不得启用观察候选提案, got %+v", got)
+			t.Fatalf("有核心持仓时不得启用观察候选提案, got %+v", got)
+		}
+	})
+	t.Run("仅卫星持仓且名额未满可再提案", func(t *testing.T) {
+		acct := &model.Account{Cash: 90000, Positions: []model.Position{{Code: "sh600000", Shares: 100, MarketValue: 2000, Line: "satellite"}}}
+		if got, rejects := appendAIBuyProposals(acct, nil, nil, review, aiProposalTestPlan(), quotes, nil); len(got) != 1 {
+			t.Fatalf("仅1只卫星持仓且名额未满应允许再提案, got=%+v rejects=%+v", got, rejects)
+		}
+	})
+	t.Run("卫星名额已满不提案", func(t *testing.T) {
+		acct := &model.Account{Cash: 90000, Positions: []model.Position{
+			{Code: "sh600000", Shares: 100, MarketValue: 2000, Line: "satellite"},
+			{Code: "sh600001", Shares: 100, MarketValue: 2000, Line: "satellite"},
+		}}
+		if got, _ := appendAIBuyProposals(acct, nil, nil, review, aiProposalTestPlan(), quotes, nil); len(got) != 0 {
+			t.Fatalf("卫星名额已满不得再提案, got %+v", got)
 		}
 	})
 	t.Run("草案已有买入不提案", func(t *testing.T) {

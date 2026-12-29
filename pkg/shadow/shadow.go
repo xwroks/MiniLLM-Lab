@@ -510,6 +510,10 @@ func (s *Service) AccountFor(uid int64, strategyID string, initialCash float64) 
 
 // Run 把同一策略的决策写入该用户的影子组合；每个组合每天只记录一次计划。
 func (s *Service) Run(uid int64, strategyID string, decisions []model.Decision, quotes map[string]model.Stock) error {
+	if len(decisions) == 0 {
+		// 空草案（盘前/复核失败/无动作）不得生成 plan_hash=empty 的交易日记录，也不得覆盖同日有效计划。
+		return nil
+	}
 	pluginID := strategy.ResolvePlugin(strategyID).ID()
 	rows, err := s.db.DB().Query(`SELECT id,user_id,name,strategy_id,benchmark_code,initial_cash,cash,updated_at
 		FROM shadow_portfolios WHERE user_id=? AND strategy_id=?`, uid, pluginID)

@@ -322,7 +322,7 @@ func (c Config) normalized() Config {
 			c.ReserveSlots = 0
 		}
 		if c.RotationEVGap <= 0 {
-			c.RotationEVGap = 0.015
+			c.RotationEVGap = 0.005
 		}
 		if c.EnableDailySatellite {
 			if c.SatelliteMaxWeight <= 0 || c.SatelliteMaxWeight > 0.05 {
@@ -463,11 +463,11 @@ type Plan struct {
 	// WatchCandidates 是未通过熊市低吸等量化准入门槛、但已完成评分的观察候选，
 	// 仅供交易时段 AI 自主提案小仓试探与观察；不参与量化动作生成。
 	WatchCandidates []Candidate
-	Funnel           FunnelStats
-	Holdings         []Holding
-	Actions          []Action
-	Notes            []string
-	Params           Config
+	Funnel          FunnelStats
+	Holdings        []Holding
+	Actions         []Action
+	Notes           []string
+	Params          Config
 }
 
 // Metrics 是单只股票的日线指标。
@@ -765,7 +765,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		// 入场、退出与组合在险统一使用 effectiveBars：主源下把当日未完成 bar 更新为实时快照，
 		// 备源/盘前末根为昨日时不覆盖昨日 bar；q.Price 仍直接用于 R、止损与退出触发。
 		m := Compute(effectiveBars(bars[pos.Code], q, now))
-		ctx := holdContext{}
+		ctx := holdContext{regime: p.Regime}
 		if cfg.Experiment.TimeStopTradingDays || cfg.EnableT1Rotation {
 			ctx.tradingDays = tradingDaysHeld(indexBars, pos.BuyDate, now)
 			ctx.tradingDaysValid = len(indexBars) > 0
@@ -1209,8 +1209,9 @@ func satelliteCandidateEligible(c Candidate, cfg Config) bool {
 	return true
 }
 
-// satelliteHoldingStats 将既有持仓按市值归入卫星仓或核心仓（结构性近似，保守封顶）：
-// 单只市值不超过卫星单只额度 1.4 倍的计入卫星仓，其余均视为核心仓持仓并阻断卫星仓。
+// satelliteHoldingStats 将既有持仓归入卫星仓或核心仓：
+// 优先使用成交时落库的显式策略线标签（line=satellite/core）；仅对旧持仓回退到
+// “市值不超过卫星单只额度 1.4 倍”的保守近似，避免新仓被市值波动误判。
 func satelliteHoldingStats(remaining []model.Position, quotes map[string]model.Stock, equity, singleWeight float64) (satCount int, satValue float64, coreHeld bool) {
 	for i := range remaining {
 		pos := &remaining[i]
@@ -1219,6 +1220,16 @@ func satelliteHoldingStats(remaining []model.Position, quotes map[string]model.S
 			px = q.Price
 		}
 		val := float64(pos.Shares) * px
+		line := strings.ToLower(strings.TrimSpace(pos.Line))
+		if line == "satellite" {
+			satCount++
+			satValue += val
+			continue
+		}
+		if line != "" {
+			coreHeld = true
+			continue
+		}
 		if equity > 0 && singleWeight > 0 && val/equity <= singleWeight*1.4 {
 			satCount++
 			satValue += val
@@ -1234,6 +1245,7 @@ type holdContext struct {
 	tradingDays      int     // V3：按 indexBars 计的持有交易日数
 	tradingDaysValid bool    // indexBars 是否可用
 	entryRisk        float64 // V4：入场日冻结 R；<=0 回退动态 R
+	regime           Regime  // 统一校准 EV 使用的市场状态
 }
 
 // holdingPlan 保持既有签名：等价于零值实验上下文（默认路径逐字节不变）。

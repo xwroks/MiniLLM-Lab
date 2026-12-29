@@ -57,6 +57,29 @@ func TestShadowRunBuysAndDeduplicatesDaily(t *testing.T) {
 	}
 }
 
+func TestShadowEmptyPlanDoesNotCreateOrOverwriteDay(t *testing.T) {
+	svc, uid := testShadow(t)
+	if _, err := svc.Create(uid, "测试影子", "trend_v1", "sh000300", 100000); err != nil {
+		t.Fatal(err)
+	}
+	q := map[string]model.Stock{"sh600000": {Code: "sh600000", Name: "浦发银行", Price: 10}}
+	decisions := []model.Decision{{Code: "sh600000", Action: "buy", Shares: 1000, Reason: "测试买入"}}
+	if err := svc.Run(uid, "trend_v1", decisions, q); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Run(uid, "trend_v1", nil, q); err != nil {
+		t.Fatal(err)
+	}
+	var hash string
+	var n int
+	if err := svc.db.DB().QueryRow(`SELECT COUNT(1), COALESCE(MAX(plan_hash),'') FROM shadow_days`).Scan(&n, &hash); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 || hash == "" || hash == "empty" {
+		t.Fatalf("空计划不得新增或覆盖影子日记录: n=%d hash=%q", n, hash)
+	}
+}
+
 func TestShadowSellRequiresTPlusOne(t *testing.T) {
 	svc, uid := testShadow(t)
 	if _, err := svc.Create(uid, "T+1", "trend_v1", "sh000300", 100000); err != nil {

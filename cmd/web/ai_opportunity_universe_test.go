@@ -5,6 +5,21 @@ import (
 	"time"
 )
 
+func TestOpportunityUniverseLimitConfigurable(t *testing.T) {
+	t.Setenv("AIGULING_OPPORTUNITY_UNIVERSE_LIMIT", "")
+	if got := opportunityUniverseLimit(); got != 320 {
+		t.Fatalf("default limit = %d, want 320", got)
+	}
+	t.Setenv("AIGULING_OPPORTUNITY_UNIVERSE_LIMIT", "160")
+	if got := opportunityUniverseLimit(); got != 160 {
+		t.Fatalf("override limit = %d, want 160", got)
+	}
+	t.Setenv("AIGULING_OPPORTUNITY_UNIVERSE_LIMIT", "9999")
+	if got := opportunityUniverseLimit(); got != opportunityUniverseMaxLimit {
+		t.Fatalf("clamped limit = %d, want %d", got, opportunityUniverseMaxLimit)
+	}
+}
+
 func TestCachedOpportunityUniverseFallback(t *testing.T) {
 	now := time.Date(2026, 12, 29, 9, 29, 0, 0, chinaTZ)
 	codes := []string{"sh600309", "sz002197"}

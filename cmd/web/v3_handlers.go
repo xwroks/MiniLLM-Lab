@@ -1526,6 +1526,10 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld boo
 		a.logFailure(l.UID(), "盘前分析", err.Error())
 		return
 	}
+	if plan != nil && plan.Date == time.Now().In(chinaTZ).Format("2006-01-02") && samePreopenDecisions(plan.Decisions, decisions) {
+		log.Printf("[盘前参考] 用户%d 与当日上一版计划一致（%d条），跳过重复落库", l.UID(), len(decisions))
+		return
+	}
 	if t := l.LastTrace(); t != nil {
 		t.UserID = l.UID()
 		a.db.AppendAITrace(t)
@@ -1537,6 +1541,23 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld boo
 	a.recordDecisionEvidence(l.UID(), 0, l.TraceID(), "auto", "preopen", l.StrategyName(), state, decisions, nil, nil)
 	a.savePreopenPlan(l.UID(), decisions, state, l.LastSummary())
 	log.Printf("[盘前参考] 用户%d 市场=%s 生成%d条下一交易日观察与条件参考，已存储", l.UID(), state, len(decisions))
+}
+
+// samePreopenDecisions 判断两次盘前计划是否等价，避免每小时重复写入同一份计划与决策日志。
+func samePreopenDecisions(a, b []model.Decision) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		x, y := a[i], b[i]
+		if x.Code != y.Code || x.Action != y.Action || x.Shares != y.Shares ||
+			x.Price != y.Price || x.Stop != y.Stop || x.Target != y.Target ||
+			x.EntryLow != y.EntryLow || x.EntryHigh != y.EntryHigh ||
+			x.LimitPrice != y.LimitPrice || x.Confidence != y.Confidence {
+			return false
+		}
+	}
+	return true
 }
 
 // savePreopenPlan 保存非交易时段参考分析与决策日志（executed=false），供下一轮参考和下一交易日开盘时作为非固定先导。

@@ -222,7 +222,9 @@ func rotationSellable(ctx holdContext, pos *model.Position, now time.Time) (bool
 }
 
 // rotationHoldMetrics 计算持仓的保留评分、剩余 2 日空间与估算的 2 日期望收益。
-func rotationHoldMetrics(pos *model.Position, q model.Stock, m Metrics, cfg Config) (score, remainingPct, holdEV2 float64) {
+// holdEV2 与候选 EV2 共用 25 维校准期望收益模型，再折算为“触达剩余空间/触发止损”的
+// 两日盈亏概率，避免旧固定胜率公式系统性高估持仓 EV、导致换仓阈值失真。
+func rotationHoldMetrics(pos *model.Position, q model.Stock, m Metrics, cfg Config, regime Regime) (score, remainingPct, holdEV2 float64) {
 	if pos == nil || q.Price <= 0 {
 		return 0, 0, 0
 	}
@@ -292,9 +294,39 @@ func rotationHoldMetrics(pos *model.Position, q model.Stock, m Metrics, cfg Conf
 	}
 	score = clamp(s, 0, 100)
 	riskPct := stopDistance(q.Price, atr, cfg) / q.Price
-	p2 := clamp(0.42+score/100*0.35, 0.35, 0.72)
+	if riskPct <= 0 {
+		riskPct = 0.02
+	}
+	muPct := calibratedExpectedRet2Pct(regime, score, m, intradayPos(q), holdSetup(m, q))
+	if muPct > remainingPct {
+		muPct = remainingPct
+	}
+	if floor := -riskPct * 100; muPct < floor {
+		muPct = floor
+	}
+	denom := remainingPct/100 + riskPct
+	p2 := 0.42
+	if denom > 0 {
+		p2 = clamp((muPct/100+riskPct)/denom, 0.05, 0.95)
+	}
 	holdEV2 = p2*(remainingPct/100) - (1-p2)*riskPct - 0.0015
 	return
+}
+
+// holdSetup 将持仓量价特征映射到校准模型使用的 setup 分组。
+func holdSetup(m Metrics, q model.Stock) string {
+	switch {
+	case m.High20 > 0 && q.Price >= m.High20*0.985 && m.VolRatio >= 1.2:
+		return "放量突破"
+	case m.RSI > 0 && m.RSI <= 38 && q.Price < m.MA10:
+		return "超跌反弹"
+	case m.VolRatio >= 1.5 && m.Ret5 >= 0.02:
+		return "量价脉冲"
+	case m.High20 > 0 && q.Price >= m.High20*0.97:
+		return "平台突破"
+	default:
+		return "强势回踩"
+	}
 }
 
 // rotationHoldingPlan 是 T+1 轮动持仓的退出/保留决策：
@@ -304,7 +336,7 @@ func rotationHoldMetrics(pos *model.Position, q model.Stock, m Metrics, cfg Conf
 //   - 仅当 HoldScore 与剩余 2 日空间均达标时保留，强势仓用移动止损保护。
 func rotationHoldingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Config, now time.Time, ctx holdContext, h Holding, atr, stop, riskDenom, target, profitR float64, stage int, atLimitUp bool) (Holding, *Action) {
 	sellable, heldDays := rotationSellable(ctx, pos, now)
-	holdScore, remPct, holdEV2 := rotationHoldMetrics(pos, q, m, cfg)
+	holdScore, remPct, holdEV2 := rotationHoldMetrics(pos, q, m, cfg, ctx.regime)
 	h.HoldScore = round2(holdScore)
 	h.RemainingUpsidePct = round2(remPct)
 	h.HoldEV2 = math.Round(holdEV2*10000) / 10000

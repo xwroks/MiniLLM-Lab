@@ -12,7 +12,7 @@ import (
 )
 
 // P2：AI 自主买入提案。
-// 量化策略没有买入动作且账户空仓时，允许 LLM 从本轮“观察候选”（未达到量化买入门槛的
+// 量化策略没有买入动作且账户无核心持仓（空仓，或仅持卫星仓且名额未满）时，允许 LLM 从本轮“观察候选”（未达到量化买入门槛的
 // 排名候选）中提名最多 1 只小仓试探；系统按卫星仓单只上限重算股数、止损与限价，
 // 并继续经过统一风控闸门、自动授权与执行层检查，模型不得自行给出股数或绕过硬约束。
 const (
@@ -36,8 +36,8 @@ func appendAIBuyProposals(acct *model.Account, draft, merged, review []model.Dec
 	if len(candPool) == 0 {
 		return nil, rejects
 	}
-	// 只在当前空仓、量化草案没有任何买入动作时启用，且 LLM 复核合并后也不能已有买入。
-	if len(acct.Positions) > 0 {
+	satValue, allowed := aiSatelliteProposalBudget(acct, plan.Params)
+	if !allowed {
 		return nil, rejects
 	}
 	for _, d := range draft {
@@ -123,7 +123,7 @@ func appendAIBuyProposals(acct *model.Account, draft, merged, review []model.Dec
 	if !ok || q.Price <= 0 {
 		return nil, rejects
 	}
-	dec, ok := buildAIBuyDecision(acct, chosen.candidate, q, plan.Params, chosen.review)
+	dec, ok := buildAIBuyDecision(acct, chosen.candidate, q, plan.Params, chosen.review, satValue)
 	if !ok {
 		rejects = append(rejects, aiProposalReject(chosen.review, "ai_buy_sizing_failed", reviewThesisText(chosen.review)))
 		return nil, rejects
@@ -158,8 +158,58 @@ func aiProposalReject(d model.Decision, reason, text string) model.ReviewRejecti
 	}
 }
 
+// aiSatelliteProposalBudget 判断 AI 自主提案是否仍处于“无核心持仓”的卫星仓授权范围。
+// 空仓或仅持有卫星仓且名额未满时允许提案；已有核心持仓、卫星名额已满或总持仓达上限时阻断。
+// 旧持仓缺少 line 标签时沿用市值占比近似，与新持仓的显式 line 标签兼容。
+func aiSatelliteProposalBudget(acct *model.Account, cfg strategy.Config) (satValue float64, allowed bool) {
+	if acct == nil {
+		return 0, false
+	}
+	maxPos := cfg.SatelliteMaxPositions
+	if maxPos < 1 {
+		maxPos = 1
+	}
+	equity := acct.TotalAssets()
+	if equity <= 0 {
+		equity = acct.Cash
+	}
+	singleWeight := cfg.SatelliteMaxWeight / float64(maxPos)
+	if singleWeight <= 0 {
+		singleWeight = 0.025
+	}
+	if cfg.MaxPositions > 0 && len(acct.Positions) >= cfg.MaxPositions {
+		return 0, false
+	}
+	satCount := 0
+	for i := range acct.Positions {
+		p := &acct.Positions[i]
+		val := p.MarketValue
+		if val <= 0 {
+			px := p.CurrentPrice
+			if px <= 0 {
+				px = p.AvgCost
+			}
+			val = float64(p.Shares) * px
+		}
+		line := strings.ToLower(strings.TrimSpace(p.Line))
+		isSat := line == "satellite"
+		if line == "" && equity > 0 && val/equity <= singleWeight*1.4 {
+			isSat = true
+		}
+		if !isSat {
+			return 0, false
+		}
+		satCount++
+		satValue += val
+	}
+	if satCount >= maxPos {
+		return 0, false
+	}
+	return satValue, true
+}
+
 // buildAIBuyDecision 按卫星仓单只上限和现有风控预算重算 AI 买入提案的股数、止损、目标与限价。
-func buildAIBuyDecision(acct *model.Account, c strategy.Candidate, q model.Stock, cfg strategy.Config, rev model.Decision) (model.Decision, bool) {
+func buildAIBuyDecision(acct *model.Account, c strategy.Candidate, q model.Stock, cfg strategy.Config, rev model.Decision, satValue float64) (model.Decision, bool) {
 	equity := acct.TotalAssets()
 	if equity <= 0 {
 		equity = acct.Cash
@@ -180,6 +230,9 @@ func buildAIBuyDecision(acct *model.Account, c strategy.Candidate, q model.Stock
 		singleWeight = 0.025
 	}
 	room := equity * singleWeight
+	if capLeft := equity*cfg.SatelliteMaxWeight - satValue; capLeft > 0 && capLeft < room {
+		room = capLeft
+	}
 	stop := c.Stop
 	if stop <= 0 || stop >= price {
 		if c.ATR > 0 {
@@ -196,7 +249,7 @@ func buildAIBuyDecision(acct *model.Account, c strategy.Candidate, q model.Stock
 	if shares <= 0 {
 		// A 股整手约束：2.5% 单只额度不足 100 股时，允许按 1 手建仓，
 		// 但总金额不得超过卫星仓 5% 总资金上限，避免高价股永远无法小仓试探。
-		if maxTotal := equity * cfg.SatelliteMaxWeight; maxTotal > 0 && price*100 <= maxTotal+0.001 {
+		if maxTotal := equity*cfg.SatelliteMaxWeight - satValue; maxTotal > 0 && price*100 <= maxTotal+0.001 {
 			shares = 100
 		}
 	}
@@ -237,7 +290,7 @@ func buildAIBuyDecision(acct *model.Account, c strategy.Candidate, q model.Stock
 	dec := model.Decision{
 		Code: c.Code, Name: c.Name, Action: "buy", Shares: shares, Price: price,
 		Score: c.Score, Reason: "AI自主提案[观察候选]：" + aiTruncateText(reason, 120),
-		Signals: []string{"AI自主提案", "satellite", fmt.Sprintf("信心%.0f%%", rev.Confidence*100)},
+		Signals:    []string{"AI自主提案", "satellite", fmt.Sprintf("信心%.0f%%", rev.Confidence*100)},
 		Confidence: rev.Confidence, LLMOverride: true, LLMReason: rev.LLMReason,
 		Risk: rev.Risk, Invalidation: rev.Invalidation,
 		Stop: stop, Target: target, EntryLow: c.EntryLow, EntryHigh: c.Entry,

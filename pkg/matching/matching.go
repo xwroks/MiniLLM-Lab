@@ -190,6 +190,9 @@ func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason 
 			if p.BuyDate == "" {
 				p.BuyDate = today
 			}
+			if p.Line == "" {
+				p.Line = positionLineFromReason(reason)
+			}
 			// 记录当日新增股数，供 T+1 精确限制；加仓不改变原始建仓日。
 			if p.TodayBuyDate != today {
 				p.TodayBuyDate = today
@@ -207,6 +210,7 @@ func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason 
 			MarketValue: float64(shares) * fill,
 			BuyDate:     today, TodayBuyDate: today, TodayBuyShares: shares,
 			HighSinceBuy: fill,
+			Line:         positionLineFromReason(reason),
 		})
 	}
 	acct.TotalCost += amount + transferFee
@@ -221,6 +225,18 @@ func (e *Engine) Buy(acct *model.Account, stock model.Stock, shares int, reason 
 			Commission: commission + transferFee, Reason: partialReason(reason, shares, requested), Time: e.now(),
 		},
 	}
+}
+
+// positionLineFromReason 从委托原因识别策略线，供持仓持久化与后续核心/卫星隔离判断。
+func positionLineFromReason(reason string) string {
+	r := strings.ToLower(reason)
+	if strings.Contains(r, "卫星") || strings.Contains(r, "satellite") || strings.Contains(r, "ai自主提案") {
+		return "satellite"
+	}
+	if strings.Contains(r, "核心") || strings.Contains(r, "core") {
+		return "core"
+	}
+	return ""
 }
 
 // Sell 卖出撮合

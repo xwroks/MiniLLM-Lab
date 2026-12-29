@@ -130,6 +130,7 @@ CREATE TABLE IF NOT EXISTS positions (
 	take_stage INTEGER NOT NULL DEFAULT 0,
 	add_count INTEGER NOT NULL DEFAULT 0,
 	reduce_count INTEGER NOT NULL DEFAULT 0,
+	line TEXT NOT NULL DEFAULT '',
 	PRIMARY KEY (user_id, code)
 );
 CREATE TABLE IF NOT EXISTS position_lots (
@@ -771,6 +772,10 @@ func OpenSQLite(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate reasoning effort v2: %w", err)
 	}
+	if err := d.migratePositionLine(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate position line: %w", err)
+	}
 	if n, err := d.RebuildAuditChainIfNeeded(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate v7.19 audit chain backfill: %w", err)
@@ -1289,6 +1294,18 @@ func (d *DB) migrateV724PositionCounts() error {
 		if _, err := d.db.Exec(`ALTER TABLE positions ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
 			return fmt.Errorf("add positions.%s: %w", c.name, err)
 		}
+	}
+	return nil
+}
+
+// migratePositionLine 持久化策略线标签（core/satellite），避免用市值比例近似识别卫星仓。
+func (d *DB) migratePositionLine() error {
+	ok, err := d.hasColumn("positions", "line")
+	if err != nil || ok {
+		return err
+	}
+	if _, err := d.db.Exec(`ALTER TABLE positions ADD COLUMN line TEXT NOT NULL DEFAULT ''`); err != nil {
+		return fmt.Errorf("add positions.line: %w", err)
 	}
 	return nil
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
+	"strconv"
 	"sync"
 	"time"
 
@@ -19,6 +21,10 @@ const (
 	opportunityLLMTTL            = 10 * time.Minute
 	opportunityGlobalTTL         = 60 * time.Second
 	opportunityGlobalFallbackTTL = 3 * time.Hour
+	// 选池扩容 P1 档：短线粗筛 240 + 中线机会榜 160，上限 320；可用环境变量回退到 160 或扩到 800。
+	opportunityUniverseDefaultLimit = 320
+	opportunityUniverseMinLimit     = 80
+	opportunityUniverseMaxLimit     = 800
 )
 
 // cachedOpportunityUniverse 在全市场快照抓取失败时复用同一交易日内最近一次有效动态候选池，
@@ -295,8 +301,25 @@ func marketOverviewFromSnapshot(snap *marketboard.Snapshot) marketboard.Overview
 	return out
 }
 
-// dynamicOpportunityUniverse 供 AI 决策使用：全市场快照先做短线粗筛（120 只），
-// 再合并中线机会榜前 40 只，去重后最多 160 只；不绑定任何自选池。
+// opportunityUniverseLimit 返回当前选池上限，支持用 AIGULING_OPPORTUNITY_UNIVERSE_LIMIT 回退/扩档。
+func opportunityUniverseLimit() int {
+	limit := opportunityUniverseDefaultLimit
+	if raw := os.Getenv("AIGULING_OPPORTUNITY_UNIVERSE_LIMIT"); raw != "" {
+		if v, err := strconv.Atoi(raw); err == nil {
+			limit = v
+		}
+	}
+	if limit < opportunityUniverseMinLimit {
+		limit = opportunityUniverseMinLimit
+	}
+	if limit > opportunityUniverseMaxLimit {
+		limit = opportunityUniverseMaxLimit
+	}
+	return limit
+}
+
+// dynamicOpportunityUniverse 供 AI 决策使用：全市场快照先做短线粗筛（默认上限 75%），
+// 再合并中线机会榜，去重后最多 320 只；不绑定任何自选池。
 // 扫描失败返回空，provider 会自动回退管理员核心池。
 func (a *app) dynamicOpportunityUniverse() []string {
 	now := time.Now()
@@ -323,9 +346,14 @@ func (a *app) dynamicOpportunityUniverse() []string {
 		return nil
 	}
 	res := opportunity.Scan(snap, nil, opportunity.DefaultCandidates)
-	shortCodes := opportunity.ShortTermCodes(snap, 120)
+	limit := opportunityUniverseLimit()
+	shortLimit := limit * 3 / 4
+	if shortLimit < 40 {
+		shortLimit = 40
+	}
+	shortCodes := opportunity.ShortTermCodes(snap, shortLimit)
 	longCodes := codesFromResult(res.Candidates)
-	codes := mergeUniverseCodes(shortCodes, longCodes, 160)
+	codes := mergeUniverseCodes(shortCodes, longCodes, limit)
 
 	a.oppCache.mu.Lock()
 	a.oppCache.global = &res

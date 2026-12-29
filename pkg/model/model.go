@@ -62,6 +62,7 @@ type Position struct {
 	AddCount          int     `json:"add_count,omitempty"`       // 本持仓周期已执行的策略加仓次数（默认最多 1 次）
 	ReduceCount       int     `json:"reduce_count,omitempty"`    // 本持仓周期已执行的趋势转弱减仓次数（默认最多 1 次）
 	StopLossTriggered bool    `json:"stop_loss_triggered"`
+	Line              string  `json:"line,omitempty"` // 策略线：core=核心仓，satellite=日频卫星仓；空值兼容旧持仓
 }
 
 // Account 账户

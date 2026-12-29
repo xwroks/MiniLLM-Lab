@@ -237,8 +237,15 @@ func (a *app) analyzeParamAI(ctx context.Context, uid int64) (paramai.Result, er
 		base.Reasons = append([]string{"当前未配置可用大模型，已按规则模型生成参数建议"}, base.Reasons...)
 		res = base
 	}
-	if !usedLLM && res.Source == "llm" {
-		res.Source = "rules_fallback"
+	if !usedLLM {
+		if res.Source == "llm" {
+			res.Source = "rules_fallback"
+		}
+		reason := ""
+		if len(res.Reasons) > 0 {
+			reason = res.Reasons[0]
+		}
+		log.Printf("[参数AI分析] 用户%d 使用规则回退：%s", uid, reason)
 	}
 	if res.Reasons == nil {
 		res.Reasons = []string{}

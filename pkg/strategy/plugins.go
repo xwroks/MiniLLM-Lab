@@ -221,7 +221,7 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.HoldMinUpsidePct = 3
 	base.MaxHoldDays = 5
 	base.ReserveSlots = 1
-	base.RotationEVGap = 0.015
+	base.RotationEVGap = 0.005
 	base.EnableDailySatellite = true
 	base.SatelliteMaxWeight = 0.05
 	base.SatelliteMaxPositions = 2
