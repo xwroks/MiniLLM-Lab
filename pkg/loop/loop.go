@@ -660,6 +660,7 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 		stateVal = legacyRegime(plan.Regime)
 	}
 	decisions := plan.Decisions()
+	draftDecisions := append([]model.Decision(nil), decisions...)
 	// 执行择价 A/B 实验：同一用户稳定分组，随决策携带到订单 risk_json 快照，供事后质量对比。
 	l.mu.Lock()
 	expID, expVariant, expBucket := l.expID, l.expVariant, l.expBucket
@@ -678,13 +679,22 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.holdings = append([]strategy.Holding(nil), plan.Holdings...)
 	l.mu.Unlock()
 
-	// 2) LLM 只做复核：批准/否决候选买入、提出提前退出；股数与止损由系统重算。
-	review, portfolioNote := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, plan.Brief())
+	// 2) LLM 复核量化草案，并在无草案买入且空仓时从观察候选中自主提名最多 1 只小仓试探。
+	brief := plan.Brief()
+	if !planMode {
+		brief += plan.WatchBrief()
+	}
+	review, portfolioNote := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, brief)
 	l.mu.Lock()
 	llmCfg := l.cfg.LLM
 	l.mu.Unlock()
 	var reviewRejects []model.ReviewRejection
 	decisions, reviewRejects = mergeStrategyReviewAudit(acct, decisions, review, reviewLimitsFromConfig(llmCfg), portfolioNote)
+	if !planMode {
+		var aiProposals []model.Decision
+		aiProposals, reviewRejects = appendAIBuyProposals(acct, draftDecisions, decisions, review, plan, quotes, reviewRejects)
+		decisions = append(decisions, aiProposals...)
+	}
 	if planMode {
 		decisions = enrichPreopenReferences(decisions, review)
 	}

@@ -2395,6 +2395,41 @@ func (p *Plan) Brief() string {
 	return b.String()
 }
 
+// WatchBrief 输出未进入量化动作的观察候选，仅用于交易时段 AI 自主提案的小仓试探复核。
+// 最多列 5 只；股数、止损与限价由系统按卫星仓规则重算，不采用模型输出。
+func (p *Plan) WatchBrief() string {
+	if p == nil || len(p.Candidates) == 0 {
+		return ""
+	}
+	acted := map[string]bool{}
+	for _, a := range p.Actions {
+		acted[strings.ToLower(strings.TrimSpace(a.Code))] = true
+	}
+	var b strings.Builder
+	n := 0
+	for _, c := range p.Candidates {
+		if acted[strings.ToLower(strings.TrimSpace(c.Code))] || c.Price <= 0 {
+			continue
+		}
+		if n == 0 {
+			b.WriteString("【观察候选｜未达量化买入门槛，仅限 AI 自主提案小仓试探，最多 1 只，系统按卫星仓单只上限重算股数】\n")
+		}
+		n++
+		if p.Params.EnableT1Rotation {
+			fmt.Fprintf(&b, "- %s %s 评分%.0f %s 价%.2f 止损%.2f 目标%.2f 2日空间%.1f%% 2日EV%.2f%% 盈亏比%.2f 胜率%.0f%% 买法%s 买区%.2f-%.2f 日内位%.0f%% 20日%+.1f%%\n",
+				c.Code, c.Name, c.Score, c.Setup, c.Price, c.Stop, c.Target,
+				c.Upside2Pct, c.EV2*100, c.RR2, c.Prob2, c.EntryStyle, c.EntryLow, c.Entry, c.DayPos, c.Ret20)
+		} else {
+			fmt.Fprintf(&b, "- %s %s 评分%.0f %s 价%.2f 止损%.2f 目标%.2f 20日%+.1f%% 日内位%.0f%% 盈亏比%.2f 买区%.2f-%.2f\n",
+				c.Code, c.Name, c.Score, c.Setup, c.Price, c.Stop, c.Target, c.Ret20, c.DayPos, c.Odds, c.EntryLow, c.Entry)
+		}
+		if n >= 5 {
+			break
+		}
+	}
+	return b.String()
+}
+
 // Summary 生成适合“AI 建议摘要”展示的 10+ 条要点（分号分隔）。
 func (p *Plan) Summary() string {
 	if p == nil {
