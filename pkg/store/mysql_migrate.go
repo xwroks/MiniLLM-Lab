@@ -133,7 +133,7 @@ func runMySQLMigrations(db *sql.DB) error {
 		if applied[m.ID] {
 			continue
 		}
-		if m.ID == "20261221_10_rebuild_23_tables" || m.ID == "20261224_11_drop_param_ai_json" {
+		if m.ID == "20261221_10_rebuild_23_tables" || m.ID == "20261224_11_drop_param_ai_json" || strings.HasPrefix(m.ID, "20261229_") {
 			if err := m.Apply(db); err != nil {
 				return fmt.Errorf("mysql migration %s: %w", m.ID, err)
 			}
