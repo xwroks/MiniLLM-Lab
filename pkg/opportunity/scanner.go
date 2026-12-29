@@ -269,7 +269,7 @@ func buildItem(s *marketboard.Stock) Item {
 		Score: round1(score), QuantScore: round1(score), AIScore: 0,
 		Confidence: round1(s.ConfidenceScore), Risk: round1(s.RiskScore),
 		ExpectedLow: low, ExpectedHigh: high,
-		Horizon: "3–10 个交易日",
+		Horizon: "1–2 个交易日",
 		Source:  "quant",
 		Thesis:  thesis(s),
 		Risks:   risks(s),
@@ -393,7 +393,7 @@ func momentumScore(s *marketboard.Stock) float64 {
 }
 
 func expectedRange(score, risk float64) (float64, float64) {
-	// 短线口径：3–10 个交易日的可研究区间，不再给出 1–3 个月的中期承诺。
+	// 短线口径：以未来 1–2 个交易日获利为主的可研究区间。
 	edge := clamp((score-55)/45, 0, 1)
 	base := 1.0 + edge*4.5
 	low := base - risk/32

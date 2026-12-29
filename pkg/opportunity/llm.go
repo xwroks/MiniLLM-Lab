@@ -28,12 +28,12 @@ func BuildPrompt(overview marketboard.Overview, candidates []Item) (string, stri
 	system := charter.Prompt() + "\n\n" + `你是 A 股交易研究助手，负责在量化初筛结果上做二次研判。
 必须遵守：
 1. 只能从给出的候选列表里选择，禁止编造、替换或推荐候选外的股票。
-2. 结合估值、趋势、资金、流动性、风险做多因子判断，不做单指标追涨。
+2. 决策排序：优先判断未来 1–2 个交易日的短期获利空间（量价、资金、催化、赔率），其次才参考中期趋势与估值；不得因长期估值低或故事好而推荐短期无催化的标的。
 3. 不承诺收益；预期收益是研究区间，不是保证。
 4. 输出严格 JSON，不要 Markdown、不要解释文字。
 5. 返回 20–50 只；category 只能是 core（优选）、growth（预期收益）、watch（观察/高风险）。
-6. 当前系统以 3–10 个交易日的短线获利为主，预期区间按短线口径给出，不写长期持有建议。
-JSON 结构：{"picks":[{"code":"sh600519","score":0-100,"category":"core","thesis":"一句话逻辑","risks":"一句话风险","expected_low":1.5,"expected_high":4.0,"horizon":"3–10 个交易日"}]}`
+6. 当前系统以 1–2 个交易日的短期获利为第一优先级，长期仅作次优参考；预期区间按 1–2 个交易日口径给出，不写长期持有建议。
+JSON 结构：{"picks":[{"code":"sh600519","score":0-100,"category":"core","thesis":"一句话逻辑","risks":"一句话风险","expected_low":1.5,"expected_high":4.0,"horizon":"1–2 个交易日"}]}`
 
 	var b strings.Builder
 	b.WriteString("市场总纲：\n")
@@ -180,12 +180,12 @@ func applyCategory(it *Item) {
 	case CategoryCore:
 		it.Action = "可买入"
 		if it.Horizon == "" {
-			it.Horizon = "3–10 个交易日"
+			it.Horizon = "1–2 个交易日"
 		}
 	case CategoryGrowth:
 		it.Action = "关注/分批"
 		if it.Horizon == "" {
-			it.Horizon = "1–2 周"
+			it.Horizon = "2–5 个交易日"
 		}
 	default:
 		it.Category = CategoryWatch

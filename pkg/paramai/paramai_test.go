@@ -157,3 +157,12 @@ func TestDiffThresholdsIgnoreTinyNoise(t *testing.T) {
 }
 
 var _ = model.Mandate{}
+
+func TestBuildPromptContainsShortTermPriority(t *testing.T) {
+	sys, _ := BuildPrompt(Context{})
+	for _, want := range []string{"短期（1–2个交易日）获利", "长期（数周至数月）获利", "不得因长期保守偏好"} {
+		if !strings.Contains(sys, want) {
+			t.Fatalf("paramai prompt missing %q", want)
+		}
+	}
+}

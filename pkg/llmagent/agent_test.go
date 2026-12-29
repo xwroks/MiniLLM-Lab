@@ -323,3 +323,33 @@ func TestSystemPromptContainsCharter(t *testing.T) {
 		t.Fatal("重试提示词缺少核心目标")
 	}
 }
+
+func TestShortTermPriorityInAllPrompts(t *testing.T) {
+	cfg := config.DefaultConfig()
+	ag := &Agent{cfg: cfg, dp: fakeProvider{}}
+	cases := []struct {
+		name string
+		in   Input
+	}{
+		{"plan-review", Input{Cfg: cfg, PlanMode: true, StrategyBrief: "草案"}},
+		{"plan-auto", Input{Cfg: cfg, PlanMode: true}},
+		{"review", Input{Cfg: cfg, StrategyBrief: "草案"}},
+		{"auto", Input{Cfg: cfg}},
+	}
+	for _, tc := range cases {
+		ag.cur = tc.in
+		p := ag.systemPrompt()
+		for _, want := range []string{"短期（1–2个交易日）", "长期"} {
+			if !strings.Contains(p, want) {
+				t.Fatalf("%s prompt missing %q", tc.name, want)
+			}
+		}
+	}
+	if !strings.Contains(ag.retrySystemPrompt(), "短期（1–2个交易日）获利优先") {
+		t.Fatal("retry prompt missing short-term priority")
+	}
+	ctx := ag.contextText(Input{Cfg: cfg, Acct: &model.Account{}, Mode: "auto"})
+	if !strings.Contains(ctx, "【决策优先级】") || !strings.Contains(ctx, "短期（1–2个交易日）获利优先") {
+		t.Fatalf("context missing decision priority: %s", ctx)
+	}
+}
