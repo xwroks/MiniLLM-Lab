@@ -387,6 +387,8 @@ func TestBuyVetoReason(t *testing.T) {
 		"不放弃买入机会，批准",
 		"未否决该买入，按草案执行",
 		"不建议否决该买入，按草案执行",
+		"草案为熊市受控低吸卫星仓，评分55≥45、盈亏比2.61≥1.8、2日EV-0.09%≥-0.5%，三项卫星门槛均满足，按规则不得仅因EV2为负否决；系统限价买区低吸，批准买入",
+		"按规则不得因EV2为负而否决该卫星仓买入",
 	}
 	for _, thesis := range ok {
 		d := model.Decision{Code: "sh600000", Action: "buy", Confidence: 0.7, Reason: thesis}
