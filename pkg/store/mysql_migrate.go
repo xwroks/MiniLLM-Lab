@@ -16,6 +16,12 @@ type mysqlMigration struct {
 	Apply func(*sql.DB) error
 }
 
+// legacyMySQLMigration 判断是否属于已并入静态 schema 的历史迁移（01-10）。
+// 这些迁移只在全新库登记标记，不再重复执行；11 及之后的迁移全部按标记自动执行。
+func legacyMySQLMigration(id string) bool {
+	return id <= "20261221_10_rebuild_23_tables"
+}
+
 var mysqlSchemaMigrations = []mysqlMigration{
 	{
 		ID:    "20261219_01_schema_compact_types",
@@ -133,7 +139,10 @@ func runMySQLMigrations(db *sql.DB) error {
 		if applied[m.ID] {
 			continue
 		}
-		if m.ID == "20261221_10_rebuild_23_tables" || m.ID == "20261224_11_drop_param_ai_json" || strings.HasPrefix(m.ID, "20261229_") {
+		if !legacyMySQLMigration(m.ID) {
+			if m.Apply == nil {
+				return fmt.Errorf("mysql migration %s: missing apply function", m.ID)
+			}
 			if err := m.Apply(db); err != nil {
 				return fmt.Errorf("mysql migration %s: %w", m.ID, err)
 			}
