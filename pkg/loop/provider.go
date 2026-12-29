@@ -149,7 +149,9 @@ func (p *provider) Universe() []string {
 	}
 	out := make([]string, 0, len(pool))
 	quotes := map[string]model.Stock{}
-	if p.gw != nil {
+	// 生产环境 riskInfo 已带全市场快照名称，无需为整池再拉一次实时报价；
+	// 仅在没有 riskInfo 的测试/降级环境用报价补名称。
+	if s != nil && riskInfo == nil && p.gw != nil {
 		if qs, err := p.gw.GetQuotes(pool); err == nil {
 			quotes = qs
 		}

@@ -127,7 +127,7 @@ func DeepScan(ctx context.Context, snap *marketboard.Snapshot, scope *eligibilit
 				deep := deepScore(m)
 				item := DeepItem{
 					Code: s.Code, Name: s.Name, Industry: s.Industry, Price: m.Price,
-					Score: round1(base.Score*0.45 + deep*0.55), SnapshotScore: base.Score,
+					Score: round1(base.Score*0.25 + deep*0.75), SnapshotScore: base.Score,
 					DeepScore: round1(deep), ATRPct: m.ATRPct, Ret20: m.Ret20, RSI: m.RSI,
 					VolumeRatio: m.VolRatio, Bars: m.Bars, Setup: deepSetup(m),
 				}
@@ -185,7 +185,8 @@ func deepScore(m strategy.Metrics) float64 {
 	mom := clamp(50+m.Ret20*220, 0, 100)
 	rsiScore := clamp(100-math.Abs(m.RSI-58)*2.5, 0, 100)
 	volScore := clamp(m.VolRatio*32, 0, 100)
-	atrScore := clamp(100-math.Abs(m.ATRPct-0.035)/0.035*55, 0, 100)
+	// 强势趋势股天然高波动，波动率惩罚放宽到 4% 目标/5% 带宽，避免高弹性领涨股被一票压低。
+	atrScore := clamp(100-math.Abs(m.ATRPct-0.04)/0.05*55, 0, 100)
 	return trend*0.35 + mom*0.20 + rsiScore*0.15 + volScore*0.15 + atrScore*0.15
 }
 

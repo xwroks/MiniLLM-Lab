@@ -177,8 +177,9 @@ func (a *app) applyDeepScores(res *opportunity.Result) {
 			}
 			items[i].DeepScore = d.DeepScore
 			items[i].DeepSetup = d.Setup
-			items[i].Score = round1Deep(items[i].Score*0.55 + d.Score*0.45)
-			items[i].QuantScore = round1Deep(items[i].QuantScore*0.55 + d.Score*0.45)
+			// 深析分以趋势/动量/量能为核心（75%），快照基础分只保留 25%，避免低估值银行股长期霸榜。
+			items[i].Score = round1Deep(items[i].QuantScore*0.25 + d.DeepScore*0.75)
+			items[i].QuantScore = round1Deep(items[i].QuantScore)
 		}
 		sort.SliceStable(items, func(i, j int) bool {
 			if items[i].Score != items[j].Score {

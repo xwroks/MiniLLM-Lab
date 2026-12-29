@@ -21,10 +21,11 @@ const (
 	opportunityLLMTTL            = 10 * time.Minute
 	opportunityGlobalTTL         = 60 * time.Second
 	opportunityGlobalFallbackTTL = 3 * time.Hour
-	// 选池扩容 P1 档：短线粗筛 240 + 中线机会榜 160，上限 320；可用环境变量回退到 160 或扩到 800。
-	opportunityUniverseDefaultLimit = 320
-	opportunityUniverseMinLimit     = 80
-	opportunityUniverseMaxLimit     = 800
+	// 默认不再截断：全市场通过基础过滤的股票全部进入决策池，再由 provider 按账号资格过滤。
+	// 必要时可用 AIGULING_OPPORTUNITY_UNIVERSE_LIMIT 显式设置上限（0=不截断）。
+	opportunityUniverseDefaultLimit = 0
+	opportunityUniverseMinLimit     = 0
+	opportunityUniverseMaxLimit     = 6000
 )
 
 // cachedOpportunityUniverse 在全市场快照抓取失败时复用同一交易日内最近一次有效动态候选池，
@@ -318,8 +319,8 @@ func opportunityUniverseLimit() int {
 	return limit
 }
 
-// dynamicOpportunityUniverse 供 AI 决策使用：全市场快照先做短线粗筛（默认上限 75%），
-// 再合并中线机会榜，去重后最多 320 只；不绑定任何自选池。
+// dynamicOpportunityUniverse 供 AI 决策使用：全市场快照通过基础可交易性过滤后全部纳入，
+// 不再按 320 只截断；各账号的交易资格过滤由 provider.Universe 在决策层完成。
 // 扫描失败返回空，provider 会自动回退管理员核心池。
 func (a *app) dynamicOpportunityUniverse() []string {
 	now := time.Now()
@@ -345,53 +346,14 @@ func (a *app) dynamicOpportunityUniverse() []string {
 		}
 		return nil
 	}
-	res := opportunity.Scan(snap, nil, opportunity.DefaultCandidates)
-	limit := opportunityUniverseLimit()
-	shortLimit := limit * 3 / 4
-	if shortLimit < 40 {
-		shortLimit = 40
-	}
-	shortCodes := opportunity.ShortTermCodes(snap, shortLimit)
-	longCodes := codesFromResult(res.Candidates)
-	codes := mergeUniverseCodes(shortCodes, longCodes, limit)
+	codes := opportunity.CandidateUniverseCodes(snap, opportunityUniverseLimit())
 
 	a.oppCache.mu.Lock()
-	a.oppCache.global = &res
+	a.oppCache.global = &opportunity.Result{}
 	a.oppCache.globalCodes = append([]string(nil), codes...)
 	a.oppCache.globalAt = time.Now()
 	a.oppCache.globalAsOf = snap.AsOf.Format(time.RFC3339)
 	a.oppCache.globalErr = ""
 	a.oppCache.mu.Unlock()
 	return codes
-}
-
-// mergeUniverseCodes 先保短线池，再补中线机会榜，按上限去重。
-func mergeUniverseCodes(primary, secondary []string, limit int) []string {
-	if limit <= 0 {
-		return nil
-	}
-	seen := make(map[string]bool, limit)
-	out := make([]string, 0, limit)
-	add := func(list []string) {
-		for _, code := range list {
-			if code == "" || seen[code] || len(out) >= limit {
-				continue
-			}
-			seen[code] = true
-			out = append(out, code)
-		}
-	}
-	add(primary)
-	add(secondary)
-	return out
-}
-
-func codesFromResult(items []opportunity.Item) []string {
-	out := make([]string, 0, len(items))
-	for i := range items {
-		if items[i].Code != "" {
-			out = append(out, items[i].Code)
-		}
-	}
-	return out
 }

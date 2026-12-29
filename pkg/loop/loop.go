@@ -753,15 +753,45 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 		codes = append(codes, p.Code)
 	}
 	seen := map[string]bool{}
-	bars := map[string][]model.Bar{}
+	unique := make([]string, 0, len(codes))
 	for _, c := range codes {
 		if c == "" || seen[c] {
 			continue
 		}
 		seen[c] = true
-		if b := l.prov.Bars(c, 120); len(b) > 0 {
-			bars[c] = b
+		unique = append(unique, c)
+	}
+	bars := make(map[string][]model.Bar, len(unique))
+	if len(unique) < 200 {
+		for _, c := range unique {
+			if b := l.prov.Bars(c, 120); len(b) > 0 {
+				bars[c] = b
+			}
 		}
+	} else {
+		// 全市场选池展开后逐票 K 线改为小并发抓取；gateway 已按标的分锁，不同代码互不阻塞。
+		const barWorkers = 4
+		jobs := make(chan string)
+		var mu sync.Mutex
+		var wg sync.WaitGroup
+		for w := 0; w < barWorkers; w++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for c := range jobs {
+					if b := l.prov.Bars(c, 120); len(b) > 0 {
+						mu.Lock()
+						bars[c] = b
+						mu.Unlock()
+					}
+				}
+			}()
+		}
+		for _, c := range unique {
+			jobs <- c
+		}
+		close(jobs)
+		wg.Wait()
 	}
 	if ensureUniverseQuotes {
 		missing := make([]string, 0, len(bars))

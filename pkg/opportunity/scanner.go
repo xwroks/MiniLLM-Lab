@@ -18,7 +18,7 @@ const (
 	CategoryGrowth = "growth"
 	CategoryWatch  = "watch"
 
-	DefaultCandidates = 160
+	DefaultCandidates = 200
 	DefaultPicks      = 50
 )
 
@@ -88,7 +88,7 @@ type Result struct {
 // Scan 从全市场快照中扫描机会。scope 为 nil 时视为全市场（管理员/研究视角）。
 // 候选只包含当前账号有资格交易的板块与股票，且排除 ST、新股、停牌、涨跌停。
 func Scan(snap *marketboard.Snapshot, scope *eligibility.Scope, candidateLimit int) Result {
-	if candidateLimit <= 0 || candidateLimit > 200 {
+	if candidateLimit <= 0 || candidateLimit > 300 {
 		candidateLimit = DefaultCandidates
 	}
 	res := Result{
@@ -166,9 +166,9 @@ func Scan(snap *marketboard.Snapshot, scope *eligibility.Scope, candidateLimit i
 		return watchPool[i].Risk > watchPool[j].Risk
 	})
 
-	// 候选配额：核心 40%、成长 33%、观察剩余；不足时从全量高分池补足。
-	wantCore := int(math.Ceil(float64(candidateLimit) * 0.40))
-	wantGrowth := int(math.Ceil(float64(candidateLimit) * 0.33))
+	// 候选配额：核心 30%、成长/趋势 50%、观察 20%，给强势趋势股足够曝光。
+	wantCore := int(math.Ceil(float64(candidateLimit) * 0.30))
+	wantGrowth := int(math.Ceil(float64(candidateLimit) * 0.50))
 	wantWatch := candidateLimit - wantCore - wantGrowth
 	seen := make(map[string]bool, candidateLimit)
 	list := make([]Item, 0, candidateLimit)
@@ -198,7 +198,7 @@ func Scan(snap *marketboard.Snapshot, scope *eligibility.Scope, candidateLimit i
 	})
 	res.Candidates = list
 
-	// 今日优选：20 核心 + 15 成长 + 15 观察，保证风格分散。
+	// 今日优选：15 核心 + 25 成长/趋势 + 10 观察，保证风格分散且不漏强势股。
 	picks := make([]Item, 0, DefaultPicks)
 	pickSeen := make(map[string]bool, DefaultPicks)
 	takePick := func(pool []Item, n int) {
@@ -211,9 +211,9 @@ func Scan(snap *marketboard.Snapshot, scope *eligibility.Scope, candidateLimit i
 			n--
 		}
 	}
-	takePick(corePool, 20)
-	takePick(growthPool, 15)
-	takePick(watchPool, 15)
+	takePick(corePool, 15)
+	takePick(growthPool, 25)
+	takePick(watchPool, 10)
 	if len(picks) < DefaultPicks {
 		takePick(corePool, DefaultPicks)
 		takePick(growthPool, DefaultPicks)
@@ -228,7 +228,9 @@ func coreCondition(it Item) bool {
 }
 
 func growthCondition(it Item) bool {
-	return it.Risk < 70 && it.Score >= 50 && it.PE > 0 && it.Pct < 8 && it.Pct > -5
+	// 趋势/成长池不再用 PE>0 或 Pct<8 一刀切排除强势股与亏损成长股；
+	// 涨跌停等不可交易状态已在 candidate 硬过滤中处理。
+	return it.Risk < 85 && it.Score >= 40 && it.Pct > -6 && it.Pct < 9.8
 }
 
 // candidate 负责硬过滤：资格、风险、可交易性和最低流动性。
@@ -253,7 +255,9 @@ func buildItem(s *marketboard.Stock) Item {
 	score := compositeScore(s)
 	low, high := expectedRange(score, s.RiskScore)
 	mom := momentumScore(s)
-	growth := mom*0.45 + score*0.25 + clamp(100-s.RiskScore, 0, 100)*0.15 + clamp(s.Turnover*4, 0, 100)*0.15
+	liq := liquidityScore(s.Amount)
+	// 成长池以趋势动量为主，估值只保留小权重，避免强势股因 PE/60 日涨幅被压低。
+	growth := mom*0.55 + score*0.15 + liq*0.10 + clamp(100-s.RiskScore, 0, 100)*0.10 + clamp(s.Turnover*4, 0, 100)*0.10
 	watch := clamp(s.RiskScore, 0, 100)*0.50 + clamp(s.SpeculationScore, 0, 100)*0.30 + clamp(100-score, 0, 100)*0.20
 	it := Item{
 		Code: s.Code, Code6: s.Code6, Name: s.Name, Board: s.Board, Market: s.Market,
@@ -284,8 +288,9 @@ func compositeScore(s *marketboard.Stock) float64 {
 	mom := momentumScore(s)
 	risk := clamp(s.RiskScore, 0, 100)
 
-	// 多因子加权：质量/长期/流动性/估值/动量，风险作为扣分项而非单独选股条件。
-	score := conf*0.26 + long*0.18 + liq*0.14 + val*0.14 + mom*0.18 + (100-risk)*0.10
+	// 多因子加权：提高趋势动量与资金的权重，降低估值与大盘股偏好；
+	// 这样 60 日强势、放量、资金流入的股票能获得更高质量评分。
+	score := conf*0.18 + long*0.12 + liq*0.12 + val*0.08 + mom*0.38 + (100-risk)*0.12
 	// 高投机分不直接加分，避免排行榜被短线情绪绑架。
 	if s.SpeculationScore >= 80 {
 		score -= 3
@@ -334,20 +339,18 @@ func valuationScore(pe, pb float64) float64 {
 }
 
 func momentumScore(s *marketboard.Stock) float64 {
-	trend := 50.0
+	trend := 45.0
 	switch {
 	case s.Pct60 >= -20 && s.Pct60 < 0:
 		trend = 45
 	case s.Pct60 >= 0 && s.Pct60 <= 20:
-		trend = 78
-	case s.Pct60 > 20 && s.Pct60 <= 40:
+		trend = 68
+	case s.Pct60 > 20 && s.Pct60 <= 50:
 		trend = 86
-	case s.Pct60 > 40 && s.Pct60 <= 60:
-		trend = 66
-	case s.Pct60 > 60 && s.Pct60 <= 80:
-		trend = 38
-	case s.Pct60 > 80:
-		trend = 18
+	case s.Pct60 > 50 && s.Pct60 <= 100:
+		trend = 92
+	case s.Pct60 > 100:
+		trend = 76
 	}
 	day := 65.0
 	switch {
@@ -358,9 +361,9 @@ func momentumScore(s *marketboard.Stock) float64 {
 	case s.Pct >= -1 && s.Pct <= 4:
 		day = 76
 	case s.Pct > 4 && s.Pct <= 7:
-		day = 55
+		day = 84
 	case s.Pct > 7:
-		day = 32
+		day = 76
 	}
 	volume := 50.0
 	switch {
@@ -419,6 +422,9 @@ func thesis(s *marketboard.Stock) string {
 	}
 	if s.Pct60 >= 0 && s.Pct60 <= 40 {
 		drivers = append(drivers, "中期趋势健康")
+	}
+	if s.Pct60 > 40 {
+		drivers = append(drivers, "强势趋势")
 	}
 	if s.Pct >= 0 && s.Pct <= 5 {
 		drivers = append(drivers, "当日温和走强")

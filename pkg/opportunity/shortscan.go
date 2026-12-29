@@ -142,6 +142,40 @@ func ShortTermCodes(snap *marketboard.Snapshot, limit int) []string {
 	return out
 }
 
+// CandidateUniverseCodes 返回全市场通过基础可交易性过滤的全部代码，供决策层按账号资格二次过滤。
+// limit<=0 表示不截断；显式设置上限时按成交额降序截取，仅作为回退/限流开关。
+func CandidateUniverseCodes(snap *marketboard.Snapshot, limit int) []string {
+	if snap == nil || len(snap.Stocks) == 0 {
+		return nil
+	}
+	type entry struct {
+		code string
+		amt  float64
+	}
+	list := make([]entry, 0, len(snap.Stocks))
+	for i := range snap.Stocks {
+		s := &snap.Stocks[i]
+		if !candidate(s, nil) {
+			continue
+		}
+		list = append(list, entry{code: s.Code, amt: s.Amount})
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		if math.Abs(list[i].amt-list[j].amt) > 0.001 {
+			return list[i].amt > list[j].amt
+		}
+		return list[i].code < list[j].code
+	})
+	if limit > 0 && len(list) > limit {
+		list = list[:limit]
+	}
+	out := make([]string, 0, len(list))
+	for _, x := range list {
+		out = append(out, x.code)
+	}
+	return out
+}
+
 func clampF(v, lo, hi float64) float64 {
 	if v < lo {
 		return lo

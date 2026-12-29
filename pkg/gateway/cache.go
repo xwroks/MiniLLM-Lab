@@ -15,7 +15,6 @@ import (
 type Gateway struct {
 	sources []*sourceState
 	fetchMu sync.Mutex
-	chartMu sync.Mutex
 
 	mu              sync.RWMutex
 	quotes          map[string]model.Stock
@@ -25,6 +24,8 @@ type Gateway struct {
 	bars            map[string][]model.Bar
 	barsTime        map[string]time.Time
 	charts          map[string]chartCache
+	chartLocks      sync.Map   // key(code|period) -> *sync.Mutex，按标的并发抓取，互不阻塞
+	probeMu         sync.Mutex // 图表源探测串行化，避免冷启动并发重复探测
 	chartProbeAt    time.Time
 	ttl             time.Duration
 
@@ -522,8 +523,9 @@ func (g *Gateway) GetChart(code, period string, count int) ([]model.Bar, string,
 		return bars, src, latency, nil
 	}
 
-	g.chartMu.Lock()
-	defer g.chartMu.Unlock()
+	keyLock := g.chartKeyLock(key)
+	keyLock.Lock()
+	defer keyLock.Unlock()
 	if bars, src, latency, ok := g.cachedChart(key, count, ttl); ok {
 		return bars, src, latency, nil
 	}
@@ -544,6 +546,8 @@ func (g *Gateway) GetChart(code, period string, count int) ([]model.Bar, string,
 	}
 
 	// 首次或到期：并发探测所有支持图表的源，取最快成功结果。
+	// 探测阶段全局串行，数据抓取阶段按 key 并发，避免 1800 只股票被全局锁串行拖到分钟级。
+	g.probeMu.Lock()
 	g.mu.RLock()
 	probe := g.chartProbeAt.IsZero() || time.Since(g.chartProbeAt) >= chartProbeInterval
 	g.mu.RUnlock()
@@ -553,11 +557,13 @@ func (g *Gateway) GetChart(code, period string, count int) ([]model.Bar, string,
 			g.mu.Lock()
 			g.chartProbeAt = time.Now()
 			g.mu.Unlock()
+			g.probeMu.Unlock()
 			g.storeChart(key, bars, src, latency)
 			return bars, src, latency, nil
 		}
 		// 探测失败则退化为按已测延迟顺序尝试。
 	}
+	g.probeMu.Unlock()
 
 	var errs []string
 	for _, st := range g.orderedChartSources() {
@@ -583,6 +589,11 @@ func (g *Gateway) GetChart(code, period string, count int) ([]model.Bar, string,
 		errs = []string{"no chart source available"}
 	}
 	return nil, "", 0, fmt.Errorf("all chart sources failed: %s", strings.Join(errs, "; "))
+}
+
+func (g *Gateway) chartKeyLock(key string) *sync.Mutex {
+	v, _ := g.chartLocks.LoadOrStore(key, &sync.Mutex{})
+	return v.(*sync.Mutex)
 }
 
 func (g *Gateway) hasChartSources() bool {

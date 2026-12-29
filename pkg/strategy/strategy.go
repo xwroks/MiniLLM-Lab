@@ -1946,10 +1946,30 @@ func entryZone(c Candidate, stopDist, vwap, dayPos float64) (entry, low float64)
 	return entry, low
 }
 
-// bearDipEligible 空头状态下的受控超跌低吸打分制（6项满足4项即可）：
-// RSI≤35、价格≤MA20-1ATR、缩量≤1.15、站上VWAP×0.98、日内位0.2–0.85、5日跌幅≥-12%；
-// 同时保留硬闸门（VWAP、RSI≤40、5日跌幅≥-15%、不在日内高位/低位），避免接飞刀和追高。
+// strongTrendMetrics 判断强势趋势结构：均线多头排列、20 日相对强势、量能配合且未过度偏离 MA10。
+// 用于 BearDip 不再一刀切排除强势股，以及 Swing 形态的强势趋势通道。
+func strongTrendMetrics(m Metrics) bool {
+	if m.MA5 <= 0 || m.MA10 <= 0 || m.MA20 <= 0 || m.MA60 <= 0 || m.ATR <= 0 {
+		return false
+	}
+	if m.ATRPct < 0.008 || m.ATRPct > 0.12 {
+		return false
+	}
+	if m.RSI < 50 || m.RSI > 86 || m.Ret20 < 0.05 || m.Ret20 > 1.20 {
+		return false
+	}
+	if m.Price <= m.MA20 || m.Price > m.MA10+3.0*m.ATR {
+		return false
+	}
+	return m.MA5 > m.MA10 && m.MA10 > m.MA20 && m.MA20 > m.MA60 && m.Slope20 > 0 && m.VolRatio >= 0.8
+}
+
+// bearDipEligible 空头状态下的候选资格：保留受控超跌低吸，同时放行强势趋势股。
+// 强趋势股由风险预算 ×0.65、单票权重 ×0.75、EV2/评分与执行层约束控制追高风险，不再被 RSI≤40 误杀。
 func bearDipEligible(m Metrics, q model.Stock, dayPos, vwap float64) bool {
+	if strongTrendMetrics(m) && dayPos >= 0.15 && dayPos <= 0.96 && (vwap <= 0 || q.Price >= vwap*0.98) {
+		return true
+	}
 	if m.MA20 <= 0 || m.ATR <= 0 || vwap <= 0 {
 		return false
 	}
@@ -2019,6 +2039,10 @@ func kindEligible(kind string, m Metrics, q model.Stock, cfg Config) bool {
 	case KindSwing:
 		if m.MA20 <= 0 || m.MA60 <= 0 || m.ATRPct < 0.008 || m.ATRPct > cfg.MaxATRPct*1.1 {
 			return false
+		}
+		// 强势趋势通道：均线多头 + 相对强势，放宽 20 日涨幅与 MA10 偏离的旧上限（仍拒绝 RSI>86/偏离>3ATR 的过热脉冲）。
+		if cfg.Experiment.SwingV2Variant == 0 && strongTrendMetrics(m) {
+			return true
 		}
 		if m.RSI > 84 || m.Ret20 > cfg.MaxRet20 {
 			return false
@@ -2138,17 +2162,19 @@ func scoreByKind(kind string, m Metrics, q model.Stock, idxRet20 float64) (float
 			setup, setupScore = "平台突破", 82
 		}
 		penalty := 0.0
-		if m.RSI > 78 {
+		// 强势趋势股的高 RSI/高 20 日涨幅是超额收益来源，不再重罚；
+		// 只在极端过热（RSI>84、20 日翻倍、5 日急涨、ATR>9%）时温和扣分，风险交由止损距离与风险预算控制。
+		if m.RSI > 84 {
+			penalty += 5
+		}
+		if m.Ret20 > 0.70 {
+			penalty += math.Min(10, (m.Ret20-0.70)*100)
+		}
+		if m.Ret5 > 0.18 {
 			penalty += 6
 		}
-		if m.Ret20 > 0.35 {
-			penalty += (m.Ret20 - 0.35) * 100
-		}
-		if m.Ret5 > 0.12 {
-			penalty += 8
-		}
-		if m.ATRPct > 0.07 {
-			penalty += (m.ATRPct - 0.07) * 300
+		if m.ATRPct > 0.09 {
+			penalty += (m.ATRPct - 0.09) * 250
 		}
 		score := trend*0.18 + mom5*0.25 + rs*0.15 + vol*0.17 + liq*0.08 + setupScore*0.17 - penalty
 		return clamp(score, 0, 100), setup, reason

@@ -30,14 +30,14 @@ func TestApplyDeepScoresBlendsRecentResult(t *testing.T) {
 	if res.Analysis != "quant+deep" {
 		t.Fatalf("analysis not marked: %s", res.Analysis)
 	}
-	if got := res.Candidates[0].Score; got != 63.5 {
-		t.Fatalf("candidate score = %.1f, want 63.5", got)
+	if got := res.Candidates[0].Score; got != 72.5 {
+		t.Fatalf("candidate score = %.1f, want 72.5", got)
 	}
 	if got := res.Candidates[0].DeepSetup; got != "趋势放量" {
 		t.Fatalf("deep setup = %q", got)
 	}
-	if got := res.Picks[0].Score; got != 63.5 {
-		t.Fatalf("pick score = %.1f, want 63.5", got)
+	if got := res.Picks[0].Score; got != 72.5 {
+		t.Fatalf("pick score = %.1f, want 72.5", got)
 	}
 }
 
