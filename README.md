@@ -159,7 +159,7 @@ uv run MiniLLM-Lab train dpo
 - 语料写到 `data/raw/synthetic/`，不会覆盖你的真实数据；
 - 想看真实数据训练效果时，改用 `uv run MiniLLM-Lab prepare` 即可。
 
-> **教程版本**：[V1 49 章（教程版 1.0.39 / 代码版 1.26.134）](docs/v1/site/index.html)。
+> **教程版本**：[V1 49 章（教程版 1.0.40 / 代码版 1.26.135）](docs/v1/site/index.html)。
 >
 > 默认入口 `docs/index.html` 指向 V1；兼容性见 [docs/v1/COMPATIBILITY.md](docs/v1/COMPATIBILITY.md)。
 > 教程版号（`docs/v1/VERSION`）与共享代码版号（`pyproject.toml`）独立演进。
@@ -349,11 +349,11 @@ MiniLLM-Lab/
 
 ## 📄 License
 
-本项目采用 **MITNC-1.0**（SPDX: `LicenseRef-MITNC-1.0`），完整条款见根目录 [LICENSE](LICENSE)；协议主页：[github.com/the-shop/mitnc](https://github.com/the-shop/mitnc)。
+本项目采用 **MITNC-1.1**（SPDX: `LicenseRef-MITNC-1.1`），完整条款见根目录 [LICENSE](LICENSE)；协议主页：[github.com/the-shop/mitnc](https://github.com/the-shop/mitnc)。
 
-- **MIT 式宽松授权**：在遵守许可条件的前提下，允许任何个人或组织免费使用、复制、修改、合并、发布、分发、再许可和销售本项目及其衍生作品；再分发时须保留版权与许可声明，并继续适用第 2 条限制条款。
-- **特定主体限制**：协议第 2 条对特定排除主体不授予任何许可或权利，并保留全部权利及文本与数据挖掘的明确选择退出声明。
-- **性质说明**：MITNC-1.0 是基于 MIT 的源码可用（source-available）许可，因存在特定主体限制而不属于 OSI 认证的开源许可。
+- **MIT 式宽松授权**：在遵守许可条件的前提下，允许任何非排除主体免费使用、复制、修改、合并、发布、分发、再许可和销售本项目及其衍生作品；再分发时须保留版权、完整许可与 SPDX 等标识，并继续适用第 2 条限制条款。
+- **行为定义排除主体（No Capture）**：协议第 2 条对在公开第三方作品上训练通用或基础模型、却对公众施加不对称研究限制或 VIP 门控的受控集团及其相关人员/服务不授予许可，并保留全部权利及文本与数据挖掘权利；停止相关行为并连续 30 天公开可验证整改后可恢复后续版本权利。
+- **性质说明**：MITNC-1.1 是基于 MIT 的源码可用（source-available）许可，因按行为排除特定主体而不属于 OSI 认证的开源许可。
 
 第三方组件与致谢：
 

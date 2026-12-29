@@ -38,7 +38,7 @@ def test_license_file_exists_and_declares_mitnc():
     license_file = ROOT / "LICENSE"
     assert license_file.is_file(), "仓库缺少 LICENSE 文件"
     text = license_file.read_text(encoding="utf-8")
-    assert "SPDX-License-Identifier: LicenseRef-MITNC-1.0" in text, "LICENSE 缺少 SPDX 标识"
+    assert "SPDX-License-Identifier: LicenseRef-MITNC-1.1" in text, "LICENSE 缺少 SPDX 标识"
     assert "2. NO " in text and "EXCLUSION AND RESERVATION OF RIGHTS." in text, (
         "LICENSE 缺少第 2 条排除与权利保留条款"
     )
@@ -67,8 +67,8 @@ def test_pyproject_declares_packaging_metadata():
     license_value = project.get("license")
     if isinstance(license_value, dict):
         license_value = license_value.get("text")
-    assert license_value == "LicenseRef-MITNC-1.0", (
-        f"pyproject 许可证应为 LicenseRef-MITNC-1.0，实际 {license_value!r}"
+    assert license_value == "LicenseRef-MITNC-1.1", (
+        f"pyproject 许可证应为 LicenseRef-MITNC-1.1，实际 {license_value!r}"
     )
 
     assert project.get("authors"), "pyproject 未声明作者"

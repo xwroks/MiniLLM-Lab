@@ -159,7 +159,7 @@ uv run MiniLLM-Lab train dpo
 - The corpus is written to `data/raw/synthetic/` and never overwrites your real data;
 - To see training results on real data, switch to `uv run MiniLLM-Lab prepare`.
 
-> **Tutorial version**: [V1's 49 chapters (Tutorial v1.0.39 · Code v1.26.134)](docs/v1/site/en/index.html).
+> **Tutorial version**: [V1's 49 chapters (Tutorial v1.0.40 · Code v1.26.135)](docs/v1/site/en/index.html).
 >
 > The default entry `docs/index.html` points to V1; see [docs/v1/COMPATIBILITY.en.md](docs/v1/COMPATIBILITY.en.md) for compatibility.
 > The tutorial version (`docs/v1/VERSION`) and the shared code version (`pyproject.toml`) evolve independently.
@@ -349,11 +349,11 @@ See [docs/faq.en.md](docs/faq.en.md) for solutions to the most common problems.
 
 ## 📄 License
 
-This project is licensed under **MITNC-1.0** (SPDX: `LicenseRef-MITNC-1.0`); the full terms are in [LICENSE](LICENSE) at the repository root; license homepage: [github.com/the-shop/mitnc](https://github.com/the-shop/mitnc).
+This project is licensed under **MITNC-1.1** (SPDX: `LicenseRef-MITNC-1.1`); the full terms are in [LICENSE](LICENSE) at the repository root; license homepage: [github.com/the-shop/mitnc](https://github.com/the-shop/mitnc).
 
-- **MIT-style permissive grant**: subject to the license conditions, any person or organization may use, copy, modify, merge, publish, distribute, sublicense, and sell the project and derivative works free of charge; redistributions must retain the copyright and permission notices and continue to apply Section 2 restrictions.
-- **Specific-party restrictions**: Section 2 grants no license or rights to designated excluded parties, reserves all rights against them, and includes an express text-and-data-mining opt-out.
-- **Nature of the license**: MITNC-1.0 is an MIT-derived source-available license; because it imposes specific-party restrictions, it is not an OSI-approved open-source license.
+- **MIT-style permissive grant**: subject to the license conditions, any non-Excluded Party may use, copy, modify, merge, publish, distribute, sublicense, and sell the project and derivative works free of charge; redistributions must retain the copyright, full license, SPDX identifier, and other required notices, and continue to apply Section 2 restrictions.
+- **Conduct-based exclusions (No Capture)**: Section 2 grants no license or rights to Controlled Groups that train general-purpose or foundation models on publicly available third-party works while imposing asymmetric research restrictions or VIP gating on the public, nor to their acting personnel or covered services, and reserves all rights including text-and-data-mining rights; prospective rights resume after 30 consecutive days of publicly verifiable cure.
+- **Nature of the license**: MITNC-1.1 is an MIT-derived source-available license; because it excludes parties based on conduct, it is not an OSI-approved open-source license.
 
 Third-party components and acknowledgements:
 
