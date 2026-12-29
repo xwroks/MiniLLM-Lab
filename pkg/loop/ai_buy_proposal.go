@@ -26,7 +26,14 @@ const (
 // appendAIBuyProposals 从本轮复核结果中提取观察候选的 AI 买入提案并生成可执行决策。
 // draft 是 LLM 复核前的量化草案（用于排除草案已处理的代码），merged 是复核合并后的决策。
 func appendAIBuyProposals(acct *model.Account, draft, merged, review []model.Decision, plan *strategy.Plan, quotes map[string]model.Stock, rejects []model.ReviewRejection) ([]model.Decision, []model.ReviewRejection) {
-	if acct == nil || plan == nil || len(review) == 0 || len(plan.Candidates) == 0 {
+	if acct == nil || plan == nil || len(review) == 0 {
+		return nil, rejects
+	}
+	candPool := plan.WatchCandidates
+	if len(candPool) == 0 {
+		candPool = plan.Candidates
+	}
+	if len(candPool) == 0 {
 		return nil, rejects
 	}
 	// 只在当前空仓、量化草案没有任何买入动作时启用，且 LLM 复核合并后也不能已有买入。
@@ -49,7 +56,7 @@ func appendAIBuyProposals(acct *model.Account, draft, merged, review []model.Dec
 	}
 	byCode := map[string]strategy.Candidate{}
 	order := map[string]int{}
-	for i, c := range plan.Candidates {
+	for i, c := range candPool {
 		code := strings.ToLower(strings.TrimSpace(c.Code))
 		if code == "" || acted[code] || c.Price <= 0 {
 			continue

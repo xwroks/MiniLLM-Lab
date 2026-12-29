@@ -460,6 +460,9 @@ type Plan struct {
 	Equity           float64
 	Invested         float64
 	Candidates       []Candidate
+	// WatchCandidates 是未通过熊市低吸等量化准入门槛、但已完成评分的观察候选，
+	// 仅供交易时段 AI 自主提案小仓试探与观察；不参与量化动作生成。
+	WatchCandidates []Candidate
 	Funnel           FunnelStats
 	Holdings         []Holding
 	Actions          []Action
@@ -1590,6 +1593,7 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		c Candidate
 	}
 	var list []raw
+	var watchList []Candidate
 	funnel := FunnelStats{Universe: len(quotes)}
 	for code, q := range quotes {
 		if held[code] || q.Price <= 0 {
@@ -1618,10 +1622,13 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		funnel.Kind++
 		dayPos := intradayPos(q)
 		vwap := intradayVWAP(q)
+		// 熊市低吸未通过的候选不进入量化动作，但仍保留为观察候选，供交易时段 AI 自主提案小仓试探。
+		watchOnly := false
 		if p.Regime == RegimeBear && cfg.BearDip && !bearDipEligible(m, q, dayPos, vwap) {
-			continue
+			watchOnly = true
+		} else {
+			funnel.BearDip++
 		}
-		funnel.BearDip++
 		score, setup, reason := scoreByKind(cfg.Kind, m, q, idxRet20)
 		// 板块相对强度：同板块 20 日平均涨幅显著强于指数的候选加分，弱势板块减分。
 		sec := sectorOf(code)
@@ -1732,6 +1739,10 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		} else if cfg.LimitEntry {
 			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap, dayPos)
 		}
+		if watchOnly {
+			watchList = append(watchList, c)
+			continue
+		}
 		list = append(list, raw{c})
 		funnel.Ranked++
 	}
@@ -1753,6 +1764,22 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 	for _, r := range list {
 		out = append(out, r.c)
 	}
+	// 观察候选按与正式候选相同的 2 日 EV/评分口径排序，最多保留 8 只供 AI 小仓提案。
+	sort.SliceStable(watchList, func(i, j int) bool {
+		if cfg.EnableT1Rotation {
+			if math.Abs(watchList[i].EV2-watchList[j].EV2) > 0.0001 {
+				return watchList[i].EV2 > watchList[j].EV2
+			}
+		}
+		if math.Abs(watchList[i].Score-watchList[j].Score) > 0.001 {
+			return watchList[i].Score > watchList[j].Score
+		}
+		return quotes[watchList[i].Code].Amount > quotes[watchList[j].Code].Amount
+	})
+	if len(watchList) > 8 {
+		watchList = watchList[:8]
+	}
+	p.WatchCandidates = watchList
 	return out
 }
 
@@ -2398,7 +2425,14 @@ func (p *Plan) Brief() string {
 // WatchBrief 输出未进入量化动作的观察候选，仅用于交易时段 AI 自主提案的小仓试探复核。
 // 最多列 5 只；股数、止损与限价由系统按卫星仓规则重算，不采用模型输出。
 func (p *Plan) WatchBrief() string {
-	if p == nil || len(p.Candidates) == 0 {
+	if p == nil {
+		return ""
+	}
+	pool := p.WatchCandidates
+	if len(pool) == 0 {
+		pool = p.Candidates
+	}
+	if len(pool) == 0 {
 		return ""
 	}
 	acted := map[string]bool{}
@@ -2407,7 +2441,7 @@ func (p *Plan) WatchBrief() string {
 	}
 	var b strings.Builder
 	n := 0
-	for _, c := range p.Candidates {
+	for _, c := range pool {
 		if acted[strings.ToLower(strings.TrimSpace(c.Code))] || c.Price <= 0 {
 			continue
 		}
