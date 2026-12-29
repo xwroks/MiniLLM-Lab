@@ -61,6 +61,28 @@ func TestAIBuyProposalBuildsSatelliteSizedLimitDecision(t *testing.T) {
 	}
 }
 
+func TestAIBuyProposalAllowsOneLotWhenSingleWeightUnderOneLot(t *testing.T) {
+	acct := &model.Account{Cash: 100000}
+	plan := aiProposalTestPlan()
+	plan.Candidates = []strategy.Candidate{{
+		Code: "sz002352", Name: "顺丰控股", Price: 34.50, Stop: 32.90, Target: 38.0, ATR: 0.8,
+		Score: 70, RR2: 3.78, EV2: 0.0062, Entry: 34.36, EntryLow: 34.14,
+		DayPos: 16, Odds: 3.78, EntryStyle: "pullback", Upside2Pct: 12,
+	}}
+	review := []model.Decision{{Code: "sz002352", Action: "buy", Confidence: 0.67, Reason: "评分最高且缩量回踩MA5"}}
+	quotes := map[string]model.Stock{"sz002352": {Code: "sz002352", Name: "顺丰控股", Price: 34.50}}
+	got, rejects := appendAIBuyProposals(acct, nil, nil, review, plan, quotes, nil)
+	if len(got) != 1 {
+		t.Fatalf("高价股应按 1 手兜底生成提案, rejects=%+v", rejects)
+	}
+	if got[0].Shares != 100 || got[0].Price*float64(got[0].Shares) > 100000*0.05+0.001 {
+		t.Fatalf("应 100 股且不超过卫星仓5%%总上限: %+v", got[0])
+	}
+	if got[0].OrderType != "limit" || math.Abs(got[0].LimitPrice-34.36) > 1e-9 {
+		t.Fatalf("应使用观察候选买区限价 34.36: %+v", got[0])
+	}
+}
+
 func TestAIBuyProposalGuards(t *testing.T) {
 	quotes := map[string]model.Stock{"sz002197": {Code: "sz002197", Name: "证通电子", Price: 10}}
 	review := []model.Decision{{Code: "sz002197", Action: "buy", Confidence: 0.72, Reason: "催化明确"}}

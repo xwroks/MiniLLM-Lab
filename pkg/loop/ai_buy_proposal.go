@@ -194,6 +194,13 @@ func buildAIBuyDecision(acct *model.Account, c strategy.Candidate, q model.Stock
 	}
 	shares := int(room/price/100) * 100
 	if shares <= 0 {
+		// A 股整手约束：2.5% 单只额度不足 100 股时，允许按 1 手建仓，
+		// 但总金额不得超过卫星仓 5% 总资金上限，避免高价股永远无法小仓试探。
+		if maxTotal := equity * cfg.SatelliteMaxWeight; maxTotal > 0 && price*100 <= maxTotal+0.001 {
+			shares = 100
+		}
+	}
+	if shares <= 0 {
 		return model.Decision{}, false
 	}
 	if maxHeat := equity * cfg.MaxPortfolioHeat; maxHeat > 0 {
