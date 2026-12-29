@@ -278,7 +278,22 @@ func (c *Client) openAITools(ctx context.Context, system string, msgs []Message,
 func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Message, tools []Tool) (*ChatResult, error) {
 	type block map[string]any
 	var conv []map[string]any
-	for _, m := range msgs {
+	for i := 0; i < len(msgs); {
+		m := msgs[i]
+		// Anthropic 协议要求同一 assistant 消息里的多个 tool_use 必须由紧随其后的
+		// 单条 user 消息中的多个 tool_result 一次性应答；连续 tool 消息合并为一个块数组，
+		// 否则多工具并行轮次（如 DeepSeek Anthropic 兼容接口）会返回 400。
+		if m.Role == "tool" {
+			var blocks []block
+			for i < len(msgs) && msgs[i].Role == "tool" {
+				blocks = append(blocks, block{
+					"type": "tool_result", "tool_use_id": msgs[i].ToolCallID, "content": msgs[i].Content,
+				})
+				i++
+			}
+			conv = append(conv, map[string]any{"role": "user", "content": blocks})
+			continue
+		}
 		switch m.Role {
 		case "assistant":
 			var blocks []block
@@ -291,13 +306,10 @@ func (c *Client) anthropicTools(ctx context.Context, system string, msgs []Messa
 				blocks = append(blocks, block{"type": "tool_use", "id": tc.ID, "name": tc.Name, "input": input})
 			}
 			conv = append(conv, map[string]any{"role": "assistant", "content": blocks})
-		case "tool":
-			conv = append(conv, map[string]any{"role": "user", "content": []block{
-				{"type": "tool_result", "tool_use_id": m.ToolCallID, "content": m.Content},
-			}})
 		default:
 			conv = append(conv, map[string]any{"role": "user", "content": m.Content})
 		}
+		i++
 	}
 	maxTokens, thinking := c.anthropicRequestLimits()
 	body := map[string]any{"model": c.Model, "system": system, "max_tokens": maxTokens, "messages": conv, "stream": true}
