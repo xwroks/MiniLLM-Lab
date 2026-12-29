@@ -24,6 +24,30 @@ func TestPreopenIntervalFloor(t *testing.T) {
 	}
 }
 
+func TestPreopenWindowFixedSlots(t *testing.T) {
+	loc := time.FixedZone("CST", 8*3600)
+	cases := []struct {
+		name string
+		at   time.Time
+		want bool
+	}{
+		{"overnight skipped", time.Date(2026, 12, 29, 3, 0, 0, 0, loc), false},
+		{"preopen before window", time.Date(2026, 12, 29, 9, 9, 59, 0, loc), false},
+		{"preopen start", time.Date(2026, 12, 29, 9, 10, 0, 0, loc), true},
+		{"preopen last minute", time.Date(2026, 12, 29, 9, 24, 59, 0, loc), true},
+		{"lunch skipped", time.Date(2026, 12, 29, 12, 0, 0, 0, loc), false},
+		{"after close before window", time.Date(2026, 12, 29, 15, 4, 59, 0, loc), false},
+		{"after close start", time.Date(2026, 12, 29, 15, 5, 0, 0, loc), true},
+		{"after close last minute", time.Date(2026, 12, 29, 16, 29, 59, 0, loc), true},
+		{"after close window closed", time.Date(2026, 12, 29, 16, 30, 0, 0, loc), false},
+	}
+	for _, tc := range cases {
+		if _, got := preopenWindow(tc.at); got != tc.want {
+			t.Errorf("%s: preopenWindow(%v)=%v want %v", tc.name, tc.at, got, tc.want)
+		}
+	}
+}
+
 func TestPreopenDueUsesPersistedPlanAfterRestart(t *testing.T) {
 	now := time.Date(2026, 12, 23, 19, 20, 0, 0, time.FixedZone("CST", 8*3600))
 	gap := 60 * time.Minute

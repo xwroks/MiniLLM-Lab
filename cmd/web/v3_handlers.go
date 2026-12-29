@@ -1430,8 +1430,24 @@ func (a *app) autoTick(ctx context.Context) {
 // 几乎相同的盘前计划（12-15 共 88 份、12-16 截至 09:23 已 37 份），每次 LLM 复核
 // 平均 ~60s，既浪费又会让上一版计划反复进入下一轮上下文形成锚定。
 // 因此盘前分析至少间隔 60 分钟；交易时段 autoTick 的轮次间隔不受此限制。
-// 首轮（lastPreopen 为零值或进程重启后）仍立即执行；后续可按“数据/资讯变化触发”继续优化。
 const preopenMinIntervalMinutes = 60
+
+// preopenWindow 返回非交易时段盘前分析的固定窗口：收盘后 15:05-16:30（次日计划）
+// 与盘前 09:10-09:25（开盘前最终确认）。其余非交易时间不再周期性调用大模型，
+// 需要临时分析时仍由用户手动“重新分析”触发。
+func preopenWindow(now time.Time) (time.Time, bool) {
+	lt := now.In(chinaTZ)
+	dayStart := time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, lt.Location())
+	m := lt.Hour()*60 + lt.Minute()
+	switch {
+	case m >= 15*60+5 && m < 16*60+30:
+		return dayStart.Add(15*time.Hour + 5*time.Minute), true
+	case m >= 9*60+10 && m < 9*60+25:
+		return dayStart.Add(9*time.Hour + 10*time.Minute), true
+	default:
+		return time.Time{}, false
+	}
+}
 
 // preopenInterval 返回非交易时段盘前分析的两次触发最小间隔。
 func preopenInterval(iv int) time.Duration {
@@ -1458,10 +1474,14 @@ func preopenDue(last, latest, now time.Time, minGap time.Duration) bool {
 	return ref.IsZero() || now.Sub(ref) >= minGap
 }
 
-// preopenTick 非交易时段的盘前分析调度：按 auto 模式用户的执行间隔运行（盘前至少 60 分钟）。
+// preopenTick 非交易时段的盘前分析调度：仅在固定窗口（收盘后/盘前）运行，每窗最多一次。
 func (a *app) preopenTick(ctx context.Context, iv int) {
 	now := time.Now()
 	if inLunchBreak(now) {
+		return
+	}
+	windowStart, ok := preopenWindow(now)
+	if !ok {
 		return
 	}
 	minGap := preopenInterval(iv)
@@ -1477,6 +1497,12 @@ func (a *app) preopenTick(ctx context.Context, iv int) {
 		var latest time.Time
 		if p, err := a.db.User(uid).LatestPreopenPlan(); err == nil && p != nil {
 			latest = p.CreatedAt
+			if !latest.Before(windowStart) {
+				continue // 当前窗口已生成过盘前计划
+			}
+		}
+		if !last.Before(windowStart) {
+			continue // 进程内本窗口已触发过
 		}
 		if !preopenDue(last, latest, now, minGap) {
 			continue
