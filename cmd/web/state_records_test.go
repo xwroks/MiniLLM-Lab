@@ -84,12 +84,21 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 
 	// 1) 盘前计划先落库（autoExecuteUserWithSlot 会复用最近未执行的盘前计划；此处单独验证 market_state）。
 	planID, _ := env.app.savePreopenPlan(env.u1, decisions, state, "市场状态 neutral，总仓位上限 65%")
-	plan, err := env.db.User(env.u1).LatestPreopenPlan()
-	if err != nil || plan == nil || plan.ID != planID {
-		t.Fatalf("读取盘前计划失败: plan=%+v err=%v", plan, err)
+	// 1b) 盘前重跑生成空决策时，不得覆盖此前有效的待执行计划。
+	emptyID, _ := env.app.savePreopenPlan(env.u1, nil, "bear", "空候选重跑")
+	if emptyID == 0 || emptyID == planID {
+		t.Fatalf("empty rerun should still be logged as a separate round: planID=%d emptyID=%d", planID, emptyID)
 	}
-	if plan.MarketState != state {
-		t.Fatalf("preopen_plans.market_state=%q, want %q", plan.MarketState, state)
+	pending, err := env.db.User(env.u1).LatestPendingPreopenPlan()
+	if err != nil || pending == nil || pending.ID != planID || len(pending.Decisions) != len(decisions) {
+		t.Fatalf("empty rerun masked pending valid plan: pending=%+v err=%v wantPlan=%d", pending, err, planID)
+	}
+	plan, err := env.db.User(env.u1).LatestPreopenPlan()
+	if err != nil || plan == nil || plan.ID != emptyID || len(plan.Decisions) != 0 {
+		t.Fatalf("latest preopen round should be the empty rerun: plan=%+v err=%v wantID=%d", plan, err, emptyID)
+	}
+	if pending.MarketState != state {
+		t.Fatalf("preopen_plans.market_state=%q, want %q", pending.MarketState, state)
 	}
 
 	// 2) 准备授权与 armed 状态并开启一轮（调用方传 tradingOpen=true，与交易时段 handler 调用一致）。
@@ -180,9 +189,9 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 		t.Fatalf("候选证据 regime=%s 记录=%d, want 2", state, candCount)
 	}
 
-	// 盘前计划执行后 market_state 保持不变。
-	planAfter, err := env.db.User(env.u1).LatestPreopenPlan()
-	if err != nil || planAfter == nil || planAfter.MarketState != state || !planAfter.Executed {
+	// 盘前计划执行后 market_state 保持不变（空决策轮次仍存在，用最近有效计划核验）。
+	planAfter, err := env.db.User(env.u1).LatestPreopenPlanWithDecisions()
+	if err != nil || planAfter == nil || planAfter.ID != planID || planAfter.MarketState != state || !planAfter.Executed {
 		t.Fatalf("preopen_plans 执行后状态异常: plan=%+v err=%v", planAfter, err)
 	}
 

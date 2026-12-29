@@ -15,10 +15,31 @@ import (
 )
 
 const (
-	opportunityQuantTTL  = 30 * time.Second
-	opportunityLLMTTL    = 10 * time.Minute
-	opportunityGlobalTTL = 60 * time.Second
+	opportunityQuantTTL          = 30 * time.Second
+	opportunityLLMTTL            = 10 * time.Minute
+	opportunityGlobalTTL         = 60 * time.Second
+	opportunityGlobalFallbackTTL = 3 * time.Hour
 )
+
+// cachedOpportunityUniverse 在全市场快照抓取失败时复用同一交易日内最近一次有效动态候选池，
+// 避免回退到过小的管理员核心池导致策略池从百余只塌缩到十余只。
+func cachedOpportunityUniverse(codes []string, cachedAt, now time.Time) []string {
+	if len(codes) == 0 || cachedAt.IsZero() {
+		return nil
+	}
+	age := now.Sub(cachedAt)
+	if age < 0 {
+		age = 0
+	}
+	if age > opportunityGlobalFallbackTTL {
+		return nil
+	}
+	a, b := cachedAt.In(chinaTZ), now.In(chinaTZ)
+	if a.Year() != b.Year() || a.YearDay() != b.YearDay() {
+		return nil
+	}
+	return append([]string(nil), codes...)
+}
 
 type opportunityUserCache struct {
 	At          time.Time
@@ -293,7 +314,12 @@ func (a *app) dynamicOpportunityUniverse() []string {
 	if err != nil {
 		a.oppCache.mu.Lock()
 		a.oppCache.globalErr = err.Error()
+		cachedCodes := append([]string(nil), a.oppCache.globalCodes...)
+		cachedAt := a.oppCache.globalAt
 		a.oppCache.mu.Unlock()
+		if fallback := cachedOpportunityUniverse(cachedCodes, cachedAt, now); len(fallback) > 0 {
+			return fallback
+		}
 		return nil
 	}
 	res := opportunity.Scan(snap, nil, opportunity.DefaultCandidates)

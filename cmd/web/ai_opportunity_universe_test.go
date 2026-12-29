@@ -1,0 +1,30 @@
+package main
+
+import (
+	"testing"
+	"time"
+)
+
+func TestCachedOpportunityUniverseFallback(t *testing.T) {
+	now := time.Date(2026, 12, 29, 9, 29, 0, 0, chinaTZ)
+	codes := []string{"sh600309", "sz002197"}
+
+	got := cachedOpportunityUniverse(codes, now.Add(-61*time.Minute), now)
+	if len(got) != len(codes) || got[0] != codes[0] {
+		t.Fatalf("same-day fallback within TTL failed: %v", got)
+	}
+	got[0] = "changed"
+	if codes[0] != "sh600309" {
+		t.Fatalf("fallback must return a copy, mutated original: %v", codes)
+	}
+	if got := cachedOpportunityUniverse(codes, now.Add(-4*time.Hour), now); len(got) != 0 {
+		t.Fatalf("fallback older than TTL should be rejected: %v", got)
+	}
+	yesterday := time.Date(2026, 12, 28, 23, 50, 0, 0, chinaTZ)
+	if got := cachedOpportunityUniverse(codes, yesterday, now); len(got) != 0 {
+		t.Fatalf("previous-day fallback should be rejected: %v", got)
+	}
+	if got := cachedOpportunityUniverse(nil, now.Add(-time.Minute), now); len(got) != 0 {
+		t.Fatalf("empty cache should return nil: %v", got)
+	}
+}

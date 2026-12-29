@@ -619,6 +619,9 @@ func (u *UserStore) LoadDecisions(n int) []model.DecisionLog {
 
 // AppendPreopenPlan 保存一轮盘前分析（非交易时段，不执行）。
 func (u *UserStore) AppendPreopenPlan(p *model.PreopenPlan) error {
+	if p.Decisions == nil {
+		p.Decisions = []model.Decision{}
+	}
 	raw, _ := json.Marshal(p.Decisions)
 	if p.CreatedAt.IsZero() {
 		p.CreatedAt = time.Now()
@@ -673,13 +676,14 @@ func (u *UserStore) LatestPreopenPlan() (*model.PreopenPlan, error) {
 // LatestPreopenPlanWithDecisions 返回最近一轮有有效决策的盘前分析。
 // 失败轮次可能落库为空决策，展示层应回退到上一版可执行计划。
 func (u *UserStore) LatestPreopenPlanWithDecisions() (*model.PreopenPlan, error) {
-	row := u.db.db.QueryRow(preopenPlanSelect+` AND plan_decisions_json NOT IN ('[]','') ORDER BY id DESC LIMIT 1`, u.uid)
+	row := u.db.db.QueryRow(preopenPlanSelect+` AND TRIM(COALESCE(plan_decisions_json,'')) NOT IN ('[]','','null') ORDER BY id DESC LIMIT 1`, u.uid)
 	return u.scanPreopenPlan(row)
 }
 
-// LatestPendingPreopenPlan 返回最近一轮尚未用于开盘执行的盘前分析。
+// LatestPendingPreopenPlan 返回最近一轮尚未用于开盘执行且包含有效决策的盘前分析。
+// 空决策轮次（如模型失败或行情异常）不得覆盖此前有效的待执行计划。
 func (u *UserStore) LatestPendingPreopenPlan() (*model.PreopenPlan, error) {
-	row := u.db.db.QueryRow(preopenPlanSelect+` AND plan_executed=0 ORDER BY id DESC LIMIT 1`, u.uid)
+	row := u.db.db.QueryRow(preopenPlanSelect+` AND plan_executed=0 AND TRIM(COALESCE(plan_decisions_json,'')) NOT IN ('[]','','null') ORDER BY id DESC LIMIT 1`, u.uid)
 	return u.scanPreopenPlan(row)
 }
 

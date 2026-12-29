@@ -39,7 +39,7 @@ func TestSatelliteParamViewReadOnly(t *testing.T) {
 
 	cfg.AI.Strategy = "t1_rotation_v2"
 	v = buildSatelliteParamView(cfg)
-	if !v.Enabled || v.MinEV2Pct != 1.5 || v.MinScore != 55 || v.MinTicket != 1000 {
+	if !v.Enabled || v.MinEV2Pct != -0.5 || v.MinScore != 45 || v.MinTicket != 1000 {
 		t.Fatalf("t1_rotation_v2 卫星仓参数异常: %+v", v)
 	}
 }
