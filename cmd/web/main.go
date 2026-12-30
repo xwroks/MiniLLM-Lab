@@ -18,7 +18,6 @@ import (
 	"aiguling/pkg/news"
 	"aiguling/pkg/notify"
 	"aiguling/pkg/order"
-	"aiguling/pkg/proof"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/sector"
 	"aiguling/pkg/shadow"
@@ -43,7 +42,7 @@ import (
 )
 
 const (
-	appVersion            = "7.41.3"
+	appVersion            = "7.41.4"
 	newUserInitialCapital = 100000
 )
 
@@ -94,7 +93,6 @@ type app struct {
 	elig         *eligibility.Service
 	orders       *order.Service
 	shadow       *shadow.Service
-	proof        *proof.Service
 	oppCache     *opportunityCache
 	f10          *f10.Client
 	f10Mu        *sync.Map
@@ -325,7 +323,6 @@ func main() {
 	})
 	a.shadow = shadow.New(db, cfg.EffectiveExecution())
 	mgr.SetShadow(a.shadow)
-	a.proof = proof.New(db)
 	go a.orders.RunWorker(ctx)
 	a.market.Start(ctx)
 	// 让 AI 决策候选池跟随全市场机会扫描，而不是固定自选池；失败时自动回退核心池。
@@ -408,8 +405,6 @@ func main() {
 	// 后台调度会按需 mgr.For 重建，避免长期运行累积每个登录用户的内存状态。
 	go a.evictIdleLoopsLoop(ctx)
 	go a.deepScanLoop(ctx)
-	// 决策证据链：启动即补算前向收益，之后每 10 分钟增量评估。
-	go a.proofLoop(ctx)
 	// 每日 15:05 排行榜结算
 	go a.rankSettleLoop(ctx)
 	// 每日 15:30 日线/交易日历落库
@@ -481,7 +476,7 @@ func main() {
 		"/api/me/eligibility", "/api/me/eligibility/apply", "/api/me/eligibility/quiz",
 		"/api/orders", "/api/health/full", "/api/journal", "/api/journal/export", "/api/journal/review",
 		"/api/risk/portfolio", "/api/instrument/spec",
-		"/api/attribution", "/api/shadow", "/api/strategies", "/api/proof",
+		"/api/attribution", "/api/shadow", "/api/strategies",
 		"/api/daily-review",
 		"/api/interact", "/api/interact/ask", "/api/interact/forecast",
 	} {
@@ -1420,8 +1415,6 @@ func (a *app) handlerFor(p string) http.HandlerFunc {
 		return a.handleAttribution
 	case "/api/shadow":
 		return a.handleShadow
-	case "/api/proof":
-		return a.handleProof
 	case "/api/interact":
 		return a.handleInteract
 	case "/api/interact/ask":

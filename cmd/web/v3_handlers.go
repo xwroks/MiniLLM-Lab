@@ -17,7 +17,6 @@ import (
 	"aiguling/pkg/loop"
 	"aiguling/pkg/mode"
 	"aiguling/pkg/model"
-	"aiguling/pkg/proof"
 	"aiguling/pkg/risk"
 	"aiguling/pkg/store"
 	"aiguling/pkg/strategy"
@@ -59,10 +58,11 @@ func (a *app) logFailure(uid int64, source, msg string) {
 	_ = a.db.AddSystemLog(uid, cat, "error", source, msg, msg, "")
 }
 
-// recordDecisionEvidence 把一轮决策（含被拒）写入证据链；任何失败都不影响交易主链。
+// recordDecisionEvidence 把一轮决策（含被拒）写入决策留痕；任何失败都不影响交易主链。
+// 该留痕同时供日复盘、执行质量与管理端统计读取，不再包含前向评估。
 func (a *app) recordDecisionEvidence(uid, runID int64, traceID, mode, source, strategy, regime string,
 	decisions, passed []model.Decision, rejects []risk.Rejection) {
-	if a.proof == nil || len(decisions) == 0 {
+	if a.db == nil || len(decisions) == 0 {
 		return
 	}
 	status := make(map[string][2]string, len(decisions))
@@ -89,79 +89,35 @@ func (a *app) recordDecisionEvidence(uid, runID int64, traceID, mode, source, st
 			status[k] = [2]string{"rejected", "未通过组合约束或委托校验"}
 		}
 	}
-	if _, err := a.proof.RecordDecisions(uid, runID, traceID, mode, source, strategy, regime, decisions, status); err != nil {
-		log.Printf("[证据] 用户%d 决策留痕失败: %v", uid, err)
+	if _, err := a.db.RecordDecisions(uid, runID, traceID, mode, source, strategy, regime, decisions, status); err != nil {
+		log.Printf("[留痕] 用户%d 决策写入失败: %v", uid, err)
 	}
 }
 
-// recordCandidateEvidence 把本轮候选评分前 10 名留痕（不管有没有成交），
-// 用于事后检验“打分高的股票是否真的涨得多”——这是策略能力的直接证据。
-func (a *app) recordCandidateEvidence(uid int64, mode, source, strategy, regime string, cands []strategy.Candidate, funnel strategy.FunnelStats) {
-	if a.proof == nil {
+// recordCandidateEvidence 把本轮候选评分前 30 名写入决策留痕，供日复盘/管理端统计候选数量。
+func (a *app) recordCandidateEvidence(uid int64, mode, source, strategy, regime string, cands []strategy.Candidate) {
+	if a.db == nil {
 		return
 	}
 	const topN = 30
 	day := time.Now().In(chinaTZ).Format("2006-01-02")
-	recs := make([]proof.Record, 0, topN+1)
+	recs := make([]store.DecisionRecord, 0, topN)
 	for i, c := range cands {
 		if i >= topN || c.Code == "" || c.Price <= 0 {
 			continue
 		}
-		recs = append(recs, proof.Record{
+		recs = append(recs, store.DecisionRecord{
 			UserID: uid, Mode: mode, Source: source + "-cand", Strategy: strategy, Regime: regime,
 			TradeDate: day, Code: c.Code, Name: c.Name, Action: "watch", Price: c.Price, Score: c.Score,
 			Signals: []string{c.Setup, c.Line}, Reason: c.Reason, GateStatus: "candidate",
 			GateReason: fmt.Sprintf("评分候选，未进入可执行集合（EV2=%.2f%% RR2=%.2f）", c.EV2*100, c.RR2),
 		})
 	}
-	if funnel.Universe > 0 {
-		recs = append(recs, proof.Record{
-			UserID: uid, Mode: mode, Source: source + "-funnel", Strategy: strategy, Regime: regime,
-			TradeDate: day, Code: "FUNNEL", Name: "候选漏斗", Action: "funnel", Price: 1,
-			Signals: []string{"funnel"},
-			Reason: fmt.Sprintf("universe=%d data=%d price_atr=%d amount=%d limit_up=%d kind=%d bear_dip=%d ranked=%d",
-				funnel.Universe, funnel.DataOK, funnel.PriceATR, funnel.Amount, funnel.LimitUp, funnel.Kind, funnel.BearDip, funnel.Ranked),
-			GateStatus: "candidate", GateReason: "全市场候选漏斗阶段计数",
-		})
-	}
 	if len(recs) == 0 {
 		return
 	}
-	if _, err := a.proof.Record(recs); err != nil {
-		log.Printf("[证据] 用户%d 候选留痕失败: %v", uid, err)
-	}
-}
-
-// proofLoop 周期性补算前向收益，让每一条决策都能被事后验证。
-func (a *app) proofLoop(ctx context.Context) {
-	if a.proof == nil {
-		return
-	}
-	run := func() {
-		if n, err := a.proof.BackfillFromLogs(800); err != nil {
-			log.Printf("[证据] 历史回填失败: %v", err)
-		} else if n > 0 {
-			log.Printf("[证据] 历史回填 %d 条决策", n)
-		}
-		n, err := a.proof.Evaluate(500)
-		if err != nil {
-			log.Printf("[证据] 前向评估失败: %v", err)
-			return
-		}
-		if n > 0 {
-			log.Printf("[证据] 前向评估写入 %d 条口径结果", n)
-		}
-	}
-	run()
-	t := time.NewTicker(10 * time.Minute)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			run()
-		}
+	if _, err := a.db.RecordDecisionRecords(recs); err != nil {
+		log.Printf("[留痕] 用户%d 候选写入失败: %v", uid, err)
 	}
 }
 
@@ -1303,7 +1259,7 @@ func (a *app) generateAdviceFor(ctx context.Context, l *loop.Loop, slotHeld bool
 	if planMode {
 		source = "preopen"
 	}
-	a.recordCandidateEvidence(uid, "advise", source, l.StrategyName(), state, l.LastCandidates(), l.LastFunnel())
+	a.recordCandidateEvidence(uid, "advise", source, l.StrategyName(), state, l.LastCandidates())
 	a.recordDecisionEvidence(uid, 0, l.TraceID(), "advise", source, l.StrategyName(), state, decisions, nil, nil)
 	a.saveAdviceFor(uid, l.Account(), decisions, source)
 	log.Printf("[AI建议] 用户%d 来源=%s 市场=%s 生成%d条", uid, source, state, len(decisions))
@@ -1563,7 +1519,7 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld boo
 	if fb := l.LastFallback(); fb != "" {
 		a.logFailure(l.UID(), "盘前分析", fb)
 	}
-	a.recordCandidateEvidence(l.UID(), "auto", "preopen", l.StrategyName(), state, l.LastCandidates(), l.LastFunnel())
+	a.recordCandidateEvidence(l.UID(), "auto", "preopen", l.StrategyName(), state, l.LastCandidates())
 	a.recordDecisionEvidence(l.UID(), 0, l.TraceID(), "auto", "preopen", l.StrategyName(), state, decisions, nil, nil)
 	a.savePreopenPlan(l.UID(), decisions, state, l.LastSummary())
 	log.Printf("[盘前参考] 用户%d 市场=%s 生成%d条下一交易日观察与条件参考，已存储", l.UID(), state, len(decisions))
@@ -1794,7 +1750,7 @@ func (a *app) autoExecuteUserWithSlot(ctx context.Context, l *loop.Loop, trigger
 		t.UserID = l.UID()
 		a.db.AppendAITrace(t)
 	}
-	a.recordCandidateEvidence(l.UID(), "auto", trigger, l.StrategyName(), state, l.LastCandidates(), l.LastFunnel())
+	a.recordCandidateEvidence(l.UID(), "auto", trigger, l.StrategyName(), state, l.LastCandidates())
 	if fb := l.LastFallback(); fb != "" {
 		a.logFailure(l.UID(), "AI自动执行", fb)
 		if m.LLMFallback == "pause" {

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"net/http"
 	"time"
 )
@@ -36,23 +35,10 @@ var dailyTaskDefs = []dailyTaskDef{
 	{"trade", "今日完成一笔成交", "买入或卖出均可", 15},
 	{"hold3", "持仓达到 3 只", "分散持仓，降低单票风险", 10},
 	{"advice", "采纳一条 AI 建议", "在决策中心查看并采纳", 15},
-	{"rank", "查看今日天梯", "进入天梯页查看当日排名", 10},
 }
 
 func (a *app) handleMeTasks(w http.ResponseWriter, r *http.Request) {
 	day := time.Now().In(chinaTZ).Format("2006-01-02")
-	if r.Method == http.MethodPost {
-		var req struct {
-			Action string `json:"action"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
-		if req.Action == "view_rank" {
-			a.awardTaskRetry("rank", day, 10)
-		} else {
-			writeJSON(w, map[string]any{"error": "未知操作"})
-			return
-		}
-	}
 	payload, err := a.tasksPayload(day)
 	if err != nil {
 		writeJSON(w, map[string]any{"error": err.Error()})

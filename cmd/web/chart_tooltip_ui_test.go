@@ -61,7 +61,6 @@ func TestPlayerChartsHaveThemeSyncedTooltips(t *testing.T) {
 		`#tip .tv-sub{color:var(--tip-sub`,
 		`body[class*="theme-"] #tip b{color:var(--text)}`,
 		`body[class*="theme-"] #tip .tv-sub{color:var(--muted)}`,
-		`function drawProofChart(list){`,
 		`function donutChart(host,segs,opt){`,
 		`function gaugeChart(host,score,color,label){`,
 		`function drawDonut(cash, mv){`,

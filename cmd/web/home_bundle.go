@@ -79,7 +79,6 @@ func (a *app) tasksPayload(day string) (any, error) {
 		"trade":   a.db.CountTradesOn(a.uid, day) > 0,
 		"hold3":   posCount >= 3,
 		"advice":  a.db.CountAcceptedAdviceOn(a.uid, day) > 0,
-		"rank":    a.db.TaskDone(a.uid, day, "rank"),
 	}
 
 	tasks := make([]map[string]any, 0, len(dailyTaskDefs))

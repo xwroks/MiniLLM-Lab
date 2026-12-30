@@ -92,45 +92,6 @@ body:before{
 .formats .fmt b{display:block;font-size:12px;color:#d6e6fb;margin-bottom:4px}
 .formats .fmt span{font-size:11px;color:var(--muted);line-height:1.7}
 
-/* ---------- 证据中心 ---------- */
-.proof-hero{padding:18px 20px;border-radius:14px;border:1px solid rgba(120,160,210,.18);
-  background:linear-gradient(120deg,rgba(20,38,64,.85),rgba(10,18,32,.9) 62%)}
-.proof-hero.ok{border-color:rgba(32,211,164,.34);background:linear-gradient(120deg,rgba(16,48,44,.8),rgba(10,18,32,.9) 62%)}
-.proof-hero.warn{border-color:rgba(255,200,87,.34);background:linear-gradient(120deg,rgba(52,42,18,.7),rgba(10,18,32,.9) 62%)}
-.proof-hero.bad{border-color:rgba(255,77,109,.34);background:linear-gradient(120deg,rgba(52,20,28,.72),rgba(10,18,32,.9) 62%)}
-.proof-hero .ph-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.proof-hero .ph-title{font-size:14px;font-weight:700;color:#e6f1ff}
-.proof-hero .ph-note{font-size:12px;color:#b8c9e0;line-height:1.75;margin-top:8px;max-width:960px}
-.proof-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
-.proof-kpi .pk{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.14)}
-.proof-kpi .pk .k{font-size:11px;color:var(--muted);letter-spacing:.6px}
-.proof-kpi .pk .v{font-size:21px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
-.proof-kpi .pk .s{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
-.proof-method{margin-top:12px;font-size:11px;color:var(--muted);line-height:1.8}
-.proof-method summary{cursor:pointer;color:#9fdcff;font-size:11px;outline:none}
-.proof-chart{position:relative;margin-top:6px}
-.proof-chart svg{display:block;width:100%;height:150px}
-.proof-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
-.proof-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.proof-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.proof-tabs button{padding:5px 11px;border-radius:8px;font-size:11px;cursor:pointer;color:#9fb4d0;
-  background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.16)}
-.proof-tabs button.on{color:#06121d;background:linear-gradient(135deg,#37e2ff,#4d8dff);border-color:transparent;font-weight:700}
-.proof-signal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.proof-signal .ps{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,210,.14)}
-.proof-signal .ps .k{font-size:11px;color:var(--muted)}
-.proof-signal .ps .v{font-size:19px;font-weight:800;margin-top:4px}
-.proof-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.proof-filters .input{height:32px;padding:0 10px;font-size:12px;width:190px}
-.proof-filters select{height:32px;border-radius:8px;background:rgba(6,12,22,.9);color:var(--text);
-  border:1px solid var(--line);font-size:12px;padding:0 8px;outline:none}
-.proof-filters .btn{padding:6px 12px;font-size:12px}
-.proof-filters .cnt{margin-left:auto;font-size:11px;color:var(--muted)}
-@media (max-width:1080px){
-  .proof-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .proof-signal{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-
 /* ---------- 投资报表页 ---------- */
 .rep-toolbar{display:flex;flex-direction:column;gap:10px;padding:14px 18px}
 .rep-range{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -1267,21 +1228,6 @@ body[class*="theme-"] .ai-param-actions button.primary{background:var(--accent-g
   .ts-list li{font-size:12.5px;line-height:1.75}
 }
 
-/* 天梯 */
-.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end;margin-bottom:16px}
-.pod{padding:14px;border-radius:14px;text-align:center;border:1px solid var(--line);background:rgba(255,255,255,.025);position:relative}
-.pod.first{background:linear-gradient(180deg,rgba(255,200,87,.16),rgba(255,200,87,.02));border-color:rgba(255,200,87,.45);padding-top:22px}
-.pod .medal{font-size:26px}
-.pod .nm{font-size:13px;font-weight:700;margin-top:6px}
-.pod .ret{font-size:20px;font-weight:800;margin-top:4px}
-.pod .eq{font-size:12px;color:var(--dim);margin-top:3px}
-.myrank{display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:14px;
-  background:linear-gradient(100deg,rgba(55,226,255,.12),rgba(77,141,255,.04));border:1px solid rgba(55,226,255,.28)}
-.myrank .rk{font-size:34px;font-weight:900;color:var(--cyan);text-shadow:0 0 20px rgba(55,226,255,.4)}
-.myrank .meta{font-size:12px;color:var(--muted);line-height:1.8}
-.bars{display:flex;gap:4px;align-items:flex-end;height:44px}
-.bars i{flex:1;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#37e2ff,rgba(55,226,255,.2))}
-
 /* 设置 */
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .avatar-pick{display:flex;gap:8px;flex-wrap:wrap}
@@ -2201,7 +2147,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
     </div>
     <div class="task-chip" onclick="openTasksModal()" title="查看今日任务与段位">
       <div class="ti">✦</div>
-      <div><b>今日任务 0/5</b><small>加载中…</small></div>
+      <div><b>今日任务 0/4</b><small>加载中…</small></div>
       <div class="tp"><i style="width:0%"></i></div>
     </div>
     <div class="hud-right">
@@ -2233,10 +2179,6 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg><span>报表</span></div>
     <div class="nav-item" data-s="daily" onclick="go('daily')">
       <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 3v3M15 3v3M8 10h8M8 14h8M8 18h5"/></svg><span>复盘</span></div>
-    <div class="nav-item" data-s="proof" onclick="go('proof')">
-      <svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13l2.5 2.5L16 10"/></svg><span>证据</span></div>
-    <div class="nav-item" data-s="rank" onclick="go('rank')">
-      <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3"/></svg><span>天梯</span></div>
     <div class="nav-item" data-s="logs" onclick="go('logs')">
       <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg><span>日志</span></div>
     <div class="nav-item" data-s="settings" onclick="go('settings')">
@@ -2296,7 +2238,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
             </div>
           </div>
           <div class="home-aside-grid">
-            <div class="home-aside-mini tap" onclick="openTasksModal()"><span>今日任务</span><b id="homeHeroTasks">0/5</b></div>
+            <div class="home-aside-mini tap" onclick="openTasksModal()"><span>今日任务</span><b id="homeHeroTasks">0/4</b></div>
             <div class="home-aside-mini"><span>天梯排名</span><b id="homeHeroRank">--</b></div>
             <div class="home-aside-mini"><span>持仓占用</span><b id="homeHeroPosition">--</b></div>
             <div class="home-aside-mini"><span>下次结算</span><b>15:05</b></div>
@@ -2381,12 +2323,11 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
               <div class="home-kicker">RANK & QUESTS / 赛季进度</div>
               <div class="home-head-title"><span class="dot"></span>天梯与今日任务</div>
             </div>
-            <div class="home-head-note"><button class="home-head-link" onclick="go('rank')">完整榜单 →</button></div>
           </div>
           <div class="home-race-top" id="homeRaceTop"></div>
           <div class="home-rank-list home-rank-scroll" id="homeRankList"></div>
           <div class="home-task-box">
-            <div class="home-task-head"><b>今日任务</b><span id="homeTaskDone">0/5</span></div>
+            <div class="home-task-head"><b>今日任务</b><span id="homeTaskDone">0/4</span></div>
             <div class="home-task-progress"><i id="homeTaskBar" style="width:0%"></i></div>
             <div class="home-task-list" id="homeTaskList"></div>
           </div>
@@ -2852,7 +2793,7 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="ph-copy">
           <div class="ph-kicker">AI DECISION / 决策与执行</div>
           <h2>AI 决策中心</h2>
-          <div class="ph-sub">建议模式只产出可采纳的决策；自主模式按策略、风控与授权自动下单。每笔决策都会留痕，可在「证据」页复盘。</div>
+          <div class="ph-sub">建议模式只产出可采纳的决策；自主模式按策略、风控与授权自动下单。每笔决策都会留痕，可在复盘与日志中回溯。</div>
         </div>
         <div class="ph-side"><span class="badge b-mute">决策留痕 · 可回溯</span></div>
       </div>
@@ -2989,130 +2930,6 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
         <div class="sec-head"><h3><span class="dot"></span>候选观察：为什么没买</h3>
           <span class="sub">候选池看得见但未必买：这里说明卡在评分线、仓位/行业上限，还是资格规则。</span></div>
         <div class="ix-watch" id="ixWatch"></div>
-      </div>
-    </section>
-
-    <!-- ========== 证据中心 ========== -->
-    <section class="screen" id="s-proof">
-      <div class="page-head">
-        <div class="ph-copy">
-          <div class="ph-kicker">PROOF / 决策验证</div>
-          <h2>证据中心</h2>
-          <div class="ph-sub">用 T+1 / T+3 / T+5 前向收益检验每条决策；区间跨 0 或样本不足时只作观察，不据此改策略。</div>
-        </div>
-        <div class="ph-side"><button class="btn btn-ghost mini" onclick="loadProof()">刷新</button></div>
-      </div>
-      <div class="proof-hero" id="proofHero">
-        <div class="ph-top">
-          <span class="badge b-mute" id="proofVerdictBadge">读取中</span>
-          <span class="badge b-info" id="proofSampleBadge">样本 --</span>
-        </div>
-        <div class="ph-note" id="proofVerdictNote">正在读取决策留痕与 T+1 / T+3 / T+5 前向收益…</div>
-        <div class="proof-kpi" id="proofKpi"></div>
-        <details class="proof-method"><summary>口径与置信区间说明（点开）</summary>
-          <div id="proofMethod" style="margin-top:6px"></div>
-        </details>
-      </div>
-
-      <div class="card mt14">
-        <div class="sec-head"><h3><span class="dot"></span>日度稳定性</h3>
-          <span class="sub">按决策日聚合：柱=当日平均超额，线=累计平均超额。单日样本可能很小，看趋势、不看单点。</span></div>
-        <div class="proof-chart" id="proofChart"></div>
-        <div class="proof-legend"><span><i style="background:#37e2ff"></i>累计平均超额</span><span><i style="background:#a78bfa"></i>当日平均超额</span><span><i style="background:#54627c"></i>零轴</span></div>
-      </div>
-
-      <div class="card mt14">
-        <div class="sec-head"><h3><span class="dot"></span>口径统计</h3>
-          <span class="sub">T+1 为主口径。区间跨 0 时不能宣称有超额；样本 &lt; 30 只作初步观察。</span></div>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th>口径</th><th class="num">样本</th><th class="num">命中率</th><th class="num">95% 区间</th><th class="num">平均收益</th><th class="num">平均超额</th><th class="num">超额 ±CI</th><th class="num">t 值</th></tr></thead>
-            <tbody id="proofHorizon"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card mt14">
-        <div class="sec-head"><h3><span class="dot"></span>分维度归因</h3>
-          <span class="sub">同一批样本换维度切分；样本不足的组合只作观察，不据此改策略。</span></div>
-        <div class="proof-tabs" id="proofTabs">
-          <button data-d="action" class="on" onclick="proofTab('action')">按动作</button>
-          <button data-d="regime" onclick="proofTab('regime')">按行情</button>
-          <button data-d="gate" onclick="proofTab('gate')">按闸门</button>
-          <button data-d="source" onclick="proofTab('source')">按来源</button>
-          <button data-d="strategy" onclick="proofTab('strategy')">按策略</button>
-        </div>
-        <div class="tbl-wrap" style="max-height:360px">
-          <table class="tbl">
-            <thead><tr><th>分组</th><th class="num">样本</th><th class="num">命中率</th><th class="num">95% 区间</th><th class="num">平均收益</th><th class="num">平均超额</th><th class="num">t 值</th><th class="num">评价</th></tr></thead>
-            <tbody id="proofDim"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card mt14">
-        <div class="sec-head"><h3><span class="dot"></span>打分有效性（信号检验）</h3>
-          <span class="sub">用候选样本的 T+1 超额检验评分模型：IC 接近 0 说明评分对涨跌没有预测力。</span></div>
-        <div class="proof-signal" id="proofSignal"></div>
-        <div class="hint" id="proofSignalNote" style="margin-top:10px"></div>
-      </div>
-
-      <div class="card mt14">
-        <div class="sec-head"><h3><span class="dot"></span>影子组合对照</h3>
-          <span class="sub">同一策略在后台的纸面账户，用来把“策略能力”和“风控严格度”分开看。</span></div>
-        <div class="tbl-wrap" style="max-height:300px">
-          <table class="tbl">
-            <thead><tr><th>组合</th><th>策略</th><th class="num">净值</th><th class="num">收益</th><th class="num">最大回撤</th><th class="num">成交</th><th class="num">净值天数</th></tr></thead>
-            <tbody id="proofShadow"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card mt14">
-        <div class="sec-head"><h3><span class="dot"></span>决策流水</h3>
-          <span class="sub">被拒决策同样计入统计，“为什么不买”和“买了赚没赚”都能回溯。</span></div>
-        <div class="proof-filters">
-          <input id="proofSearch" class="input" placeholder="搜索代码/名称/理由" oninput="renderProofRows()">
-          <select id="proofAction" class="input" onchange="renderProofRows()"><option value="">全部动作</option></select>
-          <select id="proofGate" class="input" onchange="renderProofRows()"><option value="">全部闸门</option></select>
-          <select id="proofSort" class="input" onchange="renderProofRows()">
-            <option value="date">按日期</option><option value="score">按评分</option><option value="alpha">按 T+1 超额</option>
-          </select>
-          <button class="btn btn-ghost" onclick="proofExport()">导出 CSV</button>
-          <span class="cnt" id="proofCount"></span>
-        </div>
-        <div class="tbl-wrap" style="max-height:520px">
-          <table class="tbl">
-            <thead><tr><th>日期</th><th>标的</th><th>动作</th><th>来源</th><th class="num">评分</th><th>闸门</th><th class="num">T+1</th><th class="num">T+3</th><th class="num">T+5</th><th>理由</th></tr></thead>
-            <tbody id="proofRows"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========== 天梯 ========== -->
-    <section class="screen" id="s-rank">
-      <div class="page-head">
-        <div class="ph-copy">
-          <div class="ph-kicker">LEADERBOARD / 赛季排名</div>
-          <h2>天梯榜</h2>
-          <div class="ph-sub">按当日收益率排名，Modified Dietz 剔除出入金；异常收益会被标记，不参与正常名次解释。</div>
-        </div>
-        <div class="ph-side"><span class="badge b-info" id="rankDate">--</span></div>
-      </div>
-      <div class="card">
-        <div class="sec-head"><h3><span class="dot"></span>投资达人榜</h3>
-          <span class="sub">每日 15:05 结算；收益率相同则成交次数少者优先。</span></div>
-        <div class="myrank">
-          <div class="rk" id="myRankNo">--</div>
-          <div class="meta" id="myRankMeta">今日尚未结算，15:05 后生成排名</div>
-          <div style="margin-left:auto;text-align:right">
-            <div class="hint">近 30 日排名</div><div class="bars" id="rankBars"></div></div>
-        </div>
-        <div class="podium mt14" id="podium"></div>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">名次</th><th>玩家</th><th class="num">总资产</th><th class="num">今日收益</th><th class="num">成交</th></tr></thead>
-        <tbody id="rankTable"></tbody></table></div>
-        <div class="hint" style="margin-top:12px">规则：按当日收益率排名（Modified Dietz 剔除出入金）；收益率相同则成交次数少者优先；异常收益会被标记。</div>
       </div>
     </section>
 
@@ -4321,7 +4138,6 @@ function restoreScroll(s){
 }
 function runScreenLoaders(s){
   if(s === 'home'){ ensureHomeBundle(); refreshHomeData(false); }
-  if(s === 'rank'){ loadRank(); markRankViewed(); }
   if(s === 'trade'){
     if(!S.watchlistLoaded) loadWatchlist();
     var code = S.code || (S.data && S.data.quotes ? Object.keys(S.data.quotes)[0] : 'sh600036');
@@ -4331,7 +4147,6 @@ function runScreenLoaders(s){
     setTimeout(redrawKline, 30); setTimeout(redrawKline, 260);
   }
   if(s === 'logs') loadLogs();
-  if(s === 'proof') loadProof();
   if(s === 'daily') loadDailyReview();
   if(s === 'report') loadReport();
   if(s === 'interact') loadInteract();
@@ -4369,240 +4184,6 @@ function restoreNavState(){
 }
 
 /* ==================== 设置分页 ==================== */
-/* ==================== 证据中心 ==================== */
-var PROOF = {d:null, tab:'action', rows:[]};
-function proofEsc(s){
-  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-  });
-}
-function proofPct(v, d){
-  if(v === null || v === undefined || isNaN(v)) return '<span class="muted">--</span>';
-  var n = Number(v), cls = n > 0 ? 'up' : (n < 0 ? 'down' : 'flat');
-  return '<span class="' + cls + ' num">' + (n > 0 ? '+' : '') + n.toFixed(d === undefined ? 2 : d) + '%</span>';
-}
-function proofNum(v, d){
-  if(v === null || v === undefined || isNaN(v)) return '<span class="muted">--</span>';
-  return '<span class="num">' + Number(v).toFixed(d === undefined ? 2 : d) + '</span>';
-}
-function proofCI(s){
-  if(!s || !s.samples) return '<span class="muted">--</span>';
-  return '<span class="num">' + Number(s.hit_lower || 0).toFixed(1) + '–' + Number(s.hit_upper || 0).toFixed(1) + '%</span>';
-}
-function proofGrade(s){
-  if(!s || !s.samples) return '<span class="badge b-mute">无样本</span>';
-  if(s.samples < 30) return '<span class="badge b-mute">样本不足</span>';
-  if(Math.abs(s.t_stat || 0) >= 2) return '<span class="badge b-ok">统计显著</span>';
-  return '<span class="badge b-warn">未显著</span>';
-}
-function proofVerdictClass(v){
-  if(!v) return '';
-  if(v.indexOf('证伪') >= 0) return 'bad';
-  if(v.indexOf('显著') >= 0) return 'ok';
-  if(v.indexOf('初步') >= 0) return 'warn';
-  return '';
-}
-function loadProof(){
-  api('/api/proof').then(renderProof).catch(function(e){ toast(e.message, true); });
-}
-function renderProof(d){
-  if(!d) return;
-  PROOF.d = d;
-  var hero = $('proofHero');
-  if(hero) hero.className = 'proof-hero ' + proofVerdictClass(d.verdict);
-  var vb = $('proofVerdictBadge');
-  if(vb) vb.innerHTML = proofEsc(d.verdict || '无结论');
-  var sb = $('proofSampleBadge');
-  if(sb) sb.innerHTML = '主口径 T+' + (d.main_horizon || 1) + ' · n=' + ((d.main && d.main.samples) || 0);
-  var vn = $('proofVerdictNote');
-  if(vn) vn.innerText = d.verdict_note || '';
-  var method = $('proofMethod');
-  if(method) method.innerText = d.method || '';
-
-  var m = d.main || {};
-  var kpi = [
-    ['决策记录', d.records, '含被拒与候选', 'cyan'],
-    ['已评估结果', d.evaluated, '每条最多 3 个口径', 'purple'],
-    ['覆盖交易日', d.coverage_days + ' / ' + d.trading_days, '覆盖率 ' + Number(d.coverage_rate || 0).toFixed(0) + '%', 'gold'],
-    ['主口径命中率', (m.samples ? Number(m.hit_rate || 0).toFixed(1) + '%' : '--'), m.samples ? ('95% 区间 ' + Number(m.hit_lower || 0).toFixed(1) + '–' + Number(m.hit_upper || 0).toFixed(1) + '%') : '暂无样本', 'up']
-  ];
-  var kb = $('proofKpi');
-  if(kb) kb.innerHTML = kpi.map(function(x){
-    return '<div class="pk"><div class="k">' + x[0] + '</div><div class="v ' + x[3] + '">' + x[1] +
-      '</div><div class="s">' + proofEsc(x[2]) + '</div></div>';
-  }).join('');
-
-  var h = $('proofHorizon');
-  if(h){
-    h.innerHTML = (d.by_horizon && d.by_horizon.length) ? d.by_horizon.map(function(s){
-      return '<tr><td><b>' + proofEsc(s.key) + '</b>' + (s.key === 'T+' + (d.main_horizon || 1) ? ' <span class="badge b-info">主口径</span>' : '') +
-        '</td><td class="num">' + s.samples + '</td><td class="num">' + Number(s.hit_rate || 0).toFixed(1) + '%</td><td class="num">' + proofCI(s) +
-        '</td><td>' + proofPct(s.avg_ret) + '</td><td>' + proofPct(s.avg_alpha) + '</td><td>' + proofNum(s.avg_alpha, 2) +
-        ' <span class="muted" style="font-size:11px">±' + Number(s.alpha_ci || 0).toFixed(2) + '</span></td><td class="num">' +
-        Number(s.t_stat || 0).toFixed(2) + '</td></tr>';
-    }).join('') : '<tr><td colspan="8" class="empty">还没有已评估结果：需要至少一个后续交易日收盘价。</td></tr>';
-  }
-
-  ['action','regime','gate','source','strategy'].forEach(function(k){
-    var btn = document.querySelector('#proofTabs button[data-d="' + k + '"]');
-    if(btn) btn.className = (k === PROOF.tab ? 'on' : '');
-  });
-  renderProofDim();
-
-  var sg = d.signal || {};
-  var sbox = $('proofSignal');
-  if(sbox){
-    var icCls = Math.abs(sg.ic || 0) >= 0.1 ? 'up' : 'muted';
-    var spCls = (sg.spread || 0) > 0 ? 'up' : ((sg.spread || 0) < 0 ? 'down' : 'muted');
-    sbox.innerHTML = [
-      ['候选样本', sg.samples || 0, '有 T+1 结果的候选', 'muted'],
-      ['IC（分数 vs 超额）', Number(sg.ic || 0).toFixed(3), Math.abs(sg.ic || 0) >= 0.1 ? '有信息量' : '接近 0 = 无信息量', icCls],
-      ['顶/底分组差', (Number(sg.spread || 0) > 0 ? '+' : '') + Number(sg.spread || 0).toFixed(2) + '%', '高分 1/3 − 低分 1/3', spCls],
-      ['结论', (sg.samples || 0) < 30 ? '样本不足' : (Math.abs(sg.ic || 0) >= 0.1 ? '有初步预测力' : '未见预测力'), '样本门槛 30', 'muted']
-    ].map(function(x){
-      return '<div class="ps"><div class="k">' + x[0] + '</div><div class="v ' + x[3] + '">' + proofEsc(x[1]) + '</div><div class="s muted" style="font-size:11px">' + proofEsc(x[2]) + '</div></div>';
-    }).join('');
-  }
-  var sn = $('proofSignalNote');
-  if(sn) sn.innerText = sg.note || '暂无候选评分样本。';
-
-  var sh = $('proofShadow');
-  if(sh){
-    sh.innerHTML = (d.shadow && d.shadow.length) ? d.shadow.map(function(x){
-      return '<tr><td>' + proofEsc(x.name) + '</td><td class="muted">' + proofEsc(x.strategy) + '</td><td class="num">' +
-        fmtShort(x.total_assets) + '</td><td>' + proofPct(x.return_pct) + '</td><td class="down num">' +
-        Number(x.max_drawdown || 0).toFixed(2) + '%</td><td class="num">' + x.trades + '</td><td class="num">' + x.equity_days + '</td></tr>';
-    }).join('') : '<tr><td colspan="7" class="empty">尚无影子组合。</td></tr>';
-  }
-
-  PROOF.rows = d.rows || [];
-  var acts = {}, gates = {};
-  PROOF.rows.forEach(function(r){ acts[r.action] = 1; gates[r.gate_status] = 1; });
-  var sa = $('proofAction');
-  if(sa && sa.options.length <= 1){
-    Object.keys(acts).forEach(function(a){ var o = document.createElement('option'); o.value = a; o.text = a; sa.appendChild(o); });
-  }
-  var sgl = $('proofGate');
-  if(sgl && sgl.options.length <= 1){
-    Object.keys(gates).forEach(function(g){ var o = document.createElement('option'); o.value = g; o.text = g; sgl.appendChild(o); });
-  }
-  drawProofChart(d.daily || []);
-  renderProofRows();
-}
-function proofTab(k){
-  PROOF.tab = k;
-  ['action','regime','gate','source','strategy'].forEach(function(x){
-    var btn = document.querySelector('#proofTabs button[data-d="' + x + '"]');
-    if(btn) btn.className = (x === k ? 'on' : '');
-  });
-  renderProofDim();
-}
-function renderProofDim(){
-  var d = PROOF.d; if(!d) return;
-  var map = {action:d.by_action, regime:d.by_regime, gate:d.by_gate, source:d.by_source, strategy:d.by_strategy};
-  var list = map[PROOF.tab] || [];
-  var el = $('proofDim'); if(!el) return;
-  el.innerHTML = list.length ? list.map(function(s){
-    var grade = s.samples < 30 ? '<span class="badge b-mute">样本不足</span>' :
-      (Math.abs(s.t_stat || 0) >= 2 ? '<span class="badge b-ok">显著</span>' : '<span class="badge b-warn">未显著</span>');
-    return '<tr><td>' + proofEsc(s.key) + '</td><td class="num">' + s.samples + '</td><td class="num">' +
-      Number(s.hit_rate || 0).toFixed(1) + '%</td><td class="num">' + proofCI(s) + '</td><td>' + proofPct(s.avg_ret) +
-      '</td><td>' + proofPct(s.avg_alpha) + '</td><td class="num">' + Number(s.t_stat || 0).toFixed(2) + '</td><td class="num">' + grade + '</td></tr>';
-  }).join('') : '<tr><td colspan="8" class="empty">该维度暂无样本。</td></tr>';
-}
-function drawProofChart(list){
-  var box = $('proofChart'); if(!box) return;
-  if(!list.length){
-    box.innerHTML = '<div class="empty">暂无日度数据：至少需要一天的 T+1 结果。</div>';
-    return;
-  }
-  var W = 860, H = 150, pad = 8;
-  var bars = list.map(function(x){ return Number(x.avg_alpha || 0); });
-  var cums = list.map(function(x){ return Number(x.cum_alpha || 0); });
-  var lo = Math.min(0, Math.min.apply(null, bars), Math.min.apply(null, cums));
-  var hi = Math.max(0, Math.max.apply(null, bars), Math.max.apply(null, cums));
-  if(hi - lo < 0.2){ hi += 0.1; lo -= 0.1; }
-  var span = hi - lo;
-  function y(v){ return pad + (hi - v) / span * (H - pad * 2); }
-  var step = (W - pad * 2) / Math.max(1, list.length);
-  var bw = Math.max(3, Math.min(18, step * 0.55));
-  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">';
-  svg += '<line x1="0" y1="' + y(0).toFixed(1) + '" x2="' + W + '" y2="' + y(0).toFixed(1) + '" stroke="#54627c" stroke-width="1" stroke-dasharray="4 4"/>';
-  bars.forEach(function(v, i){
-    var cx = pad + step * i + step / 2;
-    var top = Math.min(y(v), y(0)), hh = Math.max(1, Math.abs(y(v) - y(0)));
-    var color = v >= 0 ? 'rgba(255,77,109,.55)' : 'rgba(32,211,164,.55)';
-    svg += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="' + color + '"/>';
-  });
-  var pts = cums.map(function(v, i){ return (pad + step * i + step / 2).toFixed(1) + ',' + y(v).toFixed(1); }).join(' ');
-  svg += '<polyline points="' + pts + '" fill="none" stroke="#37e2ff" stroke-width="2" stroke-linejoin="round"/>';
-  list.forEach(function(x, i){
-    var dt = String(x.date || x.trade_date || '').slice(0, 10) || ('第 ' + (i + 1) + ' 日');
-    var tip = '<b>' + logEsc(dt) + '</b><br>日均超额 ' + proofPct(bars[i]) + '<br>累计超额 ' + proofPct(cums[i]);
-    svg += '<rect class="chart-hit" x="' + (pad + step * i).toFixed(1) + '" y="0" width="' + Math.max(1, step).toFixed(1) + '" height="' + H + '" data-chart-tip="' + logEsc(tip) + '"></rect>';
-  });
-  svg += '</svg>';
-  box.innerHTML = svg;
-}
-function renderProofRows(){
-  var el = $('proofRows'); if(!el) return;
-  var q = ($('proofSearch') && $('proofSearch').value || '').trim().toLowerCase();
-  var act = ($('proofAction') && $('proofAction').value) || '';
-  var gate = ($('proofGate') && $('proofGate').value) || '';
-  var sort = ($('proofSort') && $('proofSort').value) || 'date';
-  var list = (PROOF.rows || []).filter(function(r){
-    if(act && r.action !== act) return false;
-    if(gate && r.gate_status !== gate) return false;
-    if(q){
-      var hay = ((r.code || '') + ' ' + (r.name || '') + ' ' + (r.reason || '')).toLowerCase();
-      if(hay.indexOf(q) < 0) return false;
-    }
-    return true;
-  });
-  list.sort(function(a, b){
-    if(sort === 'score') return (b.score || 0) - (a.score || 0);
-    if(sort === 'alpha'){
-      var ao = (a.outcomes && a.outcomes['1']) ? a.outcomes['1'].alpha_pct : -999;
-      var bo = (b.outcomes && b.outcomes['1']) ? b.outcomes['1'].alpha_pct : -999;
-      return bo - ao;
-    }
-    return String(b.trade_date || '').localeCompare(String(a.trade_date || '')) || (b.id || 0) - (a.id || 0);
-  });
-  var cnt = $('proofCount');
-  if(cnt) cnt.innerText = '显示 ' + list.length + ' / ' + (PROOF.rows || []).length + ' 条（最多 200 条）';
-  el.innerHTML = list.length ? list.slice(0, 200).map(function(r){
-    var o = r.outcomes || {};
-    var gcls = r.gate_status === 'rejected' ? 'muted' : (r.gate_status === 'passed' ? 'up' : 'flat');
-    return '<tr><td class="num">' + proofEsc(r.trade_date) + '</td><td><b>' + proofEsc(r.name || r.code) +
-      '</b><span class="sub">' + proofEsc(r.code) + '</span></td><td>' + proofEsc(r.action) + '</td><td class="muted">' +
-      proofEsc(r.source || '--') + '</td><td class="num">' + Number(r.score || 0).toFixed(1) + '</td><td class="' + gcls + '">' +
-      proofEsc(r.gate_status || '--') + (r.gate_reason ? '<span class="sub">' + proofEsc(r.gate_reason) + '</span>' : '') +
-      '</td><td>' + proofAlpha(o['1']) + '</td><td>' + proofAlpha(o['3']) + '</td><td>' + proofAlpha(o['5']) +
-      '</td><td class="txt muted">' + proofEsc((r.reason || '').slice(0, 110)) + '</td></tr>';
-  }).join('') : '<tr><td colspan="10" class="empty">没有符合条件的记录。</td></tr>';
-}
-function proofAlpha(o){
-  if(!o) return '<span class="muted">待评估</span>';
-  return proofPct(o.alpha_pct) + '<span class="sub">' + (o.hit ? '命中' : '未中') + '</span>';
-}
-function proofExport(){
-  var rows = [['日期','代码','名称','动作','来源','策略','评分','闸门','闸门原因','T+1超额','T+1命中','T+3超额','T+5超额','理由']];
-  (PROOF.rows || []).forEach(function(r){
-    var o = r.outcomes || {};
-    rows.push([r.trade_date, r.code, r.name, r.action, r.source, r.strategy, r.score, r.gate_status, r.gate_reason,
-      o['1'] ? o['1'].alpha_pct : '', o['1'] ? o['1'].hit : '', o['3'] ? o['3'].alpha_pct : '', o['5'] ? o['5'].alpha_pct : '', r.reason]);
-  });
-  var csv = rows.map(function(x){
-    return x.map(function(v){ var s = String(v === null || v === undefined ? '' : v); return '"' + s.replace(/"/g, '""') + '"'; }).join(',');
-  }).join('\r\n');
-  var blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8'});
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = '决策证据_' + new Date().toISOString().slice(0, 10) + '.csv';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-}
-
 /* ==================== 交互页 ==================== */
 var IX = {data:null, busy:false, thread:[], code:'', forecastSeq:0};
 var IX_TOOL_NAMES = {get_quote:'行情',get_indicators:'指标',get_flow:'资金',get_portfolio:'持仓',get_decisions:'决策',get_forecast:'预测',get_news:'资讯',get_sector:'板块'};
@@ -5327,7 +4908,7 @@ function renderHome(){
   $('kReturn').innerText=pct(ret);
   $('kRank').innerText=S.myRank?('#'+S.myRank.rank):'--';
   $('homeHeroRank').innerText=S.myRank?('#'+S.myRank.rank):'待结算';
-  $('homeHeroTasks').innerText=S.tasks?((S.tasks.done||0)+'/'+(S.tasks.total||5)):'--';
+  $('homeHeroTasks').innerText=S.tasks?((S.tasks.done||0)+'/'+(S.tasks.total||4)):'--';
   $('homeHeroPosition').innerText=ps.length+'/'+((d.config&&d.config.max_positions)||10);
   renderHomePulse();
   renderHomeAllocation(acct);
@@ -8876,7 +8457,7 @@ function tierIconOf(key){
 function renderTaskChip(){
   var t = S.tasks; if(!t) return;
   var chip = document.querySelector('.task-chip'); if(!chip) return;
-  var done = t.done || 0, total = t.total || 5;
+  var done = t.done || 0, total = t.total || 4;
   var firstUndone = (t.tasks || []).filter(function(x){ return !x.done; })[0];
   var b = chip.querySelector('b'), small = chip.querySelector('small'), bar = chip.querySelector('.tp i');
   if(b) b.innerText = '今日任务 ' + done + '/' + total;
@@ -8896,7 +8477,7 @@ function openTasksModal(){
       '<div class="task-xp">+' + x.xp + ' XP</div></div>';
   });
   h += '<div class="hint">任务每日 00:00 重置；XP 累计决定段位，不影响交易权限与排名。</div></div>' +
-    '<div class="modal-actions"><button onclick="closeModal()">关闭</button><button class="primary" onclick="closeModal();go(\'rank\')">查看天梯</button></div>';
+    '<div class="modal-actions"><button onclick="closeModal()">关闭</button></div>';
   openModal(h);
 }
 
@@ -8910,61 +8491,14 @@ async function loadTasks(){
   try{ applyTasksPayload(await api('/api/me/tasks')); }catch(e){}
 }
 
-async function markRankViewed(){
-  try{
-    S.tasks = await api('/api/me/tasks', {method:'POST', body:{action:'view_rank'}});
-    renderTaskChip(); updateTier();
-  }catch(e){}
-}
-
-/* ==================== 天梯 ==================== */
+/* ==================== 排名数据（首页复用） ==================== */
 function applyRankPayload(r){
   r = r || {};
   S.myRank = r.mine;
-    S.rankRows = r.rows || [];
-    S.rankDate = r.date || '';
-    S.rankMinEquity = Number(r.min_equity || 0);
-    $('rankDate').innerText = r.date ? (r.date + ' 榜单') : '等待首次结算';
-    if(r.mine){
-      $('myRankNo').innerText = '#' + r.mine.rank;
-      $('myRankMeta').innerHTML = '今日收益 <b class="' + cls(r.mine.day_return) + '">' + pct(r.mine.day_return) + '</b> · 总资产 ¥' + fmt(r.mine.equity,0) +
-        '<br>成交 ' + r.mine.trades_count + ' 笔' + (r.mine.abnormal ? ' · <span style="color:#ffb3c0">异常收益标记</span>' : '');
-    }else{
-      $('myRankNo').innerText = '--';
-      $('myRankMeta').innerHTML = '今日尚未结算，15:05 后生成排名<br>上榜条件：资产 ≥ ¥' + fmt((r.min_equity||0),0);
-    }
-    var rows = r.rows || [];
-    var podCols = Math.max(1, Math.min(3, rows.length));
-    $('podium').style.gridTemplateColumns = 'repeat(' + podCols + ',1fr)';
-    var pod = '';
-    var medals = ['🥇','🥈','🥉'];
-    rows.slice(0,3).forEach(function(x, i){
-      pod += '<div class="pod ' + (i===0?'first':'') + '"><div class="medal">' + medals[i] + '</div>' +
-        '<div class="nm">' + logEsc(x.nickname||('玩家'+x.user_id)) + (x.user_id===S.me.user.id?' <span class="tag">我</span>':'') + (x.abnormal?' <span class="tag down">异常</span>':'') + '</div>' +
-        '<div class="ret ' + cls(x.day_return) + '">' + pct(x.day_return) + '</div>' +
-        '<div class="eq">¥' + fmtShort(x.equity) + ' · ' + x.trades_count + ' 笔</div></div>';
-    });
-    $('podium').innerHTML = pod || '<div class="hint" style="grid-column:1/-1;text-align:center;padding:20px">今日尚无上榜玩家，15:05 结算后生成榜单</div>';
-    var th = '';
-    rows.forEach(function(x){
-      th += '<tr><td>' + (x.rank<=3 ? medals[x.rank-1] : x.rank) + '</td>' +
-        '<td>' + logEsc(x.nickname||('玩家'+x.user_id)) + (x.user_id===S.me.user.id?' <span class="tag">我</span>':'') + (x.abnormal?' <span class="tag down">异常</span>':'') + '</td>' +
-        '<td class="num">¥' + fmt(x.equity,0) + '</td>' +
-        '<td><span class="chg ' + cls(x.day_return) + '">' + pct(x.day_return) + '</span></td>' +
-        '<td class="num">' + x.trades_count + '</td></tr>';
-    });
-    $('rankTable').innerHTML = th || uiEmptyRow(5, '暂无上榜数据', '今日 15:05 结算后生成排名；资产未达门槛不会上榜。');
-    // 历史
-    var hist = r.history || [];
-    var bh = '';
-    var maxR = 1;
-    hist.forEach(function(h){ if(h.rank > maxR) maxR = h.rank; });
-    hist.slice(-14).forEach(function(h){
-      var hgt = Math.max(6, 100 - (h.rank-1)/Math.max(1,maxR-1)*80);
-      bh += '<i style="height:' + hgt + '%" title="' + logEsc(h.date) + ' 第' + h.rank + '名"></i>';
-    });
-    $('rankBars').innerHTML = bh;
-    try{ renderHomeRace(); }catch(e){}
+  S.rankRows = r.rows || [];
+  S.rankDate = r.date || '';
+  S.rankMinEquity = Number(r.min_equity || 0);
+  try{ renderHomeRace(); }catch(e){}
 }
 async function loadRank(){
   try{ applyRankPayload(await api('/api/rank')); }catch(e){}

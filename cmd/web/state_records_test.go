@@ -9,7 +9,6 @@ import (
 	"aiguling/pkg/autopilot"
 	"aiguling/pkg/config"
 	"aiguling/pkg/model"
-	"aiguling/pkg/proof"
 	"aiguling/pkg/regime"
 	"aiguling/pkg/strategy"
 )
@@ -45,7 +44,7 @@ func replayRoundQuotes() (all, core map[string]model.Stock) {
 }
 
 // TestAutoRoundRecordStateConsistencyReplay 回放 10:44 型自动轮，验证记录链路的状态一致性：
-//   - 全报价集 regime=neutral（legacy=sideways，允许买入 2 笔）→ 盘前计划/决策证据/候选证据/
+//   - 全报价集 regime=neutral（legacy=sideways，允许买入 2 笔）→ 盘前计划/决策留痕/候选留痕/
 //     auto_runs.market_state/summary 全部记 sideway，而不是旧核心池口径的 bear；
 //   - bear 无买入轮（skipped）→ auto_runs.market_state 记 bear，且该轮无买入记录；
 //   - 全局不变量：任何买入记录都不得标成 bear。
@@ -56,7 +55,6 @@ func replayRoundQuotes() (all, core map[string]model.Stock) {
 // 的同源与 bear 拦截已由 pkg/loop TestPreviewStateFollowsPlanRegimeAcrossCoreAndUniverse 覆盖）。
 func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 	env := newHomeTestEnv(t)
-	env.app.proof = proof.New(env.db)
 
 	allQuotes, coreQuotes := replayRoundQuotes()
 	indexBars := replayMildDownIndexBars()
@@ -123,11 +121,11 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 	lease.MarketState = state
 	traceID := fmt.Sprintf("T%d-replay-1044", env.u1)
 
-	// 3) 候选证据 / 决策证据 / 自动运行记录（与 handler 相同的 helper 与参数顺序）。
+	// 3) 候选留痕 / 决策留痕 / 自动运行记录（与 handler 相同的 helper 与参数顺序）。
 	env.app.recordCandidateEvidence(env.u1, "auto", "schedule", "swing_v1", state, []strategy.Candidate{
 		{Code: "sz002077", Name: "测试买入A", Price: 10, Score: 66, Setup: "趋势启动"},
 		{Code: "sh603667", Name: "测试买入B", Price: 20, Score: 65, Setup: "趋势启动"},
-	}, strategy.FunnelStats{Universe: 160, DataOK: 150, PriceATR: 130, Amount: 100, LimitUp: 96, Kind: 40, BearDip: 12, Ranked: 2})
+	})
 	env.app.recordDecisionEvidence(env.u1, lease.RunID, traceID, "auto", "schedule", "swing_v1", state,
 		decisions, decisions, nil)
 	summary := fmt.Sprintf("市场=%s 决策=%d 成交=%d", lease.MarketState, len(decisions), len(trades))
@@ -183,10 +181,10 @@ func TestAutoRoundRecordStateConsistencyReplay(t *testing.T) {
 	var candCount int
 	if err := env.db.DB().QueryRow(`SELECT COUNT(*) FROM decisions
 		WHERE kind='record' AND user_id=? AND source='schedule-cand' AND regime=?`, env.u1, state).Scan(&candCount); err != nil {
-		t.Fatalf("查询候选证据: %v", err)
+		t.Fatalf("查询候选留痕: %v", err)
 	}
 	if candCount != 2 {
-		t.Fatalf("候选证据 regime=%s 记录=%d, want 2", state, candCount)
+		t.Fatalf("候选留痕 regime=%s 记录=%d, want 2", state, candCount)
 	}
 
 	// 盘前计划执行后 market_state 保持不变（空决策轮次仍存在，用最近有效计划核验）。

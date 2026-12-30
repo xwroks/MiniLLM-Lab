@@ -45,3 +45,22 @@ func TestPlayerReportPageStructure(t *testing.T) {
 		}
 	}
 }
+
+func TestPlayerProofAndRankPagesRemoved(t *testing.T) {
+	html := renderPageTemplate(pageHTML)
+	for _, gone := range []string{
+		`id="s-proof"`, `id="s-rank"`, `data-s="proof"`, `data-s="rank"`,
+		`function loadProof(`, `function markRankViewed(`, `查看天梯`, `完整榜单`,
+	} {
+		if strings.Contains(html, gone) {
+			t.Errorf("证据页/天梯页残留 %q", gone)
+		}
+	}
+	for _, keep := range []string{
+		`function applyRankPayload(`, `function loadRank(){`, `api('/api/rank')`,
+	} {
+		if !strings.Contains(html, keep) {
+			t.Errorf("其它模块引用的排名能力缺失 %q", keep)
+		}
+	}
+}
