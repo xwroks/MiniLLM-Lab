@@ -6669,6 +6669,8 @@ function renderTradeAI(){
     if(d.shares > 0) meta.push('计划 ' + d.shares + ' 股');
     if(d.limit_price > 0) meta.push('限价 ' + fmt(d.limit_price, 2));
     if(d.stop > 0) meta.push('止损 ' + fmt(d.stop, 2));
+    if(d.exec_tier) meta.push('执行档 ' + d.exec_tier + (d.exec_confidence ? ' ' + Math.round(d.exec_confidence * 100) + '%' : ''));
+    if(d.exec_reason) meta.push(String(d.exec_reason));
     h += '<div class="trade-ai-item"><div class="tai">' +
       '<span class="tag ' + (d.action === 'buy' ? 'up' : 'down') + '">' + (d.action === 'buy' ? '买入' : '卖出') + '</span>' +
       '<b>' + logEsc(d.name || d.code) + '</b><span>信心 ' + Math.round((d.confidence || 0.6) * 100) + '%</span></div>' +

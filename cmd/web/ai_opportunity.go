@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -336,10 +337,16 @@ func (a *app) dynamicOpportunityUniverse() []string {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
+	start := time.Now()
 	snap, err := a.market.Snapshot(ctx)
 	var codes []string
+	universeTotal := 0
 	if err == nil && snap != nil {
+		universeTotal = len(snap.Stocks)
 		codes = opportunity.CandidateUniverseCodes(snap, opportunityUniverseLimit())
+	}
+	if err == nil && snap != nil {
+		log.Printf("[选池] 全市场=%d 合格=%d 耗时=%s", universeTotal, len(codes), time.Since(start).Round(time.Millisecond))
 	}
 	if err != nil || len(codes) == 0 {
 		a.oppCache.mu.Lock()

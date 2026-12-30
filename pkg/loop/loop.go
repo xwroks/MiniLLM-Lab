@@ -774,6 +774,7 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 		seen[c] = true
 		unique = append(unique, c)
 	}
+	scanStart := time.Now()
 	bars := make(map[string][]model.Bar, len(unique))
 	if len(unique) < 200 {
 		for _, c := range unique {
@@ -863,9 +864,10 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 	}
 	// regime 真正接入策略风险预算：空头允许小仓试探（0.65×），震荡 0.90×，强势维持基准。
 	applyRegimeRiskScale(&sc, string(snap.State))
+	planStart := time.Now()
 	var plan *strategy.Plan
 	var sig *strategy.Signals
-	now := time.Now()
+	now := planStart
 	if withCandidates {
 		if sc.NewsWeight > 0 || sc.FlowWeight > 0 || sc.LongScoreWeight > 0 || sc.SpecWeight > 0 {
 			sig = l.marketSignals(codes)
@@ -901,6 +903,21 @@ func (l *Loop) buildPlan(acct *model.Account, quotes map[string]model.Stock, ens
 		}
 		log.Printf("[策略] 用户%d 插件=%s 行情=%s 池=%d 有K线=%d 评分候选=%d 动作=%d",
 			l.uid, pluginID, legacyRegime(plan.Regime), len(seen), len(bars), len(plan.Candidates), len(plan.Actions))
+	}
+	if withCandidates {
+		invalidQuotes := 0
+		for _, c := range unique {
+			if q, ok := quotes[c]; !ok || q.Price <= 0 {
+				invalidQuotes++
+			}
+		}
+		cands, acts := 0, 0
+		if plan != nil {
+			cands, acts = len(plan.Candidates), len(plan.Actions)
+		}
+		log.Printf("[扫描耗时] 用户%d 池=%d 有K线=%d K线缺失=%d 报价异常=%d K线耗时=%s 策略耗时=%s 候选=%d 动作=%d",
+			l.uid, len(unique), len(bars), len(unique)-len(bars), invalidQuotes,
+			planStart.Sub(scanStart).Round(time.Millisecond), time.Since(planStart).Round(time.Millisecond), cands, acts)
 	}
 	return plan
 }
