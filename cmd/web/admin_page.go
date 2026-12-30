@@ -2495,7 +2495,7 @@ function sysCfgSatelliteHTML(c){
   +item('启用状态',on+(s.active_strategy?' <span class="hint">当前策略 '+esc(s.active_strategy)+'</span>':''),'仅 T+1 日频轮动策略启用')
   +item('资金上限',esc(fmt(s.max_weight_pct==null?5:s.max_weight_pct,0))+'%','卫星仓总资金硬上限 5%')
   +item('最多持有',esc(fmt(s.max_positions==null?2:s.max_positions,0))+' 只','硬顶 2 只，不可被参数AI放宽')
-  +item('最低 EV2',esc(fmt(s.min_ev2_pct==null?1.5:s.min_ev2_pct,1))+'%','2 日期望收益下限，低于核心仓 4%')
+  +item('最低 EV2',esc(fmt(s.min_ev2_pct==null?-0.3:s.min_ev2_pct,1))+'%','2 日期望收益下限，低于核心仓 0.5%')
   +item('最低评分',esc(fmt(s.min_score==null?55:s.min_score,0)),'卫星仓候选评分门槛')
   +item('最小单笔',esc(fmt(s.min_ticket==null?1000:s.min_ticket,0))+' 元','低于该金额不建仓')
   +'</div><div class="hint" style="margin-top:6px">'+esc(s.hard_limit||'资金上限 5% / 最多 2 只（不可被参数AI放宽）')+'</div></div>';

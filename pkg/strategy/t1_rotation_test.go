@@ -17,7 +17,7 @@ func TestT1RotationPluginRegistered(t *testing.T) {
 	if !cfg.EnableT1Rotation {
 		t.Fatal("t1_rotation_v2 应启用 EnableT1Rotation")
 	}
-	if cfg.HorizonDays != 2 || cfg.MinEV2Pct <= 0 || cfg.MinRR2 < 1.8 {
+	if cfg.HorizonDays != 2 || cfg.MinEV2Pct <= 0 || cfg.MinEV2Pct > 0.01 || cfg.MinRR2 < 1.2 {
 		t.Fatalf("轮动参数异常: %+v", cfg)
 	}
 	if cfg.ReserveSlots < 1 || cfg.MinStopPct <= 0 || cfg.MaxHoldDays <= 0 {
@@ -150,14 +150,15 @@ func TestSatelliteHoldingStatsDistinguishesCoreAndSatellite(t *testing.T) {
 // 熊市下核心仓按 4% 门槛不买时，卫星仓必须接棒维持每日参与；核心仓门槛保持不变。
 func TestDailySatelliteEnabledInBearRegime(t *testing.T) {
 	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
-	if cfg.MinEV2Pct != 0.04 {
-		t.Fatalf("核心仓 EV 门槛不得下调，实际 %.2f", cfg.MinEV2Pct)
+	if cfg.MinEV2Pct != 0.005 {
+		t.Fatalf("核心仓 EV 门槛应为可实现的 0.5%%，实际 %.4f", cfg.MinEV2Pct)
 	}
 	cfg.MinEV2Pct = 0.99 // 强制核心仓不买，验证只走卫星仓
+	cfg.EnableTactical = false
 	cfg.SatelliteMinEV2Pct = 0.0001
 	cfg.SatelliteMinScore = 1
 	cfg.SatelliteMinTicket = 100
-	bars := downtrend(120, 20, 0.02)
+	bars := uptrend(120, 10, 0.02)
 	for i := range bars {
 		bars[i].Volume = 100_000_000
 	}
@@ -195,22 +196,25 @@ func TestDailySatelliteEnabledInBearRegime(t *testing.T) {
 
 func TestSatelliteEligibilityAcceptsLiveBearCandidates(t *testing.T) {
 	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
-	if cfg.SatelliteMinScore != 45 || cfg.SatelliteMinEV2Pct != -0.005 {
-		t.Fatalf("卫星仓门槛应为评分45/净EV-0.5%%，实际 score=%.0f ev=%.4f", cfg.SatelliteMinScore, cfg.SatelliteMinEV2Pct)
+	if cfg.SatelliteMinScore != 45 || cfg.SatelliteMinEV2Pct != -0.003 || cfg.SatelliteMinRR2 != 1.5 {
+		t.Fatalf("卫星仓门槛应为评分45/净EV-0.3%%/盈亏比1.5，实际 score=%.0f ev=%.4f rr=%.2f", cfg.SatelliteMinScore, cfg.SatelliteMinEV2Pct, cfg.SatelliteMinRR2)
 	}
-	if cfg.MinEV2Pct != 0.04 || cfg.MinScore != 52 || cfg.MinRR2 != 1.8 {
-		t.Fatalf("核心仓门槛被误改：MinEV2=%.2f MinScore=%.0f MinRR2=%.2f", cfg.MinEV2Pct, cfg.MinScore, cfg.MinRR2)
+	if cfg.MinEV2Pct != 0.005 || cfg.MinScore != 55 || cfg.MinRR2 != 1.3 {
+		t.Fatalf("核心仓门槛异常：MinEV2=%.4f MinScore=%.0f MinRR2=%.2f", cfg.MinEV2Pct, cfg.MinScore, cfg.MinRR2)
+	}
+	if cfg.TacticalMinScore != 48 || cfg.TacticalMinEV2Pct != 0.0005 || cfg.TacticalMinRR2 != 1.2 {
+		t.Fatalf("机动仓门槛异常：%+v", cfg)
 	}
 	// 2026-12-28 熊市真实候选画像：评分47–50、RR2达标、校准净EV略负。
 	live := Candidate{Score: 47.62, RR2: 3.24, EV2: -0.001, DayPos: 41, Odds: 3.24}
 	if !satelliteCandidateEligible(live, cfg) {
 		t.Fatalf("熊市常见候选应进入卫星仓：%+v", live)
 	}
-	if satelliteCandidateEligible(Candidate{Score: 47.38, RR2: 1.69, EV2: -0.001, DayPos: 69, Odds: 1.69}, cfg) {
+	if satelliteCandidateEligible(Candidate{Score: 47.38, RR2: 1.4, EV2: -0.001, DayPos: 69, Odds: 1.4}, cfg) {
 		t.Fatal("盈亏比不足的候选不得进入卫星仓")
 	}
-	if satelliteCandidateEligible(Candidate{Score: 47, RR2: 2.5, EV2: -0.006, DayPos: 50, Odds: 2.5}, cfg) {
-		t.Fatal("净EV低于-0.5%下限的候选不得进入卫星仓")
+	if satelliteCandidateEligible(Candidate{Score: 47, RR2: 2.5, EV2: -0.004, DayPos: 50, Odds: 2.5}, cfg) {
+		t.Fatal("净EV低于-0.3%下限的候选不得进入卫星仓")
 	}
 	if satelliteCandidateEligible(Candidate{Score: 44, RR2: 2.5, EV2: 0.0005, DayPos: 50, Odds: 2.5}, cfg) {
 		t.Fatal("评分低于45的候选不得进入卫星仓")
@@ -227,8 +231,8 @@ func TestSatelliteEligibilityAcceptsLiveBearCandidates(t *testing.T) {
 
 func TestCoreTargetWeightBandAndMinTicket(t *testing.T) {
 	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
-	if cfg.MinTicket != 8000 {
-		t.Fatalf("核心最小单笔应为 8000 元，实际 %.0f", cfg.MinTicket)
+	if cfg.MinTicket != 5000 {
+		t.Fatalf("主仓最小单笔应为 5000 元，实际 %.0f", cfg.MinTicket)
 	}
 	if cfg.CoreMinWeight != 0.12 || cfg.CoreMaxWeight != 0.15 {
 		t.Fatalf("核心目标仓位应为 12%%–15%%，实际 %.2f–%.2f", cfg.CoreMinWeight, cfg.CoreMaxWeight)
@@ -274,6 +278,7 @@ func TestCoreTargetWeightBandAndMinTicket(t *testing.T) {
 func TestDailySatelliteUsesCappedBucket(t *testing.T) {
 	cfg := ResolvePlugin("t1_rotation_v2").Apply(DefaultConfig())
 	cfg.MinEV2Pct = 0.99 // 强制核心仓不买，验证只走卫星仓
+	cfg.EnableTactical = false
 	cfg.SatelliteMinEV2Pct = 0.0001
 	cfg.SatelliteMinScore = 0
 	cfg.SatelliteMinTicket = 100

@@ -91,6 +91,9 @@ type Config struct {
 	TacticalMaxPositions int     // 战术仓最多同时持有的新开仓只数（0=默认 2）
 	TacticalMaxWeight    float64 // 战术仓总市值占总资产上限（0=默认 0.20）
 	TacticalRiskScale    float64 // 战术仓单笔风险缩放（0=默认 0.6）
+	TacticalMinScore     float64 // 机动短线仓最低短线评分（T+1 轮动分层准入）
+	TacticalMinEV2Pct    float64 // 机动短线仓 2 日期望收益下限（小数）
+	TacticalMinRR2       float64 // 机动短线仓 2 日盈亏比下限
 	ConvictionSizing     bool    // 按候选评分动态调整单笔风险（高信心略增、低分缩减）
 	NewsWeight           float64 // 新闻情绪最大加减分（0=关闭；DefaultConfig 默认 6）
 	FlowWeight           float64 // 主力资金净占比最大加减分（0=关闭；±5% 净占比对应满权重，DefaultConfig 默认 5）
@@ -109,7 +112,7 @@ type Config struct {
 	CoreMinWeight     float64 // 核心仓单票目标下限（0=默认0.12，硬上限仍受 MaxSingleWeight 约束）
 	CoreMaxWeight     float64 // 核心仓单票目标上限（0=默认0.15，硬上限仍受 MaxSingleWeight 约束）
 	HorizonDays       int     // 决策视野（交易日，默认 2）
-	MinEV2Pct         float64 // 2日期望收益下限（小数，0.04=4%）
+	MinEV2Pct         float64 // 2日期望收益下限（小数，0.005=0.5%，与校准模型3%预测上限匹配）
 	MinRR2            float64 // 2日盈亏比下限
 	TacticalTargetPct float64 // 快打仓 2日目标空间
 	SwingTargetPct    float64 // 主仓 2日目标空间
@@ -121,12 +124,13 @@ type Config struct {
 	ReserveSlots      int     // 每日预留机动名额
 	RotationEVGap     float64 // 机会成本换股最小 EV2 差（小数）
 	// 日频卫星仓（默认关闭；t1_rotation_v2 开启）：独立 5% 资金上限，用较低 EV 门槛维持每日参与，
-	// 不改动核心仓 EV2>=4% 的门槛与仓位规则。
+	// 不改动核心仓与卫星仓的硬资金上限；分层阈值通过策略插件默认值调整。
 	EnableDailySatellite  bool
 	SatelliteMaxWeight    float64 // 卫星仓总资金上限（硬上限 5%）
 	SatelliteMaxPositions int     // 卫星仓最多同时持有只数（默认 2）
 	SatelliteMinEV2Pct    float64 // 卫星仓 2 日期望收益下限（小数，0.015=1.5%）
 	SatelliteMinScore     float64 // 卫星仓最低评分
+	SatelliteMinRR2       float64 // 卫星仓 2 日盈亏比下限
 	SatelliteMinTicket    float64 // 卫星仓最小单笔金额
 	// Experiment 仅用于预注册研究实验；零值 = 线上默认行为，不进入默认参数视图/哈希。
 	Experiment ExperimentConfig
@@ -292,37 +296,46 @@ func (c Config) normalized() Config {
 			c.HorizonDays = 2
 		}
 		if c.MinEV2Pct <= 0 {
-			c.MinEV2Pct = 0.04
+			c.MinEV2Pct = 0.005
 		}
 		if c.MinRR2 <= 0 {
-			c.MinRR2 = 1.8
+			c.MinRR2 = 1.3
+		}
+		if c.TacticalMinScore <= 0 {
+			c.TacticalMinScore = 48
+		}
+		if c.TacticalMinEV2Pct == 0 {
+			c.TacticalMinEV2Pct = 0.0005
+		}
+		if c.TacticalMinRR2 <= 0 {
+			c.TacticalMinRR2 = 1.2
 		}
 		if c.TacticalTargetPct <= 0 {
 			c.TacticalTargetPct = 0.035
 		}
 		if c.SwingTargetPct <= 0 {
-			c.SwingTargetPct = 0.10
+			c.SwingTargetPct = 0.08
 		}
 		if c.MinStopPct <= 0 || c.MinStopPct > 0.10 {
 			c.MinStopPct = 0.02
 		}
 		if c.T2FailPct <= 0 {
-			c.T2FailPct = 0.015
+			c.T2FailPct = 0.01
 		}
 		if c.HoldMinScore <= 0 {
-			c.HoldMinScore = 70
+			c.HoldMinScore = 68
 		}
 		if c.HoldMinUpsidePct <= 0 {
-			c.HoldMinUpsidePct = 3
+			c.HoldMinUpsidePct = 2.5
 		}
 		if c.MaxHoldDays <= 0 {
-			c.MaxHoldDays = 5
+			c.MaxHoldDays = 3
 		}
 		if c.ReserveSlots < 0 {
 			c.ReserveSlots = 0
 		}
 		if c.RotationEVGap <= 0 {
-			c.RotationEVGap = 0.005
+			c.RotationEVGap = 0.003
 		}
 		if c.EnableDailySatellite {
 			if c.SatelliteMaxWeight <= 0 || c.SatelliteMaxWeight > 0.05 {
@@ -332,10 +345,13 @@ func (c Config) normalized() Config {
 				c.SatelliteMaxPositions = 2
 			}
 			if c.SatelliteMinEV2Pct == 0 {
-				c.SatelliteMinEV2Pct = 0.015
+				c.SatelliteMinEV2Pct = -0.003
 			}
 			if c.SatelliteMinScore <= 0 {
 				c.SatelliteMinScore = 45
+			}
+			if c.SatelliteMinRR2 <= 0 {
+				c.SatelliteMinRR2 = 1.5
 			}
 			if c.SatelliteMinTicket <= 0 {
 				c.SatelliteMinTicket = 1000
@@ -833,7 +849,11 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 	}
 	bearDip := p.Regime == RegimeBear
 	if bearDip {
-		p.Notes = append(p.Notes, "空头状态：允许受控低吸试探仓（6项条件满足4项，策略风险预算×0.65，核心目标仓位12%–15%）")
+		if cfg.EnableT1Rotation {
+			p.Notes = append(p.Notes, "空头状态：短线动量/回踩/超跌分档控仓，风险预算×0.7，核心仓12%–15%、机动仓单只≤机动额度/只数")
+		} else {
+			p.Notes = append(p.Notes, "空头状态：允许受控低吸试探仓（6项条件满足4项，策略风险预算×0.65，核心目标仓位12%–15%）")
+		}
 	}
 
 	capValue := p.Equity * cfg.MaxSingleWeight
@@ -883,16 +903,19 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		if slots <= 0 || simPositions >= effMax {
 			break
 		}
-		if c.Score < cfg.MinScore {
-			continue
+		line := c.Line
+		if line == "" {
+			line = "core"
 		}
 		if cfg.EnableT1Rotation {
-			if c.RR2 < cfg.MinRR2 {
+			tier := rotationTier(*c, cfg)
+			if tier == "" {
 				continue
 			}
-			if c.EV2 < cfg.MinEV2Pct {
-				continue
-			}
+			line = tier
+			c.Line = tier
+		} else if c.Score < cfg.MinScore {
+			continue
 		}
 		// 择价硬门槛：不追当日最高位、上方空间/止损距离（盈亏比）不足不买。
 		if cfg.MaxDayPos > 0 && c.DayPos > 0 && c.DayPos/100 > cfg.MaxDayPos {
@@ -915,10 +938,6 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 				room = left
 			}
 		}
-		line := c.Line
-		if line == "" {
-			line = "core"
-		}
 		if line == "tactical" {
 			if !cfg.EnableTactical {
 				continue
@@ -931,12 +950,16 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 				if troom <= 0 {
 					continue
 				}
+				// 机动仓单只上限 = 机动总额度/最大只数，避免第一只机动仓吃掉全部战术额度。
+				if singleCap := tacticalCap / float64(tacticalMaxPos); singleCap > 0 && singleCap < troom {
+					troom = singleCap
+				}
 				if troom < room {
 					room = troom
 				}
 			}
 		} else if cfg.EnableT1Rotation && cfg.CoreMaxWeight > 0 {
-			// 核心仓目标仓位 12%–15%（P1）：软上限 15%，硬上限仍为 MaxSingleWeight 18%。
+			// 核心仓目标仓位 12%–15%：软上限 15%，硬上限仍为 MaxSingleWeight 18%。
 			if croom := p.Equity * cfg.CoreMaxWeight; croom < room {
 				room = croom
 			}
@@ -944,9 +967,9 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 		q := quotes[c.Code]
 		cRiskPct := riskPct
 		if bearDip {
-			// 空头受控低吸：风险预算×0.65（不再压到0.3%导致单笔仅4%–5%碎仓）；
-			// 核心仓目标仓位由下方 CoreMinWeight 兜底到 12%，仍受总在险/现金/单票硬上限约束。
-			cRiskPct = cfg.RiskPerTradePct * 0.65
+			// 空头下短线机会仍可参与，但风险预算压到 70%；核心仓目标仓位由下方 CoreMinWeight
+			// 兜底到 12%，机动仓只吃机动额度/只数上限，均受总在险/现金/单票硬上限约束。
+			cRiskPct = cfg.RiskPerTradePct * 0.7
 		}
 		atrPct := 0.0
 		if c.Price > 0 {
@@ -1070,7 +1093,7 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 			tacticalValue += value
 		}
 	}
-	// 日频卫星仓：核心仓按 EV>=4% 选完后，用独立 <=5% 资金上限的次级机会维持每日参与。
+	// 日频卫星仓：核心/机动仓都未出手时，用独立 <=5% 资金上限的次级机会维持每日参与。
 	// 不改变核心仓门槛、不占用核心仓风险预算之外的额度；核心仓空仓且当日无核心买入时启用，
 	// 熊市允许卫星仓接棒（不再用 !bearDip 禁用），但卫星持仓本身不视为核心仓持仓。
 	if cfg.EnableDailySatellite && cfg.EnableT1Rotation && slots > 0 && simPositions < effMax && p.Equity > 0 {
@@ -1191,13 +1214,13 @@ func analyzeAt(acct *model.Account, quotes map[string]model.Stock, bars map[stri
 
 // satelliteCandidateEligible 判断候选是否进入日频卫星仓。
 // 熊市实际候选评分常见 47–50、校准后净 EV 约 -0.3%~+0.1%，若沿用核心评分/正 EV 门槛会整日 0 买入；
-// 卫星仓独立使用 45 分下限与 -0.5% 净 EV 下限（单只 2.5% 仓位，预期损耗上限约总资产 0.0125%），
+// 卫星仓独立使用 45 分下限与 -0.3% 净 EV 下限（单只 2.5% 仓位，预期损耗上限约总资产 0.0075%），
 // 仍保留 RR2≥1.8、日内位置与盈亏比过滤，由 EV 从高到低排序取前 2 只。
 func satelliteCandidateEligible(c Candidate, cfg Config) bool {
 	if c.Score < cfg.SatelliteMinScore {
 		return false
 	}
-	if c.RR2 < cfg.MinRR2 || c.EV2 < cfg.SatelliteMinEV2Pct || c.EV2 >= cfg.MinEV2Pct {
+	if c.RR2 < cfg.SatelliteMinRR2 || c.EV2 < cfg.SatelliteMinEV2Pct {
 		return false
 	}
 	if cfg.MaxDayPos > 0 && c.DayPos > 0 && c.DayPos/100 > cfg.MaxDayPos {
@@ -1594,6 +1617,25 @@ func withQuote(bars []model.Bar, q model.Stock, now time.Time) []model.Bar {
 	return out
 }
 
+// candidateLiquidityAmount 返回用于资格过滤和流动性评分的成交额：取当日累计成交额与
+// 近 5 根日线成交额最大值，避免开盘初期累计成交额偏低误杀活跃股，盘前回退到昨日成交额。
+func candidateLiquidityAmount(q model.Stock, bars []model.Bar) float64 {
+	amt := q.Amount
+	start := len(bars) - 5
+	if start < 0 {
+		start = 0
+	}
+	for i := start; i < len(bars); i++ {
+		if bars[i].Close > 0 && bars[i].Volume > 0 {
+			// 日线 Bar 不含成交额字段，Volume 单位为手（1 手=100 股），用收盘价×成交量×100 近似成交额。
+			if barAmt := bars[i].Close * float64(bars[i].Volume) * 100; barAmt > amt {
+				amt = barAmt
+			}
+		}
+	}
+	return amt
+}
+
 func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock, bars map[string][]model.Bar, indexBars []model.Bar, sectors map[string]string, cfg Config, sectorOf func(string) string, sig *Signals, now time.Time) []Candidate {
 	held := map[string]bool{}
 	for _, pos := range acct.Positions {
@@ -1612,7 +1654,11 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			continue
 		}
 		m := Compute(effectiveBars(bars[code], q, now))
-		if m.Bars < 60 || m.MA20 <= 0 || m.MA60 <= 0 {
+		if cfg.EnableT1Rotation {
+			if m.Bars < 30 || m.MA20 <= 0 {
+				continue
+			}
+		} else if m.Bars < 60 || m.MA20 <= 0 || m.MA60 <= 0 {
 			continue
 		}
 		funnel.DataOK++
@@ -1620,7 +1666,10 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			continue
 		}
 		funnel.PriceATR++
-		if q.Amount > 0 && q.Amount < cfg.MinAmount {
+		// 流动性口径取当日累计成交额与近 5 根日线成交额的最大值：开盘初期当日累计额只有
+		// 全天的一小部分，只用当日累计会把大多数活跃股错误挡在池外；盘前则自然回退到昨日成交额。
+		liqAmount := candidateLiquidityAmount(q, bars[code])
+		if liqAmount > 0 && liqAmount < cfg.MinAmount {
 			continue
 		}
 		funnel.Amount++
@@ -1628,20 +1677,32 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			continue // 涨停不追
 		}
 		funnel.LimitUp++
-		if !kindEligible(cfg.Kind, m, q, cfg) {
+		dayPos := intradayPos(q)
+		vwap := intradayVWAP(q)
+		if cfg.EnableT1Rotation {
+			if !shortTermEligible(m, q, dayPos, vwap, cfg) {
+				continue
+			}
+		} else if !kindEligible(cfg.Kind, m, q, cfg) {
 			continue
 		}
 		funnel.Kind++
-		dayPos := intradayPos(q)
-		vwap := intradayVWAP(q)
 		// 熊市低吸未通过的候选不进入量化动作，但仍保留为观察候选，供交易时段 AI 自主提案小仓试探。
+		// 轮动模式已用短线形态门替代熊市低吸门，不再把非超跌/非严格多头股全部降为观察。
 		watchOnly := false
-		if p.Regime == RegimeBear && cfg.BearDip && !bearDipEligible(m, q, dayPos, vwap) {
+		if !cfg.EnableT1Rotation && p.Regime == RegimeBear && cfg.BearDip && !bearDipEligible(m, q, dayPos, vwap) {
 			watchOnly = true
 		} else {
 			funnel.BearDip++
 		}
-		score, setup, reason := scoreByKind(cfg.Kind, m, q, idxRet20)
+		var score float64
+		var setup, reason string
+		if cfg.EnableT1Rotation {
+			setup = shortTermSetup(m, q, dayPos, vwap)
+			score, reason = scoreShortTerm(m, q, idxRet20, dayPos, vwap, liqAmount)
+		} else {
+			score, setup, reason = scoreByKind(cfg.Kind, m, q, idxRet20)
+		}
 		// 板块相对强度：同板块 20 日平均涨幅显著强于指数的候选加分，弱势板块减分。
 		sec := sectorOf(code)
 		sr, hasSector := sectorRet[sec]
@@ -1708,7 +1769,7 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			}
 		}
 		line := "core"
-		if cfg.EnableTactical && isTacticalSetup(setup, m) {
+		if !cfg.EnableT1Rotation && cfg.EnableTactical && isTacticalSetup(setup, m) {
 			line = "tactical"
 		}
 		// 中线趋势评分（0~100）与投机热度（仅战术仓）：作为外部分类评分，±50 中枢映射到 ±1 倍权重。
@@ -1747,6 +1808,10 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 			c.Odds = round2(rr2)
 			c.RoomPct = c.Upside2Pct
 			c.Reason = fmt.Sprintf("%s 2日空间%.1f%% 概率%.0f%% EV%.2f%%", c.Reason, c.Upside2Pct, c.Prob2, c.EV2*100)
+			c.Line = "core"
+			if tier := rotationTier(c, cfg); tier != "" {
+				c.Line = tier
+			}
 			applyRotationEntry(&c, m, q, stopDist, vwap, dayPos, now, cfg)
 		} else if cfg.LimitEntry {
 			c.Entry, c.EntryLow = entryZone(c, stopDist, vwap, dayPos)
@@ -1759,8 +1824,13 @@ func rankCandidates(p *Plan, acct *model.Account, quotes map[string]model.Stock,
 		funnel.Ranked++
 	}
 	p.Funnel = funnel
-	p.Notes = append(p.Notes, fmt.Sprintf("候选漏斗：报价%d→数据%d→价格/波动%d→成交额%d→非涨停%d→形态%d→熊市低吸%d→入池%d",
-		funnel.Universe, funnel.DataOK, funnel.PriceATR, funnel.Amount, funnel.LimitUp, funnel.Kind, funnel.BearDip, funnel.Ranked))
+	if cfg.EnableT1Rotation {
+		p.Notes = append(p.Notes, fmt.Sprintf("候选漏斗：报价%d→数据%d→价格/波动%d→成交额%d→非涨停%d→短线形态%d→入池%d（核心/机动分层）",
+			funnel.Universe, funnel.DataOK, funnel.PriceATR, funnel.Amount, funnel.LimitUp, funnel.Kind, funnel.Ranked))
+	} else {
+		p.Notes = append(p.Notes, fmt.Sprintf("候选漏斗：报价%d→数据%d→价格/波动%d→成交额%d→非涨停%d→形态%d→熊市低吸%d→入池%d",
+			funnel.Universe, funnel.DataOK, funnel.PriceATR, funnel.Amount, funnel.LimitUp, funnel.Kind, funnel.BearDip, funnel.Ranked))
+	}
 	sort.SliceStable(list, func(i, j int) bool {
 		if cfg.EnableT1Rotation {
 			if math.Abs(list[i].c.EV2-list[j].c.EV2) > 0.0001 {

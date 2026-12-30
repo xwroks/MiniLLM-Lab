@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -335,25 +337,80 @@ func (a *app) dynamicOpportunityUniverse() []string {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	snap, err := a.market.Snapshot(ctx)
-	if err != nil {
+	var codes []string
+	if err == nil && snap != nil {
+		codes = opportunity.CandidateUniverseCodes(snap, opportunityUniverseLimit())
+	}
+	if err != nil || len(codes) == 0 {
 		a.oppCache.mu.Lock()
-		a.oppCache.globalErr = err.Error()
+		a.oppCache.globalErr = ""
+		if err != nil {
+			a.oppCache.globalErr = err.Error()
+		}
 		cachedCodes := append([]string(nil), a.oppCache.globalCodes...)
 		cachedAt := a.oppCache.globalAt
 		a.oppCache.mu.Unlock()
 		if fallback := cachedOpportunityUniverse(cachedCodes, cachedAt, now); len(fallback) > 0 {
 			return fallback
 		}
+		if disk := loadUniverseDiskCache(now); len(disk) > 0 {
+			return disk
+		}
 		return nil
 	}
-	codes := opportunity.CandidateUniverseCodes(snap, opportunityUniverseLimit())
 
 	a.oppCache.mu.Lock()
 	a.oppCache.global = &opportunity.Result{}
 	a.oppCache.globalCodes = append([]string(nil), codes...)
 	a.oppCache.globalAt = time.Now()
-	a.oppCache.globalAsOf = snap.AsOf.Format(time.RFC3339)
+	if snap != nil {
+		a.oppCache.globalAsOf = snap.AsOf.Format(time.RFC3339)
+	}
 	a.oppCache.globalErr = ""
 	a.oppCache.mu.Unlock()
+	saveUniverseDiskCache(codes, time.Now())
 	return codes
+}
+
+const universeDiskCacheFile = "data/opportunity_universe.json"
+
+type universeDiskCache struct {
+	SavedAt time.Time `json:"saved_at"`
+	Codes   []string  `json:"codes"`
+}
+
+// loadUniverseDiskCache 在服务重启后的盘前/开盘快照失败窗口恢复上一交易日全市场候选池，
+// 避免动态池为空时回退到管理员核心小池（历史上开盘池曾塌缩到 14–22 只）。
+func loadUniverseDiskCache(now time.Time) []string {
+	raw, err := os.ReadFile(universeDiskCacheFile)
+	if err != nil {
+		return nil
+	}
+	var rec universeDiskCache
+	if err := json.Unmarshal(raw, &rec); err != nil || len(rec.Codes) == 0 {
+		return nil
+	}
+	age := now.Sub(rec.SavedAt)
+	if age < 0 || age > 36*time.Hour {
+		return nil
+	}
+	return rec.Codes
+}
+
+func saveUniverseDiskCache(codes []string, now time.Time) {
+	if len(codes) == 0 {
+		return
+	}
+	raw, err := json.Marshal(universeDiskCache{SavedAt: now, Codes: codes})
+	if err != nil {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(universeDiskCacheFile), 0o755); err != nil {
+		return
+	}
+	tmp := universeDiskCacheFile + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0o644); err != nil {
+		return
+	}
+	_ = os.Rename(tmp, universeDiskCacheFile)
 }

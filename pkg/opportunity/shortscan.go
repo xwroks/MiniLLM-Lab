@@ -3,6 +3,7 @@ package opportunity
 import (
 	"math"
 	"sort"
+	"time"
 
 	"aiguling/pkg/marketboard"
 )
@@ -142,12 +143,55 @@ func ShortTermCodes(snap *marketboard.Snapshot, limit int) []string {
 	return out
 }
 
+// sessionLiquidityFloor 把全天 5000 万成交额门槛折算为当前时段应达到的累计成交额。
+// 开盘初期快照的当日累计成交额只有全天的一小部分，若直接用全天门槛会把大多数
+// 活跃股挡在决策池外（例如 09:45 仅剩 515 只）；盘前快照若带昨日全天成交额则直接按全天门槛判断。
+func sessionLiquidityFloor(asOf time.Time, fullDay float64) float64 {
+	if asOf.IsZero() {
+		return fullDay
+	}
+	cst := time.FixedZone("CST", 8*3600)
+	t := asOf.In(cst)
+	if t.Weekday() == time.Saturday || t.Weekday() == time.Sunday {
+		return fullDay
+	}
+	hm := t.Hour()*60 + t.Minute()
+	const (
+		open      = 9*60 + 30
+		morning   = 11*60 + 30
+		afternoon = 13 * 60
+		close     = 15 * 60
+	)
+	elapsed := 0
+	switch {
+	case hm < open:
+		return fullDay
+	case hm <= morning:
+		elapsed = hm - open
+	case hm < afternoon:
+		elapsed = morning - open
+	case hm <= close:
+		elapsed = (morning - open) + (hm - afternoon)
+	default:
+		return fullDay
+	}
+	frac := float64(elapsed) / 240.0
+	if frac < 0.06 {
+		frac = 0.06
+	}
+	if frac > 1 {
+		frac = 1
+	}
+	return fullDay * frac
+}
+
 // CandidateUniverseCodes 返回全市场通过基础可交易性过滤的全部代码，供决策层按账号资格二次过滤。
 // limit<=0 表示不截断；显式设置上限时按成交额降序截取，仅作为回退/限流开关。
 func CandidateUniverseCodes(snap *marketboard.Snapshot, limit int) []string {
 	if snap == nil || len(snap.Stocks) == 0 {
 		return nil
 	}
+	floor := sessionLiquidityFloor(snap.AsOf, 5e7)
 	type entry struct {
 		code string
 		amt  float64
@@ -155,7 +199,7 @@ func CandidateUniverseCodes(snap *marketboard.Snapshot, limit int) []string {
 	list := make([]entry, 0, len(snap.Stocks))
 	for i := range snap.Stocks {
 		s := &snap.Stocks[i]
-		if !candidate(s, nil) {
+		if !candidateWithAmountFloor(s, nil, floor) {
 			continue
 		}
 		list = append(list, entry{code: s.Code, amt: s.Amount})

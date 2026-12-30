@@ -104,8 +104,8 @@ func calibratedExpectedRet2Pct(regime Regime, score float64, m Metrics, dayPos f
 }
 
 // rotationEdge 计算未来 1–2 个交易日的获利空间、风险、盈亏比、达标概率与期望收益。
-// 概率已用历史 2 日真实前瞻收益校准：EV2 = 历史期望收益 - 0.15% 往返成本；
-// 保留核心仓 4% 门槛不放宽，卫星仓使用独立阈值承接日常参与。
+// EV2 直接采用历史 2 日收益校准模型的预测值并扣除 0.15% 往返成本；
+// 不再由截断概率反推 EV（旧口径在概率触及 0.95 上限时会制造虚高 EV，导致 4% 硬门槛几乎永不触发）。
 func rotationEdge(m Metrics, q model.Stock, score, dayPos, vwap, stopDist float64, cfg Config, regime Regime, setup string) (upsidePct, riskPct, rr2, prob2, ev2 float64) {
 	price := q.Price
 	if price <= 0 {
@@ -132,14 +132,149 @@ func rotationEdge(m Metrics, q model.Stock, score, dayPos, vwap, stopDist float6
 	}
 	muPct := calibratedExpectedRet2Pct(regime, score, m, dayPos, setup)
 	if upsidePct+riskPct > 0 {
-		// 等效胜率：令 p*upside-(1-p)*risk=历史期望收益，保持 EV 公式口径统一。
+		// 等效胜率仅用于展示与持仓比较，不参与 EV2 反推，避免概率截断制造虚假高 EV。
 		prob2 = clamp((muPct/100+riskPct)/(upsidePct+riskPct), 0.05, 0.95)
 	} else {
 		prob2 = 0.5
 	}
-	// 往返成本约 0.15%，直接从期望收益中扣除。
-	ev2 = prob2*upsidePct - (1-prob2)*riskPct - 0.0015
+	// 往返成本约 0.15%，直接从校准期望收益中扣除。
+	ev2 = math.Max(-0.05, math.Min(0.08, muPct/100-0.0015))
 	return
+}
+
+// shortTermSetup 识别 1–2 日短线交易形态。它不要求 60 日均线多头或中期估值条件，
+// 只围绕“未来 1–2 个交易日有资金承接与上行弹性”判断，牛熊通用（仓位由行情与分层控制）。
+func shortTermSetup(m Metrics, q model.Stock, dayPos, vwap float64) string {
+	if q.Price <= 0 || m.ATR <= 0 || m.MA20 <= 0 {
+		return ""
+	}
+	atr := m.ATR
+	// 强趋势/放量突破/量价脉冲/强势回踩：均线短多排列且未极端偏离。
+	if m.MA5 > 0 && m.MA10 > 0 && m.MA5 >= m.MA10 && m.MA10 >= m.MA20*0.995 &&
+		q.Price >= m.MA5*0.97 && m.RSI >= 45 && m.RSI <= 88 && m.Ret5 > 0 && m.VolRatio >= 0.8 {
+		if m.High20 > 0 && q.Price >= m.High20*0.98 && m.VolRatio >= 1.15 {
+			return "放量突破"
+		}
+		if m.VolRatio >= 1.4 && m.Ret5 >= 0.03 {
+			return "量价脉冲"
+		}
+		if q.Price <= m.MA5+0.9*atr {
+			return "强势回踩"
+		}
+		return "趋势启动"
+	}
+	// 平台突破：接近 20 日高点且量能确认。
+	if m.High20 > 0 && q.Price >= m.High20*0.96 && m.VolRatio >= 1.0 && m.RSI >= 45 && m.RSI <= 88 {
+		return "平台突破"
+	}
+	// 强势回踩：MA20 向上，价格回到 MA10 附近但未破位。
+	if m.MA10 > 0 && m.Slope20 > 0 && q.Price >= m.MA20 &&
+		q.Price >= m.MA10-1.8*atr && q.Price <= m.MA10+1.4*atr &&
+		m.RSI >= 35 && m.RSI <= 78 && m.Ret5 >= -0.04 {
+		return "强势回踩"
+	}
+	// 量价脉冲：5 日动量确认、站上 MA20 且量能配合。
+	if m.Ret5 >= 0.02 && m.Ret20 >= 0 && q.Price > m.MA20 && m.VolRatio >= 1.0 && m.RSI >= 45 && m.RSI <= 88 {
+		return "量价脉冲"
+	}
+	// 超跌反弹：只接纳已出现当日承接的超跌，不接加速下坠。
+	if m.RSI <= 38 && q.Price >= m.MA20*0.94 && dayPos >= 0.15 && (vwap <= 0 || q.Price >= vwap*0.98) {
+		return "超跌反弹"
+	}
+	return ""
+}
+
+// shortTermEligible 是 T+1 轮动模式的候选资格硬门槛，替代通用 swing 形态门与熊市低吸门。
+// 熊市不再把非超跌/非严格 60 日均线多头股全部降为观察，而是用短线形态 + 后续分层仓位控制风险。
+func shortTermEligible(m Metrics, q model.Stock, dayPos, vwap float64, cfg Config) bool {
+	if m.Bars < 30 || m.MA20 <= 0 || m.ATR <= 0 {
+		return false
+	}
+	if m.ATRPct < 0.008 || m.ATRPct > cfg.MaxATRPct*1.15 {
+		return false
+	}
+	if m.RSI > 90 || m.RSI < 18 || q.Price < m.MA20*0.90 {
+		return false
+	}
+	if m.MA10 > 0 && q.Price > m.MA10+5.0*m.ATR {
+		return false // 极端偏离不追
+	}
+	if q.PrevClose > 0 && q.Price/q.PrevClose-1 >= 0.095 {
+		return false // 接近涨停不追
+	}
+	return shortTermSetup(m, q, dayPos, vwap) != ""
+}
+
+// scoreShortTerm 计算短线综合评分（0–100）：5 日动量/当日承接/量能/形态/相对强度为主，
+// 长期趋势仅保留小权重（7%），不再让估值、60 日趋势或中期波动率主导短线排序。
+func scoreShortTerm(m Metrics, q model.Stock, idxRet20, dayPos, vwap, liqAmount float64) (float64, string) {
+	mom5 := clamp(50+m.Ret5*350, 0, 100)
+	mom20 := clamp(50+m.Ret20*140, 0, 100)
+	rs := clamp(50+(m.Ret20-idxRet20)*180, 0, 100)
+	volScore := clamp(50+(m.VolRatio-1)*45, 0, 100)
+	posScore := clamp(dayPos*100, 0, 100)
+	todayPct := 0.0
+	if q.PrevClose > 0 && q.Price > 0 {
+		todayPct = (q.Price/q.PrevClose - 1) * 100
+	}
+	dayScore := clamp(50+todayPct*10, 0, 100)
+	if todayPct > 7.5 {
+		dayScore -= (todayPct - 7.5) * 8
+	}
+	trendRaw := 0.0
+	if m.Price > m.MA20 {
+		trendRaw += 12
+	}
+	if m.MA5 > 0 && m.MA10 > 0 && m.MA5 > m.MA10 {
+		trendRaw += 12
+	}
+	if m.MA10 > 0 && m.MA10 > m.MA20 {
+		trendRaw += 12
+	}
+	if m.MA20 > 0 && m.MA60 > 0 && m.MA20 > m.MA60 {
+		trendRaw += 8
+	}
+	if m.Slope20 > 0 {
+		trendRaw += 8
+	}
+	trendScore := clamp(trendRaw/52*100, 0, 100)
+	liqScore := 50.0
+	if liqAmount > 0 {
+		liqScore = clamp(35+18*math.Log10(liqAmount/5e7), 0, 100)
+	}
+	setup := shortTermSetup(m, q, dayPos, vwap)
+	setupScore := 72.0
+	switch setup {
+	case "放量突破":
+		setupScore = 95
+	case "量价脉冲":
+		setupScore = 92
+	case "强势回踩":
+		setupScore = 88
+	case "平台突破":
+		setupScore = 85
+	case "趋势启动":
+		setupScore = 82
+	case "超跌反弹":
+		setupScore = 76
+	}
+	score := mom5*0.22 + dayScore*0.12 + mom20*0.08 + rs*0.12 + volScore*0.15 +
+		posScore*0.10 + setupScore*0.14 + trendScore*0.04 + liqScore*0.03
+	reason := fmt.Sprintf("5日%+.1f%% 当日%+.1f%% 20日%+.1f%% 量比%.2f 日内位%.0f%% RSI%.0f 波动%.1f%%",
+		m.Ret5*100, todayPct, m.Ret20*100, m.VolRatio, dayPos*100, m.RSI, m.ATRPct*100)
+	return clamp(score, 0, 100), reason
+}
+
+// rotationTier 按短线优先级把候选分为核心/机动两层；不满足核心门槛但达标机动线的候选
+// 不再被整笔丢弃，而是以 TacticalMaxWeight 内的小仓位参与。卫星层在 analyzeAt 末尾兜底。
+func rotationTier(c Candidate, cfg Config) string {
+	if c.Score >= cfg.MinScore && c.EV2 >= cfg.MinEV2Pct && c.RR2 >= cfg.MinRR2 {
+		return "core"
+	}
+	if cfg.EnableTactical && c.Score >= cfg.TacticalMinScore && c.EV2 >= cfg.TacticalMinEV2Pct && c.RR2 >= cfg.TacticalMinRR2 {
+		return "tactical"
+	}
+	return ""
 }
 
 // adjustScoreForRotation 是轮动模式的择时修正：不惩罚日内强势位置与均价溢价，
@@ -304,12 +439,7 @@ func rotationHoldMetrics(pos *model.Position, q model.Stock, m Metrics, cfg Conf
 	if floor := -riskPct * 100; muPct < floor {
 		muPct = floor
 	}
-	denom := remainingPct/100 + riskPct
-	p2 := 0.42
-	if denom > 0 {
-		p2 = clamp((muPct/100+riskPct)/denom, 0.05, 0.95)
-	}
-	holdEV2 = p2*(remainingPct/100) - (1-p2)*riskPct - 0.0015
+	holdEV2 = math.Max(-0.05, math.Min(0.08, muPct/100-0.0015))
 	return
 }
 
@@ -366,12 +496,22 @@ func rotationHoldingPlan(pos *model.Position, q model.Stock, m Metrics, cfg Conf
 			Kind:   "stop", Stop: stop,
 		}
 	}
-	// 达到 2R 或 2 日主目标空间：整仓兑现；涨停封板时让利润奔跑。
-	if !atLimitUp && (profitR >= cfg.TakeProfitR || profitPct >= cfg.SwingTargetPct*100) {
+	// 达标兑现：核心仓 2 日主目标采用 SwingTargetPct（默认 8%）或 TakeProfitR；
+	// 机动/卫星仓采用更快的 TacticalTargetPct（默认 3.5%）/1.2R，优先锁短利。
+	takeR := cfg.TakeProfitR
+	targetPct := cfg.SwingTargetPct * 100
+	line := pos.Line
+	if line == "tactical" || line == "satellite" {
+		takeR = math.Min(cfg.TakeProfitR, 1.2)
+		if cfg.TacticalTargetPct > 0 {
+			targetPct = cfg.TacticalTargetPct * 100
+		}
+	}
+	if !atLimitUp && (profitR >= takeR || profitPct >= targetPct) {
 		h.State = "目标兑现"
 		return h, &Action{
 			Code: pos.Code, Name: pos.Name, Side: "sell", Shares: pos.Shares, Price: q.Price, Cost: pos.AvgCost, ATR: round2(atr),
-			Reason: fmt.Sprintf("轮动止盈：浮盈%+.1f%%（%+.1fR）达到 2 日目标，整仓兑现 %d 股", profitPct, profitR, pos.Shares),
+			Reason: fmt.Sprintf("轮动止盈：浮盈%+.1f%%（%+.1fR）达到短线目标，整仓兑现 %d 股", profitPct, profitR, pos.Shares),
 			Kind:   "take", Stop: stop, Target: target,
 		}
 	}

@@ -169,9 +169,9 @@ func (swingPlugin) Apply(base Config) Config {
 type t1RotationPlugin struct{}
 
 func (t1RotationPlugin) ID() string   { return "t1_rotation_v2" }
-func (t1RotationPlugin) Name() string { return "T+1日频轮动" }
+func (t1RotationPlugin) Name() string { return "T+1短线动量轮动" }
 func (t1RotationPlugin) Description() string {
-	return "全市场2日空间/EV2选股，强势追价与回踩低吸双模式，T+1快打、T+2不涨即卖、强势保留与机会成本换股；空仓日启用≤5%日频卫星仓。"
+	return "以未来1–2个交易日获利为第一目标：全市场短线形态直选（强趋势/突破/回踩/超跌反转），核心-机动-卫星三层分档建仓，T+1快打、T+2不涨即卖、强势保留与机会成本换股。"
 }
 func (t1RotationPlugin) Apply(base Config) Config {
 	base = swingPlugin{}.Apply(base)
@@ -185,48 +185,54 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.MaxPortfolioHeat = 0.10
 	base.ATRStopMult = 1.15
 	base.ATRTrailMult = 1.0
-	base.TakeProfitR = 2.0
+	base.TakeProfitR = 1.8
 	base.PartialTakePct = 0.5
-	base.FirstTakeR = 1.0
+	base.FirstTakeR = 0.8
 	base.FirstTakePct = 0.5
-	base.SecondTakeR = 1.8
+	base.SecondTakeR = 1.6
 	base.SecondTakePct = 0.5
 	base.BreakevenR = 0.4
 	base.TrailActivateR = 0.6
-	base.RunWinnerR = 2.2
+	base.RunWinnerR = 2.0
 	base.TimeStopDays = 3
 	base.FastExitSeconds = 20
-	base.MinScore = 52
+	base.MinScore = 55
 	base.MinAmount = 5e7
 	base.MaxATRPct = 0.12
 	base.MaxRet20 = 0.55
-	base.MinOdds = 1.5
-	base.MaxDayPos = 0.95
-	base.MinTicket = 8000 // P1：核心最小单笔 8000 元（卫星仓保留独立 1000 元门槛）
+	base.MinOdds = 1.1
+	base.MaxDayPos = 0.97
+	base.MinTicket = 5000 // 主仓最小单笔 5000 元：兼容空头单票上限（授权10%×0.75=7.5%），避免小于最小单笔导致核心/机动仓全被跳过
 	base.CoreMinWeight = 0.12
 	base.CoreMaxWeight = 0.15
 	base.LimitEntry = true
 	base.BearDip = true
 	base.TacticalMaxPositions = 3
 	base.TacticalMaxWeight = 0.25
-	base.TacticalRiskScale = 0.65
+	base.TacticalRiskScale = 0.7
+	base.TacticalMinScore = 48
+	base.TacticalMinEV2Pct = 0.0005
+	base.TacticalMinRR2 = 1.2
 	base.HorizonDays = 2
-	base.MinEV2Pct = 0.04
-	base.MinRR2 = 1.8
+	// 校准模型 2 日预测收益上限 3%；原 4% 核心门槛与模型口径冲突，只会在概率被截断时触发。
+	// 现改为可实现的净 EV 分层：核心 0.5%、机动 0.1%、卫星 -0.3%（均为扣 0.15% 成本后）。
+	base.MinEV2Pct = 0.005
+	base.MinRR2 = 1.3
 	base.TacticalTargetPct = 0.035
-	base.SwingTargetPct = 0.10
+	base.SwingTargetPct = 0.08
 	base.MinStopPct = 0.02
-	base.T2FailPct = 0.015
-	base.HoldMinScore = 70
-	base.HoldMinUpsidePct = 3
-	base.MaxHoldDays = 5
+	base.T2FailPct = 0.01
+	base.HoldMinScore = 68
+	base.HoldMinUpsidePct = 2.5
+	base.MaxHoldDays = 3
 	base.ReserveSlots = 1
-	base.RotationEVGap = 0.005
+	base.RotationEVGap = 0.003
 	base.EnableDailySatellite = true
 	base.SatelliteMaxWeight = 0.05
 	base.SatelliteMaxPositions = 2
-	base.SatelliteMinEV2Pct = -0.005 // 校准后核心4%门槛不变；熊市候选净EV常略负，卫星用-0.5%兜底承接每日参与
+	base.SatelliteMinEV2Pct = -0.003
 	base.SatelliteMinScore = 45
+	base.SatelliteMinRR2 = 1.5
 	base.SatelliteMinTicket = 1000
 	return base
 }

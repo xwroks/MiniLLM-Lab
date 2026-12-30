@@ -235,6 +235,12 @@ func growthCondition(it Item) bool {
 
 // candidate 负责硬过滤：资格、风险、可交易性和最低流动性。
 func candidate(s *marketboard.Stock, scope *eligibility.Scope) bool {
+	return candidateWithAmountFloor(s, scope, 5e7)
+}
+
+// candidateWithAmountFloor 用指定成交额门槛做基础可交易性过滤；成交额门槛 <=0 表示忽略
+// 当前累计成交额（盘前/开盘初期快照尚未累计当日成交额时使用）。
+func candidateWithAmountFloor(s *marketboard.Stock, scope *eligibility.Scope, minAmount float64) bool {
 	if s == nil || s.Code == "" || s.Name == "" || s.Price <= 0 {
 		return false
 	}
@@ -242,7 +248,10 @@ func candidate(s *marketboard.Stock, scope *eligibility.Scope) bool {
 		return false
 	}
 	// 极低成交额无法承载正常仓位；极小流通盘更容易被资金操纵。
-	if s.Amount < 5e7 || (s.FloatCap > 0 && s.FloatCap < 5e8) {
+	if minAmount > 0 && s.Amount < minAmount {
+		return false
+	}
+	if s.FloatCap > 0 && s.FloatCap < 5e8 {
 		return false
 	}
 	if scope != nil && !scope.AllowsStock(s.Code, s.Name) {
