@@ -8,11 +8,12 @@ import (
 // 玩家端「投资报表」页面结构回归：导航位置、关键容器、按需加载与导出入口。
 func TestPlayerReportPageStructure(t *testing.T) {
 	html := renderPageTemplate(pageHTML)
+	trade := strings.Index(html, `data-s="trade"`)
+	ai := strings.Index(html, `data-s="ai"`)
 	portfolio := strings.Index(html, `data-s="portfolio"`)
 	report := strings.Index(html, `data-s="report"`)
-	ai := strings.Index(html, `data-s="ai"`)
-	if portfolio < 0 || report < 0 || ai < 0 || !(portfolio < report && report < ai) {
-		t.Fatalf("报表导航必须位于持仓与 AI 之间: portfolio=%d report=%d ai=%d", portfolio, report, ai)
+	if trade < 0 || ai < 0 || portfolio < 0 || report < 0 || !(trade < ai && ai < portfolio && portfolio < report) {
+		t.Fatalf("AI 导航必须位于交易与持仓之间，报表位于持仓之后: trade=%d ai=%d portfolio=%d report=%d", trade, ai, portfolio, report)
 	}
 	for _, want := range []string{
 		`<section class="screen" id="s-report">`,
