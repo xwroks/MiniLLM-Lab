@@ -10,10 +10,11 @@ func TestPlayerReportPageStructure(t *testing.T) {
 	html := renderPageTemplate(pageHTML)
 	trade := strings.Index(html, `data-s="trade"`)
 	ai := strings.Index(html, `data-s="ai"`)
+	interact := strings.Index(html, `data-s="interact"`)
 	portfolio := strings.Index(html, `data-s="portfolio"`)
 	report := strings.Index(html, `data-s="report"`)
-	if trade < 0 || ai < 0 || portfolio < 0 || report < 0 || !(trade < ai && ai < portfolio && portfolio < report) {
-		t.Fatalf("AI 导航必须位于交易与持仓之间，报表位于持仓之后: trade=%d ai=%d portfolio=%d report=%d", trade, ai, portfolio, report)
+	if trade < 0 || ai < 0 || interact < 0 || portfolio < 0 || report < 0 || !(trade < ai && ai < interact && interact < portfolio && portfolio < report) {
+		t.Fatalf("导航顺序应为 交易<AI<交互<持仓<报表: trade=%d ai=%d interact=%d portfolio=%d report=%d", trade, ai, interact, portfolio, report)
 	}
 	for _, want := range []string{
 		`<section class="screen" id="s-report">`,

@@ -2225,14 +2225,14 @@ body.theme-9 .kpi .glow{opacity:.16;filter:blur(30px)}
       <svg viewBox="0 0 24 24"><path d="M7 4v16M7 8l-3-3M7 8l3-3M17 20V4M17 16l3 3M17 16l-3 3"/></svg><span>交易</span></div>
     <div class="nav-item" data-s="ai" onclick="go('ai')">
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M9 15h6"/></svg><span>AI</span></div>
+    <div class="nav-item" data-s="interact" onclick="go('interact')">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>交互</span></div>
     <div class="nav-item" data-s="portfolio" onclick="go('portfolio')">
       <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg><span>持仓</span></div>
     <div class="nav-item" data-s="report" onclick="go('report')">
       <svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg><span>报表</span></div>
     <div class="nav-item" data-s="daily" onclick="go('daily')">
       <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 3v3M15 3v3M8 10h8M8 14h8M8 18h5"/></svg><span>复盘</span></div>
-    <div class="nav-item" data-s="interact" onclick="go('interact')">
-      <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>交互</span></div>
     <div class="nav-item" data-s="proof" onclick="go('proof')">
       <svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13l2.5 2.5L16 10"/></svg><span>证据</span></div>
     <div class="nav-item" data-s="rank" onclick="go('rank')">
