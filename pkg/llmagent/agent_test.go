@@ -172,6 +172,7 @@ func TestContextTextIncludesPriorPreopenPlan(t *testing.T) {
 		Cfg:  cfg, Mode: "auto",
 		PriorPlan: []model.Decision{{
 			Code: "sh600036", Name: "招商银行", Action: "buy", Shares: 200,
+			Price: 40.52, LimitPrice: 40.30, Stop: 39.20, Target: 43.00,
 			Confidence: 0.66, Reason: "盘前突破MA20", Risk: "大盘回落", Invalidation: "跌破40",
 		}},
 	})
@@ -180,6 +181,9 @@ func TestContextTextIncludesPriorPreopenPlan(t *testing.T) {
 	}
 	if !strings.Contains(txt, "盘前突破MA20") || !strings.Contains(txt, "不要机械照搬") || !strings.Contains(txt, "参考条件") {
 		t.Fatalf("prior plan content missing: %s", txt)
+	}
+	if !strings.Contains(txt, "参考价40.52") || !strings.Contains(txt, "买区限价40.30") || !strings.Contains(txt, "止损39.20") || !strings.Contains(txt, "目标43.00") {
+		t.Fatalf("prior plan price fields missing: %s", txt)
 	}
 }
 
@@ -194,10 +198,13 @@ func TestPlanModeReferencePromptAndParse(t *testing.T) {
 		ReviewContext: "复盘交易日：2026-12-17",
 	}
 	prompt := ag.systemPrompt()
-	for _, want := range []string{"下一交易日参考分析官", "不产生今日交易任务或决策", "最有信心、最有潜力", "ref_phase", "ref_condition", "不是恒定不变", "重新分析", "上一交易日复盘"} {
+	for _, want := range []string{"下一交易日参考分析官", "不产生今日交易任务或决策", "最有信心、最有潜力", "ref_phase", "ref_condition", "不是恒定不变", "重新分析", "上一交易日复盘", "量化候选", "最多新增 2 只"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("PlanMode 提示词缺少 %q", want)
 		}
+	}
+	if txt := ag.contextText(Input{Cfg: cfg, Mode: "auto", PlanMode: true, StrategyBrief: "市场状态=sideways", Acct: &model.Account{}}); !strings.Contains(txt, "量化候选") || !strings.Contains(txt, "最多新增 2 只") || !strings.Contains(txt, "confidence≥0.60") {
+		t.Fatalf("PlanMode 上下文缺少草案无买入时的量化候选参考买入规则: %s", txt)
 	}
 	ag.cur.StrategyBrief = ""
 	autoPrompt := ag.systemPrompt()

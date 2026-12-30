@@ -6650,11 +6650,16 @@ function renderTradeAI(){
   ds.slice(0, 4).forEach(function(d){
     if(refMode){
       var cond = d.ref_condition || '开盘后结合当日行情与资讯重新验证';
+      var pinfo = [];
+      if(d.price > 0) pinfo.push('参考价 ' + fmt(d.price, 2));
+      if(d.limit_price > 0) pinfo.push('买区 ' + fmt(d.limit_price, 2));
+      if(d.stop > 0) pinfo.push('止损 ' + fmt(d.stop, 2));
+      if(d.target > 0) pinfo.push('目标 ' + fmt(d.target, 2));
       h += '<div class="trade-ai-item"><div class="tai">' +
         '<span class="tag ' + (d.action === 'buy' ? 'up' : 'down') + '">' + (d.action === 'buy' ? '买观察' : '卖关注') + '</span>' +
         '<b>' + logEsc(d.name || d.code) + '</b><span>信心 ' + Math.round((d.confidence || 0.6) * 100) + '%</span></div>' +
         '<p>' + logEsc(d.reason || d.llm_reason || '') + '</p>' +
-        '<p style="color:var(--muted);font-size:11px">参考条件：' + logEsc(cond) + '</p></div>';
+        '<p style="color:var(--muted);font-size:11px">' + (pinfo.length ? logEsc(pinfo.join(' · ')) + ' · ' : '') + '参考条件：' + logEsc(cond) + '</p></div>';
       return;
     }
     h += '<div class="trade-ai-item"><div class="tai">' +
@@ -7446,6 +7451,13 @@ function decisionsHtml(ds, opts){
     var f = decisionText(d);
     var phase = String(d.ref_phase || '开盘后验证');
     var cond = String(d.ref_condition || '开盘后结合实时行情、资讯与量化信号重新验证');
+    var pinfo = [];
+    if(d.price > 0) pinfo.push('参考价 ' + fmt(d.price, 2));
+    if(d.limit_price > 0) pinfo.push('买区限价 ' + fmt(d.limit_price, 2));
+    else if(d.entry_low > 0 && d.entry_high > 0) pinfo.push('买区 ' + fmt(d.entry_low, 2) + '-' + fmt(d.entry_high, 2));
+    if(d.stop > 0) pinfo.push('止损 ' + fmt(d.stop, 2));
+    if(d.target > 0) pinfo.push('目标 ' + fmt(d.target, 2));
+    if(d.shares > 0) pinfo.push('参考 ' + d.shares + ' 股');
     return '<div class="decision ref-only"><div class="head">' +
       (d.ref_order ? '<span class="ref-task">参考任务 ' + d.ref_order + '</span>' : '') +
       '<span class="tag ' + (d.action==='buy'?'up':'down') + '">' + (d.action==='buy'?'买入观察':'卖出关注') + '</span>' +
@@ -7455,6 +7467,7 @@ function decisionsHtml(ds, opts){
       '<div class="dsec"><span class="lb">参考条件</span><div class="reason">' + logEsc(phase) + '：' + logEsc(cond) + '</div></div>' +
       (f.risk ? '<div class="dsec"><span class="lb risk">风险</span><div class="risk">' + logEsc(f.risk) + '</div></div>' : '') +
       (f.invalid ? '<div class="dsec"><span class="lb invalid">失效条件</span><div class="invalid">' + logEsc(f.invalid) + '</div></div>' : '') +
+      (pinfo.length ? '<div class="hint" style="margin-top:6px;font-size:11px;color:var(--muted)">' + pinfo.join(' · ') + '</div>' : '') +
       '<div class="ref-foot">非固定指令，仅供下一交易日观察参考；开盘后结合当日行情与多渠资讯重新决策，不直接执行。</div>' +
       '</div>';
   }

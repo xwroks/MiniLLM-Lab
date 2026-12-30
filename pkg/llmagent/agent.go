@@ -55,7 +55,7 @@ type Input struct {
 
 // PromptVersion 复核提示词版本标识（W1-07：写入 ai_traces 以便追溯模型/提示词组合）。
 // 修改 systemPrompt / 复核指令口径时同步递增。
-const PromptVersion = "llm-review-v12"
+const PromptVersion = "llm-review-v13"
 
 // 单轮复核预算在 Agent 内的收口策略：工具阶段最多用到 总预算-收口保底，
 // 保底时间用于无工具强制输出最终 JSON，避免把整轮时间耗在工具循环上后直接降级量化草案。
@@ -390,7 +390,7 @@ func (a *Agent) planReferenceSystemPrompt() string {
 分析优先级（硬规则）：优先服务短期（1–2个交易日）获利，其次兼顾长期（数周至数月）获利；排序以短期赔率、催化、量价与资金为主，长期趋势/估值仅作次优参考。
 
 分析规则（必须遵守）：
-1. <量化草案>是候选基础：草案买入作为下一交易日最有信心、最有潜力的买入候选，请结合市场环境、板块强弱、量能、催化、赔率与风险，筛选并按“信心+潜力”排序；批准输出 buy，否决输出 hold，不输出视为无异议；不得新增草案之外的买入。草案没有买入候选时不要强行编造。
+1. <量化草案>是候选基础：草案买入作为下一交易日最有信心、最有潜力的首选买入候选，请结合市场环境、板块强弱、量能、催化、赔率与风险，筛选并按“信心+潜力”排序；批准输出 buy，否决输出 hold，不输出视为无异议。若草案没有可执行买入，可从【量化草案】中列出的量化候选里最多新增 2 只 buy 作为下一交易日买入观察（confidence≥0.60，须给出可追溯依据、参考条件与失效条件）；禁止新增量化候选之外的买入。
 2. 逐一审视全部持仓：草案卖出与你识别出需要退出/减仓风险的持仓，输出 sell 作为下一交易日卖出观察；没有卖出必要的持仓可不输出。T+1 以下一交易日开盘为准，今日买入的持仓在下一交易日可卖出，不要因“当日买入”放弃卖出观察。
 3. 为每个 buy/sell 输出下一交易日任务参考条件：
    - ref_phase 必须从“竞价、开盘30分钟、盘中回踩、尾盘确认”中选一个；
@@ -416,7 +416,7 @@ func (a *Agent) planReferenceSystemPrompt() string {
 
 规则（必须遵守）：
 1. 只能关注候选池内的股票；买入观察只从候选池选择，不编造代码、行情或新闻。持仓中标记“[仅可卖出]”的标的只能列入卖出关注。
-2. 买入观察：筛选下一交易日最有信心、最有潜力的候选，按信心与潜力排序，最多 4 只；每只给出观察依据、主要风险、失效/放弃条件和任务参考条件。
+2. 买入观察：筛选下一交易日最有信心、最有潜力的候选，按信心与潜力排序，最多 2 只；每只给出观察依据、主要风险、失效/放弃条件和任务参考条件。
 3. 卖出关注：逐一检查全部持仓，列出下一交易日需要重点验证卖出的标的（止损、破位、时间止损、基本面/消息风险、动能衰竭等），最多 4 只；无卖出必要的不输出。T+1 以下一交易日开盘为准，今日买入的持仓下一交易日可卖。
 4. 每条 buy/sell 必须给出：
    - ref_phase 从“竞价、开盘30分钟、盘中回踩、尾盘确认”中选一个；
@@ -602,7 +602,7 @@ func (a *Agent) contextText(in Input) string {
 		b.WriteString(in.StrategyBrief)
 		b.WriteString("\n")
 		if in.PlanMode {
-			b.WriteString("参考分析要求：草案买入是下一交易日潜力买入候选，buy 推荐/排序、hold 否决；草案卖出与持仓卖出关注输出 sell；不得新增草案外买入；为每条给出 ref_phase、ref_condition 与 invalidation；当前不执行任何交易。\n")
+			b.WriteString("参考分析要求：草案买入是下一交易日首选潜力买入候选，buy 推荐/排序、hold 否决；草案卖出与持仓卖出关注输出 sell；草案没有可执行买入时，可从上方【量化策略草案｜系统主方案】列出的量化候选（最多前 12 只）中最多新增 2 只 buy 作为下一交易日买入观察（confidence≥0.60，须有可追溯依据并给出 ref_phase、ref_condition 与 invalidation）；不得新增量化候选之外的买入；当前不执行任何交易。\n")
 		} else {
 			b.WriteString("复核要求：草案买入用 buy 批准、hold 否决；草案卖出不得否决；日频卫星仓草案按卫星仓低 EV 门槛复核，不得仅因 EV2 为负否决；无草案买入且无核心持仓（空仓或仅持卫星仓且名额未满）时，可从【观察候选】中最多提名 1 只 buy 小仓试探（confidence≥0.65，需有可追溯证据，只能选观察候选列表内代码）；不得新增其他草案外买入；股数由系统重算。\n")
 		}
@@ -661,15 +661,28 @@ func (a *Agent) contextText(in Input) string {
 			if order <= 0 {
 				order = i + 1
 			}
-			fmt.Fprintf(&b, "- 参考任务%d [%s] %s %s %s 信心%.0f%% 依据:%s 参考条件:%s 风险:%s 失效条件:%s\n",
-				order, phase, d.Code, d.Name, d.Action, d.Confidence*100,
+			priceInfo := ""
+			if d.Price > 0 {
+				priceInfo += fmt.Sprintf(" 参考价%.2f", d.Price)
+			}
+			if d.LimitPrice > 0 {
+				priceInfo += fmt.Sprintf(" 买区限价%.2f", d.LimitPrice)
+			}
+			if d.Stop > 0 {
+				priceInfo += fmt.Sprintf(" 止损%.2f", d.Stop)
+			}
+			if d.Target > 0 {
+				priceInfo += fmt.Sprintf(" 目标%.2f", d.Target)
+			}
+			fmt.Fprintf(&b, "- 参考任务%d [%s] %s %s %s 信心%.0f%%%s 依据:%s 参考条件:%s 风险:%s 失效条件:%s\n",
+				order, phase, d.Code, d.Name, d.Action, d.Confidence*100, priceInfo,
 				truncate(d.Reason, 80), truncate(cond, 100), truncate(d.Risk, 60), truncate(d.Invalidation, 60))
 		}
 		b.WriteString("以上仅为上一交易日非交易时段形成的观察与任务参考条件，不是固定交易指令；开盘后必须结合实时行情、资金、公告、新闻等多渠道信息逐项验证并重新分析决策，可沿用、修正或推翻；禁止直接照搬其中的股数、价格或方向，条件未通过当日验证不得下单，不要机械照搬。\n")
 	}
 	if strings.TrimSpace(in.StrategyBrief) != "" {
 		if in.PlanMode {
-			b.WriteString("\n请基于以上信息，输出下一交易日参考分析 JSON（最多 8 条；buy=潜力买入观察，sell=持仓卖出关注，hold=不参与；每条给出 ref_phase、ref_condition、invalidation；不要输出执行指令）。")
+			b.WriteString("\n请基于以上信息，输出下一交易日参考分析 JSON（最多 8 条；buy=潜力买入观察，仅来自草案买入或量化候选且草案无买入时最多 2 只，sell=持仓卖出关注，hold=不参与；每条给出 ref_phase、ref_condition、invalidation；不要输出执行指令）。")
 		} else {
 			b.WriteString("\n请复核以上量化草案，输出复核 JSON（最多 8 条；提前退出 sell 单轮最多 2 只，min_positions 为软目标，风控降仓请在 thesis/portfolio_note 说明理由）。")
 		}

@@ -690,6 +690,7 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	l.mu.Unlock()
 	var reviewRejects []model.ReviewRejection
 	decisions, reviewRejects = mergeStrategyReviewAudit(acct, decisions, review, reviewLimitsFromConfig(llmCfg), portfolioNote)
+	var preopenAIRefs []model.Decision
 	if !planMode {
 		var aiProposals []model.Decision
 		aiProposals, reviewRejects = appendAIBuyProposals(acct, draftDecisions, decisions, review, plan, quotes, reviewRejects)
@@ -697,6 +698,9 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	}
 	if planMode {
 		decisions = enrichPreopenReferences(decisions, review)
+		// 盘前参考计划允许 AI 从量化候选中提名下一交易日买入观察；
+		// 仅作参考展示，不进入实际执行，因此不占用资金/持仓额度，在闸门后直接合并展示。
+		preopenAIRefs, reviewRejects = appendPreopenBuyReferences(acct, decisions, review, plan, quotes, reviewRejects)
 	}
 	l.mu.Lock()
 	if l.lastTrace != nil && len(reviewRejects) > 0 {
@@ -705,7 +709,13 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	if l.lastSummary == "" {
 		l.lastSummary = strategySummary
 	}
-	l.lastDecisions = decisions // 供 UI 在闸门前展示本轮草案
+	lastDecisions := decisions
+	if len(preopenAIRefs) > 0 {
+		lastDecisions = make([]model.Decision, 0, len(decisions)+len(preopenAIRefs))
+		lastDecisions = append(lastDecisions, decisions...)
+		lastDecisions = append(lastDecisions, preopenAIRefs...)
+	}
+	l.lastDecisions = lastDecisions // 供 UI 在闸门前展示本轮草案
 	l.mu.Unlock()
 
 	// 3) 统一风控闸门（真正执行时 Execute 会再次校验）。
@@ -715,6 +725,9 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	var rejected []risk.Rejection
 	if planMode {
 		passed, rejected = l.gate.FilterPlan(l.acct, quotes, decisions)
+		if len(preopenAIRefs) > 0 {
+			passed = append(passed, preopenAIRefs...)
+		}
 		passed = orderPreopenReferences(passed)
 	} else {
 		passed, rejected = l.gate.Filter(l.acct, quotes, decisions, l.boughtToday())

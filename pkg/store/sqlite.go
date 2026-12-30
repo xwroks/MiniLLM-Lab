@@ -2613,6 +2613,13 @@ func (d *DB) SetCalendar(date string, open bool, note string) error {
 	return err
 }
 
+// HasOpenCalendarDay 查询交易日历是否已显式记录某日为交易日（用于收盘后确认当日数据已落定）。
+func (d *DB) HasOpenCalendarDay(date string) bool {
+	var open int
+	err := d.db.QueryRow(`SELECT flag FROM app_state WHERE namespace='read.calendar' AND owner_id=0 AND bucket_date=? AND ref_key='' AND item_key='' AND flag=1`, date).Scan(&open)
+	return err == nil && open == 1
+}
+
 // IsTradingDay 查询交易日（无记录时按周一~周五）
 func (d *DB) IsTradingDay(date string) bool {
 	var open int

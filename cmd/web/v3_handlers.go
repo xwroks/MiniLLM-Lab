@@ -1164,27 +1164,37 @@ func (a *app) activeScheduleTargets(wantMode string) []scheduleTarget {
 	return out
 }
 
-// adviceTick 为所有 advise 模式用户生成建议；盘中生成当日建议，盘前按 preopen_enabled 生成计划。
+// adviceTick 为所有 advise 模式用户生成建议；盘中按间隔生成当日建议，
+// 非交易时段仅允许在交易日固定窗口内生成下一交易日参考，其余时段不调用 LLM。
 func (a *app) adviceTick(ctx context.Context) {
 	cfg := a.config().Advice
 	if !cfg.Enabled {
 		return
 	}
-	if !a.tradingOpen() && !cfg.PreopenEnabled {
-		return
+	now := time.Now()
+	planMode := !a.tradingOpen()
+	var windowStart time.Time
+	var ok bool
+	if planMode {
+		if !cfg.PreopenEnabled {
+			return
+		}
+		windowStart, ok = a.preopenScheduleWindow(now)
+		if !ok {
+			return
+		}
 	}
 	iv := cfg.IntervalMinutes
 	if iv <= 0 {
 		iv = 30
 	}
-	now := time.Now()
 	for _, target := range a.activeScheduleTargets(mode.Advise) {
 		uid := target.UID
 		a.metaMu.Lock()
 		busy := a.adviceBusy[uid]
 		last := a.lastAdvice[uid]
 		a.metaMu.Unlock()
-		if busy || (!last.IsZero() && now.Sub(last) < time.Duration(iv)*time.Minute) {
+		if busy || !adviceDue(planMode, last, now, windowStart, time.Duration(iv)*time.Minute) {
 			continue
 		}
 		if !tryAcquireHeavyPlanSlot() {
@@ -1196,7 +1206,7 @@ func (a *app) adviceTick(ctx context.Context) {
 			continue
 		}
 		a.metaMu.Lock()
-		if a.adviceBusy[uid] || (!a.lastAdvice[uid].IsZero() && now.Sub(a.lastAdvice[uid]) < time.Duration(iv)*time.Minute) {
+		if a.adviceBusy[uid] || !adviceDue(planMode, a.lastAdvice[uid], now, windowStart, time.Duration(iv)*time.Minute) {
 			a.metaMu.Unlock()
 			releaseHeavyPlanSlot()
 			continue
@@ -1206,6 +1216,14 @@ func (a *app) adviceTick(ctx context.Context) {
 		a.metaMu.Unlock()
 		go a.generateAdviceFor(ctx, l, true)
 	}
+}
+
+// adviceDue 判断建议模式是否到达触发条件：盘中按间隔；非交易时段固定窗口内每用户每窗最多一次。
+func adviceDue(planMode bool, last, now, windowStart time.Time, iv time.Duration) bool {
+	if planMode {
+		return last.IsZero() || last.Before(windowStart)
+	}
+	return last.IsZero() || now.Sub(last) >= iv
 }
 
 // generateAdviceFor 生成单个用户的一轮建议并落库；不执行任何成交。
@@ -1388,21 +1406,57 @@ func (a *app) autoTick(ctx context.Context) {
 // 因此盘前分析至少间隔 60 分钟；交易时段 autoTick 的轮次间隔不受此限制。
 const preopenMinIntervalMinutes = 60
 
-// preopenWindow 返回非交易时段盘前分析的固定窗口：收盘后 15:05-16:30（次日计划）
-// 与盘前 09:10-09:25（开盘前最终确认）。其余非交易时间不再周期性调用大模型，
-// 需要临时分析时仍由用户手动“重新分析”触发。
+// preopenWindow 返回交易日非交易时段盘前分析的固定窗口：
+// 收盘后 15:40-16:00（在 15:30 日线同步、15:35 每日复盘完成后生成次日计划）
+// 与盘前 09:10-09:25（开盘前最终确认）。16:00 至次日 09:10 之间不再自动调用大模型；
+// 非交易日全天由 tradingDayAt 拦截；用户手动“重新分析”不受窗口限制。
 func preopenWindow(now time.Time) (time.Time, bool) {
 	lt := now.In(chinaTZ)
 	dayStart := time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, lt.Location())
 	m := lt.Hour()*60 + lt.Minute()
 	switch {
-	case m >= 15*60+5 && m < 16*60+30:
-		return dayStart.Add(15*time.Hour + 5*time.Minute), true
+	case m >= 15*60+40 && m < 16*60:
+		return dayStart.Add(15*time.Hour + 40*time.Minute), true
 	case m >= 9*60+10 && m < 9*60+25:
 		return dayStart.Add(9*time.Hour + 10*time.Minute), true
 	default:
 		return time.Time{}, false
 	}
+}
+
+// tradingDayAt 判断指定时刻所在自然日是否为交易日（按库内交易日历，缺失时周一至周五兜底）。
+func (a *app) tradingDayAt(now time.Time) bool {
+	if a == nil || a.db == nil {
+		return false
+	}
+	return a.db.IsTradingDay(now.In(chinaTZ).Format("2006-01-02"))
+}
+
+// preopenAutoWindow 返回自动盘前分析的窗口起点；非交易日或窗口外一律不自动触发。
+func preopenAutoWindow(now time.Time, tradingDay bool) (time.Time, bool) {
+	if !tradingDay {
+		return time.Time{}, false
+	}
+	return preopenWindow(now)
+}
+
+// preopenScheduleWindow 在纯窗口判断外叠加交易日与收盘数据落定校验：
+// 收盘后窗口要求库内交易日历已显式包含当日（15:30 日线同步完成后才会写入），
+// 防止工作日节假日因缺少日历记录回退“周一至周五”而误触发 LLM。
+func (a *app) preopenScheduleWindow(now time.Time) (time.Time, bool) {
+	if !a.tradingDayAt(now) {
+		return time.Time{}, false
+	}
+	windowStart, ok := preopenWindow(now)
+	if !ok {
+		return time.Time{}, false
+	}
+	if now.In(chinaTZ).Hour() >= 15 {
+		if a.db == nil || !a.db.HasOpenCalendarDay(now.In(chinaTZ).Format("2006-01-02")) {
+			return time.Time{}, false
+		}
+	}
+	return windowStart, true
 }
 
 // preopenInterval 返回非交易时段盘前分析的两次触发最小间隔。
@@ -1430,13 +1484,13 @@ func preopenDue(last, latest, now time.Time, minGap time.Duration) bool {
 	return ref.IsZero() || now.Sub(ref) >= minGap
 }
 
-// preopenTick 非交易时段的盘前分析调度：仅在固定窗口（收盘后/盘前）运行，每窗最多一次。
+// preopenTick 非交易时段的盘前分析调度：仅交易日固定窗口运行，每窗最多一次；非交易日全天停止自动调用。
 func (a *app) preopenTick(ctx context.Context, iv int) {
 	now := time.Now()
 	if inLunchBreak(now) {
 		return
 	}
-	windowStart, ok := preopenWindow(now)
+	windowStart, ok := a.preopenScheduleWindow(now)
 	if !ok {
 		return
 	}
@@ -1487,7 +1541,7 @@ func (a *app) preopenAnalyzeUser(ctx context.Context, l *loop.Loop, slotHeld boo
 		a.mgr.Pin(l.UID())
 		defer a.mgr.Unpin(l.UID())
 	}
-	if l.Mode() != "auto" || a.tradingOpen() || inLunchBreak(time.Now()) || !a.userActive(l.UID()) {
+	if l.Mode() != "auto" || a.tradingOpen() || inLunchBreak(time.Now()) || !a.tradingDayAt(time.Now()) || !a.userActive(l.UID()) {
 		return
 	}
 	a.resolveEligibilityFor(l)
