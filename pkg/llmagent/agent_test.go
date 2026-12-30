@@ -40,6 +40,34 @@ func (fakeProvider) MarketSnapshot() map[string]any {
 	return map[string]any{"sh000001": map[string]any{"price": 3000.0}}
 }
 
+func TestSelectPromptUniverseCapsAndKeepsHeldAndMovers(t *testing.T) {
+	codes := make([]string, 0, 200)
+	quotes := map[string]model.Stock{}
+	for i := 0; i < 200; i++ {
+		c := "sh" + strings.Repeat("0", 5) + string(rune('0'+i%10))
+		c = c + string(rune('a'+i/10))
+		codes = append(codes, c)
+		quotes[c] = model.Stock{Code: c, Amount: float64(i), ChangePct: float64(200 - i)}
+	}
+	held := map[string]bool{codes[0]: true}
+	got := selectPromptUniverse(codes, quotes, held, 5)
+	if len(got) != 5 {
+		t.Fatalf("应截断为 5 只，实际 %d", len(got))
+	}
+	if got[0] != codes[0] {
+		t.Fatalf("持仓应无条件保留在首位: %v", got)
+	}
+	foundMover := false
+	for _, c := range got {
+		if c == codes[1] {
+			foundMover = true
+		}
+	}
+	if !foundMover {
+		t.Fatalf("涨幅优先样本应保留强势股: %v", got)
+	}
+}
+
 func TestAgentToolCallThenDecision(t *testing.T) {
 	round := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

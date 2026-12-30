@@ -1,6 +1,7 @@
 package loop
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -51,6 +52,30 @@ func TestPreopenBuyReferenceBuildsReferenceOnlyDecisionWithPrice(t *testing.T) {
 	ordered := orderPreopenReferences(got)
 	if ordered[0].RefOrder != 1 {
 		t.Fatalf("参考任务序号应写入: %+v", ordered[0])
+	}
+}
+
+func TestPreopenBuyReferenceUsesExpandedCandidateAllowlist(t *testing.T) {
+	codes := make([]string, 0, strategy.BriefCandidateLimit+1)
+	for i := 0; i < strategy.BriefCandidateLimit+1; i++ {
+		codes = append(codes, fmt.Sprintf("sh%06d", 600000+i))
+	}
+	plan := preopenBuyRefTestPlan(codes...)
+	inside, outside := codes[strategy.BriefCandidateLimit-1], codes[strategy.BriefCandidateLimit]
+	quotes := map[string]model.Stock{
+		inside:  {Code: inside, Price: 3.38},
+		outside: {Code: outside, Price: 3.38},
+	}
+	review := []model.Decision{
+		{Code: inside, Action: "buy", Confidence: 0.66, Reason: "在扩展候选范围内"},
+		{Code: outside, Action: "buy", Confidence: 0.67, Reason: "超出范围"},
+	}
+	got, rejects := appendPreopenBuyReferences(&model.Account{}, nil, review, plan, quotes, nil)
+	if len(got) != 1 || got[0].Code != inside {
+		t.Fatalf("应接受第 %d 只候选并拒绝范围外候选: got=%+v", strategy.BriefCandidateLimit, got)
+	}
+	if len(rejects) == 0 || rejects[0].Reason != "preopen_ai_buy_not_in_quant_candidates" {
+		t.Fatalf("范围外候选应记录拒绝原因: %+v", rejects)
 	}
 }
 

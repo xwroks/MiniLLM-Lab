@@ -227,6 +227,11 @@ func TestSatelliteEligibilityAcceptsLiveBearCandidates(t *testing.T) {
 	if got := cfg2.normalized().SatelliteMinEV2Pct; got != 0.001 {
 		t.Fatalf("normalized 未收敛负卫星EV门槛：%.4f", got)
 	}
+	cfg2.EnableTactical = true
+	cfg2.TacticalMinEV2Pct = -0.002
+	if got := cfg2.normalized().TacticalMinEV2Pct; got != 0.0005 {
+		t.Fatalf("normalized 未收敛负机动EV门槛：%.4f", got)
+	}
 }
 
 func TestCoreTargetWeightBandAndMinTicket(t *testing.T) {

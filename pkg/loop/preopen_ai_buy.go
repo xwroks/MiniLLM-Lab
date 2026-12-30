@@ -19,7 +19,7 @@ const (
 // appendPreopenBuyReferences 在非交易时段参考计划中合并 AI 提名的下一交易日买入观察。
 //
 // 量化草案没有可执行买入（例如熊市空仓、仓位/现金受限）时，LLM 仍可从
-// Plan.Brief() 已展示的量化候选（前 12 只）中提名最多 2 只作为参考观察。
+// Plan.Brief() 已展示的量化候选（前 strategy.BriefCandidateLimit 只）中提名最多 2 只作为参考观察。
 // 这些条目仅写入 ReferenceOnly 参考计划，不进入实际执行；股数、买区、止损与
 // 目标价由策略候选统一提供，不使用模型输出，也不占用真实资金/持仓额度。
 func appendPreopenBuyReferences(acct *model.Account, decisions, review []model.Decision, plan *strategy.Plan, quotes map[string]model.Stock, rejects []model.ReviewRejection) ([]model.Decision, []model.ReviewRejection) {
@@ -43,10 +43,10 @@ func appendPreopenBuyReferences(acct *model.Account, decisions, review []model.D
 		}
 	}
 
-	// 只允许从 Brief 中列出的量化候选（最多前 12 只）提名，避免模型凭记忆选股。
+	// 只允许从 Brief 中列出的量化候选（最多前 strategy.BriefCandidateLimit 只）提名，避免模型凭记忆选股。
 	limit := len(plan.Candidates)
-	if limit > 12 {
-		limit = 12
+	if limit > strategy.BriefCandidateLimit {
+		limit = strategy.BriefCandidateLimit
 	}
 	candByCode := make(map[string]strategy.Candidate, limit)
 	for i := 0; i < limit; i++ {

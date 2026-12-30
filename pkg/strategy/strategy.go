@@ -304,7 +304,7 @@ func (c Config) normalized() Config {
 		if c.TacticalMinScore <= 0 {
 			c.TacticalMinScore = 48
 		}
-		if c.TacticalMinEV2Pct == 0 {
+		if c.TacticalMinEV2Pct <= 0 {
 			c.TacticalMinEV2Pct = 0.0005
 		}
 		if c.TacticalMinRR2 <= 0 {
@@ -413,6 +413,13 @@ type Holding struct {
 	Holdable           bool    `json:"holdable,omitempty"`
 	ExpectedHoldDays   int     `json:"expected_hold_days,omitempty"`
 }
+
+// BriefCandidateLimit / WatchCandidateLimit 控制送入 LLM 的候选广度：
+// 量化全市场扫描后给 AI 更多可选标的，同时不为全市场直接进入提示词付费。
+const (
+	BriefCandidateLimit = 20
+	WatchCandidateLimit = 10
+)
 
 // Candidate 是量化候选。
 type Candidate struct {
@@ -2503,8 +2510,8 @@ func (p *Plan) Brief() string {
 		}
 	}
 	n := len(p.Candidates)
-	if n > 12 {
-		n = 12
+	if n > BriefCandidateLimit {
+		n = BriefCandidateLimit
 	}
 	if n > 0 {
 		b.WriteString("量化候选（按评分排序，股数已按风险预算算好）：\n")
@@ -2531,7 +2538,7 @@ func (p *Plan) Brief() string {
 }
 
 // WatchBrief 输出未进入量化动作的观察候选，仅用于交易时段 AI 自主提案的小仓试探复核。
-// 最多列 5 只；股数、止损与限价由系统按卫星仓规则重算，不采用模型输出。
+// 最多列 WatchCandidateLimit 只；股数、止损与限价由系统按卫星仓规则重算，不采用模型输出。
 func (p *Plan) WatchBrief() string {
 	if p == nil {
 		return ""
@@ -2565,7 +2572,7 @@ func (p *Plan) WatchBrief() string {
 			fmt.Fprintf(&b, "- %s %s 评分%.0f %s 价%.2f 止损%.2f 目标%.2f 20日%+.1f%% 日内位%.0f%% 盈亏比%.2f 买区%.2f-%.2f\n",
 				c.Code, c.Name, c.Score, c.Setup, c.Price, c.Stop, c.Target, c.Ret20, c.DayPos, c.Odds, c.EntryLow, c.Entry)
 		}
-		if n >= 5 {
+		if n >= WatchCandidateLimit {
 			break
 		}
 	}

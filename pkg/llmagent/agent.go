@@ -58,7 +58,7 @@ type Input struct {
 
 // PromptVersion 复核提示词版本标识（W1-07：写入 ai_traces 以便追溯模型/提示词组合）。
 // 修改 systemPrompt / 复核指令口径时同步递增。
-const PromptVersion = "llm-review-v14"
+const PromptVersion = "llm-review-v15"
 
 // 单轮复核预算在 Agent 内的收口策略：工具阶段最多用到 总预算-收口保底，
 // 保底时间用于无工具强制输出最终 JSON，避免把整轮时间耗在工具循环上后直接降级量化草案。
@@ -67,8 +67,71 @@ const (
 	maxToolRoundReserve   = 20 * time.Second
 	maxParallelToolCalls  = 4
 	webSearchCacheTTL     = 10 * time.Minute
+	maxPromptUniverse     = 120
 	finalizePromptMessage = "工具调用预算已用完。请立即基于已获得的全部信息输出最终 JSON，不要再请求任何工具。"
 )
+
+// selectPromptUniverse 为 LLM 上下文挑选代表样本：持仓无条件保留，其余按成交额
+// 取约 2/3、按当日涨幅取其余名额，兼顾流动性龙头与强势股，且不把全市场逐只送入模型。
+func selectPromptUniverse(codes []string, quotes map[string]model.Stock, held map[string]bool, max int) []string {
+	if max <= 0 || len(codes) <= max {
+		return codes
+	}
+	seen := make(map[string]bool, max)
+	out := make([]string, 0, max)
+	take := func(c string) bool {
+		if seen[c] || len(out) >= max {
+			return false
+		}
+		seen[c] = true
+		out = append(out, c)
+		return true
+	}
+	for _, c := range codes {
+		if held[strings.ToLower(strings.TrimSpace(c))] {
+			take(c)
+		}
+	}
+	if len(out) >= max {
+		return out
+	}
+	byAmount := append([]string(nil), codes...)
+	sort.SliceStable(byAmount, func(i, j int) bool {
+		qi, qj := quotes[byAmount[i]], quotes[byAmount[j]]
+		if math.Abs(qi.Amount-qj.Amount) > 0.001 {
+			return qi.Amount > qj.Amount
+		}
+		return byAmount[i] < byAmount[j]
+	})
+	liqQuota := max * 2 / 3
+	for _, c := range byAmount {
+		if len(out) >= liqQuota {
+			break
+		}
+		take(c)
+	}
+	byMove := append([]string(nil), codes...)
+	sort.SliceStable(byMove, func(i, j int) bool {
+		qi, qj := quotes[byMove[i]], quotes[byMove[j]]
+		if math.Abs(qi.ChangePct-qj.ChangePct) > 0.001 {
+			return qi.ChangePct > qj.ChangePct
+		}
+		return qi.Amount > qj.Amount
+	})
+	for _, c := range byMove {
+		if len(out) >= max {
+			break
+		}
+		take(c)
+	}
+	for _, c := range byAmount {
+		if len(out) >= max {
+			break
+		}
+		take(c)
+	}
+	return out
+}
 
 type searchCacheEntry struct {
 	result  string
@@ -613,15 +676,23 @@ func (a *Agent) contextText(in Input) string {
 		b.WriteString(in.StrategyBrief)
 		b.WriteString("\n")
 		if in.PlanMode {
-			b.WriteString("参考分析要求：草案买入是下一交易日首选潜力买入候选，buy 推荐/排序、hold 否决；草案卖出与持仓卖出关注输出 sell；草案没有可执行买入时，可从上方【量化策略草案｜系统主方案】列出的量化候选（最多前 12 只）中最多新增 2 只 buy 作为下一交易日买入观察（confidence≥0.60，须有可追溯依据并给出 ref_phase、ref_condition 与 invalidation）；不得新增量化候选之外的买入；当前不执行任何交易。\n")
+			b.WriteString("参考分析要求：草案买入是下一交易日首选潜力买入候选，buy 推荐/排序、hold 否决；草案卖出与持仓卖出关注输出 sell；草案没有可执行买入时，可从上方【量化策略草案｜系统主方案】列出的量化候选（最多前 20 只）中最多新增 2 只 buy 作为下一交易日买入观察（confidence≥0.60，须有可追溯依据并给出 ref_phase、ref_condition 与 invalidation）；不得新增量化候选之外的买入；当前不执行任何交易。\n")
 		} else {
 			b.WriteString("复核要求：草案买入用 buy 批准、hold 否决；草案卖出不得否决；日频卫星仓草案按量化卫星仓门槛复核，不得仅因其低于核心仓门槛而否决；无草案买入且无核心持仓（空仓或仅持卫星仓且名额未满）时，可从【观察候选】中最多提名 1 只 buy 小仓试探（confidence≥0.65，需有可追溯证据，只能选观察候选列表内代码）；不得新增其他草案外买入；股数由系统重算。\n")
 		}
 	}
-	// 候选池
+	// 候选池：全市场由量化内核扫描；提示词只携带成交额/涨幅预筛后的代表样本，
+	// 避免把数千只股票与逐只 120 根 K 线塞进上下文导致超时和 token 浪费。
 	codes := a.dp.Universe()
 	quotes := a.dp.Quotes(codes)
-	b.WriteString("【候选池】\n")
+	held := map[string]bool{}
+	if in.Acct != nil {
+		for i := range in.Acct.Positions {
+			held[strings.ToLower(strings.TrimSpace(in.Acct.Positions[i].Code))] = true
+		}
+	}
+	codes = selectPromptUniverse(codes, quotes, held, maxPromptUniverse)
+	b.WriteString("【候选池】（全市场量化预筛后的代表样本，按流动性与涨幅优先；其余标的可按需用工具查询）\n")
 	for _, c := range codes {
 		q, ok := quotes[c]
 		if !ok {
