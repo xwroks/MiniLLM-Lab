@@ -22,8 +22,44 @@ func TestQuotesAtConvertsLotsToShares(t *testing.T) {
 	if q.Volume != 12000 {
 		t.Fatalf("volume=%d want 12000 shares", q.Volume)
 	}
-	if math.Abs(q.Amount-122400) > 0.01 {
-		t.Fatalf("amount=%.2f", q.Amount)
+	wantAmount := ((10.3 + 10.0 + 10.2) / 3) * 12000
+	if math.Abs(q.Amount-wantAmount) > 0.01 {
+		t.Fatalf("amount=%.2f want %.2f", q.Amount, wantAmount)
+	}
+}
+
+func TestIndexBenchmarkEquityNormalizesAndCarriesForward(t *testing.T) {
+	closes := map[string]float64{"2026-01-01": 4000, "2026-01-02": 4100, "2026-01-04": 4200}
+	start, last, eq := indexBenchmarkEquity(closes, "2026-01-01", 100000, 0, 0)
+	if start != 4000 || eq != 100000 {
+		t.Fatalf("start=%.2f eq=%.2f", start, eq)
+	}
+	start, last, eq = indexBenchmarkEquity(closes, "2026-01-02", 100000, start, last)
+	if math.Abs(eq-102500) > 0.01 {
+		t.Fatalf("eq=%.2f want 102500", eq)
+	}
+	_, _, eq = indexBenchmarkEquity(closes, "2026-01-03", 100000, start, last)
+	if math.Abs(eq-last) > 0.01 {
+		t.Fatalf("missing index date should carry forward: %.2f vs %.2f", eq, last)
+	}
+}
+
+func TestLimitFillQuoteRespectsPriceLimit(t *testing.T) {
+	q := model.Stock{Code: "sh600000", Price: 10, Open: 10, High: 10.5, Low: 9.8}
+	if got, ok := limitFillQuote(q, model.Decision{Action: "buy", OrderType: "limit", LimitPrice: 9.9}); !ok || math.Abs(got.Price-9.9) > 1e-9 {
+		t.Fatalf("buy touch fill = %.2f,%v want 9.90,true", got.Price, ok)
+	}
+	if _, ok := limitFillQuote(q, model.Decision{Action: "buy", OrderType: "limit", LimitPrice: 9.5}); ok {
+		t.Fatal("buy limit below day low should stay unfilled")
+	}
+	if got, ok := limitFillQuote(q, model.Decision{Action: "buy", OrderType: "limit", LimitPrice: 10.2}); !ok || math.Abs(got.Price-10) > 1e-9 {
+		t.Fatalf("buy gap-down fill = %.2f,%v want open 10.00,true", got.Price, ok)
+	}
+	if got, ok := limitFillQuote(q, model.Decision{Action: "sell", OrderType: "limit", LimitPrice: 10.4}); !ok || math.Abs(got.Price-10.4) > 1e-9 {
+		t.Fatalf("sell touch fill = %.2f,%v want 10.40,true", got.Price, ok)
+	}
+	if _, ok := limitFillQuote(q, model.Decision{Action: "sell", OrderType: "limit", LimitPrice: 10.8}); ok {
+		t.Fatal("sell limit above day high should stay unfilled")
 	}
 }
 

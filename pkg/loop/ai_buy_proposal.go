@@ -18,9 +18,6 @@ import (
 const (
 	aiBuyProposalMinConfidence = 0.65
 	aiBuyProposalMaxPerRound   = 1
-	aiBuyProposalMinScore      = 30.0
-	aiBuyProposalMinRR2        = 1.5
-	aiBuyProposalMinEV2        = -0.02
 )
 
 // appendAIBuyProposals 从本轮复核结果中提取观察候选的 AI 买入提案并生成可执行决策。
@@ -135,7 +132,18 @@ func appendAIBuyProposals(acct *model.Account, draft, merged, review []model.Dec
 
 func aiProposalCandidateEligible(c strategy.Candidate, cfg strategy.Config) bool {
 	if cfg.EnableT1Rotation {
-		if c.Score < aiBuyProposalMinScore || c.RR2 < aiBuyProposalMinRR2 || c.EV2 < aiBuyProposalMinEV2 {
+		// 与卫星仓同一门槛真源：不允许负 EV 或低分候选借 AI 提案绕过量化约束。
+		minScore, minRR, minEV := cfg.SatelliteMinScore, cfg.SatelliteMinRR2, cfg.SatelliteMinEV2Pct
+		if minScore <= 0 {
+			minScore = 45
+		}
+		if minRR <= 0 {
+			minRR = 1.5
+		}
+		if minEV <= 0 {
+			minEV = 0.001
+		}
+		if c.Score < minScore || c.RR2 < minRR || c.EV2 < minEV {
 			return false
 		}
 	}

@@ -38,6 +38,8 @@ type PortfolioConfig struct {
 	StrategyOverrides *strategy.Config
 	StrategyID        string // P4 策略插件 ID；空值按 swing_v1
 	Game              config.GameConfig
+	// BenchmarkMode 基准口径：""/"pool" 为股票池等权买入持有（默认）；"index" 为 Dataset.Index 指数买入持有。
+	BenchmarkMode string
 }
 
 // EquityPointV5 每日净值点
@@ -72,6 +74,7 @@ type RoundTrip struct {
 // PortfolioResult 组合回测结果
 type PortfolioResult struct {
 	StrategyID      string          `json:"strategy_id"`
+	BenchmarkMode   string          `json:"benchmark_mode,omitempty"`
 	StartDate       string          `json:"start_date"`
 	EndDate         string          `json:"end_date"`
 	TradingDays     int             `json:"trading_days"`
@@ -94,6 +97,7 @@ type PortfolioResult struct {
 	EquityCurve     []EquityPointV5 `json:"equity_curve"`
 	RoundTrips      []RoundTrip     `json:"round_trips"`
 	RejectCount     int             `json:"reject_count"`
+	UnfilledCount   int             `json:"unfilled_count"`
 	Yearly          []YearStat      `json:"yearly"`
 	ExitAttribution []ExitStat      `json:"exit_attribution"`
 	CostEstimate    *CostEstimate   `json:"cost_estimate,omitempty"`
@@ -277,14 +281,33 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 	gate := risk.New(cfg.Game)
 	gate.SetPortfolioLimits(risk.DefaultPortfolioLimits())
 	gate.SetSectorProvider(sector.Name)
+	benchmarkMode := strings.ToLower(strings.TrimSpace(cfg.BenchmarkMode))
+	if benchmarkMode == "" {
+		benchmarkMode = "pool"
+	}
+	if benchmarkMode != "pool" && benchmarkMode != "index" {
+		return nil, fmt.Errorf("不支持的基准口径：%s（可选 pool / index）", cfg.BenchmarkMode)
+	}
+	indexClose := make(map[string]float64, len(ds.Index))
+	for _, b := range ds.Index {
+		if b.Close > 0 {
+			indexClose[b.Date] = b.Close
+		}
+	}
+	if benchmarkMode == "index" && len(indexClose) == 0 {
+		return nil, fmt.Errorf("指数基准口径缺少有效指数日线")
+	}
 	var pending []model.Decision
 	var trades []model.Trade
 	var roundTrips []RoundTrip
 	var equityCurve []EquityPointV5
 	rejectCount := 0
+	unfilledCount := 0
 	var peak, benchPeak float64
 	totalTurnover := 0.0
 	benchEntry := map[string]float64{}
+	indexBenchStart := 0.0
+	indexBenchLast := cfg.StartCash
 
 	startIdx := cfg.Warmup
 	// 回测始终使用注入的回测日 clock，不能让 Analyze 内部回退到 time.Now()：
@@ -310,7 +333,12 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 				if !ok {
 					continue
 				}
-				r := matcher.Sell(acct, openQuotes[d.Code], d.Shares, d.Reason)
+				q, filled := limitFillQuote(openQuotes[d.Code], d)
+				if !filled {
+					unfilledCount++
+					continue
+				}
+				r := matcher.Sell(acct, q, d.Shares, d.Reason)
 				if !r.Success {
 					rejectCount++
 					continue
@@ -361,7 +389,12 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 				if d.Action != "buy" {
 					continue
 				}
-				r := matcher.Buy(acct, openQuotes[d.Code], d.Shares, d.Reason)
+				q, filled := limitFillQuote(openQuotes[d.Code], d)
+				if !filled {
+					unfilledCount++
+					continue
+				}
+				r := matcher.Buy(acct, q, d.Shares, d.Reason)
 				if !r.Success {
 					rejectCount++
 					continue
@@ -381,7 +414,12 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 		if equity > peak {
 			peak = equity
 		}
-		benchmark := benchmarkEquity(ds, codes, barAt, date, cfg.StartCash, benchEntry)
+		benchmark := 0.0
+		if benchmarkMode == "index" {
+			indexBenchStart, indexBenchLast, benchmark = indexBenchmarkEquity(indexClose, date, cfg.StartCash, indexBenchStart, indexBenchLast)
+		} else {
+			benchmark = benchmarkEquity(ds, codes, barAt, date, cfg.StartCash, benchEntry)
+		}
 		if benchmark > benchPeak {
 			benchPeak = benchmark
 		}
@@ -431,7 +469,9 @@ func RunPortfolio(ds Dataset, cfg PortfolioConfig) (*PortfolioResult, error) {
 
 	res := summarizePortfolio(equityCurve, roundTrips, trades, cfg.StartCash, totalTurnover)
 	res.StrategyID = cfg.StrategyID
+	res.BenchmarkMode = benchmarkMode
 	res.RejectCount = rejectCount
+	res.UnfilledCount = unfilledCount
 	res.StartDate = equityCurve[0].Date
 	res.EndDate = equityCurve[len(equityCurve)-1].Date
 	res.TradingDays = len(equityCurve)
@@ -558,16 +598,73 @@ func quotesAt(ds Dataset, codes []string, barAt map[string]map[string]int, date 
 		if name == "" {
 			name = config.DefaultNames[code]
 		}
-		// 日线源的 Volume 单位为手，统一换算为股；成交额同步按股计算。
+		// 日线源的 Volume 单位为手，统一换算为股；成交额用当日典型价估算分时均价，避免回测中 VWAP 恒等于收盘价。
 		volShares := b.Volume * 100
+		avgPrice := b.Close
+		if b.High > 0 && b.Low > 0 {
+			avgPrice = (b.High + b.Low + b.Close) / 3
+		}
 		out[code] = model.Stock{
 			Code: code, Name: name, Price: price, PrevClose: prev,
 			Open: b.Open, High: b.High, Low: b.Low, Volume: volShares,
-			Amount: float64(volShares) * b.Close, ChangePct: chg,
+			Amount: float64(volShares) * avgPrice, ChangePct: chg,
 			LimitUp: up, LimitDown: down, Time: dateTime(date),
 		}
 	}
 	return out
+}
+
+// limitFillQuote 按日线高低价判断限价单是否触价成交，返回成交价对应的行情。
+// 非限价单按次日开盘价直接成交；限价日单当日未触价则视为未成交（与实盘日内挂单到期作废口径一致）。
+func limitFillQuote(q model.Stock, d model.Decision) (model.Stock, bool) {
+	if !strings.EqualFold(strings.TrimSpace(d.OrderType), "limit") || d.LimitPrice <= 0 {
+		return q, true
+	}
+	openPx := q.Open
+	if openPx <= 0 {
+		openPx = q.Price
+	}
+	if openPx <= 0 {
+		return q, false
+	}
+	if strings.EqualFold(d.Action, "buy") {
+		if q.Low > 0 && q.Low > d.LimitPrice+0.001 {
+			return q, false
+		}
+		if openPx > d.LimitPrice {
+			openPx = d.LimitPrice
+		}
+		q.Price = openPx
+		return q, true
+	}
+	if strings.EqualFold(d.Action, "sell") {
+		if q.High > 0 && q.High < d.LimitPrice-0.001 {
+			return q, false
+		}
+		if openPx < d.LimitPrice {
+			openPx = d.LimitPrice
+		}
+		q.Price = openPx
+		return q, true
+	}
+	return q, true
+}
+
+// indexBenchmarkEquity 返回指数基准净值：以回测首日指数收盘归一化为初始资金，缺当日指数时沿用上一有效值。
+func indexBenchmarkEquity(indexClose map[string]float64, date string, cash, start, last float64) (newStart, newLast, equity float64) {
+	newStart, newLast = start, last
+	if closePx := indexClose[date]; closePx > 0 {
+		if newStart <= 0 {
+			newStart = closePx
+			newLast = cash
+		} else {
+			newLast = cash * closePx / newStart
+		}
+	}
+	if newLast <= 0 {
+		newLast = cash
+	}
+	return newStart, newLast, newLast
 }
 
 func benchmarkEquity(ds Dataset, codes []string, barAt map[string]map[string]int, date string, cash float64, entry map[string]float64) float64 {

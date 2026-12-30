@@ -17,6 +17,9 @@ func aiProposalTestPlan() *strategy.Plan {
 			SatelliteMaxWeight:    0.05,
 			SatelliteMaxPositions: 2,
 			SatelliteMinTicket:    1000,
+			SatelliteMinScore:     45,
+			SatelliteMinRR2:       1.5,
+			SatelliteMinEV2Pct:    0.001,
 			MaxPortfolioHeat:      0.10,
 			MinCashPct:            0.08,
 			LimitEntry:            true,
@@ -27,7 +30,7 @@ func aiProposalTestPlan() *strategy.Plan {
 		},
 		Candidates: []strategy.Candidate{{
 			Code: "sz002197", Name: "证通电子", Price: 10, Stop: 9.5, Target: 11, ATR: 0.3,
-			Score: 35, RR2: 3.2, EV2: -0.0014, Entry: 9.85, EntryLow: 9.75,
+			Score: 46, RR2: 3.2, EV2: 0.0015, Entry: 9.85, EntryLow: 9.75,
 			DayPos: 81, Odds: 3.2, EntryStyle: "pullback", Upside2Pct: 39,
 		}},
 	}
@@ -142,7 +145,7 @@ func TestAIBuyProposalGuards(t *testing.T) {
 		plan := aiProposalTestPlan()
 		plan.Candidates = append(plan.Candidates, strategy.Candidate{
 			Code: "sz002198", Name: "测试二", Price: 10, Stop: 9.5, Target: 11, ATR: 0.3,
-			Score: 36, RR2: 3.0, EV2: -0.001, Entry: 9.9, DayPos: 50, Odds: 3.0,
+			Score: 47, RR2: 3.0, EV2: 0.0015, Entry: 9.9, DayPos: 50, Odds: 3.0,
 		})
 		two := []model.Decision{
 			{Code: "sz002197", Action: "buy", Confidence: 0.70, Reason: "催化一"},

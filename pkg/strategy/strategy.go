@@ -344,8 +344,8 @@ func (c Config) normalized() Config {
 			if c.SatelliteMaxPositions <= 0 || c.SatelliteMaxPositions > 2 {
 				c.SatelliteMaxPositions = 2
 			}
-			if c.SatelliteMinEV2Pct == 0 {
-				c.SatelliteMinEV2Pct = -0.003
+			if c.SatelliteMinEV2Pct <= 0 {
+				c.SatelliteMinEV2Pct = 0.001
 			}
 			if c.SatelliteMinScore <= 0 {
 				c.SatelliteMinScore = 45

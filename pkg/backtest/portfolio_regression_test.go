@@ -39,12 +39,13 @@ func timeStopDataset() Dataset {
 			b = model.Bar{Date: d, Open: px * 0.998, High: px * 1.015, Low: px * 0.985, Close: px, Volume: 1_000_000}
 			flatPrice = px
 		case i == trendEnd+1:
-			// 买入日：开盘=前收，收盘小幅高于成本（约 +0.3%，profitR 始终 <0.5R），
+			// 买入日：开盘=前收，盘中回踩触发次日前置买区限价，收盘小幅高于成本（约 +0.3%，profitR 始终 <0.5R），
 			// 不触发止盈/止损，且价格站在 MA10/MA20 上方，不触发趋势破位/动能衰竭。
-			b = model.Bar{Date: d, Open: flatPrice, High: flatPrice * 1.005, Low: flatPrice, Close: flatPrice * 1.003, Volume: 1000}
+			b = model.Bar{Date: d, Open: flatPrice, High: flatPrice * 1.005, Low: flatPrice * 0.95, Close: flatPrice * 1.003, Volume: 1000}
 		default:
-			// 横盘且缩量：无新候选（成交额低于 MinAmount），持仓只能等到时间止损。
-			px := flatPrice * 1.003
+			// 横盘且缩量：无新候选（成交额低于 MinAmount），价格贴近限价买入成本，
+			// 确保 profitR<0.5 从而只会在持有天数达到 TimeStopDays 后触发时间止损。
+			px := flatPrice * 0.991
 			b = model.Bar{Date: d, Open: px, High: px, Low: px, Close: px, Volume: 1000}
 		}
 		bars = append(bars, b)

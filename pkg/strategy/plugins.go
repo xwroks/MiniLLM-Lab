@@ -215,7 +215,8 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.TacticalMinRR2 = 1.2
 	base.HorizonDays = 2
 	// 校准模型 2 日预测收益上限 3%；原 4% 核心门槛与模型口径冲突，只会在概率被截断时触发。
-	// 现改为可实现的净 EV 分层：核心 0.5%、机动 0.1%、卫星 -0.3%（均为扣 0.15% 成本后）。
+	// 净 EV 分层：核心 0.5%、机动 0.05%、卫星 0.1%（均为扣 0.15% 成本后）；
+	// 卫星仓不再接受负 EV，短期获利优先要求每一层都具备正的模型期望收益。
 	base.MinEV2Pct = 0.005
 	base.MinRR2 = 1.3
 	base.TacticalTargetPct = 0.035
@@ -230,7 +231,7 @@ func (t1RotationPlugin) Apply(base Config) Config {
 	base.EnableDailySatellite = true
 	base.SatelliteMaxWeight = 0.05
 	base.SatelliteMaxPositions = 2
-	base.SatelliteMinEV2Pct = -0.003
+	base.SatelliteMinEV2Pct = 0.001
 	base.SatelliteMinScore = 45
 	base.SatelliteMinRR2 = 1.5
 	base.SatelliteMinTicket = 1000

@@ -684,7 +684,7 @@ func (l *Loop) preview(ctx context.Context, planMode bool, prior ...[]model.Deci
 	if !planMode {
 		brief += plan.WatchBrief()
 	}
-	review, portfolioNote := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, brief)
+	review, portfolioNote := l.llmDecisions(ctx, acct, quotes, priorPlan, planMode, brief, plan.Params.ReviewRulesText())
 	l.mu.Lock()
 	llmCfg := l.cfg.LLM
 	l.mu.Unlock()
@@ -1095,7 +1095,7 @@ func mergeStrategyReview(acct *model.Account, base, review []model.Decision) []m
 
 // llmDecisions 调用 LLM Agent；失败时返回 nil 并设置降级原因。
 // priorPlan 是上一轮盘前分析，作为本轮决策的显式思考条件传给模型。
-func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map[string]model.Stock, priorPlan []model.Decision, planMode bool, brief string) ([]model.Decision, string) {
+func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map[string]model.Stock, priorPlan []model.Decision, planMode bool, brief, strategyRules string) ([]model.Decision, string) {
 	l.mu.Lock()
 	agent := l.agent
 	enabled := agent != nil && l.llmCfg.Enabled && l.llmCfg.Priority == "llm_first"
@@ -1131,7 +1131,7 @@ func (l *Loop) llmDecisions(ctx context.Context, acct *model.Account, quotes map
 	input := llmagent.Input{
 		UserID: uid, Acct: acct, Cfg: cfg, Mode: mode, PlanMode: planMode, History: history,
 		PriorPlan: priorPlan, ReviewContext: reviewCtx, Scope: l.EligibilityScope(), StrategyBrief: brief,
-		Mandate: mandate,
+		ReviewRules: strategyRules, Mandate: mandate,
 	}
 	budget := time.Duration(cfg.LLM.BudgetSeconds) * time.Second
 	var out *llmagent.Output

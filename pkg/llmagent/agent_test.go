@@ -12,6 +12,7 @@ import (
 	"aiguling/pkg/config"
 	"aiguling/pkg/llm"
 	"aiguling/pkg/model"
+	"aiguling/pkg/strategy"
 	"aiguling/pkg/webinfo"
 )
 
@@ -358,5 +359,28 @@ func TestShortTermPriorityInAllPrompts(t *testing.T) {
 	ctx := ag.contextText(Input{Cfg: cfg, Acct: &model.Account{}, Mode: "auto"})
 	if !strings.Contains(ctx, "【决策优先级】") || !strings.Contains(ctx, "短期（1–2个交易日）获利优先") {
 		t.Fatalf("context missing decision priority: %s", ctx)
+	}
+}
+
+func TestSystemPromptUsesDynamicStrategyRules(t *testing.T) {
+	cfg := config.DefaultConfig()
+	sc := strategy.ResolvePlugin("t1_rotation_v2").Apply(strategy.DefaultConfig())
+	sc.MinEV2Pct = 0.0067
+	sc.SatelliteMinEV2Pct = 0.0023
+	ag := &Agent{cfg: cfg}
+	ag.cur = Input{Cfg: cfg, StrategyBrief: "草案", ReviewRules: sc.ReviewRulesText()}
+	p := ag.systemPrompt()
+	for _, want := range []string{"核心仓：评分≥55、2日EV≥0.67%、盈亏比≥1.30", "日频卫星仓：评分≥45、2日EV≥0.23%、盈亏比≥1.50"} {
+		if !strings.Contains(p, want) {
+			t.Fatalf("review prompt missing dynamic rule %q: %s", want, p)
+		}
+	}
+	for _, stale := range []string{"EV2<0.8%", "EV2≥-0.5%", "RR2≥1.8", "未达 4% 核心门槛"} {
+		if strings.Contains(p, stale) {
+			t.Fatalf("review prompt still contains stale hardcoded threshold %q", stale)
+		}
+	}
+	if ag.strategyReviewRules() != sc.ReviewRulesText() {
+		t.Fatal("strategy review rules not taken from Input.ReviewRules")
 	}
 }

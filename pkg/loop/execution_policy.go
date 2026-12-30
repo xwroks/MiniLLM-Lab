@@ -29,10 +29,11 @@ const (
 	execSellWait    = 10 * time.Minute
 
 	// 高信心买入（B2/B3）限价挂单超过该时长仍未成交且已脱离买区 → 转保护限价兜底；
-	// 信号短暂消失时的撤单冷却期按自动执行间隔动态计算（至少 20 分钟、两轮间隔、最多 90 分钟）。
+	// 信号短暂消失时的撤单冷却期按自动执行间隔动态计算（至少 60 分钟、两轮间隔、最多 120 分钟），
+	// 避免盘中排名小幅波动把已挂出的有效限价买单过早撤掉。
 	execBuyFallbackWait = 15 * time.Minute
-	execBuyFallbackMin  = 20 * time.Minute
-	execBuyFallbackMax  = 90 * time.Minute
+	execBuyFallbackMin  = 60 * time.Minute
+	execBuyFallbackMax  = 120 * time.Minute
 
 	execS0StepATR = 0.15
 	execS0MaxATR  = 0.35
@@ -591,7 +592,7 @@ func repricePolicyBuy(d model.Decision, q model.Stock, snap execSnapshot, oldLim
 }
 
 // buySignalGrace 返回 AI 买单在“最新决策暂时不含该标的”时的撤单冷却期：
-// 取自动执行间隔的两倍（下限 20 分钟、上限 90 分钟），避免盘中单轮波动把有计划的高信心买单立刻撤掉。
+// 取自动执行间隔的两倍（下限 60 分钟、上限 120 分钟），避免盘中单轮波动把有计划的高信心买单立刻撤掉。
 func (l *Loop) buySignalGrace() time.Duration {
 	iv := 15
 	if l != nil && l.cfg.AutoExecute.IntervalMinutes > 0 {

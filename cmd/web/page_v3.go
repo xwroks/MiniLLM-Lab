@@ -6647,7 +6647,8 @@ function renderTradeAI(){
   var ds = S.lastDecisions || [];
   var refMode = S.lastDecisionsSource === 'preopen' || !canTrade() || ds.some(function(x){ return x && x.reference_only; });
   var h = '';
-  ds.slice(0, 4).forEach(function(d){
+  var shown = Math.min(ds.length, 8);
+  ds.slice(0, shown).forEach(function(d){
     if(refMode){
       var cond = d.ref_condition || '开盘后结合当日行情与资讯重新验证';
       var pinfo = [];
@@ -6662,11 +6663,21 @@ function renderTradeAI(){
         '<p style="color:var(--muted);font-size:11px">' + (pinfo.length ? logEsc(pinfo.join(' · ')) + ' · ' : '') + '参考条件：' + logEsc(cond) + '</p></div>';
       return;
     }
+    var meta = [];
+    if(d.score > 0) meta.push('评分 ' + Math.round(d.score));
+    if(d.ev2) meta.push('2日EV ' + (Number(d.ev2) * 100).toFixed(2) + '%');
+    if(d.shares > 0) meta.push('计划 ' + d.shares + ' 股');
+    if(d.limit_price > 0) meta.push('限价 ' + fmt(d.limit_price, 2));
+    if(d.stop > 0) meta.push('止损 ' + fmt(d.stop, 2));
     h += '<div class="trade-ai-item"><div class="tai">' +
       '<span class="tag ' + (d.action === 'buy' ? 'up' : 'down') + '">' + (d.action === 'buy' ? '买入' : '卖出') + '</span>' +
       '<b>' + logEsc(d.name || d.code) + '</b><span>信心 ' + Math.round((d.confidence || 0.6) * 100) + '%</span></div>' +
-      '<p>' + logEsc(d.reason || d.llm_reason || '') + '</p></div>';
+      '<p>' + logEsc(d.reason || d.llm_reason || '') + '</p>' +
+      (meta.length ? '<p style="color:var(--muted);font-size:11px">' + logEsc(meta.join(' · ')) + '</p>' : '') + '</div>';
   });
+  if(ds.length > shown){
+    h += '<div class="hint" style="margin-top:6px">还有 ' + (ds.length - shown) + ' 条决策，请进入 AI 页查看完整列表。</div>';
+  }
   $('tradeAiDecisions').innerHTML = h || (refMode
     ? uiEmpty('暂无下一交易日参考', '非交易时段会分析潜力买入与持仓卖出关注；开盘后结合最新行情重新决策。')
     : uiEmpty('暂无待执行决策', '点击「生成建议」，AI 的买卖计划会在这里列出。'));

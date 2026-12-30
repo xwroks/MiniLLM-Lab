@@ -85,7 +85,7 @@ func TestReconcileBuySignalGracePeriod(t *testing.T) {
 	now := time.Now()
 	snap := `{"signal_price":10,"stop":9.0,"atr":0.2,"variant":"limit"}`
 	quotes := map[string]model.Stock{"sh600000": {Code: "sh600000", Price: 9.95}}
-	// 冷却期内（自动执行间隔 15 分钟 → 宽限 30 分钟）：信号暂缺保留挂单
+	// 冷却期内（自动执行间隔 15 分钟 → 宽限 60 分钟）：信号暂缺保留挂单
 	recent := model.Order{ID: 71, Code: "sh600000", Side: "buy", Status: "submitted", OrderType: "limit",
 		Actor: "ai_auto", Shares: 200, LimitPrice: 9.9, RiskJSON: snap, CreatedAt: now.Add(-10 * time.Minute)}
 	gw := &cancelFakeGW{fakeOrderGateway: &fakeOrderGateway{}}
@@ -104,7 +104,7 @@ func TestReconcileBuySignalGracePeriod(t *testing.T) {
 	}
 	// 冷却期已过仍无买入信号：撤单
 	old := recent
-	old.ID, old.CreatedAt = 72, now.Add(-40*time.Minute)
+	old.ID, old.CreatedAt = 72, now.Add(-61*time.Minute)
 	gw2 := &cancelFakeGW{fakeOrderGateway: &fakeOrderGateway{}}
 	l2 := newReconcileLoop([]model.Order{old}, gw2)
 	l2.reconcilePendingBuyOrders(nil, quotes)
@@ -113,13 +113,13 @@ func TestReconcileBuySignalGracePeriod(t *testing.T) {
 	}
 	// 宽限期随自动执行间隔放大（30 分钟间隔 → 60 分钟）
 	old2 := recent
-	old2.ID, old2.CreatedAt = 73, now.Add(-45*time.Minute)
+	old2.ID, old2.CreatedAt = 73, now.Add(-55*time.Minute)
 	gw3 := &cancelFakeGW{fakeOrderGateway: &fakeOrderGateway{}}
 	l3 := newReconcileLoop([]model.Order{old2}, gw3)
 	l3.cfg.AutoExecute.IntervalMinutes = 30
 	l3.reconcilePendingBuyOrders(nil, quotes)
 	if len(gw3.canceled) != 0 {
-		t.Fatalf("30 分钟间隔下 45 分钟仍在 60 分钟宽限期内，不应撤单，got %v (%v)", gw3.canceled, gw3.reasons)
+		t.Fatalf("30 分钟间隔下 55 分钟仍在 60 分钟宽限期内，不应撤单，got %v (%v)", gw3.canceled, gw3.reasons)
 	}
 }
 

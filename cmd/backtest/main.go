@@ -32,20 +32,21 @@ const (
 
 // options 是 CLI 参数集合。覆盖类参数仅 >0 时形成显式 override。
 type options struct {
-	ConfigPath   string
-	Bars         int
-	Warmup       int
-	StartCash    float64
-	OutDir       string
-	CachePath    string
-	Reuse        bool
-	Label        string
-	StrategyID   string
-	Title        string
-	Note         string
-	Reference    string
-	Snapshot     string
-	Observations []string
+	ConfigPath    string
+	Bars          int
+	Warmup        int
+	StartCash     float64
+	OutDir        string
+	CachePath     string
+	Reuse         bool
+	Label         string
+	StrategyID    string
+	Title         string
+	Note          string
+	Reference     string
+	Snapshot      string
+	Observations  []string
+	BenchmarkMode string
 
 	Risk        float64
 	MinScore    float64
@@ -106,6 +107,7 @@ func parseOptions(args []string, stderr io.Writer) (*options, error) {
 	fs.Float64Var(&o.T2Fail, "t2-fail", 0, "覆盖 T+2 未达预期退出阈值（如 0.005；仅 >0 生效）")
 	fs.IntVar(&o.MaxHold, "max-hold", 0, "覆盖轮动仓最长持有交易日（仅 >0 生效）")
 	fs.Float64Var(&o.HoldScore, "hold-score", 0, "覆盖强势保留最低 HoldScore（仅 >0 生效）")
+	fs.StringVar(&o.BenchmarkMode, "benchmark", "pool", "基准口径：pool=股票池等权买入持有（默认），index=指数买入持有（使用缓存指数日线）")
 	if err := fs.Parse(args); err != nil {
 		return nil, err
 	}
@@ -388,6 +390,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		StrategyOverrides:   overrides,
 		StrategyID:          strategyID,
 		Game:                cfg.EffectiveGame(),
+		BenchmarkMode:       o.BenchmarkMode,
 	}
 	eff := backtest.EffectiveStrategy(pcfg)
 	// 防止显式覆盖被策略归一化静默回退：RunWinnerR <= SecondTakeR 时会被重置为默认 2.8。
@@ -427,13 +430,18 @@ func run(args []string, stdout, stderr io.Writer) error {
 		DataStart: dataStart, DataEnd: dataEnd, Warmup: effWarmup,
 		BacktestStart: res.StartDate, BacktestEnd: res.EndDate, TradingDays: res.TradingDays,
 	}
+	benchmarkLabel := fmt.Sprintf("%d 只股票池等权买入持有（首日收盘等权建仓、不调仓、不计成本）", len(validCodes))
+	benchmarkMethod := "benchmarkEquity：首日收盘等权买入并持有至回测结束；仅作等权基准，非沪深300等宽基指数"
+	if res.BenchmarkMode == "index" {
+		benchmarkLabel = fmt.Sprintf("指数 %s 买入持有（首日收盘归一化、不计成本）", indexCode)
+		benchmarkMethod = "indexBenchmarkEquity：Dataset.Index 单指数收盘价归一化买入持有（宽基指数基准）"
+	}
 	execMeta := executionMeta{
 		InitialCapital: o.StartCash, SlippageBps: execCfg.SlippageBps, MaxParticipationPct: execCfg.MaxParticipationPct,
 		SignalTiming: "T 日收盘后生成 T+1 交易计划", FillTiming: "T+1 开盘价撮合（买入价上浮、卖出价下调滑点）",
 		CommissionRate: matching.CommissionRate, MinCommission: matching.MinCommission,
 		StampTaxRate: matching.StampTaxRate, TransferFeeRate: matching.TransferFeeRate,
-		Benchmark:       fmt.Sprintf("%d 只股票池等权买入持有（首日收盘等权建仓、不调仓、不计成本）", len(validCodes)),
-		BenchmarkMethod: "benchmarkEquity：首日收盘等权买入并持有至回测结束；仅作等权基准，非沪深300等宽基指数",
+		Benchmark: benchmarkLabel, BenchmarkMethod: benchmarkMethod,
 	}
 	view := viewStrategy(eff)
 	paramsHash := paramsSHA256(view)
